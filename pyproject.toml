@@ -1,0 +1,36 @@
+[project]
+name = "sail-racing"
+version = "0.1.0"
+description = ""
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+  { name = "Neil Temperley"},
+]
+dependencies = [
+   "numpy>=2.2.2",
+  "pandas>=2.2.3",
+"odfpy>=1.4.1",
+"openpyxl>=3.1.5",
+]
+
+[tool.poetry.dependencies]
+python = "^3.10"
+pandas = "^2.2.3"
+odfpy = "^1.4.1"
+openpyxl = "^3.1.5"
+# gnuplot-advanced = {path = "../Gnuplot_Advanced", develop = true} # creates a link not a copy
+
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.3.4"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+
+[tool.pytest.ini_options]
+pythonpath = ["sail_racing"]
+addopts = "-v"
+testpaths = ["tests"]
