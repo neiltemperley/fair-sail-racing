@@ -1,8 +1,11 @@
 import logging
-import sys
-from datetime import datetime
-from pathlib import Path
+import os
 import re
+import sys
+from datetime import datetime, timedelta, time
+from pathlib import Path
+
+from .utils import write_spreadsheet, check_unique_sailnos, to_capitalized_with_spaces, check_headers, normalize_preseries_handicap_quality
 import pandas as pd
 
 # ##############################################################
@@ -16,123 +19,65 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
-def to_capitalized_with_spaces(s):
-    # Add spaces before internal capitals (e.g. FinishTime → Finish Time)
-    s = re.sub(r'(?<=[a-z])([A-Z])', r' \1', s)
-    # Replace underscores/hyphens with spaces
-    s = re.sub(r'[_\-\s]+', ' ', s.strip())
-    # Title Case
-    return s.title()
-
-    import pandas as pd
-
-    # Read your CSV
-    df = pd.read_csv("race_data.csv")
-
-    # Normalize headers (use your preferred version)
-    df.columns = (df.columns.str.strip().str.replace(r'[_\-]+', ' ', regex=True).str.replace(r'(?<=[a-z])([A-Z])', r' \1',
-                                                                                             regex=True).str.split().str.join(' ').str.title())
-
-    # Define your valid headers
-
-
-def check_headers(df: pd.DataFrame, valid_headers: list[str], filename: Path, sheetname: str = ""):
-    """Check expected headers are valid
-
-    :param df: 
-    :param valid_headers: valid headers
-    :returns: True if all OK, else False.
-    """
-    # Compute issues
-    missing_headers = [h for h in valid_headers if h not in df.columns]
-    unexpected_headers = [h for h in df.columns if h not in valid_headers]
-    # Report
-    if missing_headers or unexpected_headers:
-        s = "⚠️ Header name issues found"
-        if filename:
-            s += f" in file '{filename}'"
-        if sheetname:
-            s += f", in sheet '{sheetname}'"
-        print(f'{s}:')
-        if missing_headers:
-            print("  Missing expected headers:", missing_headers)
-        if unexpected_headers:
-            print("  Unexpected or misspelt headers:", unexpected_headers)
-    else:
-        print("✅ All headers are valid!")
-    return bool(missing_headers)
-
-
+    
 class SailingSeries:
 
-    def __init__(self, competitors_file: str):
-        self.competitors_file = Path(competitors_file)
+    def __init__(self, race_series_file: str):
+        self.race_series_file = Path(race_series_file)
         self.competitors = self._load_competitors()
         self.races = {}  # dict: key = race_number, value = race DataFrame
-        logger.debug(f'self.competitors_file \t= "{self.competitors_file}"')
+        # logger.debug(f'Race series file \t= "{self.race_series_file}"')
 
-    def _load_competitors(self, sheet_name="Competitors") -> pd.DataFrame:
+    def _load_competitors(self, competitors_sheetname="Competitors") -> pd.DataFrame:
         """
         Load competitors from Excel or CSV.
         Must have: 'Sail No', 'Helm', 'Crew', 'Club', optional 'Yardstick'.
+        Does basic column names cleaning.
         """
-        if self.competitors_file.suffix.lower() in [".xlsx", ".xls"]:
-            df = pd.read_excel(self.competitors_file, sheet_name=sheet_name)
+        if self.race_series_file.suffix.lower() in [".xlsx", ".xls"]:
+            df = pd.read_excel(self.race_series_file, sheet_name=competitors_sheetname)
         else:
-            df = pd.read_csv(self.competitors_file)
+            df = pd.read_csv(self.race_series_file)
         # Ensure title case on all header names:
         df.columns = [to_capitalized_with_spaces(c) for c in df.columns]
         valid_headers = [
-            #            "Race",
             "Sail No",
+            "Boat Name",
             "Helm",
             "Crew",
             "Club",
-            #           "Finish Time",
-            #          "Elapsed Time",
-            #         "Start Time",
+            "Pre-Series Handicap",
+            "Handicap Confidence",
         ]
-        if check_headers(df, valid_headers, self.competitors_file, sheetname=sheet_name):
-            print("  Make sure the first row has the correct header names!")
-            exit(1)
-        #
+        if check_headers(df, valid_headers, self.race_series_file, sheetname=competitors_sheetname):
+            pass
+        check_unique_sailnos(df, self.race_series_file, sheetname=competitors_sheetname)
         df["Sail No"] = df["Sail No"].astype(str)
-        logger.debug(f'df \t= \n{df}')
+        df["Handicap Confidence"] = df["Handicap Confidence"].apply(normalize_preseries_handicap_quality) # clean data
+        # logger.debug(f'df \t= \n{df}')
         return df
 
     def _init_race_df(self) -> pd.DataFrame:
         """Create empty race DataFrame with proper dtypes."""
         return pd.DataFrame({
-            "Race": pd.Series(dtype=pd.Int64Dtype()),  # nullable integer pd.Series(dtype="int"),
+            "Race": pd.Series(dtype=pd.Int64Dtype()),  # nullable integer
             "Sail No": pd.Series(dtype="str"),
             "Boat Name": pd.Series(dtype="str"),
             "Helm": pd.Series(dtype="str"),
             "Crew": pd.Series(dtype="str"),
             "Club": pd.Series(dtype="str"),
+            "Pre-Race Handicap": pd.Series(dtype="float"),
+            "Start Date": pd.Series(dtype="datetime64[ns]"),
             "Start Time": pd.Series(dtype="datetime64[ns]"),
             "Finish Time": pd.Series(dtype="datetime64[ns]"),
             "Elapsed": pd.Series(dtype="float"),
-            "Corrected": pd.Series(dtype="float"),
+            "Corrected Elapsed": pd.Series(dtype="float"),
             "Points": pd.Series(dtype="float"),
-            "Position": pd.Series(dtype="int"),
+            "Placing": pd.Series(dtype=pd.Int64Dtype()),  # nullable integer
+            "Handicap Placing": pd.Series(dtype=pd.Int64Dtype()),  # nullable integer
+            "Post-Race Handicap": pd.Series(dtype="float"),
             "Status": pd.Series(dtype="str"),
         })
-
-        # """Create empty race DataFrame with proper dtypes."""
-        # dtypes = {
-        #     "Sail No": str,
-        #     "Helm": str,
-        #     "Crew": str,
-        #     "Club": str,
-        #     "Start Time": "datetime64[ns]",
-        #     "Finish Time": "datetime64[ns]",
-        #     "Elapsed": float,
-        #     "Corrected": float,
-        #     "Points": float,
-        #     "Position": pd.Int64Dtype(),
-        #     "Status": str
-        # }
-        # return pd.DataFrame({col: pd.Series(dtype=dtype) for col, dtype in dtypes.items()})
 
     def add_race_from_excel(self, race_number: int, workbook: str, sheet_name: str):
         """
@@ -140,53 +85,81 @@ class SailingSeries:
         handle DNS/DNF/OCS, and store in self.races[race_number].
         """
         wb_path = Path(workbook)
-        start_cell = pd.read_excel(wb_path, sheet_name=sheet_name, header=None, nrows=1)
-        logger.debug(f'start_cell \t= \n{start_cell}')
-        key, value = start_cell.iloc[0, 0], start_cell.iloc[0, 1]
-        if str(key).lower() != "starttime":
-            raise ValueError(f"Sheet {sheet_name} A1 must be 'StartTime'")
-        start_time = datetime.strptime(str(value), "%H:%M:%S")
-
-        df_race_raw = pd.read_excel(wb_path, sheet_name=sheet_name, skiprows=1)
+        # start_cell = pd.read_excel(wb_path, sheet_name=sheet_name)
+        # logger.debug(f'start_cell \t= \n{start_cell}')
+        # key, value = start_cell.iloc[0, 0], start_cell.iloc[0, 1]
+        # if str(key).lower() != "starttime":
+        #     raise ValueError(f"Sheet {sheet_name} A1 must be 'StartTime'")
+        df_race_raw = pd.read_excel(wb_path, sheet_name=sheet_name)
+        expected_headers = [
+            # "Race",
+            "Start Date",
+            "Start Time",
+            "Sail No",
+            "Finish Time",
+        ]
+        if check_headers(df_race_raw, expected_headers, wb_path, sheetname=sheet_name):
+            pass  # exit(1)
+        st_value = df_race_raw["Start Time"].iloc[0]
+        start_time = datetime.strptime(str(st_value), "%H:%M:%S")
+        sd_value = df_race_raw["Start Date"].iloc[0]
+        start_date = pd.to_datetime(sd_value) # robust works on day month year.
         df_race_raw["Sail No"] = df_race_raw["Sail No"].astype(str)
-        logger.debug(f'df_race_raw \t= \n{df_race_raw}')
+        #logger.debug(f'df_race_raw \t= \n{df_race_raw}')
 
         df_race = self._init_race_df()
         rows = []
-
         for _, row in df_race_raw.iterrows():
-            sail = row["Sail No"]
-            finish_str = str(row["Finish Time"]).strip().upper()
-            comp = self.competitors[self.competitors["Sail No"] == sail].iloc[0]
-
+            # -------------------------------------------------------------- 
+            sail_no_norm = str(row["Sail No"]).strip().upper()
+            # logger.debug(f'sail_no_norm                \t= "{sail_no_norm}"')
+            # logger.debug(f'self.competitors["Sail No"] \t= \n{self.competitors["Sail No"]}') 
+            # Look up matching competitor:
+            matches = self.competitors[
+                self.competitors["Sail No"].astype(str).str.strip().str.upper() == sail_no_norm
+            ]
+            if matches.empty:
+                logger.error(f'\n⚠️ No competitor found matching Sail No: \"{row["Sail No"]}\" in Race {race_number}.')
+                # KeyError(f'No competitor found for Sail No \"{row["Sail No"]}\"')
+                exit(1)
+            if len(matches) > 1:
+                raise KeyError(f"Sail No must be unique! Matching Sail No '{self.competitors["Sail No"]}'")
+            competitor = matches.iloc[0]
+            # -------------------------------------------------------------- 
             result = {
-                "Sail No": sail,
-                "Boat Name": comp.get("Boat Name", None),
-                "Helm": comp["Helm"],
-                "Crew": comp.get("Crew", None),
-                "Club": comp.get("Club", None),
+                "Sail No": competitor["Sail No"],
+                "Boat Name": competitor.get("Boat Name", None),
+                "Helm": competitor["Helm"],
+                "Crew": competitor.get("Crew", None),
+                "Club": competitor.get("Club", None),
+                "Pre-Race Handicap": None,
                 "Start Time": start_time,
+                "Start Date": start_date,
                 "Finish Time": None,
                 "Elapsed": None,
-                "Corrected": None,
+                "Placing": None,
                 "Points": None,
-                "Position": None,
-                "Status": "OK"
+                "Corrected Elapsed": None,
+                "Handicap Placing": None,
+                "Handicap Points": None,
+                "Status": "OK",
+                "Post-Race Handicap": None,
             }
-
+            finish_str = str(row["Finish Time"]).strip().upper()  # may be a time or "DNS" etc.
             if finish_str in {"DNS", "DNF", "OCS"}:
                 result["Status"] = finish_str
             else:
                 finish_time = datetime.strptime(finish_str, "%H:%M:%S")
                 elapsed = (finish_time - start_time).total_seconds()
-                yardstick = comp.get("Yardstick", None)
+                yardstick = competitor.get("Yardstick", None)
                 corrected = elapsed * 1000.0 / yardstick if yardstick else elapsed
-
-                result.update({"Finish Time": finish_time, "Elapsed": elapsed, "Corrected": corrected})
-
+                result.update({"Finish Time": finish_time, "Elapsed": elapsed, "Corrected Elapsed": corrected})
             rows.append(result)
 
         df_race = pd.concat([df_race, pd.DataFrame(rows)], ignore_index=True)
+        df_race["Start Date"] = df_race["Start Date"].ffill() # forward fill from valid cell
+        df_race["Start Time"] = df_race["Start Time"].ffill() # forward fill from valid cell
+
         with pd.option_context("display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 2,
                                "display.expand_frame_repr", False):
             logger.debug(f'df_race  \t= \n{df_race}')
@@ -196,6 +169,39 @@ class SailingSeries:
         # Store in the races dict
         self.races[race_number] = df_race
 
+
+    def load_races_from_workbook(workbook_path: str):
+        """Load valid race sheets from the workbook."""
+        xls = pd.ExcelFile(workbook_path)
+        races = {}
+
+        race_pattern = re.compile(r"^Race\s*\d+$", re.IGNORECASE)
+
+        for sheet_name in xls.sheet_names:
+            # Only consider sheets that look like "Race 1", "Race 2", etc.
+            if not race_pattern.match(sheet_name.strip()):
+                print(f"⚠️ Skipping '{sheet_name}': invalid race name.")
+                continue
+
+            df = pd.read_excel(xls, sheet_name=sheet_name)
+            df.columns = df.columns.str.strip()
+
+            # Drop completely empty rows
+            df = df.dropna(how="all")
+
+            # If only headers remain (no real data)
+            if len(df) <= 1:
+                print(f"⚠️ Skipping '{sheet_name}': contains only headers.")
+                continue
+
+            races[sheet_name] = df
+            print(f"✅ Added {sheet_name} with {len(df) - 1} entries.")
+
+        if not races:
+            print("⚠️ No valid race sheets found in workbook!")
+
+        return races
+        
     def _assign_positions(self, df_race: pd.DataFrame) -> pd.DataFrame:
         """
         Assign positions and low-point scoring for a single race,
@@ -208,20 +214,20 @@ class SailingSeries:
         df_race.loc[~df_race["Status"].isin(non_finish_codes), "Status"] = "OK"
 
         # Apply handicap-adjusted corrected times if yardstick exists
-        df_race["Corrected"] = df_race.apply(lambda row: row["Corrected"] if pd.notnull(row["Corrected"]) else None, axis=1)
+        df_race["Corrected Elapsed"] = df_race.apply(lambda row: row["Corrected Elapsed"] if pd.notnull(row["Corrected Elapsed"]) else None, axis=1)
 
         # Finishers
         finishers: pd.DataFrame = pd.DataFrame(df_race[df_race["Status"] == "OK"])  # .copy()
-        finishers = finishers.sort_values("Corrected")
-        finishers["Position"] = range(1, len(finishers) + 1)
-        finishers["Points"] = finishers["Position"]
+        finishers = finishers.sort_values("Corrected Elapsed")
+        finishers["Placing"] = range(1, len(finishers) + 1)
+        finishers["Points"] = finishers["Placing"]
 
-        df_race.loc[finishers.index, ["Position", "Points"]] = finishers[["Position", "Points"]]
+        df_race.loc[finishers.index, ["Placing", "Points"]] = finishers[["Placing", "Points"]]
 
         # Non-finishers get points = number of finishers + 1
         penalty_points = len(finishers) + 1
         df_race.loc[df_race["Status"].isin(non_finish_codes), "Points"] = penalty_points
-        df_race.loc[df_race["Status"].isin(non_finish_codes), "Position"] = None
+        df_race.loc[df_race["Status"].isin(non_finish_codes), "Placing"] = None
 
         # Apply RDG points if specified
         if "RDG" in df_race.columns:
@@ -232,11 +238,11 @@ class SailingSeries:
     # def _assign_positions(self, df_race: pd.DataFrame) -> pd.DataFrame:
     #     """Assign positions and low-point scoring for a single race."""
     #     finishers = df_race[df_race["Status"] == "OK"].copy()
-    #     finishers = finishers.sort_values("Corrected")
-    #     finishers["Position"] = range(1, len(finishers)+1)
-    #     finishers["Points"] = finishers["Position"]
+    #     finishers = finishers.sort_values("Corrected Elapsed")
+    #     finishers["Placing"] = range(1, len(finishers)+1)
+    #     finishers["Points"] = finishers["Placing"]
 
-    #     df_race.loc[finishers.index, ["Position", "Points"]] = finishers[["Position", "Points"]]
+    #     df_race.loc[finishers.index, ["Placing", "Points"]] = finishers[["Placing", "Points"]]
 
     #     penalty_points = len(finishers) + 1
     #     non_finishers = df_race[df_race["Status"] != "OK"]
@@ -251,7 +257,7 @@ class SailingSeries:
         combined = pd.concat(self.races.values(), keys=self.races.keys(), names=["Race Number"])
         combined = combined.reset_index(level="Race Number").reset_index(drop=True)
 
-        pivot = combined.pivot_table(index=["Sail No", "Helm", "Club"], columns="Race Number", values="Points", aggfunc="first")
+        pivot = combined.pivot_table(index=["Sail No", "Boat Name", "Helm", "Club"], columns="Race Number", values="Points", aggfunc="first")
 
         pivot["Total Points"] = pivot.sum(axis=1)
         if discards > 0:
@@ -274,161 +280,51 @@ class SailingSeries:
             combined["Handicap"] = formula(combined)
         return combined
 
+    @classmethod
+    def write_input_template(cls,
+        filename="Sail_Racing-Template.xlsx",
+        num_races=3 ) -> bool:
+        """
+        Write an template with multiple sheets:
+        - 'Competitors'
+        - 'Race 1', 'Race 2', ..., 'Race N'
 
-# class SailingSeries:
-#     def __init__(self, competitors_file: str):
-#         """
-#         Load the competitor register and initialize an empty results DataFrame.
-#         """
-#         self.competitors_file = Path(competitors_file)
-#         self.competitors = self._load_competitors()
-#         self.df = self._init_results_df()
-
-#     def _load_competitors(self) -> pd.DataFrame:
-#         """
-#         Load competitors from Excel or CSV.
-#         Must have columns: 'Sail No', 'Helm', 'Crew', 'Club', optional 'Yardstick'.
-#         """
-#         if self.competitors_file.suffix.lower() in [".xlsx", ".xls"]:
-#             df = pd.read_excel(self.competitors_file, sheet_name="Competitors")
-#         else:
-#             df = pd.read_csv(self.competitors_file)
-
-#         # Ensure 'Sail No' is string
-#         df["Sail No"] = df["Sail No"].astype(str)
-#         return df
-
-#     def _init_results_df(self) -> pd.DataFrame:
-#         """
-#         Create an empty results DataFrame with predefined columns and dtypes.
-#         """
-#         dtypes = {
-#             "Race": pd.Int64Dtype(),
-#             "Sail No": str,
-#             "Helm": str,
-#             "Crew": str,
-#             "Club": str,
-#             "Start Time": "datetime64[ns]",
-#             "Finish Time": "datetime64[ns]",
-#             "Elapsed": float,
-#             "Corrected": float,
-#             "Points": float,
-#             "Position": pd.Int64Dtype(),
-#             "Status": str
-#         }
-#         return pd.DataFrame({col: pd.Series(dtype=dtype) for col, dtype in dtypes.items()})
-
-#     def add_race_from_excel(self, workbook: str, sheet_name: str, race_number: int):
-#         """
-#         Add a race from an Excel sheet.
-#         The sheet must have:
-#           - Cell A1: 'StartTime', Cell B1: 'HH:MM:SS'
-#           - Column headers from row 2: 'Sail No', 'Finish Time'
-#         """
-#         wb_path = Path(workbook)
-#         # Read start time
-#         start_cell = pd.read_excel(wb_path, sheet_name=sheet_name, header=None, nrows=1)
-#         key, value = start_cell.iloc[0, 0], start_cell.iloc[0, 1]
-#         if str(key).lower() != "starttime":
-#             raise ValueError(f"Sheet {sheet_name} A1 must be 'StartTime'")
-#         start_time = datetime.strptime(str(value), "%H:%M:%S")
-
-#         # Read race results
-#         df_race = pd.read_excel(wb_path, sheet_name=sheet_name, skiprows=1)
-#         df_race["Sail No"] = df_race["Sail No"].astype(str)
-
-#         rows_to_append = []
-
-#         for _, row in df_race.iterrows():
-#             sail = row["Sail No"]
-#             finish_str = str(row["Finish Time"]).strip().upper()
-#             competitor = self.competitors[self.competitors["Sail No"] == sail].iloc[0]
-
-#             result = {
-#                 "Race": race_number,
-#                 "Sail No": sail,
-#                 "Helm": competitor["Helm"],
-#                 "Crew": competitor.get("Crew", None),
-#                 "Club": competitor.get("Club", None),
-#                 "Start Time": start_time,
-#                 "Finish Time": None,
-#                 "Elapsed": None,
-#                 "Corrected": None,
-#                 "Points": None,
-#                 "Position": None,
-#                 "Status": "OK"
-#             }
-
-#             # Handle non-finish codes
-#             if finish_str in {"DNS", "DNF", "OCS"}:
-#                 result["Status"] = finish_str
-#             else:
-#                 finish_time = datetime.strptime(finish_str, "%H:%M:%S")
-#                 elapsed = (finish_time - start_time).total_seconds()
-#                 yardstick = competitor.get("Yardstick", None)
-#                 corrected = elapsed * 1000.0 / yardstick if yardstick else elapsed
-
-#                 result.update({
-#                     "Finish Time": finish_time,
-#                     "Elapsed": elapsed,
-#                     "Corrected": corrected
-#                 })
-
-#             rows_to_append.append(result)
-
-#         # Append to main DataFrame
-#         self.df = pd.concat([self.df, pd.DataFrame(rows_to_append)], ignore_index=True)
-
-#         # Assign positions and points
-#         self._assign_positions(race_number)
-
-#     def _assign_positions(self, race_number: int):
-#         """
-#         Assign positions and low-point scoring for a race.
-#         Non-finishers get points = number of finishers + 1
-#         """
-#         race_df = self.df[self.df["Race"] == race_number]
-#         finishers = race_df[race_df["Status"] == "OK"].copy()
-#         finishers = finishers.sort_values("Corrected")
-
-#         # Assign position
-#         finishers["Position"] = range(1, len(finishers)+1)
-#         finishers["Points"] = finishers["Position"]
-
-#         # Update main DataFrame
-#         self.df.loc[finishers.index, ["Position", "Points"]] = finishers[["Position", "Points"]]
-
-#         # Assign penalty points for non-finishers
-#         penalty_points = len(finishers) + 1
-#         non_finishers = race_df[race_df["Status"] != "OK"]
-#         self.df.loc[non_finishers.index, "Points"] = penalty_points
-
-#     def compute_series(self, discards: int = 0) -> pd.DataFrame:
-#         """
-#         Compute series totals, apply discards, and rank competitors.
-#         """
-#         pivot = self.df.pivot_table(
-#             index=["Sail No", "Helm", "Club"],
-#             columns="Race",
-#             values="Points",
-#             aggfunc="first"
-#         )
-
-#         pivot["Total Points"] = pivot.sum(axis=1)
-#         if discards > 0:
-#             pivot["Net Points"] = pivot.apply(lambda row: row.sort_values().iloc[:-discards].sum(), axis=1)
-#         else:
-#             pivot["Net Points"] = pivot["Total Points"]
-
-#         pivot = pivot.sort_values("Net Points").reset_index()
-#         pivot.insert(0, "Rank", range(1, len(pivot)+1))
-#         return pivot
-
-#     def save_series_summary(self, output_file: str, discards: int = 0):
-#         df_summary = self.compute_series(discards)
-#         df_summary.to_excel(output_file, index=False)
-
-# df_race["Adjusted Points"] = df_race["Points"] * (df_race["Corrected"] / df_race["Corrected"].max())
+        Args:
+            filename: Name of the ODS file to create
+            num_races: Number of race sheets to create
+        """
+        # --- Competitors sheet ---
+        competitors_columns = pd.Series([#
+            "Sail No",
+            "Boat Name",
+            "Helm",
+            "Crew",
+            "Club",
+            "Pre-Series Handicap",
+            "Handicap Confidence",
+        ])
+        competitors_example = [["AUS 1234", "Speedy", "John Doe", "Jane Doe", "Harbour YC", 1.05, "High" ], #
+                               ["9101", "Oceanic", "Jill Skipper", "Jane Crews", "Harbour YC", 1.0, "Zero" ],
+                               ["5678", "Titanic", "Kerry Skipper", "Mike Crews", "Harbour YC", 0.99, "Medium" ]]
+        df_competitors = pd.DataFrame(competitors_example, columns=competitors_columns)
+        # --- Create race sheets ---
+        races_columns = pd.Series(["Start Date", "Start Time", "Sail No", "Finish Time", "Elapsed Time"])
+        # Example: each sheet has one or two sample competitors
+        race_example = [
+            # [datetime(2025,1,1), datetime(2025,1,1,14,0), "AUS 1234", datetime(2025,1,1,14,45), timedelta(minutes=45)],
+           # ["Start Date", time(10,0), "B34", time(10,50), timedelta(minutes=50)]
+            # datetime(2024,1,1,10,0), datetime(2024,1,1,10,45), timedelta(minutes=45)
+        ]
+        if os.path.exists(filename):
+            print(f"⚠️  Workbook '{filename}' already exists — skipping write.")
+            return False
+        with pd.ExcelWriter(filename, engine="openpyxl") as writer: # engine="odf" for ods
+            df_competitors.to_excel(writer, sheet_name="Competitors", index=False)
+            df_race = pd.DataFrame(race_example, columns=races_columns)
+            for i in range(1, num_races + 1):
+                df_race.to_excel(writer, sheet_name=f"Race {i}", index=False)
+        print(f"✅ Race series template created: {filename} with {num_races} race sheets + 'Competitors' sheet.")
+        return True
 
 
 def cross_race_handicap(self, formula=None) -> pd.DataFrame:
@@ -446,22 +342,13 @@ def cross_race_handicap(self, formula=None) -> pd.DataFrame:
 
 
 def average_corrected_ratio(df):
-    avg_corrected = df.groupby("Sail No")["Corrected"].transform("mean")
-    return avg_corrected / df["Corrected"].max()
+    avg_corrected = df.groupby("Sail No")["Corrected Elapsed"].transform("mean")
+    return avg_corrected / df["Corrected Elapsed"].max()
 
 
 if __name__ == "__main__":
-    # workbook = "Race_Series.xlsx"
-    # register = CompetitorRegister(workbook)
-    # series = SeriesResults(register, workbook)
-
-    # series.load_all_races()
-    # df_series = series.compute_series(discards=1)
-
-    # print(df_series)
-    # df_series.to_excel("Series_Results.xlsx", index=False)
-
-    series = SailingSeries(competitors_file="Race_Series.xlsx")
+    # write_input_template()
+    series = SailingSeries(race_series_file="Race_Series.xlsx")
 
     series.add_race_from_excel(1, "Race_Series.xlsx", "Race 1")
     # series.add_race_from_excel(2, "Race_Series.xlsx", "Race 2")
@@ -472,7 +359,8 @@ if __name__ == "__main__":
 
     # Compute series summary with 1 discard
     df_summary = series.compute_series(discards=1)
-    df_summary.to_excel("Series_Results.xlsx", index=False)
+    write_spreadsheet(df_summary, "Series_Results.xlsx", sheet_name="Results", index=False)
+#    df_summary.to_excel("Series_Results.xlsx", index=False)
     logger.debug(f'df_summary \t= \n{df_summary}')
 
     # Compute cross-race handicapping
