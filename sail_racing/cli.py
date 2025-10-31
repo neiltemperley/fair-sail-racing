@@ -15,8 +15,8 @@ def add_race(filepath: str):
 
 @app.command()
 def calc_series(input: str = "Race_Series.xlsx"):
-    series = SailingSeries(race_series_file=input)
-    series.add_race_from_excel(1, "Race_Series.xlsx", "Race 1")
+    series = SailingSeries(race_series_workbook=input)
+    series.add_race(1, "Race 1")
     # series.add_race_from_excel(2, "Race_Series.xlsx", "Race 2")
     # series.add_race_from_excel(3, "Race_Series.xlsx", "Race 3")
 

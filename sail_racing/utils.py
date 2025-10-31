@@ -74,7 +74,7 @@ def check_unique_sailnos(df: pd.DataFrame, filename: Path, sheetname: str = ""):
     if filename:
         source += f" in file '{filename}'"
     if sheetname:
-        source += f", in sheet '{sheetname}'"
+        source += f" and sheet '{sheetname}'"
     # --------------------------------------------------------------
     df["SailNoNorm"] = df["Sail No"].astype(str).str.strip().str.upper()
     # Find missing Sail Numbers
