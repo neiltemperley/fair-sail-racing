@@ -21,6 +21,7 @@ datetime_format = "%H:%M:%S"
 
 class RaceResult:
     """Represents a boat’s result in a specific race, tracking finish time, elapsed time, and corrected time."""
+
     def __init__(self, boat: Boat, race: Race, finish_time_str: str):
         """
         :param boat:
@@ -41,20 +42,19 @@ class RaceResult:
             self.finish_time = None
             self.elapsed_time = None
             self.finish_code = finish_time_str  # e.g. "DNS" or "DSQ"
-            logger.info("finish_type \t= {}".format(self.finish_code)) 
-            logger.warning("Invalid finish time format \t= {}".format(finish_time_str)) 
+            logger.info("finish_type \t= {}".format(self.finish_code))
+            logger.warning("Invalid finish time format \t= {}".format(finish_time_str))
         #
         # Calculate these in a separate step that processes all races:
         self.pre_race_handicap: float = 0
         self.scratch_placing: Optional[int] = None
-        self.corrected_time: Optional[timedelta] = None # = self.elapsed_time * self.pre_race_handicap  # Adjusted time for fairness
+        self.corrected_time: Optional[timedelta] = None  # = self.elapsed_time * self.pre_race_handicap  # Adjusted time for fairness
         self.is_ignore_handicap_placing: bool = False  # True if this result is used to establish a handicap
         self.handicap_placing: Optional[int] = None
         self.race_performance: float = 0
         self.blend_factor: float = 0
-        self.handicap_increment: float = 0    # change of handicap = self.post_race_handicap - self.pre_race_handicap
+        self.handicap_increment: float = 0  # change of handicap = self.post_race_handicap - self.pre_race_handicap
         self.post_race_handicap: Optional[float] = None
-       
 
     def __repr__(self):
         return f"RaceResult(\"{self.boat.name}\", \"{self.race.name}\", Valid: {self.is_valid}, \
@@ -90,22 +90,24 @@ Post Race Handicap: {self.post_race_handicap:.3f})"
             return True  # Parsing successful
         except ValueError:
             return False  # Parsing failed
-    
+
+
 class Boat:
     """Represents a boat that competes in races, tracking performance history and a handicap rating."""
+
     def __init__(self, name: str, sail_number: int, pre_event_handicap: float = 1.05):
         self.name = name
         self.sail_number = sail_number
         # If race_results == [] then we use this handicap, else the value in the last race_results[-1]
-        self.race_results: list[RaceResult] = []             # result history of races in order by race for this boat
-        self.valid_race_results: list[RaceResult] = []       # those without DNS etc
+        self.race_results: list[RaceResult] = []  # result history of races in order by race for this boat
+        self.valid_race_results: list[RaceResult] = []  # those without DNS etc
         #
         self.pre_event_handicap: float = pre_event_handicap  # A multiplier where >1 means faster boats, <1 means slower boats
         self.blend_factors_full_trust: list[float] = [0.3]  # full trust in self.pre_event_handicap
         self.ignore_pattern_full_trust: list[bool] = [False]  # score all races
         self.blend_factors1: list[float] = [0.5, 0.3]  # 50% trust in self.pre_event_handicap  current race in calculating post race handicap
         self.ignore_pattern1: list[bool] = [False, False]  # score all races
-        self.blend_factors2: list[float] = [1.0, 0.5, 0.3]     # 0% trust in self.pre_event_handicap, no valid self.pre_event_handicap
+        self.blend_factors2: list[float] = [1.0, 0.5, 0.3]  # 0% trust in self.pre_event_handicap, no valid self.pre_event_handicap
         self.ignore_pattern2: list[bool] = [True, False, False]  # Ignore first two races
         self.blend_factors = self.blend_factors2
         self.is_ignore_placings = self.ignore_pattern2  # a result may be valid but ignored while establishing handicaps.
@@ -118,16 +120,16 @@ class Boat:
         # logger.debug("race_result.is_valid \t= \"{}\"".format(race_result.is_valid))
         # logger.debug("valid_count \t= {} [index]".format(valid_count))
         # logger.debug("len(self.blend_factors) \t= {} [index]".format(len(self.blend_factors)))
-        # logger.debug("self.blend_factors \t= \"{}\"".format(self.blend_factors)) 
+        # logger.debug("self.blend_factors \t= \"{}\"".format(self.blend_factors))
         if race_result.is_valid:
-            if  valid_count >= len(self.blend_factors):
+            if valid_count >= len(self.blend_factors):
                 race_result.blend_factor = self.blend_factors[-1]
                 race_result.is_ignore_handicap_placing = False
-                # logger.debug("race_result.blend_factor \t= {:6.3f} [-]".format(race_result.blend_factor)) 
+                # logger.debug("race_result.blend_factor \t= {:6.3f} [-]".format(race_result.blend_factor))
             else:
                 race_result.blend_factor = self.blend_factors[valid_count]
                 race_result.is_ignore_handicap_placing = self.is_ignore_placings[valid_count]
-                # logger.debug("race_result.blend_factor \t= {:6.3f} [-]".format(race_result.blend_factor)) 
+                # logger.debug("race_result.blend_factor \t= {:6.3f} [-]".format(race_result.blend_factor))
             self.valid_race_results.append(race_result)
         self.race_results.append(race_result)
 
@@ -148,7 +150,7 @@ class Boat:
     #                 result.is_ignore_placing = self.is_ignore_placings[valid_count]
     #             self.valid_race_results.append(result)
     #     return
-       
+
     def get_race_results(self):
         """Return all races sorted by date."""
         return sorted(self.race_results, key=lambda r: r.race.date)
@@ -184,6 +186,7 @@ class Boat:
 
 class Race:
     """Represents a single race within an event, involving multiple boats."""
+
     def __init__(self, name: str, race_id: int, event: "Event", date_str: str, start_time_str: str):
         self.name = name
         self.race_id = race_id  # used in Excel.
@@ -194,7 +197,7 @@ class Race:
         self.n_valid_finish_times: int = 0
         self.harmonic_mean_corrected_time: timedelta
         self.harmonic_mean_elapased_time: timedelta  # TODO
-        self.number: int = 0                         # sequence number
+        self.number: int = 0  # sequence number
 
     def __repr__(self):
         return f"Race({self.name}, Date: {self.date.date()}, Time: {self.start_time.time()})"
@@ -213,42 +216,43 @@ class Race:
         return s
 
     def results_to_excel_pandas(self):
-        logger.debug("self.results \t= \"{}\"".format(self.results)) 
+        logger.debug("self.results \t= \"{}\"".format(self.results))
         data = []
         for result in self.results:
-            data.append(
-                [result.boat.name,
-                 result.boat.sail_number,
-                 self.race_id,
-                 result.pre_race_handicap,
-                 result.finish_time,
-                 result.elapsed_time,
-                 result.finish_code,
-                 result.corrected_time,
-                 result.is_ignore_handicap_placing,
-                 result.race_performance,
-                 result.blend_factor,
-                 result.handicap_increment,
-                 result.post_race_handicap,
-                 ])
-        df = pd.DataFrame(data, columns=["Boat Name",
-                                         "Sail Number",
-                                         "Race ID",
-                                         "Pre-Race Handicap",
-                                         "Finish Time",
-                                         "Elapsed Time",
-                                         "Finish Code",
-                                         "Corrected Time",
-                                         "Ignore Handicap Placing?",
-                                         "Race Performance",
-                                         "Blend Factor",
-                                         "Handicap Increment",
-                                         "Post-Race Handicap",
-                                      ])
+            data.append([
+                result.boat.name,
+                result.boat.sail_number,
+                self.race_id,
+                result.pre_race_handicap,
+                result.finish_time,
+                result.elapsed_time,
+                result.finish_code,
+                result.corrected_time,
+                result.is_ignore_handicap_placing,
+                result.race_performance,
+                result.blend_factor,
+                result.handicap_increment,
+                result.post_race_handicap,
+            ])
+        df = pd.DataFrame(data,
+                          columns=[
+                              "Boat Name",
+                              "Sail Number",
+                              "Race ID",
+                              "Pre-Race Handicap",
+                              "Finish Time",
+                              "Elapsed Time",
+                              "Finish Code",
+                              "Corrected Time",
+                              "Ignore Handicap Placing?",
+                              "Race Performance",
+                              "Blend Factor",
+                              "Handicap Increment",
+                              "Post-Race Handicap",
+                          ])
         logger.debug("df \t= \"{}\"".format(df))
         return df
 
-    
     def calc_post_race_handicaps(self) -> None:
         """Apply ECHO formuala to update handicaps
         Exponential filter.
@@ -266,24 +270,24 @@ class Race:
 
     def calc_race_performances(self):
         # Get pre-race handicaps:
-        # logger.debug("self.results \t= \"{}\"".format(self.results)) 
+        # logger.debug("self.results \t= \"{}\"".format(self.results))
         for i, result in enumerate(self.results):
             #logger.debug("result.boat.race_results \t= \"{}\"".format(result.boat.race_results))
             result.pre_race_handicap = result.boat.get_most_recent_post_race_handicap(self.number)
-            # logger.debug("zpre_race_handicap \t= {:6.3f} [-]".format(zpre_race_handicap)) 
+            # logger.debug("zpre_race_handicap \t= {:6.3f} [-]".format(zpre_race_handicap))
             # if self.number < 2:  # first race is number 1
             #     result.pre_race_handicap = result.boat.pre_event_handicap
-            #     logger.debug("result.pre_race_handicap \t= \"{}\"".format(result.pre_race_handicap)) 
+            #     logger.debug("result.pre_race_handicap \t= \"{}\"".format(result.pre_race_handicap))
             # else:
             #     result.pre_race_handicap = result.boat.race_results[self.number-1].post_race_handicap  # no recent history
-            #     logger.debug("result.pre_race_handicap \t= \"{}\"".format(result.pre_race_handicap)) 
+            #     logger.debug("result.pre_race_handicap \t= \"{}\"".format(result.pre_race_handicap))
         self.calc_corrected_times()
         self.n_valid_finish_times, self.harmonic_mean_corrected_time = self.calc_harmonic_mean_corrected_times()
         (_, self.harmonic_mean_elapased_time) = self.calc_harmonic_mean_elapsed_times()
         for result in self.results:
             result.race_performance = self.harmonic_mean_corrected_time / result.elapsed_time
-        self.calc_post_race_handicaps()    
-        # logger.debug("self.results \t= \"{}\"".format(self.results)) 
+        self.calc_post_race_handicaps()
+        # logger.debug("self.results \t= \"{}\"".format(self.results))
         return
 
     def calc_harmonic_mean_corrected_times(self) -> tuple[int, timedelta]:
@@ -296,7 +300,7 @@ class Race:
         for result in self.results:
             if result.is_valid and result.corrected_time is not None:
                 times.append(result.corrected_time)
-        return(len(times), self.harmonic_mean(times))
+        return (len(times), self.harmonic_mean(times))
 
     def calc_harmonic_mean_elapsed_times(self) -> tuple[int, timedelta]:
         """Harmonic Average is the correct method to average speeds.
@@ -307,21 +311,21 @@ class Race:
         for result in self.results:
             if result.is_valid and result.elapsed_time is not None:
                 times.append(result.elapsed_time)
-        return(len(times), self.harmonic_mean(cast(list[timedelta], times)))
+        return (len(times), self.harmonic_mean(cast(list[timedelta], times)))
 
     def calc_corrected_times(self):
         for result in self.results:
             if result.is_valid:
                 result.corrected_time = result.elapsed_time * result.pre_race_handicap
             # logger.debug("result.elapsed_time \t= \"{}\"".format(result.elapsed_time))
-            # logger.debug("result.pre_race_handicap \t= \"{}\"".format(result.pre_race_handicap)) 
+            # logger.debug("result.pre_race_handicap \t= \"{}\"".format(result.pre_race_handicap))
         return
 
     def record_result(self, boat: Boat, finish_time_str: str):
         """Records a boat's finish time and calculates elapsed/corrected times."""
         result = RaceResult(boat, self, finish_time_str)
         self.results.append(result)  # we add it here
-        boat.add_result(result)      # and we add it here (it should be the same object in memory!
+        boat.add_result(result)  # and we add it here (it should be the same object in memory!
 
     def get_results(self, use_corrected_time=True):
         """
@@ -341,12 +345,13 @@ class Race:
         if total_reciprocal == 0:
             return timedelta(0)  # Avoid division by zero
         harmonic_mean_seconds = n / total_reciprocal
-        logger.debug("timedelta(seconds=harmonic_mean_seconds) \t= \"{}\"".format(timedelta(seconds=harmonic_mean_seconds))) 
+        logger.debug("timedelta(seconds=harmonic_mean_seconds) \t= \"{}\"".format(timedelta(seconds=harmonic_mean_seconds)))
         return timedelta(seconds=harmonic_mean_seconds)
 
 
 class Event:
     """Represents a sailing event that consists of multiple races."""
+
     def __init__(self, name: str):
         self.name = name
         self.races: List[Race] = []
@@ -383,7 +388,7 @@ class Event:
         dfw.to_excel(writer, sheet_name="Processed Results", index=False)
         """
         # logger.debug("self.results \t= \"{}\"".format(self.results))
-        n_first_columns = 2     # columns commmon to all races
+        n_first_columns = 2  # columns commmon to all races
         for (i, race) in enumerate(self.races):
             df_all = race.results_to_excel_pandas()
             df_race = df_all.iloc[:, n_first_columns:]  # remove leading columns
@@ -402,4 +407,3 @@ class Event:
                 df = pd.concat([df, df_race], axis=1)
         df = pd.concat([df_first_cols, df], axis=1)  # add leading columns
         return df
-    

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from .utils import (check_headers, check_unique_sailnos, normalize_preseries_handicap_quality, to_capitalized_with_spaces)
+from .utils import (check_headers, create_unique_ids, normalize_preseries_handicap_quality, to_capitalized_with_spaces)
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -40,8 +40,10 @@ def load_competitors(race_series_file: Path, competitors_sheetname="Competitors"
     ]
     if check_headers(df, valid_headers, race_series_file, sheetname=competitors_sheetname):
         pass
-    check_unique_sailnos(df, race_series_file, sheetname=competitors_sheetname)
+    create_unique_ids(df, race_series_file, sheetname=competitors_sheetname)
     df["Sail No"] = df["Sail No"].astype(str)
     df["Handicap Confidence"] = df["Handicap Confidence"].apply(normalize_preseries_handicap_quality)  # clean data
-    # logger.debug(f'df \t= \n{df}')
+    # df.insert(0, "ID", df.pop("ID"))  # move ID column to 1st column
+    df = df.set_index("ID")  # use this for lookups.
+    # logger.debug(f'Competitor df \t= \n{df}')
     return df

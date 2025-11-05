@@ -2,12 +2,12 @@ import logging
 import os
 import re
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
 
-from .utils import check_headers
+from .utils import check_headers, non_finish_codes
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -22,21 +22,26 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 def init_df_race() -> pd.DataFrame:
         """Create empty race DataFrame with proper dtypes."""
         return pd.DataFrame({
-            "Race": pd.Series(dtype=pd.Int64Dtype()),  # nullable integer
+            "ID": pd.Series(dtype="str"),        # unique ID based on Sail No.
+            # "Race No": pd.Series(dtype=pd.Int64Dtype()),  # nullable integer
             "Sail No": pd.Series(dtype="str"),
             "Boat Name": pd.Series(dtype="str"),
             "Helm": pd.Series(dtype="str"),
             "Crew": pd.Series(dtype="str"),
             "Club": pd.Series(dtype="str"),
-            "Pre-Race Handicap": pd.Series(dtype="float"),
             "Start Date": pd.Series(dtype="datetime64[ns]"),
             "Start Time": pd.Series(dtype="datetime64[ns]"),
             "Finish Time": pd.Series(dtype="datetime64[ns]"),
             "Elapsed": pd.Series(dtype="float"),
-            "Corrected Elapsed": pd.Series(dtype="float"),
+            "Valid": pd.Series(dtype="bool"),
             "Points": pd.Series(dtype="float"),
             "Placing": pd.Series(dtype=pd.Int64Dtype()),  # nullable integer
+            "Corrected Elapsed": pd.Series(dtype="float"),
+            "Handicap Points": pd.Series(dtype=pd.Int64Dtype()),  # nullable integer
             "Handicap Placing": pd.Series(dtype=pd.Int64Dtype()),  # nullable integer
+            "Pre-Race Handicap": pd.Series(dtype="float"),
+            "Race Performance": pd.Series(dtype="float"),
+            "Blend Factor": pd.Series(dtype="float"),
             "Post-Race Handicap": pd.Series(dtype="float"),
             "Status": pd.Series(dtype="str"),
         })
@@ -54,11 +59,12 @@ def add_race_from_excel(competitors: pd.DataFrame, race_number: int, workbook_pa
     #     raise ValueError(f"Sheet {sheet_name} A1 must be 'StartTime'")
     df_race_raw = pd.read_excel(wb_path, sheet_name=sheet_name)
     expected_headers = [
-        # "Race",
+        # "Race No",
         "Start Date",
         "Start Time",
         "Sail No",
         "Finish Time",
+        "Elapsed Time",
     ]
     if check_headers(df_race_raw, expected_headers, wb_path, sheetname=sheet_name):
         pass  # exit(1)
@@ -94,35 +100,53 @@ def add_race_from_excel(competitors: pd.DataFrame, race_number: int, workbook_pa
             "Helm": competitor["Helm"],
             "Crew": competitor.get("Crew", None),
             "Club": competitor.get("Club", None),
-            "Pre-Race Handicap": None,
             "Start Time": start_time,
             "Start Date": start_date,
             "Finish Time": None,
-            "Elapsed": None,
+            "Elapsed Time": None, # input data, could be empty
+            "Elapsed": None,      # time in seconds
+            "Status": "OK",
+            "Valid": True,
             "Placing": None,
             "Points": None,
+            "Pre-Race Handicap": None,
             "Corrected Elapsed": None,
             "Handicap Placing": None,
             "Handicap Points": None,
-            "Status": "OK",
+            "Race Performance": None,
+            "Blend Factor": None,
             "Post-Race Handicap": None,
         }
+        elapsed_str = str(row["Elapsed Time"]).strip().upper()  # may be a time or "DNS" etc.
         finish_str = str(row["Finish Time"]).strip().upper()  # may be a time or "DNS" etc.
-        if finish_str in {"DNS", "DNF", "OCS"}:
-            result["Status"] = finish_str
-        else:
-            finish_time = datetime.strptime(finish_str, "%H:%M:%S")
-            elapsed = (finish_time - start_time).total_seconds()
-            yardstick = competitor.get("Yardstick", None)
-            corrected = elapsed * 1000.0 / yardstick if yardstick else elapsed
-            result.update({"Finish Time": finish_time, "Elapsed": elapsed, "Corrected Elapsed": corrected})
+        # -------------------------------------------------------------- 
+        # If elapsed time data is provided it has priority.  Otherwise we use "Finish Time":
+        if pd.notna(elapsed_str) and elapsed_str not in {"", "NAN"}:
+            if elapsed_str in non_finish_codes:
+                result.update({"Status": elapsed_str, "Valid": False, "Finish Time": elapsed_str})
+            else:
+                logger.debug(f'elapsed_str \t= "{elapsed_str}"')
+                elapsed_str = elapsed_str.split()[-1]
+                t = datetime.strptime(elapsed_str, "%H:%M:%S")
+                elapsed_s = t.hour * 3600 + t.minute * 60 + t.second
+                finish_time = start_time + timedelta(seconds=elapsed_s)
+                result.update({"Finish Time": finish_time, "Elapsed Time": elapsed_str, "Elapsed": elapsed_s})
+        else:    # Check finish time instead:
+            if finish_str in non_finish_codes:
+                result.update({"Status": finish_str, "Valid": False, "Elapsed": finish_str})
+            else:
+                finish_str = finish_str.split()[-1]  # 0 DAYS H:M:S -> '14:24:12'
+                finish_time = datetime.strptime(finish_str, "%H:%M:%S")
+                elapsed_s: float = (finish_time - start_time).total_seconds()
+                result.update({"Finish Time": finish_time, "Elapsed": elapsed_s})
+        # -------------------------------------------------------------- 
+        # yardstick = competitor.get("Yardstick", None)
+        # corrected = elapsed * 1000.0 / yardstick if yardstick else elapsed
         rows.append(result)
-
     df_race = pd.concat([df_race, pd.DataFrame(rows)], ignore_index=True)
     df_race["Start Date"] = df_race["Start Date"].ffill() # forward fill from valid cell
     df_race["Start Time"] = df_race["Start Time"].ffill() # forward fill from valid cell
-
-    with pd.option_context("display.max_columns", None, "display.width", 0, #
+    with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, #
                            "display.max_colwidth", None, "display.precision", 2,
                            "display.expand_frame_repr", False):
         logger.debug(f'df_race  \t= \n{df_race}')
@@ -188,7 +212,7 @@ def write_input_template(filename="Sail_Racing-Template.xlsx", num_races=3) -> b
     ]
     df_competitors = pd.DataFrame(competitors_example, columns=competitors_columns)
     # --- Create race sheets ---
-    races_columns = pd.Series(["Start Date", "Start Time", "Sail No", "Finish Time", "Elapsed Time"])
+    races_columns = pd.Series(["Start Date", "Start Time", "Sail No", "Finish Time", "Elapsed"])
     # Example: each sheet has one or two sample competitors
     race_example = [
         # [datetime(2025,1,1), datetime(2025,1,1,14,0), "AUS 1234", datetime(2025,1,1,14,45), timedelta(minutes=45)],

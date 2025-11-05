@@ -7,7 +7,7 @@ import pandas as pd
 
 from .competitors import load_competitors
 from .io_spreadsheet import add_race_from_excel, write_input_template
-from .utils import write_spreadsheet
+from .utils import write_spreadsheet, create_unique_ids
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -24,69 +24,97 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 class SailingSeries:
 
     def __init__(self, race_series_workbook: str):
+        """
+        To get one race: race1 = self.df_races.loc[2] # Race 2
+        # To look at all races:
+        for race_no, df_race in df.groupby(level="Race No"):
+          pass
+
+        """
         self.race_series_workbook = Path(race_series_workbook)
-        self.competitors = load_competitors(self.race_series_workbook)
-        self.races = {}  # dict: key = race_number, value = race DataFrame
+        self.competitors: pd.DataFrame = load_competitors(self.race_series_workbook)
+        logger.debug(f'self.competitors \t= \n{self.competitors}')
+        self.races = {}  # dict: key = race_number, value = race DataFrame. Raw data.
+        self.df_races: pd.DataFrame  # multi-index ["Race No", "ID"] # Working data.
         # logger.debug(f'Race series file \t= "{self.race_series_file}"')
 
     def add_race(self, race_number: int, sheet_name: str):
         df_race = add_race_from_excel(self.competitors, race_number, workbook_path=self.race_series_workbook, sheet_name=sheet_name)
         # Assign positions and points
-        df_race = self._assign_positions(df_race)
+        # df_race = self._assign_positions(df_race)
         # Store in the races dict
         self.races[race_number] = df_race
+        # df_race["Race No"] = race_number
+        create_unique_ids(df_race, self.race_series_workbook, sheetname=sheet_name)
+        df_race.insert(0, "ID", df_race.pop("ID"))  # move ID column after "Race No"
+        # logger.debug(f'df_race \t= \n{df_race}')
+        return
 
-    def _assign_positions(self, df_race: pd.DataFrame) -> pd.DataFrame:
+    def races_to_df(self, is_sort: bool = False):
+        """Combines all races into a single long format flat DataFrame.
+        Use groupby etc to get data for one boat or race.
+        e.g.
+          df.groupby("ID")["Elapsed"].sum()
+          df.groupby("Race No")["Elapsed"].agg(lambda x: hmean(x))
+          df[df["ID"] == "2872"]
+        :param is_sort: if True sort on boat ID then race.
         """
-        Assign positions and low-point scoring for a single race,
-        including DSQ/DNF/DNS/etc. and optional RDG points.
+        # This is a multi-index dataframe:
+        # Alter keys to be IDs for boats in each race.
+        self.df_races = pd.concat([df_race.set_index("ID") for df_race in self.races.values()], keys=self.races.keys(), names=["Race No", "ID"])  #.sort_index()
+        # --------------------------------------------------------------
+        # self.df_races["Valid"] = self.df_races["Status"].isin({"OK", "Finished"})  # add a valid column
+        # --------------------------------------------------------------
+        # logger.debug(f'All races and boats (long format) \t= \n{df}')
+        # Test:
+        # logger.debug(f'df[df["Sail No"] == 2872]        \t= \n{df[df["Sail No"] == "2872"]}')
+        # --------------------------------------------------------------
+        # logger.debug(f'Multi-Index Format ["Race No", "ID"] \t= \n{self.df_races}')
+        return self.df_races
+
+    def assign_positions(self, race_no: int, is_handicap: bool = False) -> None:
         """
+        Assign positions and low-point scoring for a single race in a MultiIndex DataFrame
+        (levels: Race No, ID), including DSQ/DNF/DNS/etc. and optional RDG points.
+
+        Updates self.df_races in place.
+        """
+        time_key = "Corrected Elapsed" if is_handicap else "Elapsed"
+        prefix = "Handicap " if is_handicap else ""
+
         non_finish_codes = ["DNS", "DNF", "OCS", "RET", "BFD", "UFD", "DSQ"]
 
-        # Ensure all non-finish codes are capitalized
-        df_race["Status"] = df_race["Status"].str.upper().fillna("OK")
-        df_race.loc[~df_race["Status"].isin(non_finish_codes), "Status"] = "OK"
+        # Mask for the current race
+        race_mask = self.df_races.index.get_level_values("Race No") == race_no
 
-        # Apply handicap-adjusted corrected times if yardstick exists
-        df_race["Corrected Elapsed"] = df_race.apply(lambda row: row["Corrected Elapsed"] if pd.notnull(row["Corrected Elapsed"]) else None, axis=1)
+        # Ensure all non-finish codes are capitalized
+        self.df_races.loc[race_mask, "Status"] = (self.df_races.loc[race_mask, "Status"].str.upper().fillna("OK"))
+        self.df_races.loc[race_mask & ~self.df_races["Status"].isin(non_finish_codes), "Status"] = "OK"
+
+        # Ensure Corrected Elapsed exists
+        self.df_races.loc[race_mask, time_key] = (self.df_races.loc[race_mask, time_key].where(self.df_races.loc[race_mask, time_key].notnull()))
 
         # Finishers
-        finishers: pd.DataFrame = pd.DataFrame(df_race[df_race["Status"] == "OK"])  # .copy()
-        finishers = finishers.sort_values("Corrected Elapsed")
-        finishers["Placing"] = range(1, len(finishers) + 1)
-        finishers["Points"] = finishers["Placing"]
+        finishers_mask = race_mask & (self.df_races["Status"] == "OK")
+        finishers = self.df_races.loc[finishers_mask].sort_values(time_key).copy()
+        finishers[f"{prefix}Placing"] = range(1, len(finishers) + 1)
+        finishers[f"{prefix}Placing"] = finishers[f"{prefix}Placing"].astype(int)
+        finishers[f"{prefix}Points"] = finishers[f"{prefix}Placing"]
 
-        df_race.loc[finishers.index, ["Placing", "Points"]] = finishers[["Placing", "Points"]]
+        # Update MultiIndex df
+        self.df_races.loc[finishers.index, [f"{prefix}Placing", f"{prefix}Points"]] = finishers[[f"{prefix}Placing", f"{prefix}Points"]]
 
-        # Non-finishers get points = number of finishers + 1
+        # Non-finishers
+        non_finish_mask = race_mask & self.df_races["Status"].isin(non_finish_codes)
         penalty_points = len(finishers) + 1
-        df_race.loc[df_race["Status"].isin(non_finish_codes), "Points"] = penalty_points
-        df_race.loc[df_race["Status"].isin(non_finish_codes), "Placing"] = None
+        self.df_races.loc[non_finish_mask, f"{prefix}Points"] = penalty_points
+        self.df_races.loc[non_finish_mask, f"{prefix}Placing"] = None
 
-        # Apply RDG points if specified
-        if "RDG" in df_race.columns:
-            df_race.loc[df_race["RDG"].notnull(), "Points"] = df_race.loc[df_race["RDG"].notnull(), "RDG"]
-
-        return df_race
-
-    def compute_series(self, discards: int = 0) -> pd.DataFrame:
-        """
-        Combine all races to compute series totals, apply discards, and rank competitors.
-        """
-        combined = pd.concat(self.races.values(), keys=self.races.keys(), names=["Race Number"])
-        combined = combined.reset_index(level="Race Number").reset_index(drop=True)
-
-        pivot = combined.pivot_table(index=["Sail No", "Boat Name", "Helm", "Club"], columns="Race Number", values="Points", aggfunc="first")
-
-        pivot["Total Points"] = pivot.sum(axis=1)
-        if discards > 0:
-            pivot["Net Points"] = pivot.apply(lambda row: row.sort_values().iloc[:-discards].sum(), axis=1)
-        else:
-            pivot["Net Points"] = pivot["Total Points"]
-
-        pivot = pivot.sort_values("Net Points").reset_index()
-        pivot.insert(0, "Rank", pd.Series(range(1, len(pivot) + 1)))
-        return pivot
+        # Apply RDG points if present
+        if "RDG" in self.df_races.columns:
+            rdg_mask = race_mask & self.df_races["RDG"].notnull()
+            self.df_races.loc[rdg_mask, f"{prefix}Points"] = self.df_races.loc[rdg_mask, "RDG"]
+        return
 
     def cross_race_handicap(self, formula=None) -> pd.DataFrame:
         """
