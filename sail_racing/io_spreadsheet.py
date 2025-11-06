@@ -25,10 +25,10 @@ def init_df_race() -> pd.DataFrame:
             "ID": pd.Series(dtype="str"),        # unique ID based on Sail No.
             # "Race No": pd.Series(dtype=pd.Int64Dtype()),  # nullable integer
             "Sail No": pd.Series(dtype="str"),
-            "Boat Name": pd.Series(dtype="str"),
-            "Helm": pd.Series(dtype="str"),
-            "Crew": pd.Series(dtype="str"),
-            "Club": pd.Series(dtype="str"),
+            # "Boat Name": pd.Series(dtype="str"),
+            # "Helm": pd.Series(dtype="str"),
+            # "Crew": pd.Series(dtype="str"),
+            # "Club": pd.Series(dtype="str"),
             "Start Date": pd.Series(dtype="datetime64[ns]"),
             "Start Time": pd.Series(dtype="datetime64[ns]"),
             "Finish Time": pd.Series(dtype="datetime64[ns]"),
@@ -46,6 +46,36 @@ def init_df_race() -> pd.DataFrame:
             "Status": pd.Series(dtype="str"),
         })
 
+
+def read_discards_from_workbook(workbook_path: Path, sheet_name: str = "Discards") -> pd.DataFrame:
+    """TODO describe function
+
+        :param workbook_path: 
+        :param sheet_name: usually "Discards"
+        :returns: 
+
+        """
+    try:
+        df_discards = pd.read_excel(workbook_path, sheet_name=sheet_name)
+        expected_headers = [
+                "Up to Race",
+                "Discards",
+        ]
+        check_headers(df_discards, expected_headers, workbook_path, sheetname=sheet_name)
+    except ValueError as e:
+        # Check if it's specifically a missing sheet
+        if f"'{sheet_name}'" in str(e):
+            print(f"❌ Error: Sheet '{sheet_name}' not found in '{workbook_path}'.")
+            print("   Please check your Excel file for correct sheet names.")
+            exit(1)
+            # return pd.DataFrame() # empty pattern so rest of code can handle it gracefully
+        else:
+            # Unknown ValueError, re-raise
+            raise
+    return df_discards
+    
+      
+        
 def add_race_from_excel(competitors: pd.DataFrame, race_number: int, workbook_path: Path, sheet_name: str,):
     """
     Load race from Excel, calculate elapsed/corrected times,
@@ -59,7 +89,6 @@ def add_race_from_excel(competitors: pd.DataFrame, race_number: int, workbook_pa
     #     raise ValueError(f"Sheet {sheet_name} A1 must be 'StartTime'")
     df_race_raw = pd.read_excel(wb_path, sheet_name=sheet_name)
     expected_headers = [
-        # "Race No",
         "Start Date",
         "Start Time",
         "Sail No",
@@ -96,10 +125,10 @@ def add_race_from_excel(competitors: pd.DataFrame, race_number: int, workbook_pa
         # -------------------------------------------------------------- 
         result = {
             "Sail No": competitor["Sail No"],
-            "Boat Name": competitor.get("Boat Name", None),
-            "Helm": competitor["Helm"],
-            "Crew": competitor.get("Crew", None),
-            "Club": competitor.get("Club", None),
+            # "Boat Name": competitor.get("Boat Name", None),
+            # "Helm": competitor["Helm"],
+            # "Crew": competitor.get("Crew", None),
+            # "Club": competitor.get("Club", None),
             "Start Time": start_time,
             "Start Date": start_date,
             "Finish Time": None,
@@ -146,10 +175,10 @@ def add_race_from_excel(competitors: pd.DataFrame, race_number: int, workbook_pa
     df_race = pd.concat([df_race, pd.DataFrame(rows)], ignore_index=True)
     df_race["Start Date"] = df_race["Start Date"].ffill() # forward fill from valid cell
     df_race["Start Time"] = df_race["Start Time"].ffill() # forward fill from valid cell
-    with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, #
-                           "display.max_colwidth", None, "display.precision", 2,
-                           "display.expand_frame_repr", False):
-        logger.debug(f'df_race  \t= \n{df_race}')
+    # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, #
+    #                        "display.max_colwidth", None, "display.precision", 2,
+    #                        "display.expand_frame_repr", False):
+    #     logger.debug(f'df_race  \t= \n{df_race}')
     return df_race
 
 def load_races_from_workbook(workbook_path: str):

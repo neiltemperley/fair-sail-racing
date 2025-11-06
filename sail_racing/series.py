@@ -116,16 +116,16 @@ class SailingSeries:
             self.df_races.loc[rdg_mask, f"{prefix}Points"] = self.df_races.loc[rdg_mask, "RDG"]
         return
 
-    def cross_race_handicap(self, formula=None) -> pd.DataFrame:
-        """
-        Example placeholder for cross-race handicapping calculations.
-        - formula: a function accepting a DataFrame of all races and returning a modified column.
-        """
-        combined = pd.concat(self.races.values(), keys=self.races.keys(), names=["Race Number"])
-        combined = combined.reset_index(level="Race Number").reset_index(drop=True)
-        if formula:
-            combined["Handicap"] = formula(combined)
-        return combined
+    # def cross_race_handicap(self, formula=None) -> pd.DataFrame:
+    #     """
+    #     Example placeholder for cross-race handicapping calculations.
+    #     - formula: a function accepting a DataFrame of all races and returning a modified column.
+    #     """
+    #     combined = pd.concat(self.races.values(), keys=self.races.keys(), names=["Race Number"])
+    #     combined = combined.reset_index(level="Race Number").reset_index(drop=True)
+    #     if formula:
+    #         combined["Handicap"] = formula(combined)
+    #     return combined
 
     @classmethod
     def write_input_template(cls, filename="Sail_Racing-Template.xlsx", num_races=3) -> bool:
@@ -166,11 +166,11 @@ if __name__ == "__main__":
     #series.races[2].loc[series.races[2]["Sail No"] == "1234", "RDG"] = 2.0
 
     # Compute series summary with 1 discard
-    df_summary = series.compute_series(discards=1)
-    write_spreadsheet(df_summary, "Series_Results.xlsx", sheet_name="Results", index=False)
-    #    df_summary.to_excel("Series_Results.xlsx", index=False)
-    logger.debug(f'df_summary \t= \n{df_summary}')
+    # df_summary = series.compute_series(discards=1)
+    # write_spreadsheet(df_summary, "Series_Results.xlsx", sheet_name="Results", index=False)
+    # #    df_summary.to_excel("Series_Results.xlsx", index=False)
+    # logger.debug(f'df_summary \t= \n{df_summary}')
 
     # Compute cross-race handicapping
-    df_handicap = series.cross_race_handicap(average_corrected_ratio)
-    logger.debug(f'df_handicap \t= \n{df_handicap}')
+    # df_handicap = series.cross_race_handicap(average_corrected_ratio)
+    # logger.debug(f'df_handicap \t= \n{df_handicap}')

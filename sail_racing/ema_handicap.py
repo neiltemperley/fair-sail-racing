@@ -140,7 +140,7 @@ class ProgressiveEMAHandicapA:
 
             df_boat["Blend Factor"] = used_factors
             df_boat["HER"] = her_flags
-            logger.debug(f'df_boat \t= \n{df_boat}')
+            # logger.debug(f'df_boat \t= \n{df_boat}')
             return df_boat
 
         # Apply per boat (groupby the ID index level)

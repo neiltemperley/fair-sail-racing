@@ -4,6 +4,7 @@ import re
 import sys
 # from datetime import datetime, timedelta, time
 from pathlib import Path
+from datetime import timedelta
 
 import pandas as pd
 from tabulate import tabulate
@@ -83,13 +84,35 @@ symbol = {
 }
 
 
+def seconds_to_hms(seconds) -> str:
+    """TODO describe function
+
+    :param seconds: 
+    :returns: 
+
+    """
+    # Ignore missing or already formatted entries
+    if pd.isna(seconds) or isinstance(seconds, str):
+        return seconds if isinstance(seconds, str) else ""
+    try:
+        td = timedelta(seconds=float(round(seconds)))
+        s = str(td)
+        # Drop leading 0: if no hours
+        if s.startswith("0:"):
+            s = s[2:]
+        return s
+    except Exception:
+        # Fallback for unexpected types
+        return str(seconds)
+
+
 def is_time_format(hms_str: str) -> bool:
     """HH:MM:SS or H:MM:SS"""
     return bool(re.fullmatch(r"\d{1,2}:\d{2}:\d{2}", hms_str))
 
 
 def normalize_preseries_handicap_quality(value: str) -> str:
-    """Handicap quality is High, Medium or Zero
+    """Handicap quality is Very, High, Medium or Zero
     Usage:
     df["Handicap Quality"] = df["Handicap Quality"].apply(normalize_handicap_quality)
     """
@@ -197,7 +220,7 @@ def check_headers(df: pd.DataFrame, valid_headers: list[str], filename: Path, sh
         source += f", in sheet '{sheetname}'"
     if missing_headers or unexpected_headers:
         s = "⚠️ Header name issues found"
-        logger.error(f'\n{s}{source}:')
+        logger.error(f'\n{s}{source}:', stacklevel=2)
         if missing_headers:
             print("  Missing expected headers:", missing_headers)
         if unexpected_headers:
@@ -205,7 +228,7 @@ def check_headers(df: pd.DataFrame, valid_headers: list[str], filename: Path, sh
         print("\
   NOTE: Make sure the first row (only) has the correct header names!\n\
         The second row and following should be data!")
-        logger.debug(f'I read this: \n{df.to_string(index=False)}')
+        logger.debug(f'I read this: \n{df.to_string(index=False)}', stacklevel=2)
         # raise ValueError(f'Bad or missing header!')
         exit(1)
     else:
