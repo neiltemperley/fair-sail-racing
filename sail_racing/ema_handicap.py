@@ -259,6 +259,8 @@ class ProgressiveEMAHandicapA:
             # Calculate corrected elapsed time
             df_races.loc[(race_n, ids_valid),
                          "Corrected Elapsed"] = (df_races.loc[(race_n, ids_valid), "Elapsed"] * df_races.loc[(race_n, ids_valid), "Pre-Race Handicap"])
+            df_races.loc[(race_n, ids_invalid), "Corrected Elapsed"] = df_races.loc[(race_n, ids_invalid), "Status"]
+
             # Harmonic mean of corrected times
             values = df_races.loc[(race_n, ids_valid), "Corrected Elapsed"].dropna()
             if len(values) > 0:
@@ -292,23 +294,23 @@ class ProgressiveEMAHandicapA:
         #     logger.debug(f'df_races \t= \n{df_races}')
         return
 
-    def calc_handicap_dataRACESBASED(self, df_competitors: pd.DataFrame, races: dict = {}):
-        """Calcs each boat's handicap results and new handicaps.
-        """
+    # def calc_handicap_dataRACESBASED(self, df_competitors: pd.DataFrame, races: dict = {}):
+    #     """Calcs each boat's handicap results and new handicaps.
+    #     """
 
-        # --------------------------------------------------------------
-        # Copy Pre-Series Handicap into Race 1 Pre-Race Handicap:
-        race1_no = min(races.keys())  # first race
-        races[race1_no] = races[race1_no].merge(df_competitors[["Sail No Norm", "Pre-Series Handicap"]], on="Sail No Norm", how="left")
-        races[race1_no].rename(columns={"Pre-Series Handicap": "Pre-Race Handicap"}, inplace=True)
-        # --------------------------------------------------------------
+    #     # --------------------------------------------------------------
+    #     # Copy Pre-Series Handicap into Race 1 Pre-Race Handicap:
+    #     race1_no = min(races.keys())  # first race
+    #     races[race1_no] = races[race1_no].merge(df_competitors[["Sail No Norm", "Pre-Series Handicap"]], on="Sail No Norm", how="left")
+    #     races[race1_no].rename(columns={"Pre-Series Handicap": "Pre-Race Handicap"}, inplace=True)
+    #     # --------------------------------------------------------------
 
-        for race_no, df in races.items():
-            valid_mask = df["Status"].isin({"OK", "Finished"})
-            df.loc[valid_mask, "Corrected Elapsed Time"] = df.loc[valid_mask, "Elapsed"] * df.loc[valid_mask, "Pre-Race Handicap"]
-            blend_factor = df.loc[valid_mask, "Blend Factor"]
-            df.loc[valid_mask, "Post-Race Handicap"] = (df.loc[valid_mask, "Pre-Race Handicap"] * (1 - blend_factor) +
-                                                        df.loc[valid_mask, "Race Performance"] * blend_factor)
-            df.loc[valid_mask, "Performance Increase"] = (df.loc[valid_mask, "Post-Race Handicap"] - df.loc[valid_mask, "Pre-Race Handicap"])
+    #     for race_no, df in races.items():
+    #         valid_mask = df["Status"].isin({"OK", "Finished"})
+    #         df.loc[valid_mask, "Corrected Elapsed Time"] = df.loc[valid_mask, "Elapsed"] * df.loc[valid_mask, "Pre-Race Handicap"]
+    #         blend_factor = df.loc[valid_mask, "Blend Factor"]
+    #         df.loc[valid_mask, "Post-Race Handicap"] = (df.loc[valid_mask, "Pre-Race Handicap"] * (1 - blend_factor) +
+    #                                                     df.loc[valid_mask, "Race Performance"] * blend_factor)
+    #         df.loc[valid_mask, "Performance Increase"] = (df.loc[valid_mask, "Post-Race Handicap"] - df.loc[valid_mask, "Pre-Race Handicap"])
 
-            df.loc[~valid_mask, "Post-Race Handicap"] = df.loc[~valid_mask, "Pre-Race Handicap"]  # no change on invalid values.
+    #         df.loc[~valid_mask, "Post-Race Handicap"] = df.loc[~valid_mask, "Pre-Race Handicap"]  # no change on invalid values.

@@ -21,6 +21,7 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 @dataclass
 class SeriesScorer:
     workbook_path: Path | str  # for discards
+    # series: Series
     df_competitors: pd.DataFrame
     df_races: pd.DataFrame
     discards: Discards = field(init=False)
@@ -30,22 +31,40 @@ class SeriesScorer:
     def __post_init__(self):
         self.discards = Discards.from_excel(Path(self.workbook_path))
 
-    def apply_discards(self):
-        self.discards.apply_in_place(self.df_races)
+    def apply_discards(self, is_handicap: bool = False):
+        logger.debug(f'self.df_races \t= \n{self.df_races}')
+        self.df_races = self.discards.apply_in_place(self.df_races, is_handicap)
+        logger.debug(f'self.df_races \t= \n{self.df_races}')
 
-    def compute_series_scores(self):
+    def compute_series_scores(
+        self,
+        is_handicap: bool = False,
+    ):
+        """Calcs final scores factoring in discards."""
+        result_prefix = "Handicap " if is_handicap else ""
         results = []
         for boat_id, df_boat in self.df_races.groupby(level="ID", sort=False):
-            total = df_boat["Points"].sum(min_count=1)
-            net = df_boat.loc[~df_boat["Discard"], "Points"].sum(min_count=1)
+            total = df_boat[f"{result_prefix}Points"].sum(min_count=1)
+            net = df_boat.loc[~df_boat[f"{result_prefix}Discard"], f"{result_prefix}Points"].sum(min_count=1)
             results.append((boat_id, total, net))
 
-        df_series = pd.DataFrame(results, columns=pd.Series(["ID", "Total Points", "Net Points"]))
-        df_series["Rank"] = df_series["Net Points"].rank(method="min").astype(int)
-        df_series.sort_values("Rank", inplace=True)
+        df_series = pd.DataFrame(results, columns=pd.Series(["ID", f"{result_prefix}Total Points", f"{result_prefix}Net Points"]))
+        df_series[f"{result_prefix}Rank"] = df_series[f"{result_prefix}Net Points"].rank(method="min").astype(int)
+        df_series.sort_values(f"{result_prefix}Rank", inplace=True)
         df_series.set_index("ID", inplace=True)
         self.df_series = df_series
         return df_series
+
+    def compute_series_scoresALT(
+        self,
+        result_prefix: str,
+        is_handicap: bool = False,
+    ):  # -> pd.DataFrame:
+        # time_col = "Corrected Elapsed" if is_handicap else "Elapsed"
+        result_prefix = "Handicap " if is_handicap else ""
+        pts_col = f"{result_prefix}Points"
+        df_series = (self.df_races.groupby("ID")[pts_col].sum().reset_index(
+            name=f"{result_prefix}Total Points").sort_values(f"{result_prefix}Total Points").reset_index(drop=True))
 
     def format_placings(self) -> pd.Series:
         return pd.Series(self.df_races.apply(lambda row: f"({int(row['Points'])})" if row["Discard"] else f"{int(row['Points'])}", axis=1))
@@ -152,13 +171,15 @@ class SeriesScorer:
             "Post-Race Handicap": "{:.3f}".format,
             "Race Performance": "{:.3f}".format,
             "Performance Increase": "{:.4f}".format,
-            "Elapsed": "{:.0f}".format,
+            # "Elapsed": "{:.0f}".format,
             "Corrected Elapsed": "{:.1f}".format,
         }
         # Formats columns that may have strings or floats or NaN. Blanks and NaN go to ""
         for col, func in formatters.items():
             if col in df.columns:
                 df[col] = df[col].astype(object).apply(lambda x: func(x) if isinstance(x, (int, float)) else ("" if pd.isna(x) else x))
+            # if col == "Elapsed":
+            #     df[col] = df["Status"]
         # --------------------------------------------------------------
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 2,
         #                        "display.expand_frame_repr", False):
@@ -202,6 +223,7 @@ class SeriesScorer:
 
     def scratch_to_html(self, filepath: str | Path = "zSeriesScratchResult.html", is_scratch: bool = True) -> Path:
         """Export the full results table to an HTML file."""
+        logger.warning('FIXME: TODO: Handicap points and placings not done yet.')
         if is_scratch:
             title: str = "Series Scratch Results"
             df_display = self.build_scratch_display_table()

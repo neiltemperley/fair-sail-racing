@@ -54,20 +54,23 @@ def calc_series(input: str = "Race_Series.xlsx"):
     phcp.calc_handicap_data(series.competitors, series.df_races)
     #
     # Placings and points:
-    for i in range(len(race_numbers)):
-        race_n = race_numbers[i]
-        series.assign_positions(race_n, is_handicap=False)
-        series.assign_positions(race_n, is_handicap=True)
-
-    scorer = SeriesScorer(input, series.competitors, series.df_races)
-    scorer.apply_discards()
+    # for i in range(len(race_numbers)):
+    #     race_n = race_numbers[i]
+    #     series.assign_positions(race_n, is_handicap=False)
+    #     series.assign_positions(race_n, is_handicap=True)
+    series.assign_positions(is_handicap=False)
+    series.assign_positions(is_handicap=True)
+    scorer = SeriesScorer(input, series.competitors)
+    scorer.apply_discards(series.df_races)
+    logger.debug(f'series.df_races \t= \n{series.df_races}')
     df_series = scorer.compute_series_scores()
+    # --------------------------------------------------------------
     # df_series_display = scorer.build_display_table()
     scorer.scratch_to_html(is_scratch=True)
     scorer.scratch_to_html("zSeriesHandicapResult.html", is_scratch=False)
     # scorer.export_html()
     # scorer.create_display_table()
-
+    # --------------------------------------------------------------
     df_races_to_csv(series.df_races, basename="zDebug")
     with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 2,
                            "display.expand_frame_repr", False):

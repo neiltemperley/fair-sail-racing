@@ -81,6 +81,10 @@ def add_race_from_excel(competitors: pd.DataFrame, race_number: int, workbook_pa
     Load race from Excel, calculate elapsed/corrected times,
     handle DNS/DNF/OCS, and store in self.races[race_number].
     """
+    # For error reporting:
+    source = f", in file '{workbook_path}'"
+    source += f", in sheet '{sheet_name}.'"
+
     wb_path = workbook_path
     # start_cell = pd.read_excel(wb_path, sheet_name=sheet_name)
     # logger.debug(f'start_cell \t= \n{start_cell}')
@@ -148,26 +152,38 @@ def add_race_from_excel(competitors: pd.DataFrame, race_number: int, workbook_pa
         }
         elapsed_str = str(row["Elapsed Time"]).strip().upper()  # may be a time or "DNS" etc.
         finish_str = str(row["Finish Time"]).strip().upper()  # may be a time or "DNS" etc.
+        elapsed_s: float = 0
         # -------------------------------------------------------------- 
         # If elapsed time data is provided it has priority.  Otherwise we use "Finish Time":
         if pd.notna(elapsed_str) and elapsed_str not in {"", "NAN"}:
             if elapsed_str in non_finish_codes:
-                result.update({"Status": elapsed_str, "Valid": False, "Finish Time": elapsed_str})
+                result.update({"Status": elapsed_str, "Valid": False, "Finish Time": elapsed_str, "Elapsed Time": elapsed_str, "Elapsed": elapsed_str})
             else:
-                logger.debug(f'elapsed_str \t= "{elapsed_str}"')
                 elapsed_str = elapsed_str.split()[-1]
                 t = datetime.strptime(elapsed_str, "%H:%M:%S")
                 elapsed_s = t.hour * 3600 + t.minute * 60 + t.second
+                # assert elapsed_s != 0, "Elapsed == 0!"
+                if elapsed_s == 0:
+                    s = f'⚠️ Data entry error.  Elapsed time equals zero for Boat {row["Sail No"]}'
+                    logger.error(f'\n{s}{source}')
+                    exit(1)
                 finish_time = start_time + timedelta(seconds=elapsed_s)
                 result.update({"Finish Time": finish_time, "Elapsed Time": elapsed_str, "Elapsed": elapsed_s})
         else:    # Check finish time instead:
             if finish_str in non_finish_codes:
-                result.update({"Status": finish_str, "Valid": False, "Elapsed": finish_str})
+                result.update({"Status": finish_str, "Valid": False, "Finish Time": finish_str, "Elapsed Time": finish_str, "Elapsed": finish_str})
             else:
                 finish_str = finish_str.split()[-1]  # 0 DAYS H:M:S -> '14:24:12'
                 finish_time = datetime.strptime(finish_str, "%H:%M:%S")
-                elapsed_s: float = (finish_time - start_time).total_seconds()
-                result.update({"Finish Time": finish_time, "Elapsed": elapsed_s})
+                elapsed_time = finish_time - start_time
+                elapsed_s: float = elapsed_time.total_seconds()
+                result.update({"Finish Time": finish_time, "Elapsed Time": elapsed_time, "Elapsed": elapsed_s})
+                # assert elapsed_s != 0, f'Elapsed == 0!.  Finish = {finish_time}. Start = {start_time}'
+                if elapsed_s == 0:
+                    s = f'⚠️ Data entry error.  Elapsed time equals zero for Boat {row["Sail No"]}'
+                    logger.error(f'\n{s}{source}')
+                    exit(1)
+                
         # -------------------------------------------------------------- 
         # yardstick = competitor.get("Yardstick", None)
         # corrected = elapsed * 1000.0 / yardstick if yardstick else elapsed
