@@ -157,7 +157,7 @@ def add_race_from_excel(competitors: pd.DataFrame, race_number: int, workbook_pa
         # If elapsed time data is provided it has priority.  Otherwise we use "Finish Time":
         if pd.notna(elapsed_str) and elapsed_str not in {"", "NAN"}:
             if elapsed_str in non_finish_codes:
-                result.update({"Status": elapsed_str, "Valid": False, "Finish Time": elapsed_str, "Elapsed Time": elapsed_str, "Elapsed": elapsed_str})
+                result.update({"Status": elapsed_str, "Valid": False, "Finish Time": pd.NaT, "Elapsed Time": pd.NaT, "Elapsed": pd.NA})
             else:
                 elapsed_str = elapsed_str.split()[-1]
                 t = datetime.strptime(elapsed_str, "%H:%M:%S")
@@ -168,16 +168,18 @@ def add_race_from_excel(competitors: pd.DataFrame, race_number: int, workbook_pa
                     logger.error(f'\n{s}{source}')
                     exit(1)
                 finish_time = start_time + timedelta(seconds=elapsed_s)
-                result.update({"Finish Time": finish_time, "Elapsed Time": elapsed_str, "Elapsed": elapsed_s})
+                elapsed_time = t - pd.Timestamp("1900-01-01")
+                result.update({"Finish Time": finish_time, "Elapsed Time": elapsed_time, "Elapsed": elapsed_s})
         else:    # Check finish time instead:
             if finish_str in non_finish_codes:
-                result.update({"Status": finish_str, "Valid": False, "Finish Time": finish_str, "Elapsed Time": finish_str, "Elapsed": finish_str})
+                result.update({"Status": finish_str, "Valid": False, "Finish Time": pd.NaT, "Elapsed Time": pd.NaT, "Elapsed": pd.NA})
             else:
                 finish_str = finish_str.split()[-1]  # 0 DAYS H:M:S -> '14:24:12'
                 finish_time = datetime.strptime(finish_str, "%H:%M:%S")
                 elapsed_time = finish_time - start_time
                 elapsed_s: float = elapsed_time.total_seconds()
-                result.update({"Finish Time": finish_time, "Elapsed Time": elapsed_time, "Elapsed": elapsed_s})
+                result.update({"Finish Time": pd.to_datetime(row["Finish Time"], format="%H:%M:%S", errors="coerce"), #
+                               "Elapsed Time": elapsed_time, "Elapsed": elapsed_s})
                 # assert elapsed_s != 0, f'Elapsed == 0!.  Finish = {finish_time}. Start = {start_time}'
                 if elapsed_s == 0:
                     s = f'⚠️ Data entry error.  Elapsed time equals zero for Boat {row["Sail No"]}'

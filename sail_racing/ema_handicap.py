@@ -104,6 +104,7 @@ class ProgressiveEMAHandicapA:
         Assumes 'ID' is in the index and 'Race No' is a column.
         """
 
+        # --------------------------------------------------------------
         def assign_boat_factors(df_boat):
             # df_boat is all rows for one boat
             boat_id = df_boat.name  # this is the ID when using groupby(level="ID")
@@ -135,102 +136,105 @@ class ProgressiveEMAHandicapA:
                         used_factors.append(blend_factors[-1])
                         her_flags.append(False)
                 else:
-                    used_factors.append(np.nan)
-                    her_flags.append(False)
+                    used_factors.append(pd.NA)
+                    her_flags.append(factor_idx < len(blend_factors))
 
             df_boat["Blend Factor"] = used_factors
             df_boat["HER"] = her_flags
-            # logger.debug(f'df_boat \t= \n{df_boat}')
+            logger.debug(f'df_boat \t= \n{df_boat}')
             return df_boat
 
+        # --------------------------------------------------------------
+        #
         # Apply per boat (groupby the ID index level)
-        # df_races = df_races.sort_values("Race No")
-        # df_races = df_races.groupby(level="ID", group_keys=False).apply(assign_boat_factors)
         # Sort in place
         df_races.sort_values("Race No", inplace=True)
-        # Apply per boat and assign directly to the same df_races
+        df_races["HER"] = pd.NA  # add this column
         df_races.update(df_races.groupby(level="ID", group_keys=False).apply(assign_boat_factors))
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3,
+        #                        "display.expand_frame_repr", False):
+        #     logger.debug(f'df_races for export \t= \n{df_races}')
         return df_races
 
-    def assign_blend_factorsOLD(self, df_races: pd.DataFrame):
-        """
-        #combined = combined.groupby("ID").apply(assign_blend_factors).reset_index(drop=True)
+    # def assign_blend_factorsOLD(self, df_races: pd.DataFrame):
+    #     """
+    #     #combined = combined.groupby("ID").apply(assign_blend_factors).reset_index(drop=True)
 
-        """
-        df_races = df_races.sort_values("Race No")  # .copy()
-        # Get the first boat_id from the index
-        boat_id = df_races.index.get_level_values("ID")[0]
-        # boat_id = df_races.iloc[0]["ID"]
-        # Access the "Handicap Confidence" for this boat_id directly via the index
-        confidence = self.competitors.loc[boat_id, "Handicap Confidence"]
-        # confidence = self.competitors.loc[self.competitors["ID"] == boat_id, "Handicap Confidence"].iloc[0]
-        confidence = confidence.strip().lower()
-        if confidence == "unknown":
-            logger.error(f'Missing confidence for Sail No "{self.competitors.loc[self.competitors["ID"] == boat_id, "Sail No"].iloc[0]}"')
-            confidence = "zero"
-        blend_factors = self.blend_factor_confidence[confidence]["pattern"]
-        # factors = factors_dict.get(boat_id, [])
+    #     """
+    #     df_races = df_races.sort_values("Race No")  # .copy()
+    #     # Get the first boat_id from the index
+    #     boat_id = df_races.index.get_level_values("ID")[0]
+    #     # boat_id = df_races.iloc[0]["ID"]
+    #     # Access the "Handicap Confidence" for this boat_id directly via the index
+    #     confidence = self.competitors.loc[boat_id, "Handicap Confidence"]
+    #     # confidence = self.competitors.loc[self.competitors["ID"] == boat_id, "Handicap Confidence"].iloc[0]
+    #     confidence = confidence.strip().lower()
+    #     if confidence == "unknown":
+    #         logger.error(f'Missing confidence for Sail No "{self.competitors.loc[self.competitors["ID"] == boat_id, "Sail No"].iloc[0]}"')
+    #         confidence = "zero"
+    #     blend_factors = self.blend_factor_confidence[confidence]["pattern"]
+    #     # factors = factors_dict.get(boat_id, [])
 
-        factor_idx = 0
-        used_factors = []
-        her_flags = []
-        for _, row in df_races.iterrows():
-            if row.get("Valid") == True:
-                if factor_idx < len(blend_factors):
-                    used_factors.append(blend_factors[factor_idx])
-                    her_flags.append(True)  # still in HER period
-                    factor_idx += 1
-                else:
-                    used_factors.append(blend_factors[-1])  # last factor
-                    her_flags.append(False)  # blend list exhausted
-            else:
-                # No valid time, keep NaN
-                used_factors.append(np.nan)
-                her_flags.append(False)  # blend list exhausted
-
-        df_races["Blend Factor"] = used_factors
-        df_races["HER"] = her_flags
-        # logger.debug(f'df_boat \t= \n{df_boat}')
-        return df_races
-
-    # def select_blend_factors(self, df_boat: pd.DataFrame, confidence: str = "zero"):
-    #     """Modifies a single boat's dataframe in place with blend factors to its races."""
-    #     # Define non-finish codes
-    #     # non_finish = {"DNS", "DNF", "OCS", "RET", "BFD", "UFD", "DSQ"}
-    #     # Replace non-finishes with NaN and drop them for handicap calc
-    #     df_boat["ValidElapsed"] = pd.to_numeric(df_boat["ElapsedTime"], errors="coerce")
-    #     df_valid = df_boat.dropna(subset=["ValidElapsed"]).reset_index(drop=True)
-    #     blend_pattern = self.blend_factor_confidence[confidence]
-    #     logger.debug(f'df_valid \t= \n{df_valid}')
-
-    #     # Apply progressive EMA
-    #     ema_values = []
-    #     blend_values = []
-    #     is_valid_handicap: list[bool] = []
-    #     ema = None
-    #     for i, r in enumerate(df_valid["ValidElapsed"]):
-    #         if i < len(blend_pattern):
-    #             alpha = blend_pattern[i]
-    #             is_valid_handicap.append(False)
+    #     factor_idx = 0
+    #     used_factors = []
+    #     her_flags = []
+    #     for _, row in df_races.iterrows():
+    #         if row.get("Valid") == True:
+    #             if factor_idx < len(blend_factors):
+    #                 used_factors.append(blend_factors[factor_idx])
+    #                 her_flags.append(True)  # still in HER period
+    #                 factor_idx += 1
+    #             else:
+    #                 used_factors.append(blend_factors[-1])  # last factor
+    #                 her_flags.append(False)  # blend list exhausted
     #         else:
-    #             alpha = blend_pattern[-1]  # stick with last blend value
-    #             is_valid_handicap.append(True)
+    #             # No valid time, keep NaN
+    #             used_factors.append(np.nan)
+    #             her_flags.append(False)  # blend list exhausted
 
-    #         if ema is None:
-    #             ema = r
-    #         else:
-    #             ema = alpha * r + (1 - alpha) * ema
+    #     df_races["Blend Factor"] = used_factors
+    #     df_races["HER"] = her_flags
+    #     # logger.debug(f'df_boat \t= \n{df_boat}')
+    #     return df_races
 
-    #         ema_values.append(ema)
-    #         blend_values.append(alpha)
+    # # def select_blend_factors(self, df_boat: pd.DataFrame, confidence: str = "zero"):
+    # #     """Modifies a single boat's dataframe in place with blend factors to its races."""
+    # #     # Define non-finish codes
+    # #     # non_finish = {"DNS", "DNF", "OCS", "RET", "BFD", "UFD", "DSQ"}
+    # #     # Replace non-finishes with NaN and drop them for handicap calc
+    # #     df_boat["ValidElapsed"] = pd.to_numeric(df_boat["ElapsedTime"], errors="coerce")
+    # #     df_valid = df_boat.dropna(subset=["ValidElapsed"]).reset_index(drop=True)
+    # #     blend_pattern = self.blend_factor_confidence[confidence]
+    # #     logger.debug(f'df_valid \t= \n{df_valid}')
 
-    #     df_valid["BlendFactor"] = blend_values
-    #     df_valid["EMA_Handicap"] = ema_values
-    #     df_valid["ValidHandicap"] = is_valid_handicap
+    # #     # Apply progressive EMA
+    # #     ema_values = []
+    # #     blend_values = []
+    # #     is_valid_handicap: list[bool] = []
+    # #     ema = None
+    # #     for i, r in enumerate(df_valid["ValidElapsed"]):
+    # #         if i < len(blend_pattern):
+    # #             alpha = blend_pattern[i]
+    # #             is_valid_handicap.append(False)
+    # #         else:
+    # #             alpha = blend_pattern[-1]  # stick with last blend value
+    # #             is_valid_handicap.append(True)
 
-    #     # Merge back with original
-    #     df_boat = df_boat.merge(df_valid[["Race No", "BlendFactor", "ValidHandicap"]], on="Race", how="left")
-    #     return
+    # #         if ema is None:
+    # #             ema = r
+    # #         else:
+    # #             ema = alpha * r + (1 - alpha) * ema
+
+    # #         ema_values.append(ema)
+    # #         blend_values.append(alpha)
+
+    # #     df_valid["BlendFactor"] = blend_values
+    # #     df_valid["EMA_Handicap"] = ema_values
+    # #     df_valid["ValidHandicap"] = is_valid_handicap
+
+    # #     # Merge back with original
+    # #     df_boat = df_boat.merge(df_valid[["Race No", "BlendFactor", "ValidHandicap"]], on="Race", how="left")
+    # #     return
 
     def calc_handicap_data(self, df_competitors: pd.DataFrame, df_races: pd.DataFrame):
         """Calcs each boat's handicap results and new handicaps.
@@ -259,7 +263,7 @@ class ProgressiveEMAHandicapA:
             # Calculate corrected elapsed time
             df_races.loc[(race_n, ids_valid),
                          "Corrected Elapsed"] = (df_races.loc[(race_n, ids_valid), "Elapsed"] * df_races.loc[(race_n, ids_valid), "Pre-Race Handicap"])
-            df_races.loc[(race_n, ids_invalid), "Corrected Elapsed"] = df_races.loc[(race_n, ids_invalid), "Status"]
+            df_races.loc[(race_n, ids_invalid), "Corrected Elapsed"] = pd.NA  # df_races.loc[(race_n, ids_invalid), pd.NA]
 
             # Harmonic mean of corrected times
             values = df_races.loc[(race_n, ids_valid), "Corrected Elapsed"].dropna()
@@ -270,11 +274,8 @@ class ProgressiveEMAHandicapA:
             logger.debug(f'harmonic_mean \t= {harmonic_mean:6.3f} [s]')
 
             # Performance
-            df_races.loc[(race_n, ids_valid), "Race Performance"] = (harmonic_mean / df_races.loc[(race_n, ids_valid), "Elapsed"])
-
+            df_races["Race Performance"] = harmonic_mean / df_races["Elapsed"]
             # Blend update
-            # logger.warning('FIXME: Hardwire!')
-            # df_races.loc[(race_n, slice(None)), "Blend Factor"] = 0.3
             blend_factor = df_races.loc[(race_n, ids_valid), "Blend Factor"]
             df_races.loc[(race_n, ids_valid), "Post-Race Handicap"] = (df_races.loc[(race_n, ids_valid), "Pre-Race Handicap"] * (1 - blend_factor) +
                                                                        df_races.loc[(race_n, ids_valid), "Race Performance"] * blend_factor)
@@ -293,24 +294,3 @@ class ProgressiveEMAHandicapA:
         #                        "display.expand_frame_repr", False):
         #     logger.debug(f'df_races \t= \n{df_races}')
         return
-
-    # def calc_handicap_dataRACESBASED(self, df_competitors: pd.DataFrame, races: dict = {}):
-    #     """Calcs each boat's handicap results and new handicaps.
-    #     """
-
-    #     # --------------------------------------------------------------
-    #     # Copy Pre-Series Handicap into Race 1 Pre-Race Handicap:
-    #     race1_no = min(races.keys())  # first race
-    #     races[race1_no] = races[race1_no].merge(df_competitors[["Sail No Norm", "Pre-Series Handicap"]], on="Sail No Norm", how="left")
-    #     races[race1_no].rename(columns={"Pre-Series Handicap": "Pre-Race Handicap"}, inplace=True)
-    #     # --------------------------------------------------------------
-
-    #     for race_no, df in races.items():
-    #         valid_mask = df["Status"].isin({"OK", "Finished"})
-    #         df.loc[valid_mask, "Corrected Elapsed Time"] = df.loc[valid_mask, "Elapsed"] * df.loc[valid_mask, "Pre-Race Handicap"]
-    #         blend_factor = df.loc[valid_mask, "Blend Factor"]
-    #         df.loc[valid_mask, "Post-Race Handicap"] = (df.loc[valid_mask, "Pre-Race Handicap"] * (1 - blend_factor) +
-    #                                                     df.loc[valid_mask, "Race Performance"] * blend_factor)
-    #         df.loc[valid_mask, "Performance Increase"] = (df.loc[valid_mask, "Post-Race Handicap"] - df.loc[valid_mask, "Pre-Race Handicap"])
-
-    #         df.loc[~valid_mask, "Post-Race Handicap"] = df.loc[~valid_mask, "Pre-Race Handicap"]  # no change on invalid values.

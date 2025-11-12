@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>{{ series.name }} Results</title>
+  <style>
+    body { font-family: sans-serif; margin: 2em; }
+    table { border-collapse: collapse; width: 100%; margin-bottom: 2em; }
+    th, td { border: 1px solid #ddd; padding: 0.5em; text-align: center; }
+    th { background: #f0f0f0; }
+  </style>
+</head>
+<body>
+  <h1>{{ series.name }} — Scratch Results</h1>
+  {{ series.df_series.to_html(index=False, classes="scratch") | safe }}
+
+  <!-- <h1>{{ series.name }} — Handicap Results</h1> -->
+  <!-- series.df_series_handicap.to_html(index=False, classes="handicap") | safe  -->
+</body>
+</html>

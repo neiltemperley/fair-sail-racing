@@ -23,8 +23,8 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # df_races = df_races.reindex(columns=[c for c in preferred_order if c in df.columns]) # handles extra columns
 preferred_order = [
     "Sail No", "Boat Name", "Helm", "Crew", "Club", "Start Date", "Start Time", "Finish Time", "Elapsed Time", "Elapsed", "Valid", "Status", "Placing",
-    "Points", "Corrected Elapsed", "Handicap Placing", "Handicap Points", "HER", "Pre-Race Handicap", "Race Performance", "Blend Factor",
-    "Performance Increase", "Post-Race Handicap"
+    "Points", "Discard", "Corrected Elapsed", "Handicap Placing", "Handicap Points", "HER", "Pre-Race Handicap", "Race Performance", "Blend Factor",
+    "Performance Increase", "Post-Race Handicap", "Handicap Discard"
 ]
 
 non_finish_codes = ["DNS", "DNF", "OCS", "RET", "BFD", "UFD", "DSQ"]

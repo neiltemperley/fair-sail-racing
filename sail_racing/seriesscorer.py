@@ -7,6 +7,7 @@ import pandas as pd
 
 from .discards import Discards
 from .utils import seconds_to_hms
+from .series import RaceSeries
 # ##############################################################
 logger = logging.getLogger(__name__)
 handler = logging.StreamHandler(sys.stdout)
@@ -20,30 +21,32 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 @dataclass
 class SeriesScorer:
-    workbook_path: Path | str  # for discards
-    # series: Series
-    df_competitors: pd.DataFrame
-    df_races: pd.DataFrame
+    series: RaceSeries
     discards: Discards = field(init=False)
-    df_series: pd.DataFrame = field(default_factory=pd.DataFrame, init=False)
     meta_cols: tuple = field(default=("Sail No", "Boat Name", "Helm", "Crew"))
 
     def __post_init__(self):
-        self.discards = Discards.from_excel(Path(self.workbook_path))
+        self.discards = Discards.from_excel(Path(self.series.race_series_workbook))
 
-    def apply_discards(self, is_handicap: bool = False):
-        logger.debug(f'self.df_races \t= \n{self.df_races}')
-        self.df_races = self.discards.apply_in_place(self.df_races, is_handicap)
-        logger.debug(f'self.df_races \t= \n{self.df_races}')
+    def apply_discards(self):
+        self.series.df_races = self.discards.apply_in_place(self.series.df_races, is_handicap=False)
+        self.series.df_races = self.discards.apply_in_place(self.series.df_races, is_handicap=True)
 
-    def compute_series_scores(
+    def compute_series_scores(self):
+        df_scratch = self._compute_series_scores(is_handicap=False)
+        logger.debug(f'self.series.df_races \t= \n{self.series.df_races}')
+        df_handicap = self._compute_series_scores(is_handicap=True)
+        self.series.df_series = pd.merge(df_scratch, df_handicap, left_index=True, right_index=True)
+        return self.series.df_series
+
+    def _compute_series_scores(
         self,
         is_handicap: bool = False,
     ):
         """Calcs final scores factoring in discards."""
         result_prefix = "Handicap " if is_handicap else ""
         results = []
-        for boat_id, df_boat in self.df_races.groupby(level="ID", sort=False):
+        for boat_id, df_boat in self.series.df_races.groupby(level="ID", sort=False):
             total = df_boat[f"{result_prefix}Points"].sum(min_count=1)
             net = df_boat.loc[~df_boat[f"{result_prefix}Discard"], f"{result_prefix}Points"].sum(min_count=1)
             results.append((boat_id, total, net))
@@ -52,33 +55,33 @@ class SeriesScorer:
         df_series[f"{result_prefix}Rank"] = df_series[f"{result_prefix}Net Points"].rank(method="min").astype(int)
         df_series.sort_values(f"{result_prefix}Rank", inplace=True)
         df_series.set_index("ID", inplace=True)
-        self.df_series = df_series
+        self.series.df_series = df_series
         return df_series
 
-    def compute_series_scoresALT(
-        self,
-        result_prefix: str,
-        is_handicap: bool = False,
-    ):  # -> pd.DataFrame:
-        # time_col = "Corrected Elapsed" if is_handicap else "Elapsed"
-        result_prefix = "Handicap " if is_handicap else ""
-        pts_col = f"{result_prefix}Points"
-        df_series = (self.df_races.groupby("ID")[pts_col].sum().reset_index(
-            name=f"{result_prefix}Total Points").sort_values(f"{result_prefix}Total Points").reset_index(drop=True))
+    # def compute_series_scoresALT(
+    #     self,
+    #     result_prefix: str,
+    #     is_handicap: bool = False,
+    # ):  # -> pd.DataFrame:
+    #     # time_col = "Corrected Elapsed" if is_handicap else "Elapsed"
+    #     result_prefix = "Handicap " if is_handicap else ""
+    #     pts_col = f"{result_prefix}Points"
+    #     df_series = (self.series.df_races.groupby("ID")[pts_col].sum().reset_index(
+    #         name=f"{result_prefix}Total Points").sort_values(f"{result_prefix}Total Points").reset_index(drop=True))
 
     def format_placings(self) -> pd.Series:
-        return pd.Series(self.df_races.apply(lambda row: f"({int(row['Points'])})" if row["Discard"] else f"{int(row['Points'])}", axis=1))
+        return pd.Series(self.series.df_races.apply(lambda row: f"({int(row['Points'])})" if row["Discard"] else f"{int(row['Points'])}", axis=1))
 
     def export_html(self, output_filename: str | Path = "zSeriesResults.html") -> Path:
         """Export races + series summary to an HTML file."""
-        if self.df_series.empty:
+        if self.series.df_series.empty:
             self.compute_series_scores()
 
-        df_races_display = self.df_races.copy()
+        df_races_display = self.series.df_races.copy()
         df_races_display["Place Display"] = self.format_placings()
 
         html = ("<h2>Race Results</h2>" + df_races_display.to_html(classes="races", border=1) + "<h2>Series Summary</h2>" +
-                self.df_series.to_html(classes="series", border=1))
+                self.series.df_series.to_html(classes="series", border=1))
 
         output_filename = Path(output_filename)
         output_filename.write_text(html, encoding="utf-8")
@@ -92,7 +95,7 @@ class SeriesScorer:
         - Far-right column: series Net Points
         """
         # Reset index for easier pivot
-        df = self.df_races.reset_index()
+        df = self.series.df_races.reset_index()
 
         # Identify data columns to include per race
         #data_cols = [c for c in df.columns if c not in ["Race No", "ID", "Helm", "Crew", "Club"]]
@@ -109,12 +112,12 @@ class SeriesScorer:
         df_pivot.columns = [f"R{race}_{col}" for race, col in df_pivot.columns]
 
         # Add series points from df_series
-        if "Net Points" in self.df_series.columns:
-            df_pivot["Series Points"] = self.df_series["Net Points"]
+        if "Net Points" in self.series.df_series.columns:
+            df_pivot["Series Points"] = self.series.df_series["Net Points"]
 
         # Optionally sort boats by rank
-        if "Rank" in self.df_series.columns:
-            df_pivot = df_pivot.reindex(self.df_series.sort_values("Rank").index)
+        if "Rank" in self.series.df_series.columns:
+            df_pivot = df_pivot.reindex(self.series.df_series.sort_values("Rank").index)
         logger.debug(f'df_pivot \t= \n{df_pivot}')
         return df_pivot
 
@@ -158,7 +161,7 @@ class SeriesScorer:
     def build_scratch_display_table(self, display_cols=("Elapsed", "Discard", "Points")) -> pd.DataFrame:
         """Assemble full regatta-style table with metadata, race data, and summary columns."""
         # display_cols = ("Elapsed", "Discard", "Points")
-        df = self.df_races.reset_index()
+        df = self.series.df_races.reset_index()
         # --------------------------------------------------------------
         # Cleanup for display!
         for col in df.columns:
@@ -195,15 +198,15 @@ class SeriesScorer:
         df_pivot.columns = [f"R{race} {col}" for race, col in df_pivot.columns]
 
         # Merge with competitor metadata
-        df_meta = self.df_competitors.loc[:, list(self.meta_cols)]
+        df_meta = self.series.df_competitors.loc[:, list(self.meta_cols)]
         df_out = df_meta.join(df_pivot, how="left")  # align by shared index ID
 
         # Add series summary columns
-        if not self.df_series.empty:
-            if "Rank" in self.df_series.columns:
-                df_out.insert(0, "Rank", self.df_series["Rank"])
-            if "Net Points" in self.df_series.columns:
-                df_out["Series Points"] = self.df_series["Net Points"]
+        if not self.series.df_series.empty:
+            if "Rank" in self.series.df_series.columns:
+                df_out.insert(0, "Rank", self.series.df_series["Rank"])
+            if "Net Points" in self.series.df_series.columns:
+                df_out["Series Points"] = self.series.df_series["Net Points"]
 
         # Sort by rank if available
         if "Rank" in df_out.columns:

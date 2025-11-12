@@ -21,9 +21,9 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
-class SailingSeries:
+class RaceSeries:
 
-    def __init__(self, race_series_workbook: str):
+    def __init__(self, name: str, race_series_workbook: str):
         """
         To get one race: race1 = self.df_races.loc[2] # Race 2
         # To look at all races:
@@ -31,15 +31,17 @@ class SailingSeries:
           pass
 
         """
+        self.name = name
         self.race_series_workbook = Path(race_series_workbook)
-        self.competitors: pd.DataFrame = load_competitors(self.race_series_workbook)
-        logger.debug(f'self.competitors \t= \n{self.competitors}')
+        self.df_competitors: pd.DataFrame = load_competitors(self.race_series_workbook)
+        logger.debug(f'self.competitors \t= \n{self.df_competitors}')
         self.races = {}  # dict: key = race_number, value = race DataFrame. Raw data.
         self.df_races: pd.DataFrame  # multi-index ["Race No", "ID"] # Working data.
+        self.df_series: pd.DataFrame  # series results
         # logger.debug(f'Race series file \t= "{self.race_series_file}"')
 
     def add_race(self, race_number: int, sheet_name: str):
-        df_race = add_race_from_excel(self.competitors, race_number, workbook_path=self.race_series_workbook, sheet_name=sheet_name)
+        df_race = add_race_from_excel(self.df_competitors, race_number, workbook_path=self.race_series_workbook, sheet_name=sheet_name)
         # Assign positions and points
         # df_race = self._assign_positions(df_race)
         # Store in the races dict
@@ -72,7 +74,12 @@ class SailingSeries:
         # logger.debug(f'Multi-Index Format ["Race No", "ID"] \t= \n{self.df_races}')
         return self.df_races
 
-    def assign_positions(
+    def assign_positions(self) -> None:
+        self._assign_positions(is_handicap=False)
+        self._assign_positions(is_handicap=True)
+        return
+
+    def _assign_positions(
         self,
         is_handicap: bool = False,
         discard_count: int = 0,
@@ -138,7 +145,7 @@ class SailingSeries:
 
             df_non_finishers = df_race[~valid_mask]
             df.loc[df_non_finishers.index, placing_col] = df.loc[df_non_finishers.index, "Status"]
-            non_finisher_points = len(self.competitors) + 1
+            non_finisher_points = len(self.df_competitors) + 1
             df.loc[df_non_finishers.index, pts_col] = non_finisher_points
 
             # Combine back
@@ -236,7 +243,7 @@ class SailingSeries:
 
 if __name__ == "__main__":
     # write_input_template()
-    series = SailingSeries(race_series_workbook="Race_Series.xlsx")
+    series = RaceSeries(race_series_workbook="Race_Series.xlsx")
     series.add_race(1, "Race 1")
 
     # series.add_race_from_excel(2, "Race_Series.xlsx", "Race 2")
