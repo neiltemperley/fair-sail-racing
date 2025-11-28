@@ -39,7 +39,7 @@ class SailWaveImportExporter(Exporter):
                 "Start Time": "Start",
                 "Finish Time": "Finish",
                 "Boat Name": "Boat",
-                "Helm": "HelmName",
+                "Skipper": "HelmName",
                 "Crew": "CrewName",
             })
         df["Class"] = "Tasar"

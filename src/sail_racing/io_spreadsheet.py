@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from .utils import check_headers, non_finish_codes
+from .utils import check_headers, non_finish_codes, create_unique_ids, normalize_sail_no
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -26,7 +26,7 @@ def init_df_race() -> pd.DataFrame:
             # "Race No": pd.Series(dtype=pd.Int64Dtype()),  # nullable integer
             "Sail No": pd.Series(dtype="str"),
             # "Boat Name": pd.Series(dtype="str"),
-            # "Helm": pd.Series(dtype="str"),
+            # "Skipper": pd.Series(dtype="str"),
             # "Crew": pd.Series(dtype="str"),
             # "Club": pd.Series(dtype="str"),
             "Start Date": pd.Series(dtype="datetime64[ns]"),
@@ -76,7 +76,7 @@ def read_discards_from_workbook(workbook_path: Path, sheet_name: str = "Discards
     
       
         
-def add_race_from_excel(competitors: pd.DataFrame, race_number: int, workbook_path: Path, sheet_name: str,):
+def parse_race_dataframe(competitors: pd.DataFrame, df_race_raw: pd.DataFrame, workbook_path: Path, sheet_name: str,):
     """
     Load race from Excel, calculate elapsed/corrected times,
     handle DNS/DNF/OCS, and store in self.races[race_number].
@@ -85,13 +85,22 @@ def add_race_from_excel(competitors: pd.DataFrame, race_number: int, workbook_pa
     source = f", in file '{workbook_path}'"
     source += f", in sheet '{sheet_name}.'"
 
-    wb_path = workbook_path
-    # start_cell = pd.read_excel(wb_path, sheet_name=sheet_name)
-    # logger.debug(f'start_cell \t= \n{start_cell}')
-    # key, value = start_cell.iloc[0, 0], start_cell.iloc[0, 1]
-    # if str(key).lower() != "starttime":
-    #     raise ValueError(f"Sheet {sheet_name} A1 must be 'StartTime'")
-    df_race_raw = pd.read_excel(wb_path, sheet_name=sheet_name)
+    # wb_path = workbook_path
+    # # start_cell = pd.read_excel(wb_path, sheet_name=sheet_name)
+    # # logger.debug(f'start_cell \t= \n{start_cell}')
+    # # key, value = start_cell.iloc[0, 0], start_cell.iloc[0, 1]
+    # # if str(key).lower() != "starttime":
+    # #     raise ValueError(f"Sheet {sheet_name} A1 must be 'StartTime'")
+    # df_race_raw = pd.read_excel(wb_path, sheet_name=sheet_name)
+
+    # logger.debug(f'competitors.iloc[0] \t= \n{competitors.iloc[0]}') 
+    # Drop completely empty rows
+    df_race_raw = df_race_raw.dropna(how="all")
+    # If only headers remain (no real data)
+    if len(df_race_raw) <= 1:
+        logger.warning(f'\n⚠️ Skipping "{sheet_name}": contains only column headers.')
+        return pd.DataFrame()   # test with if df.empty
+    # -------------------------------------------------------------- 
     expected_headers = [
         "Start Date",
         "Start Time",
@@ -99,7 +108,7 @@ def add_race_from_excel(competitors: pd.DataFrame, race_number: int, workbook_pa
         "Finish Time",
         "Elapsed Time",
     ]
-    if check_headers(df_race_raw, expected_headers, wb_path, sheetname=sheet_name):
+    if check_headers(df_race_raw, expected_headers, workbook_path, sheetname=sheet_name):
         pass  # exit(1)
     st_value = df_race_raw["Start Time"].iloc[0]
     start_time = datetime.strptime(str(st_value), "%H:%M:%S")
@@ -112,15 +121,15 @@ def add_race_from_excel(competitors: pd.DataFrame, race_number: int, workbook_pa
     rows = []
     for _, row in df_race_raw.iterrows():
         # -------------------------------------------------------------- 
-        sail_no_norm = str(row["Sail No"]).strip().upper()
+        sail_no_norm = normalize_sail_no(row["Sail No"])
         # logger.debug(f'sail_no_norm                \t= "{sail_no_norm}"')
-        # logger.debug(f'self.competitors["Sail No"] \t= \n{self.competitors["Sail No"]}') 
+        # logger.debug(f'competitors["Sail No"] \t= \n{competitors["Sail No"]}') 
         # Look up matching competitor:
         matches = competitors[
             competitors["Sail No"].astype(str).str.strip().str.upper() == sail_no_norm
         ]
         if matches.empty:
-            logger.error(f'\n⚠️ No competitor found matching Sail No: \"{row["Sail No"]}\" in Race {race_number}.')
+            logger.error(f'\n⚠️ No competitor found matching Sail No: \"{row["Sail No"]}\" in \"{sheet_name}\".')
             # KeyError(f'No competitor found for Sail No \"{row["Sail No"]}\"')
             exit(1)
         if len(matches) > 1:
@@ -130,7 +139,7 @@ def add_race_from_excel(competitors: pd.DataFrame, race_number: int, workbook_pa
         result = {
             "Sail No": competitor["Sail No"],
             # "Boat Name": competitor.get("Boat Name", None),
-            # "Helm": competitor["Helm"],
+            # "Skipper": competitor["Skipper"],
             # "Crew": competitor.get("Crew", None),
             # "Club": competitor.get("Club", None),
             "Start Time": start_time,
@@ -199,36 +208,29 @@ def add_race_from_excel(competitors: pd.DataFrame, race_number: int, workbook_pa
     #     logger.debug(f'df_race  \t= \n{df_race}')
     return df_race
 
-def load_races_from_workbook(workbook_path: str):
+def read_races_from_workbook(df_competitors: pd.DataFrame, workbook_path: Path):
     """Load valid race sheets from the workbook."""
     xls = pd.ExcelFile(workbook_path)
-    races = {}
-
+    races = []
+    skip_pattern = re.compile(r"^(Competitors|Discards|Notes|Comments)", re.IGNORECASE)
     race_pattern = re.compile(r"^Race\s*\d+$", re.IGNORECASE)
-
     for sheet_name in xls.sheet_names:
         # Only consider sheets that look like "Race 1", "Race 2", etc.
+        if skip_pattern.match(sheet_name.strip()):
+            continue
         if not race_pattern.match(sheet_name.strip()):
-            print(f"⚠️ Skipping '{sheet_name}': invalid race name.")
+            logger.error(f"\n⚠️ Skipping \"{sheet_name}\": invalid race/sheet name in workbook \"{workbook_path}\".\n Should be one race per sheet with the sheet names: Race 1, Race 2, etc.")
             continue
-
-        df = pd.read_excel(xls, sheet_name=sheet_name)
-        df.columns = df.columns.str.strip()
-
-        # Drop completely empty rows
-        df = df.dropna(how="all")
-
-        # If only headers remain (no real data)
-        if len(df) <= 1:
-            print(f"⚠️ Skipping '{sheet_name}': contains only headers.")
+        df_race_raw = pd.read_excel(xls, sheet_name=sheet_name)
+        df_race = parse_race_dataframe(df_competitors, df_race_raw, workbook_path, sheet_name)
+        if df_race.empty:
             continue
-
-        races[sheet_name] = df
-        print(f"✅ Added {sheet_name} with {len(df) - 1} entries.")
-
+        races.append(df_race)
+        create_unique_ids(df_race, workbook_path, sheetname=sheet_name)
+        df_race.insert(0, "ID", df_race.pop("ID"))  # move ID column after "Race No"
+        print(f"✅ Added \"{sheet_name}\" with {len(df_race) - 1} entries.")
     if not races:
-        print("⚠️ No valid race sheets found in workbook!")
-
+        logger.error(f'\n⚠️ No valid race sheets found in workbook "{workbook_path}"!')
     return races
 
 
@@ -246,7 +248,7 @@ def write_input_template(filename="Sail_Racing-Template.xlsx", num_races=3) -> b
     competitors_columns = pd.Series([  #
         "Sail No",
         "Boat Name",
-        "Helm",
+        "Skipper",
         "Crew",
         "Club",
         "Pre-Series Handicap",

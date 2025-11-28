@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from pandas.io.pytables import performance_doc
 from scipy.stats import hmean
 
 # ##############################################################
@@ -51,6 +52,24 @@ class ProgressiveEMAHandicapA:
                 "help": "No Handicap Establishment Races; handicaps are valid from race one onward.",
             },
         }
+
+    def mean_performance_deviation(self, df_race: pd.DataFrame):
+        """Mean Absolute Deviation.
+        Shows how well handicapping is working.
+        Absolute Deviation is less liable to be affected by outliers than a variance-style residual.
+        
+
+        :param df_race: 
+        :returns: 
+
+        """
+        # Expected vs Predicted
+        deviations = df_race["Race Performance"] - df_race["Pre-Race Handicap"]
+        mad = deviations.abs().mean()
+        # Alternative [more robust in large fleets.]
+        #median_residual = deviations.median()
+        #mad = (deviations - median_residual).abs().median()
+        return mad
 
     def confidence_help(self, indent: str = "    "):
         s = f"\
@@ -117,7 +136,7 @@ class ProgressiveEMAHandicapA:
                 sail_no = self.competitors.loc[boat_id, "Sail No"]
                 if isinstance(sail_no, pd.Series):
                     sail_no = sail_no.iloc[0]
-                logger.error(f'Missing confidence for Sail No "{sail_no}"')
+                logger.error(f'\n⚠️ Missing confidence for Sail No "{sail_no}"')
                 confidence = "zero"
 
             blend_factors = self.blend_factor_confidence[confidence]["pattern"]
@@ -141,7 +160,7 @@ class ProgressiveEMAHandicapA:
 
             df_boat["Blend Factor"] = used_factors
             df_boat["HER"] = her_flags
-            logger.debug(f'df_boat \t= \n{df_boat}')
+            #logger.debug(f'df_boat \t= \n{df_boat}')
             return df_boat
 
         # --------------------------------------------------------------
@@ -247,6 +266,9 @@ class ProgressiveEMAHandicapA:
 
         race_no = 1
         # Get all IDs from race 1
+        # logger.debug(f'df_races \t= \n{df_races.loc[race_no].index}')
+        # import pdb
+        # pdb.set_trace()  #### FIXME PDB ####
         ids_race1 = df_races.loc[race_no].index
         # Reindex will put NaNs if indexes are missing.
         df_races.loc[(race_no, ids_race1), "Pre-Race Handicap"] = (df_competitors.reindex(ids_race1)["Pre-Series Handicap"].values)
@@ -259,22 +281,25 @@ class ProgressiveEMAHandicapA:
             valid_mask = df_races.loc[race_n, "Valid"]
             ids_valid = df_races.loc[race_n].index[valid_mask]
             ids_invalid = df_races.loc[race_n].index[~valid_mask]
-
+            # --------------------------------------------------------------
             # Calculate corrected elapsed time
             df_races.loc[(race_n, ids_valid),
                          "Corrected Elapsed"] = (df_races.loc[(race_n, ids_valid), "Elapsed"] * df_races.loc[(race_n, ids_valid), "Pre-Race Handicap"])
             df_races.loc[(race_n, ids_invalid), "Corrected Elapsed"] = pd.NA  # df_races.loc[(race_n, ids_invalid), pd.NA]
 
             # Harmonic mean of corrected times
-            values = df_races.loc[(race_n, ids_valid), "Corrected Elapsed"].dropna()
-            if len(values) > 0:
-                harmonic_mean = hmean(values)
+            corrected_elapsed = df_races.loc[(race_n, ids_valid), "Corrected Elapsed"].dropna()
+            if len(corrected_elapsed) > 0:
+                harmonic_mean = hmean(corrected_elapsed)
             else:
                 harmonic_mean = float("nan")
-            logger.debug(f'harmonic_mean \t= {harmonic_mean:6.3f} [s]')
-
+            logger.debug(f'race: {race_n}.  N = {len(corrected_elapsed)}; harmonic_mean \t= {harmonic_mean:6.3f} [s]')
+            # --------------------------------------------------------------
             # Performance
-            df_races["Race Performance"] = harmonic_mean / df_races["Elapsed"]
+            elapsed = df_races.loc[(race_n, ids_valid), "Elapsed"].dropna()
+            df_races.loc[(race_n, ids_valid), "Race Performance"] = harmonic_mean / elapsed
+            df_races.loc[(race_n, ids_valid), "Handicap Performance"] = harmonic_mean / corrected_elapsed
+
             # Blend update
             blend_factor = df_races.loc[(race_n, ids_valid), "Blend Factor"]
             df_races.loc[(race_n, ids_valid), "Post-Race Handicap"] = (df_races.loc[(race_n, ids_valid), "Pre-Race Handicap"] * (1 - blend_factor) +
@@ -293,4 +318,28 @@ class ProgressiveEMAHandicapA:
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 2,
         #                        "display.expand_frame_repr", False):
         #     logger.debug(f'df_races \t= \n{df_races}')
+
+        #
+        # --------------------------------------------------------------
+        # Create a column with the mean performance absolute deviation
+        mpd_per_race = df_races.groupby(level="Race No").apply(self.mean_performance_deviation)
+        df_races["Mean Perf. Devn"] = (df_races.index.get_level_values("Race No").map(mpd_per_race))
         return
+
+    def mean_performance_deviation(self, df_race: pd.DataFrame):
+        """Mean Absolute Deviation.
+        Shows how well handicapping is working.
+        Absolute Deviation is less liable to be affected by outliers than a variance-style residual.
+        
+
+        :param df_race: 
+        :returns: 
+
+        """
+        # Expected vs Predicted
+        deviations = df_race["Race Performance"] - df_race["Pre-Race Handicap"]
+        mad = deviations.abs().mean()
+        # Alternative [more robust in large fleets.]
+        #median_residual = deviations.median()
+        #mad = (deviations - median_residual).abs().median()
+        return mad

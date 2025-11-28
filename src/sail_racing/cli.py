@@ -2,7 +2,9 @@ import logging
 import sys, os
 
 import pandas as pd
-import shutil, typer
+# import shutil, typer
+from cyclopts import App  # pyright: ignore
+
 from rich.console import Console
 
 from .ema_handicap import ProgressiveEMAHandicapA
@@ -22,8 +24,9 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 os.environ["COLUMNS"] = "200"
-typer.main.rich_console = Console(width=200)  # pyright: ignore
-app = typer.Typer(help="""\
+# typer.main.rich_console = Console(width=200)  # pyright: ignore
+
+app = App(help="""\
 Sailing Race Analysis Software.\n
 Provides a fast way to enter sail racing results using Excel spreadsheets for input.\n
 Optionally produces output suitable for nice publication SailWave.\n
@@ -38,15 +41,20 @@ Neil Temperley, 2025-10-31""")
 #     typer.echo(f"✅ Race added from {filepath}")
 
 
-@app.command()
-def calc_series(input: str = "Race_Series.xlsx"):
-    """Calculate race series results to date."""
+@app.command
+def calc_series(
+    input: str = "Race_Series.xlsx",
+    members_only: bool = True,
+):
+    """Calculate race series results to date.
+
+    :param input: Excel file Series info.
+    :param is_members_only: True if we only include member in results.
+
+    """
+
     series = RaceSeries("Test", race_series_workbook=input)
-    series.add_race(1, "Race 1")
-    series.add_race(2, "Race 2")
-    series.races_to_df()
-    logger.warning('FIXME: Maybe delete Sail No from Races?')
-    race_numbers = sorted(series.df_races.index.get_level_values("Race No").unique())
+    series.read_races_from_workbook(is_members_only=members_only)
     phcp = ProgressiveEMAHandicapA(series.df_competitors)
     # Tidy columns:
     cols = [c for c in preferred_order if c in series.df_races.columns]
@@ -91,23 +99,32 @@ def calc_series(input: str = "Race_Series.xlsx"):
     return
 
 
-@app.command()
+@app.command
 def check_competitors(
-        output: str = typer.Option("summary.xlsx", "--output", "-o", help="Output file name"),
-        include_details: bool = typer.Option(False, "--details", "-d", help="Include per-race breakdowns"),
+    output: str = "summary.xlsx",
+    include_details: bool = False,
 ):
-    """Check competitor list for duplicate or missing sail numbers."""
+    """Check competitor list for duplicate or missing sail numbers.
+    
+    :param output: Output filename "summary.xlsx"
+    :param include_details: Default False.
+    :returns: 
+    """
     # s = SailingSeries()
     # s.load_competitors(filepath)
     # s.check_unique_sailnos()
-    typer.echo("✅ Competitor list checked.")
+    logging.info("✅ Competitor list checked.")
 
 
-@app.command()
+@app.command
 def make_template(output: str = "Race_Series-Template.xlsx"):
-    """Create an empty input Race Series template workbook with sheets for Competitors and Races."""
+    """Create an empty input Race Series template workbook with sheets for Competitors and Races.
+    
+    :param output: "Race_Series-Template.xlsx"
+    """
+
     if RaceSeries.write_input_template(output):
-        typer.echo(f"✅ Template written to {output}")
+        logging.info(f"✅ Template written to {output}")
 
 
 if __name__ == "__main__":

@@ -7,7 +7,8 @@ from pathlib import Path
 from datetime import timedelta
 
 import pandas as pd
-from tabulate import tabulate
+import numpy as np
+# from tabulate import tabulate
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -22,12 +23,12 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # Usage: df_races = df_races[preferred_order]  # reorder
 # df_races = df_races.reindex(columns=[c for c in preferred_order if c in df.columns]) # handles extra columns
 preferred_order = [
-    "Sail No", "Boat Name", "Helm", "Crew", "Club", "Start Date", "Start Time", "Finish Time", "Elapsed Time", "Elapsed", "Valid", "Status", "Placing",
+    "Sail No", "Boat Name", "Skipper", "Crew", "Club", "Start Date", "Start Time", "Finish Time", "Elapsed Time", "Elapsed", "Valid", "Status", "Placing",
     "Points", "Discard", "Corrected Elapsed", "Handicap Placing", "Handicap Points", "HER", "Pre-Race Handicap", "Race Performance", "Blend Factor",
     "Performance Increase", "Post-Race Handicap", "Handicap Discard"
 ]
 
-non_finish_codes = ["DNS", "DNF", "OCS", "RET", "BFD", "UFD", "DSQ"]
+non_finish_codes = ["DNC", "DNS", "DNF", "OCS", "RET", "BFD", "UFD", "DSQ"]
 
 # emoji_symbols_extended.py
 symbol = {
@@ -85,7 +86,7 @@ symbol = {
 
 
 def seconds_to_hms(seconds) -> str:
-    """TODO describe function
+    """Convert seconds to HHMMSS format.
 
     :param seconds: 
     :returns: 
@@ -160,6 +161,38 @@ def write_spreadsheet(df: pd.DataFrame, filename: str, sheet_name="Sheet1", inde
     print(f"✅ DataFrame written to {filename} using engine '{engine}'")
 
 
+def normalise_member(x):
+    """Member is a string yes or no.
+    Usage: df['Sail No'] = df['Sail No'].apply(normalize_sail_no)
+    :param x:
+    :returns:
+    """
+    # missing values become ""
+    if x is None:
+        return "NO"
+    return str(x).strip().upper()
+
+
+def normalize_sail_no(x):
+    """Sail numbers can be strings or integers.  But pandas excel might read them as floats so fix them all to be
+    strings without decimals.
+    Usage: df['Sail No'] = df['Sail No'].apply(normalize_sail_no)
+    :param x:
+    :returns:
+    """
+    # missing values become ""
+    if x is None or (isinstance(x, float) and np.isnan(x)):
+        return ""
+    # floats like 2890.0 -> "2890"
+    if isinstance(x, float) and x.is_integer():
+        return str(int(x))
+    # int -> str
+    if isinstance(x, int):
+        return str(x)
+    # everything else -> str
+    return str(x).strip().upper()
+
+
 def sail_no_to_ID(sail_no):
     """Conver Sail No to an ID."""
     return sail_no.strip().upper()
@@ -195,6 +228,7 @@ def create_unique_ids(df: pd.DataFrame, filename: Path, sheetname: str = ""):
 
 def to_capitalized_with_spaces(s):
     # Add spaces before internal capitals (e.g. FinishTime → Finish Time)
+    s = str(s)  # convert to string for safety
     s = re.sub(r'(?<=[a-z])([A-Z])', r' \1', s)
     # Replace underscores with spaces
     s = re.sub(r'[_\s]+', ' ', s.strip())
@@ -202,7 +236,41 @@ def to_capitalized_with_spaces(s):
     return s.title()
 
 
-def check_headers(df: pd.DataFrame, valid_headers: list[str], filename: Path, sheetname: str = ""):
+def normalise_competitor_headers(df: pd.DataFrame, regex_map: dict):
+    """Normalise headers to standard names.
+    A partial match is sufficient.
+    
+
+    :param df: input dataframe.
+    :param regex_map: map acceptable names to internal preferred names.
+        e.g. competitor_headers_map = {
+          r"helm|skipper|helms?": "Skipper",
+          r"crew": "Crew",
+          r"sail[\\s_]*no|sail[\\s_]*number|sail": "Sail Number",
+          r"boat[\\s_]*name|name": "Boat Name",
+          r"sailing[\\s_]*club|club": "Club",
+          r"tansw[\\s_]*member|member": "Member",
+          r"sailing[\\s_]*club|c|club": "Club",
+        }   
+    :returns: modified dataframe.
+
+    """
+    new_cols = []
+    for col in df.columns:
+        col_clean = col.strip().lower()
+        replaced = None
+
+        for pattern, preferred in regex_map.items():
+            if re.fullmatch(pattern, col_clean) or re.search(pattern, col_clean):
+                replaced = preferred
+                break
+
+        new_cols.append(replaced if replaced else col)
+    df.columns = new_cols
+    return df
+
+
+def check_headers(df: pd.DataFrame, valid_headers: list[str], filename: Path, sheetname: str = "", is_report_unexpected: bool = False):
     """Check expected headers are valid
 
     :param df: 
@@ -218,7 +286,7 @@ def check_headers(df: pd.DataFrame, valid_headers: list[str], filename: Path, sh
         source += f" in file '{filename}'"
     if sheetname:
         source += f", in sheet '{sheetname}'"
-    if missing_headers or unexpected_headers:
+    if missing_headers or (unexpected_headers and is_report_unexpected):
         s = "⚠️ Header name issues found"
         logger.error(f'\n{s}{source}:', stacklevel=2)
         if missing_headers:
@@ -281,10 +349,11 @@ def format_and_export(df: pd.DataFrame,
     # Reorder columns (keeping only those that exist)
     cols = [c for c in preferred_order if c in df.columns]
     extras = [c for c in df.columns if c not in cols]
-    df = df[cols + extras]
+    df = pd.DataFrame(df[cols + extras])
 
     if show:
-        print("\n" + tabulate(df, headers="keys", tablefmt="psql", showindex=False, numalign=justify))
+        logger.warning('FIXME: tabulate')
+        # print("\n" + tabulate(df, headers="keys", tablefmt="psql", showindex=False, numalign=justify))
 
     if filename:
         filename = Path(filename)

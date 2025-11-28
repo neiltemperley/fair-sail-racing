@@ -49,11 +49,12 @@ class Discards:
         # Sort in-place, preserving MultiIndex
         df_races.sort_index(level=["ID", "Race No"], inplace=True)
         df_races[f"{result_prefix}Discard"] = False
-        logger.debug(f'df_races\t= \n{df_races}')
+        # logger.debug(f'df_races\t= \n{df_races}')
 
         # Group by boat ID
         for boat_id, df_boat in df_races.groupby(level="ID", sort=False):
-            points = df_boat[f"{result_prefix}Points"].to_numpy(dtype=float)
+            # points = df_boat[f"{result_prefix}Points"].to_numpy(dtype=float)
+            points = df_boat[f"{result_prefix}Points"].replace({pd.NA: np.nan}).to_numpy(dtype=float)
             valid_mask = np.isfinite(points)
             n_races = valid_mask.sum()
             n_discards = self.get_discards_allowed(n_races)
@@ -72,5 +73,5 @@ class Discards:
         df_races = df_races.assign(_race_no=df_races.index.get_level_values("Race No"))
         df_races.sort_values(by=["_race_no", "Points"], inplace=True)
         df_races.drop(columns="_race_no", inplace=True)
-        logger.debug(f'df_races \t= \n{df_races}')
+        # logger.debug(f'df_races \t= \n{df_races}')
         return df_races

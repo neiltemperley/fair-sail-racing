@@ -23,7 +23,7 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 class SeriesScorer:
     series: RaceSeries
     discards: Discards = field(init=False)
-    meta_cols: tuple = field(default=("Sail No", "Boat Name", "Helm", "Crew"))
+    meta_cols: tuple = field(default=("Sail No", "Boat Name", "Skipper", "Crew"))
 
     def __post_init__(self):
         self.discards = Discards.from_excel(Path(self.series.race_series_workbook))
@@ -34,7 +34,7 @@ class SeriesScorer:
 
     def compute_series_scores(self):
         df_scratch = self._compute_series_scores(is_handicap=False)
-        logger.debug(f'self.series.df_races \t= \n{self.series.df_races}')
+        # logger.debug(f'self.series.df_races \t= \n{self.series.df_races}')
         df_handicap = self._compute_series_scores(is_handicap=True)
         self.series.df_series = pd.merge(df_scratch, df_handicap, left_index=True, right_index=True)
         return self.series.df_series
@@ -52,7 +52,8 @@ class SeriesScorer:
             results.append((boat_id, total, net))
 
         df_series = pd.DataFrame(results, columns=pd.Series(["ID", f"{result_prefix}Total Points", f"{result_prefix}Net Points"]))
-        df_series[f"{result_prefix}Rank"] = df_series[f"{result_prefix}Net Points"].rank(method="min").astype(int)
+        # Int64 handles NA properly:
+        df_series[f"{result_prefix}Rank"] = df_series[f"{result_prefix}Net Points"].rank(method="min").astype("Int64")
         df_series.sort_values(f"{result_prefix}Rank", inplace=True)
         df_series.set_index("ID", inplace=True)
         self.series.df_series = df_series
@@ -98,7 +99,7 @@ class SeriesScorer:
         df = self.series.df_races.reset_index()
 
         # Identify data columns to include per race
-        #data_cols = [c for c in df.columns if c not in ["Race No", "ID", "Helm", "Crew", "Club"]]
+        #data_cols = [c for c in df.columns if c not in ["Race No", "ID", "Skipper", "Crew", "Club"]]
         data_cols = [c for c in df.columns if c in ["Sail No", "Boat Name", "Elapsed", "Status", "Placing"]]
 
         # Create a MultiIndex for columns: (Race No, data_col)
