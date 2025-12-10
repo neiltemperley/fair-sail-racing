@@ -21,7 +21,10 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 @dataclass
 class Discards:
-    """Holds and applies discard rules."""
+    """Holds and applies discard rules.
+    "If a boat has two or more equal worst scores, the score(s) for the race(s) sailed earliest in the series shall be
+    excluded."
+    """
     pattern: list[tuple[int, int]] = field(default_factory=list)
 
     @classmethod
@@ -54,15 +57,19 @@ class Discards:
         # Group by boat ID
         for boat_id, df_boat in df_races.groupby(level="ID", sort=False):
             # points = df_boat[f"{result_prefix}Points"].to_numpy(dtype=float)
+            # There should be no invalid points at this stage
             points = df_boat[f"{result_prefix}Points"].replace({pd.NA: np.nan}).to_numpy(dtype=float)
             valid_mask = np.isfinite(points)
+            logger.debug(f'valid_mask \t= \n{valid_mask}')
+            logger.debug(f'Length valid_mask \t= \n{len(valid_mask)}')
+            logger.warning('FIXME: Maybe add assert here??')
             n_races = valid_mask.sum()
             n_discards = self.get_discards_allowed(n_races)
             if n_discards == 0:
                 continue
 
             # Find which races to discard
-            valid_indices = np.flatnonzero(valid_mask)
+            valid_indices = np.flatnonzero(valid_mask)  # should be all races?
             discard_local = np.argsort(points[valid_mask])[-n_discards:]
             discard_indices = valid_indices[discard_local]
 
@@ -75,3 +82,5 @@ class Discards:
         df_races.drop(columns="_race_no", inplace=True)
         # logger.debug(f'df_races \t= \n{df_races}')
         return df_races
+
+    # def calc_sort_accum_points(self, df_races: pd.DataFrame):

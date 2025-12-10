@@ -59,6 +59,7 @@ def load_competitors(
     df['Sail No'] = df['Sail No'].apply(normalize_sail_no)
     df["Handicap Confidence"] = df["Handicap Confidence"].apply(normalize_preseries_handicap_quality)  # clean data
     df["Member"] = df["Member"].apply(normalise_member)
+    df["Include"] = df["Include"].apply(normalise_member)
     # if is_members_only:
     #     df = df[df["Member"].astype(str).str.strip() == "YES"]
     # Remove rows with missing Sail No

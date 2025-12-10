@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import pandas as pd
 
 from .base import Exporter
-from ..series import RaceSeries
+from ..races import Races
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -23,14 +23,14 @@ class ExcelSanityExporter(Exporter):
     """Exports all series data for cross-checking and sanity review."""
     filename: str = "sanity_check.xlsx"
 
-    def export(self, series: RaceSeries):
+    def export(self, series: Races):
         path = self._path(f"{series.name}_{self.filename}")
         df_races: pd.DataFrame = series.df_races.copy()
         # df_races["Elapsed Time"] = df_races["Elapsed Time"].apply(lambda x: str(x).split()[-1] if pd.notna(x) else "")
         df_races["Elapsed Time"] = df_races["Elapsed Time"] / pd.Timedelta(days=1)  # convert to Excel fraction of a day.
         with pd.ExcelWriter(path, engine="openpyxl") as writer:
             df_races.to_excel(writer, sheet_name="Races")
-            series.df_series.to_excel(writer, sheet_name="Series Summary")
+            series.df_scores.to_excel(writer, sheet_name="Series Summary")
             if hasattr(series, "df_competitors"):
                 series.df_competitors.to_excel(writer, sheet_name="Competitors")
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3,

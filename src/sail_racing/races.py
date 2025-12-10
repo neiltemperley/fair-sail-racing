@@ -22,7 +22,15 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
-class RaceSeries:
+class Races:
+    """Races are result for each boat but grouped together for a series.
+    Total number of boats determines penalty points for DSQ etc.
+    Also manages Performance and Handicapping:
+      Harmonic Mean of Corrected Elapsed times is the reference Elapsed Time
+      used for handicapping.
+    Also contains progressive series scores.
+    Note: Series focusses on managing drops and proper scoring using RRS A8.
+    """
 
     def __init__(self, name: str, race_series_workbook: str):
         """
@@ -38,7 +46,7 @@ class RaceSeries:
         logger.debug(f'self.competitors \t= \n{self.df_competitors}')
         self.races: list = []  # Raw data.
         self.df_races: pd.DataFrame  # multi-index ["Race No", "ID"] # Working data.
-        self.df_series: pd.DataFrame  # series results
+        # self.df_series: pd.DataFrame  # series results
         # logger.debug(f'Race series file \t= "{self.race_series_file}"')
 
     def read_races_from_workbook(
@@ -55,7 +63,7 @@ class RaceSeries:
         self.races_to_df()
         if is_members_only:
             # df_competitors has index = ID
-            ids_to_remove = self.df_competitors.index[self.df_competitors["Member"] != "YES"].tolist()
+            ids_to_remove = self.df_competitors.index[self.df_competitors["Include"] != "YES"].tolist()
             self.df_competitors = self.df_competitors.drop(index=ids_to_remove, errors="ignore")
             self.df_races = self.df_races.drop(index=ids_to_remove, level="ID", errors="ignore")
         logger.warning('FIXME: Maybe this belongs later?')
@@ -146,27 +154,27 @@ class RaceSeries:
     def _assign_positions(
         self,
         is_handicap: bool = False,
-        discard_count: int = 0,
     ) -> None:
         """
         Assign positions and low-point scores for each race based on elapsed or corrected times.
 
-        Operates in-place on ``self.df_races``, which must have a MultiIndex with levels
-        ("Race No", "ID").
+        Operates in-place on ``self.df_races``, which must have a MultiIndex with levels ("Race No", "ID").
 
-        Positions and points are stored in new columns named
-        f"{result_prefix}Position" and f"{result_prefix}Points".
+        Positions and points are stored in new columns named f"{result_prefix}Position" and f"{result_prefix}Points".
         If discard_count > 0, an additional column f"{result_prefix}Discard" is created.
 
         Ties are given equal positions and average points (e.g. two tied for 2nd each receive 2.5 points).
         Non-finishers (e.g. DNS, DNF, DSQ) receive points equal to number_of_finishers + 1.
 
+        
+
         :param time_col: Name of the column containing race times (e.g. "Elapsed" or "Corrected Elapsed").
         :param result_prefix: Prefix for output column names (e.g. "Scratch" or "Handicap").
-        :param non_finish_codes: Optional list of result codes indicating non-finishers.
-                             Defaults to ["DNS", "DNF", "OCS", "RET", "DSQ"].
-        :param discard_count: Number of worst results to discard per competitor. Default is 0 (no discards).
-        :return: None. Updates self.df_races in place with calculated positions, points, and optional discard flags.
+        :param non_finish_codes: Optional list of result codes indicating non-finishers.  Defaults to ["DNS", "DNF",
+            "OCS", "RET", "DSQ"].
+        :param discard_count: Number of worst results to discard per competitor.  Default is 0 (no discards).
+
+        :return: None.  Updates self.df_races in place with calculated positions, points, and optional discard flags.
         """
         time_col = "Corrected Elapsed" if is_handicap else "Elapsed"
         result_prefix = "Handicap " if is_handicap else ""
@@ -193,10 +201,7 @@ class RaceSeries:
             df_race = df_race.copy()
 
             valid_mask = df_race["Valid"]
-            # df_valid = df_race[valid_mask].sort_values(time_col)
             df_valid = df_race.loc[valid_mask].sort_values(time_col)
-            # df_valid = df_race.loc["Valid"].sort_values(time_col)
-            # df_valid = df_race.loc[df_race["Valid"]].sort_values(by=[time_col])
 
             # Assign positions with ties handled (average position)
             logger.warning('FIXME: Check tie breaking.')
@@ -216,85 +221,21 @@ class RaceSeries:
             # Combine back
             # df.update(pd.concat([df_valid, df_non_finishers]))
             df.update(pd.concat([non_empty(df_valid), non_empty(df_non_finishers)]))
-
-        # --- Apply discards if requested ---
-        # logger.warning('FIXME: Move to separate step.')
-        # if discard_count > 0:
-        #     # Work per competitor
-        #     disc_col = f"{result_prefix}Discard"
-        #     df[disc_col] = False
-
-        #     for boat_id, df_boat in df.groupby(level="ID", sort=False):
-        #         # Collect points only for valid races
-        #         df_valid = df_boat[df_boat[pts_col].notna()].copy()
-        #         if len(df_valid) <= discard_count:
-        #             continue
-
-        #         # Sort by points descending (worst first)
-        #         worst_indices = df_valid.sort_values(pts_col, ascending=False).head(discard_count).index  # pyright: ignore
-        #         df.loc[worst_indices, disc_col] = True
-        #         df.loc[worst_indices, pts_col] = 0  # dropped races score zero in totals
-
-        # --- Write back in place ---
+        # Update in place:
         self.df_races[[placing_col, pts_col]] = df[[placing_col, pts_col]]
-        # if discard_count > 0:
-        #     self.df_races[f"{result_prefix}Discard"] = df[f"{result_prefix}Discard"]
         return
 
-    # def assign_positionsOLD(self, race_no: int, is_handicap: bool = False) -> None:
-    #     """
-    #     Assign positions and low-point scoring for a single race in a MultiIndex DataFrame
-    #     (levels: Race No, ID), including DSQ/DNF/DNS/etc. and optional RDG points.
-
-    #     Updates self.df_races in place.
-    #     """
-    #     time_key = "Corrected Elapsed" if is_handicap else "Elapsed"
-    #     prefix = "Handicap " if is_handicap else ""
-
-    #     non_finish_codes = ["DNS", "DNF", "OCS", "RET", "BFD", "UFD", "DSQ"]
-
-    #     # Mask for the current race
-    #     race_mask = self.df_races.index.get_level_values("Race No") == race_no
-
-    #     # Ensure all non-finish codes are capitalized
-    #     self.df_races.loc[race_mask, "Status"] = (self.df_races.loc[race_mask, "Status"].str.upper().fillna("OK"))
-    #     self.df_races.loc[race_mask & ~self.df_races["Status"].isin(non_finish_codes), "Status"] = "OK"
-
-    #     # Ensure Corrected Elapsed exists
-    #     self.df_races.loc[race_mask, time_key] = (self.df_races.loc[race_mask, time_key].where(self.df_races.loc[race_mask, time_key].notnull()))
-
-    #     # Finishers
-    #     finishers_mask = race_mask & (self.df_races["Status"] == "OK")
-    #     finishers = self.df_races.loc[finishers_mask].sort_values(time_key).copy()
-    #     finishers[f"{prefix}Placing"] = range(1, len(finishers) + 1)
-    #     finishers[f"{prefix}Placing"] = finishers[f"{prefix}Placing"].astype(int)
-    #     finishers[f"{prefix}Points"] = finishers[f"{prefix}Placing"]
-
-    #     # Update MultiIndex df
-    #     self.df_races.loc[finishers.index, [f"{prefix}Placing", f"{prefix}Points"]] = finishers[[f"{prefix}Placing", f"{prefix}Points"]]
-
-    #     # Non-finishers
-    #     non_finish_mask = race_mask & self.df_races["Status"].isin(non_finish_codes)
-    #     penalty_points = len(finishers) + 1
-    #     self.df_races.loc[non_finish_mask, f"{prefix}Points"] = penalty_points
-    #     self.df_races.loc[non_finish_mask, f"{prefix}Placing"] = None
-
-    #     # Apply RDG points if present
-    #     if "RDG" in self.df_races.columns:
-    #         rdg_mask = race_mask & self.df_races["RDG"].notnull()
-    #         self.df_races.loc[rdg_mask, f"{prefix}Points"] = self.df_races.loc[rdg_mask, "RDG"]
-    #     return
-
-    # # def cross_race_handicap(self, formula=None) -> pd.DataFrame:
-    # #     """
-    # #     Example placeholder for cross-race handicapping calculations.
-    # #     - formula: a function accepting a DataFrame of all races and returning a modified column.
-    # #     """
-    # #     combined = pd.concat(self.races.values(), keys=self.races.keys(), names=["Race Number"])
-    # #     combined = combined.reset_index(level="Race Number").reset_index(drop=True)
-    # #     if formula:
-    # #         combined["Handicap"] = formula(combined)
-    # #     return combined
+    def slice_races(self, n_races: int) -> pd.DataFrame:
+        """
+        Use this for progressive scoring.
+        :param n_races: count in slice.
+        :returns: 1...n of df_races
+        """
+        n_available = len(self.df_races)
+        if n_races > n_available:
+            logger.warning(f"n_races {n_races} is larger than available races {n_available}")
+            n_races = n_available
+        return self.df_races.head(n_races)
 
     @classmethod
     def write_input_template(cls, filename="Sail_Racing-Template.xlsx", num_races=3) -> bool:
@@ -308,7 +249,7 @@ class RaceSeries:
 
 if __name__ == "__main__":
     # write_input_template()
-    series = RaceSeries("", race_series_workbook="Race_Series.xlsx")
+    series = Races("", race_series_workbook="Race_Series.xlsx")
     series.add_race(1, "Race 1")
 
     # series.add_race_from_excel(2, "Race_Series.xlsx", "Race 2")

@@ -8,6 +8,7 @@ from pathlib import Path
 import pandas as pd
 
 from .utils import check_headers, non_finish_codes, create_unique_ids, normalize_sail_no
+# from .seriesscorer import SeriesScorer
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -278,3 +279,41 @@ def write_input_template(filename="Sail_Racing-Template.xlsx", num_races=3) -> b
             df_race.to_excel(writer, sheet_name=f"Race {i}", index=False)
     print(f"✅ Race series template created: {filename} with {num_races} race sheets + 'Competitors' sheet.")
     return True
+
+
+# def series_to_spreadsheet(scratch_scorer: SeriesScorer, handicap_scorer: SeriesScorer, filename: str, index=False):
+#     """Write a results DataFrames to .xlsx or .ods automatically based on file extension.
+
+#     :param scratch_scorer:
+#     :param handicap_scorer:
+#     :param filename: output file path
+#     :param index:
+#     :returns:
+
+#     """
+
+#     # """
+#     #
+
+#     # Args:
+#     #     df: pandas DataFrame to write
+#     #     filename: output file path
+#     #     sheet_name: name of the sheet (default "Sheet1")
+#     #     index: whether to write the DataFrame index (default False)
+#     # """
+#     ext = os.path.splitext(filename)[1].lower()
+#     if ext == ".xlsx":
+#         engine = "openpyxl"
+#     elif ext == ".ods":
+#         engine = "odf"
+#     else:
+#         raise ValueError(f"Unsupported spreadsheet extension: {ext}. Use .xlsx or .ods")
+
+#     # Write the DataFrame
+#     with pd.ExcelWriter(filename, engine=engine) as writer:
+#         scratch_scorer.series.df_races.to_excel(writer, sheet_name="Races", index=index)
+#         scratch_scorer.df_scores.to_excel(writer, sheet_name="Scratch Scores", index=index)
+#         handicap_scorer.df_scores.to_excel(writer, sheet_name="Handicap Scores", index=index)
+#     print(f"✅ DataFrame written to {filename} using engine '{engine}'")
+
+

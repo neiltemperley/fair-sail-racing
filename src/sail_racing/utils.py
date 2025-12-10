@@ -2,12 +2,16 @@ import logging
 import os
 import re
 import sys
+from datetime import timedelta
+from enum import StrEnum
 # from datetime import datetime, timedelta, time
 from pathlib import Path
-from datetime import timedelta
 
-import pandas as pd
 import numpy as np
+import pandas as pd
+
+#from sail_racing.seriesscorer import SeriesScorer
+
 # from tabulate import tabulate
 
 # ##############################################################
@@ -29,6 +33,12 @@ preferred_order = [
 ]
 
 non_finish_codes = ["DNC", "DNS", "DNF", "OCS", "RET", "BFD", "UFD", "DSQ"]
+
+
+class FleetType(StrEnum):
+    HANDICAP = "Handicap"
+    SCRATCH = "Scratch"
+
 
 # emoji_symbols_extended.py
 symbol = {
@@ -250,6 +260,7 @@ def normalise_competitor_headers(df: pd.DataFrame, regex_map: dict):
           r"boat[\\s_]*name|name": "Boat Name",
           r"sailing[\\s_]*club|club": "Club",
           r"tansw[\\s_]*member|member": "Member",
+          r"include": "Include",
           r"sailing[\\s_]*club|c|club": "Club",
         }   
     :returns: modified dataframe.
@@ -315,6 +326,17 @@ def df_races_to_csv(df, basename="debug"):
     return df
 
 
+def df_series_to_csv(df_scores, basename="debug"):
+    """Multi-Index DataFrame to CSV"""
+    #from datetime import datetime
+    #filename = f"{basename}_{datetime.now():%H%M%S}.csv"
+    df_scores = df_scores.reset_index()  # flatten indexes.
+    filename = f"{basename}.csv"
+    df_scores.to_csv(filename, index=False)
+    print(f"→ {filename}")
+    return df_scores
+
+
 def format_and_export(df: pd.DataFrame,
                       preferred_order: list[str],
                       filename: str | Path | None = None,
@@ -362,3 +384,13 @@ def format_and_export(df: pd.DataFrame,
         print(f"\n✅ Saved to {filename.resolve()}")
 
     return df
+
+
+def df_for_html(df):
+    """Convert all cells to strings and replace NaN with blanks.
+
+    :param df: 
+    :returns: df
+
+    """
+    return df.astype(str).replace(["nan", "<NA>"], "")

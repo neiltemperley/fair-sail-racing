@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from ..series import RaceSeries
+from ..races import Races
 from .base import Exporter
 
 # ##############################################################
@@ -23,11 +23,12 @@ class SailWaveImportExporter(Exporter):
     """Exports simplified Excel file for import into another system."""
     filename: str = "sailwave_import_ready.csv"
 
-    def export(self, series: RaceSeries):
+    def export(self, series: Races):
         df_races: pd.DataFrame = series.df_races.copy()
         df_races = df_races.drop(columns=["Sail No"])
         df: pd.DataFrame = pd.merge(series.df_competitors, df_races, left_index=True, right_index=True)
         df = df.reset_index()  # flatten multiindex
+        # Clean up times to just HH:MM:SS:
         for col in ["Start Time", "Finish Time", "Elapsed Time"]:
             df[col] = df[col].where(df[col].notna(), df["Status"])
             df[col] = df[col].apply(lambda x: str(x).split()[-1] if pd.notna(x) else "")
