@@ -30,7 +30,8 @@ class Discards:
     @classmethod
     def from_excel(cls, workbook_path: Path, sheet_name: str = "Discards"):
         df = read_discards_from_workbook(workbook_path, sheet_name)
-        df = df.dropna(subset=["Up to Race", "Discards"]).astype(int).sort_values("Up to Race")
+        # Drop any rows without a valid "To Race", "Discards":
+        df = df.dropna(subset=["To Race", "Discards"]).astype(int).sort_values("To Race")
         pattern = list(df.itertuples(index=False, name=None))
         return cls(pattern)
 

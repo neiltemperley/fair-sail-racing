@@ -1,13 +1,9 @@
 from dataclasses import dataclass, field
 from pathlib import Path
-
-# sail_racing/exporters/base.py
-from dataclasses import dataclass, field
-from pathlib import Path
-
-# sail_racing/exporters/base.py
-from dataclasses import dataclass, field
-from pathlib import Path
+from typing import TYPE_CHECKING
+from ..series import Series
+from ..utils import FleetType
+# if TYPE_CHECKING:
 
 
 @dataclass
@@ -18,7 +14,7 @@ class Exporter:
     def __post_init__(self):
         self.output_dir.mkdir(exist_ok=True)
 
-    def export(self, series):
+    def export(self, series: Series, fleet: FleetType, display_cols, competitor_columns):
         raise NotImplementedError("Subclasses must implement export()")
 
     def _path(self, name: str) -> Path:

@@ -6,15 +6,13 @@ import logging
 import sys, os
 
 import pandas as pd
-# import shutil, typer
 from cyclopts import App  # pyright: ignore
 
 #from rich.console import Console
 
 from .ema_handicap import ProgressiveEMAHandicapA
-from .races import Races
+from .series import Series
 from .utils import FleetType, df_races_to_csv, preferred_order  # series_to_spreadsheet
-from .seriesscorer import SeriesScorer
 from sail_racing.exporters import get_exporter
 
 # ##############################################################
@@ -26,9 +24,9 @@ handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
-
-os.environ["COLUMNS"] = "200"
-# typer.main.rich_console = Console(width=200)  # pyright: ignore
+#os.environ["COLUMNS"] = "200"
+pd.set_option("future.no_silent_downcasting", True)
+# ##############################################################
 
 app = App(help="""\
 Sailing Performance and Handicapping Software.\n
@@ -58,7 +56,7 @@ def calc_series(
 
     """
 
-    series = Races("Test", race_series_workbook=input)
+    series = Series("Test", race_series_workbook=input)
     series.read_races_from_workbook(is_members_only=members_only)
     phcp = ProgressiveEMAHandicapA(series.df_competitors)
     # Tidy columns:
@@ -67,45 +65,40 @@ def calc_series(
     phcp.assign_blend_factors(series.df_races)
     phcp.calc_handicap_data(series.df_competitors, series.df_races)
     series.assign_positions()
-    scratch_scorer = SeriesScorer(series, fleet=FleetType.SCRATCH)
-    handicap_scorer = SeriesScorer(series, fleet=FleetType.HANDICAP)
-    # scratch_scorer.apply_discards()
-    scratch_scorer.compute_series_scores()
-    handicap_scorer.compute_series_scores()
+    # scratch_scorer = SeriesScorer(series, fleet=FleetType.SCRATCH)
+    # handicap_scorer = SeriesScorer(series, fleet=FleetType.HANDICAP)
+    # # scratch_scorer.apply_discards()
+    # scratch_scorer.compute_series_scores()
+    # handicap_scorer.compute_series_scores()
     # --------------------------------------------------------------
     # df_series_display = scorer.build_display_table()
-    scratch_scorer.to_html()
-    handicap_scorer.to_html("zSeriesHandicapResult.html")
+    # scratch_scorer.to_html()
+    # handicap_scorer.to_html("zSeriesHandicapResult.html")
     # scorer.export_html()
     # scorer.create_display_table()
     # --------------------------------------------------------------
-    # series_to_spreadsheet(scratch_scorer, handicap_scorer, "zDebug.xlsx")
+    series.to_spreadsheet("zDebug.xlsx")  # for debugging
     #df_races_to_csv(series.df_races, basename="zDebug")
-    with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3,
-                           "display.expand_frame_repr", False):
-        logger.debug(f'df_races \t= \n{series.df_races}')
-    with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3,
-                           "display.expand_frame_repr", False):
-        logger.debug(f'df_series \t= \n{scratch_scorer.df_scores}')
-
+    # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3,
+    #                        "display.expand_frame_repr", False):
+    #     logger.debug(f'df_races \t= \n{series.df_races}')
+    #
+    # -------------------------------------------------------------- 
+    # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3,
+    #                        "display.expand_frame_repr", False):
+    #     df_scores = series.scorer(fleet=FleetType.SCRATCH).compute_series_scores()
+    #     logger.debug(f'fleet=FleetType.SCRATCH df_series \t= \n{df_scores}')
+    # -------------------------------------------------------------- 
     #series = Series.load("2025_summer_series")
 
     # --------------------------------------------------------------
     # Basic exports
-    logger.warning('FIXME: TODO: Maybe use these... ')
-    # get_exporter("sanity").export(scratch_scorer)
-    # get_exporter("html").export(scratch_scorer)  # Not sure this works.
-    # get_exporter("sailwave").export(scratch_scorer)
+    get_exporter("sanity").export(series)
+    get_exporter("html", filename="scratch_results.html").export(series, FleetType.SCRATCH, display_cols=("Place"))
+    get_exporter("html", filename="handicap_results.html").export(series, FleetType.HANDICAP, display_cols=("Place"))
+    get_exporter("sailwave").export(series)
 
-    # series.add_race_from_excel(2, "Race_Series.xlsx", "Race 2")
-    # series.add_race_from_excel(3, "Race_Series.xlsx", "Race 3")
-
-    # Optionally fill RDG points manually before series computation
-    #series.races[2].loc[series.races[2]["Sail No"] == "1234", "RDG"] = 2.0
-
-    # df_summary = series.compute_series(discards=1)
-    #write_spreadsheet(df_summary, "Series_Results.xlsx", sheet_name="Results", index=False)
-    return
+    return True
 
 
 @app.command
@@ -132,7 +125,7 @@ def make_template(output: str = "Race_Series-Template.xlsx"):
     :param output: "Race_Series-Template.xlsx"
     """
 
-    if Races.write_input_template(output):
+    if Series.write_input_template(output):
         logging.info(f"✅ Template written to {output}")
 
 

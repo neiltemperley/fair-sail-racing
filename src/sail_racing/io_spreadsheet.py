@@ -23,28 +23,27 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 def init_df_race() -> pd.DataFrame:
         """Create empty race DataFrame with proper dtypes."""
         return pd.DataFrame({
-            "ID": pd.Series(dtype="str"),        # unique ID based on Sail No.
+            "ID": pd.Series(dtype="string"),        # unique ID based on Sail No.
             # "Race No": pd.Series(dtype=pd.Int64Dtype()),  # nullable integer
-            "Sail No": pd.Series(dtype="str"),
-            # "Boat Name": pd.Series(dtype="str"),
-            # "Skipper": pd.Series(dtype="str"),
-            # "Crew": pd.Series(dtype="str"),
-            # "Club": pd.Series(dtype="str"),
-            "Start Date": pd.Series(dtype="datetime64[ns]"),
-            "Start Time": pd.Series(dtype="datetime64[ns]"),
-            "Finish Time": pd.Series(dtype="datetime64[ns]"),
+            "Sail No": pd.Series(dtype="string"),
+            "Start Date": pd.Series(dtype="datetime64[ns]"), # eg. dd/mm/yyy
+            "Start Time": pd.Series(dtype="timedelta64[ns]"), # hh:mm:ss
+            "Finish Time": pd.Series(dtype="timedelta64[ns]"), # hh:mm:ss
+            "Elapsed Time": pd.Series(dtype="timedelta64[ns]"), # hh:mm:ss
+            "Start": pd.Series(dtype="datetime64[ns]"), # combined "Start Date" + "Start Time"
+            "Finish": pd.Series(dtype="datetime64[ns]"),
             "Elapsed": pd.Series(dtype="float"),
-            "Valid": pd.Series(dtype="bool"),
+            "Valid": pd.Series(dtype="boolean"),
             "Points": pd.Series(dtype="float"),
             "Placing": pd.Series(dtype=pd.Int64Dtype()),  # nullable integer
             "Corrected Elapsed": pd.Series(dtype="float"),
-            "Handicap Points": pd.Series(dtype=pd.Int64Dtype()),  # nullable integer
+            "Handicap Points": pd.Series(dtype="float"),
             "Handicap Placing": pd.Series(dtype=pd.Int64Dtype()),  # nullable integer
             "Pre-Race Handicap": pd.Series(dtype="float"),
             "Race Performance": pd.Series(dtype="float"),
             "Blend Factor": pd.Series(dtype="float"),
             "Post-Race Handicap": pd.Series(dtype="float"),
-            "Status": pd.Series(dtype="str"),
+            "Status": pd.Series(dtype="string"),
         })
 
 
@@ -59,7 +58,7 @@ def read_discards_from_workbook(workbook_path: Path, sheet_name: str = "Discards
     try:
         df_discards = pd.read_excel(workbook_path, sheet_name=sheet_name)
         expected_headers = [
-                "Up to Race",
+                "To Race",
                 "Discards",
         ]
         check_headers(df_discards, expected_headers, workbook_path, sheetname=sheet_name)
@@ -81,6 +80,9 @@ def parse_race_dataframe(competitors: pd.DataFrame, df_race_raw: pd.DataFrame, w
     """
     Load race from Excel, calculate elapsed/corrected times,
     handle DNS/DNF/OCS, and store in self.races[race_number].
+    We convert "Start Time", "Finish Time" and "Elapsed Time" to pd.timedelta for internal consistency.
+    "Start Date" becomes a pd.datetime.
+    TODO: Deal with races that go overnight and Start Time is really a datetime.
     """
     # For error reporting:
     source = f", in file '{workbook_path}'"
@@ -111,57 +113,52 @@ def parse_race_dataframe(competitors: pd.DataFrame, df_race_raw: pd.DataFrame, w
     ]
     if check_headers(df_race_raw, expected_headers, workbook_path, sheetname=sheet_name):
         pass  # exit(1)
-    st_value = df_race_raw["Start Time"].iloc[0]
-    start_time = datetime.strptime(str(st_value), "%H:%M:%S")
+    # st_value = df_race_raw["Start Time"].iloc[0]
+    # start_time = datetime.strptime(str(st_value), "%H:%M:%S")
+    # start_time: pd.Timedelta = pd.to_timedelta(pd.to_datetime(st_value.dt.strftime('%H:%M:%S')))
+    start_time = excel_to_timedelta(df_race_raw["Start Time"].iloc[0])
     sd_value = df_race_raw["Start Date"].iloc[0]
     start_date = pd.to_datetime(sd_value) # robust works on day month year.
-    df_race_raw["Sail No"] = df_race_raw["Sail No"].astype(str)
+    #start_date = pd.to_datetime(df_race_raw["Start Date"], dayfirst=True, errors="coerce").dt.strftime("%d/%m/%Y")
+    # -------------------------------------------------------------- 
+    # Normalise Sail No:
+    #df_race_raw["Sail No"] = df_race_raw["Sail No"].astype(str)
+    df_race_raw['Sail No'] = df_race_raw['Sail No'].apply(normalize_sail_no)
+    # Drop any rows without a valid Sail No:
+    df_race_raw = df_race_raw.dropna(subset=["Sail No"])
     #logger.debug(f'df_race_raw \t= \n{df_race_raw}')
-
+    # -------------------------------------------------------------- 
     df_race = init_df_race()
     rows = []
-    for _, row in df_race_raw.iterrows():
+    for _, row in df_race_raw.iterrows(): # Row by row...
         # -------------------------------------------------------------- 
         sail_no_norm = normalize_sail_no(row["Sail No"])
         # logger.debug(f'sail_no_norm                \t= "{sail_no_norm}"')
         # logger.debug(f'competitors["Sail No"] \t= \n{competitors["Sail No"]}') 
         # Look up matching competitor:
         matches = competitors[
-            competitors["Sail No"].astype(str).str.strip().str.upper() == sail_no_norm
+            # competitors["Sail No"].astype(str).str.strip().str.upper() == sail_no_norm
+            competitors["Sail No"] == sail_no_norm
         ]
         if matches.empty:
             logger.error(f'\n⚠️ No competitor found matching Sail No: \"{row["Sail No"]}\" in \"{sheet_name}\".')
             # KeyError(f'No competitor found for Sail No \"{row["Sail No"]}\"')
+            with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False):
+                    logger.debug(f'competitors \t= \n{competitors}')
+                    logger.debug(f'row \t= \n{row}')
+                    logger.debug(f'df_race_raw \t= \n{df_race_raw}')
             exit(1)
         if len(matches) > 1:
-            raise KeyError(f"Sail No must be unique! Matching Sail No '{competitors["Sail No"]}'")
+            raise KeyError(f'Sail No must be unique! Matching Sail No \'{competitors["Sail No"]}\'')
         competitor = matches.iloc[0]
         # -------------------------------------------------------------- 
         result = {
             "Sail No": competitor["Sail No"],
-            # "Boat Name": competitor.get("Boat Name", None),
-            # "Skipper": competitor["Skipper"],
-            # "Crew": competitor.get("Crew", None),
-            # "Club": competitor.get("Club", None),
             "Start Time": start_time,
             "Start Date": start_date,
-            "Finish Time": None,
-            "Elapsed Time": None, # input data, could be empty
-            "Elapsed": None,      # time in seconds
-            "Status": "OK",
-            "Valid": True,
-            "Placing": None,
-            "Points": None,
-            "Pre-Race Handicap": None,
-            "Corrected Elapsed": None,
-            "Handicap Placing": None,
-            "Handicap Points": None,
-            "Race Performance": None,
-            "Blend Factor": None,
-            "Post-Race Handicap": None,
         }
-        elapsed_str = str(row["Elapsed Time"]).strip().upper()  # may be a time or "DNS" etc.
-        finish_str = str(row["Finish Time"]).strip().upper()  # may be a time or "DNS" etc.
+        elapsed_str: str = str(row["Elapsed Time"]).strip().upper()  # may be a time or "DNS" etc.
+        finish_str: str = str(row["Finish Time"]).strip().upper()  # may be a time or "DNS" etc.
         elapsed_s: float = 0
         # -------------------------------------------------------------- 
         # If elapsed time data is provided it has priority.  Otherwise we use "Finish Time":
@@ -169,27 +166,34 @@ def parse_race_dataframe(competitors: pd.DataFrame, df_race_raw: pd.DataFrame, w
             if elapsed_str in non_finish_codes:
                 result.update({"Status": elapsed_str, "Valid": False, "Finish Time": pd.NaT, "Elapsed Time": pd.NaT, "Elapsed": pd.NA})
             else:
-                elapsed_str = elapsed_str.split()[-1]
-                t = datetime.strptime(elapsed_str, "%H:%M:%S")
-                elapsed_s = t.hour * 3600 + t.minute * 60 + t.second
-                # assert elapsed_s != 0, "Elapsed == 0!"
+                # elapsed_str = elapsed_str.split()[-1]
+                elapsed_td = excel_to_timedelta(row["Elapsed Time"])
+                elapsed_s = elapsed_td.total_seconds()
+                #t = datetime.strptime(elapsed_str, "%H:%M:%S")
+                # elapsed_s = t.hour * 3600 + t.minute * 60 + t.second
+                assert elapsed_s != 0, "Elapsed == 0!"
                 if elapsed_s == 0:
                     s = f'⚠️ Data entry error.  Elapsed time equals zero for Boat {row["Sail No"]}'
                     logger.error(f'\n{s}{source}')
                     exit(1)
-                finish_time = start_time + timedelta(seconds=elapsed_s)
-                elapsed_time = t - pd.Timestamp("1900-01-01")
-                result.update({"Finish Time": finish_time, "Elapsed Time": elapsed_time, "Elapsed": elapsed_s})
+                # elapsed_time = timedelta(seconds=elapsed_s)
+                finish_time = start_time + elapsed_td
+                result.update({"Valid": True, "Status": "OK", "Finish Time": finish_time, "Elapsed Time": elapsed_td, "Elapsed": elapsed_s})
         else:    # Check finish time instead:
             if finish_str in non_finish_codes:
                 result.update({"Status": finish_str, "Valid": False, "Finish Time": pd.NaT, "Elapsed Time": pd.NaT, "Elapsed": pd.NA})
             else:
-                finish_str = finish_str.split()[-1]  # 0 DAYS H:M:S -> '14:24:12'
-                finish_time = datetime.strptime(finish_str, "%H:%M:%S")
+                # finish_str = finish_str.split()[-1]  # 0 DAYS H:M:S -> '14:24:12'
+                # finish_time = datetime.strptime(finish_str, "%H:%M:%S")
+                with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False):
+                        logger.debug(f'df_race_raw \t= \n{df_race_raw}')                     
+                finish_time = excel_to_timedelta(df_race_raw["Finish Time"].iloc[0])
                 elapsed_time = finish_time - start_time
                 elapsed_s: float = elapsed_time.total_seconds()
-                result.update({"Finish Time": pd.to_datetime(row["Finish Time"], format="%H:%M:%S", errors="coerce"), #
+                result.update({"Finish Time": finish_time, #
                                "Elapsed Time": elapsed_time, "Elapsed": elapsed_s})
+                # result.update({"Finish Time": pd.to_datetime(row["Finish Time"], format="%H:%M:%S", errors="coerce"), #
+                #                "Elapsed Time": elapsed_time, "Elapsed": elapsed_s})
                 # assert elapsed_s != 0, f'Elapsed == 0!.  Finish = {finish_time}. Start = {start_time}'
                 if elapsed_s == 0:
                     s = f'⚠️ Data entry error.  Elapsed time equals zero for Boat {row["Sail No"]}'
@@ -201,13 +205,45 @@ def parse_race_dataframe(competitors: pd.DataFrame, df_race_raw: pd.DataFrame, w
         # corrected = elapsed * 1000.0 / yardstick if yardstick else elapsed
         rows.append(result)
     df_race = pd.concat([df_race, pd.DataFrame(rows)], ignore_index=True)
+    df_race["Start Time"] = (df_race["Start Time"].ffill()
+    ) # forward fill from valid cell
+
     df_race["Start Date"] = df_race["Start Date"].ffill() # forward fill from valid cell
-    df_race["Start Time"] = df_race["Start Time"].ffill() # forward fill from valid cell
     # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, #
     #                        "display.max_colwidth", None, "display.precision", 2,
     #                        "display.expand_frame_repr", False):
     #     logger.debug(f'df_race  \t= \n{df_race}')
+    # df_race["Valid"] = df_race["Valid"].astype("boolean") # nullable
+    # Fix types coming from dict that overrided pandas types:
+    df_race = df_race.astype({"Status": "string"})
     return df_race
+
+
+def excel_to_timedelta(value):
+    """Deal with all the different ways a time might arrive from Excel.
+        
+        :param value: something from Excel!
+        :returns: a pd.Timedelta (this is not really a type??)
+        """
+        # Case 1 — direct pandas Timedelta
+    if isinstance(value, pd.Timedelta):
+        return value
+    # Case 2 — Excel float (fraction of 1 day)
+    if isinstance(value, (float, int)):
+        return pd.Timedelta(days=float(value))
+    # Ensure string
+    s = str(value).strip()
+    # Remove weird uppercase / text like "AM", "PM"
+    s = s.upper().replace("AM", "").replace("PM", "").strip()
+    # If datetime -> extract time
+    try:
+        dt = pd.to_datetime(s, dayfirst=True)
+        return pd.to_timedelta(dt.strftime("%H:%M:%S"))
+    except Exception:
+        pass
+    # Final fallback — parse as timedelta
+    return pd.to_timedelta(s, errors="coerce")
+
 
 def read_races_from_workbook(df_competitors: pd.DataFrame, workbook_path: Path):
     """Load valid race sheets from the workbook."""

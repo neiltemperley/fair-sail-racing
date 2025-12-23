@@ -1,11 +1,14 @@
 import logging
+import re
 import sys
 from pathlib import Path
 
 import pandas as pd
 
-from .utils import (check_headers, create_unique_ids, normalise_member, normalize_preseries_handicap_quality, to_capitalized_with_spaces,
-                    normalise_competitor_headers, normalize_sail_no, normalise_member)
+from .utils import (check_headers, create_unique_ids,
+                    normalise_competitor_headers, normalise_member,
+                    normalize_sail_no,
+                    to_capitalized_with_spaces)
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -52,6 +55,8 @@ def load_competitors(
         "Club",
         "Pre-Series Handicap",
         "Handicap Confidence",
+        "Member",
+        "Include",
     ]
     df = normalise_competitor_headers(df, competitor_headers_map)
     if check_headers(df, valid_headers, race_series_file, sheetname=competitors_sheetname, is_report_unexpected=False):
@@ -72,3 +77,34 @@ def load_competitors(
     df = df.set_index("ID")  # use this for lookups.
     # logger.debug(f'Competitor df \t= \n{df}')
     return df
+
+def normalize_preseries_handicap_quality(value: str) -> str:
+    """Handicap quality is Very, High, Medium or Zero
+    Usage:
+    df["Handicap Quality"] = df["Handicap Quality"].apply(normalize_handicap_quality)
+    """
+    if pd.isna(value):
+        return "Unknown"
+    text = str(value).lower()
+    # Split on common separators
+    # parts = re.split(r"[|/,;]+", text)
+    # for p in parts:
+    p = text
+    p = p.strip()
+    if re.search(r"^(very|v)\b", p):
+        return "Very High"
+    if re.search(r"^(hi|high|h)\b", p):
+        return "High"
+    if re.search(r"^(med|medium|m)\b", p):
+        return "Medium"
+    if re.search(r"^(zero|none|0)\b", p):
+        return "Zero"
+    s = "⚠️ Handicap Confidence issues found"
+    logger.error(f'\n{s}:')
+    print("  Unexpected or misspelt confidence values:", value)
+    # print("Note:\n" + self.confidence_help())
+    # logger.debug(f'I read this: \n{df.to_string(index=False)}')
+    return "Unknown"
+
+
+

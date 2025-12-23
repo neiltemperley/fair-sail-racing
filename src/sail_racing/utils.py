@@ -122,28 +122,6 @@ def is_time_format(hms_str: str) -> bool:
     return bool(re.fullmatch(r"\d{1,2}:\d{2}:\d{2}", hms_str))
 
 
-def normalize_preseries_handicap_quality(value: str) -> str:
-    """Handicap quality is Very, High, Medium or Zero
-    Usage:
-    df["Handicap Quality"] = df["Handicap Quality"].apply(normalize_handicap_quality)
-    """
-    if pd.isna(value):
-        return "Unknown"
-    text = str(value).lower()
-    # Split on common separators
-    # parts = re.split(r"[|/,;]+", text)
-    # for p in parts:
-    p = text
-    p = p.strip()
-    if re.search(r"\b(hi|high|h)\b", p):
-        return "High"
-    if re.search(r"\b(med|medium|m)\b", p):
-        return "Medium"
-    if re.search(r"\b(zero|none|0)\b", p):
-        return "Zero"
-    return "Unknown"
-
-
 def write_spreadsheet(df: pd.DataFrame, filename: str, sheet_name="Sheet1", index=False):
     """
     Write a DataFrame to .xlsx or .ods automatically based on file extension.
@@ -192,7 +170,7 @@ def normalize_sail_no(x):
     """
     # missing values become ""
     if x is None or (isinstance(x, float) and np.isnan(x)):
-        return ""
+        return np.nan # ""
     # floats like 2890.0 -> "2890"
     if isinstance(x, float) and x.is_integer():
         return str(int(x))
@@ -384,13 +362,3 @@ def format_and_export(df: pd.DataFrame,
         print(f"\n✅ Saved to {filename.resolve()}")
 
     return df
-
-
-def df_for_html(df):
-    """Convert all cells to strings and replace NaN with blanks.
-
-    :param df: 
-    :returns: df
-
-    """
-    return df.astype(str).replace(["nan", "<NA>"], "")

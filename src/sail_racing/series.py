@@ -2,13 +2,15 @@ import logging
 import os
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-import pandas as pd
 import numpy as np
+import pandas as pd
 
 from .competitors import load_competitors
-from .io_spreadsheet import parse_race_dataframe, write_input_template, read_races_from_workbook
-from .utils import write_spreadsheet, create_unique_ids, non_finish_codes
+from .io_spreadsheet import (parse_race_dataframe, read_races_from_workbook, write_input_template)
+from .utils import (FleetType, create_unique_ids, non_finish_codes, write_spreadsheet)
+from .seriesscorer import SeriesScorer
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -22,8 +24,8 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
-class Races:
-    """Races are result for each boat but grouped together for a series.
+class Series:
+    """
     Total number of boats determines penalty points for DSQ etc.
     Also manages Performance and Handicapping:
       Harmonic Mean of Corrected Elapsed times is the reference Elapsed Time
@@ -41,13 +43,16 @@ class Races:
 
         """
         self.name = name
+        self.event = ""
         self.race_series_workbook = Path(race_series_workbook)
         self.df_competitors: pd.DataFrame = load_competitors(self.race_series_workbook)
-        logger.debug(f'self.competitors \t= \n{self.df_competitors}')
-        self.races: list = []  # Raw data.
+        # logger.debug(f'self.competitors \t= \n{self.df_competitors}')
         self.df_races: pd.DataFrame  # multi-index ["Race No", "ID"] # Working data.
-        # self.df_series: pd.DataFrame  # series results
-        # logger.debug(f'Race series file \t= "{self.race_series_file}"')
+        self.df_scores: pd.DataFrame  # results go here (may not contain all races!)
+
+    def scorer(self, fleet: FleetType):
+        """Factory: always create the correct scorer."""
+        return SeriesScorer(series=self, fleet=fleet)
 
     def read_races_from_workbook(
         self,
@@ -59,8 +64,8 @@ class Races:
         :param is_members_only: 
         :returns: 
         """
-        self.races = read_races_from_workbook(self.df_competitors, self.race_series_workbook)
-        self.races_to_df()
+        races = read_races_from_workbook(self.df_competitors, self.race_series_workbook)
+        self.races_to_df(races)
         if is_members_only:
             # df_competitors has index = ID
             ids_to_remove = self.df_competitors.index[self.df_competitors["Include"] != "YES"].tolist()
@@ -115,6 +120,7 @@ class Races:
 
     def races_to_df(
         self,
+        races: list,
         is_sort: bool = False,
     ):
         """Combines all races into a single multi-index DataFrame.
@@ -126,15 +132,7 @@ class Races:
         :param is_sort: if True sort on boat ID then race.
         """
         # This is a multi-index dataframe:
-        # Alter keys to be IDs for boats in each race.
-        # self.df_races = pd.concat([df_race.set_index("ID") for df_race in self.races.values()], keys=self.races.keys(), names=["Race No", "ID"])  #.sort_index()
-        # logger.debug(f'Multi-Index Format ["Race No", "ID"] \t= \n{self.df_races}')
-
-        # This is a multi-index dataframe:
-        # self.df_races = (pd.concat(self.races, keys=range(1, len(self.races) + 1)).set_index("ID", append=True).drop(columns=["ID"]))
-        # self.df_races.index.names = ["Race", "ID"]
-
-        df_all = pd.concat(self.races, keys=range(1, len(self.races) + 1), names=["Race"], ignore_index=False)
+        df_all = pd.concat(races, keys=range(1, len(races) + 1), names=["Race"], ignore_index=False)
         df_all = df_all.reset_index(level=1, drop=True)  # drops the default row indexes.
         df_all = df_all.set_index("ID", append=True)
         df_all.index.names = ["Race No", "ID"]  # final MultiIndex
@@ -219,8 +217,15 @@ class Races:
             df.loc[df_non_finishers.index, pts_col] = non_finisher_points
 
             # Combine back
-            # df.update(pd.concat([df_valid, df_non_finishers]))
-            df.update(pd.concat([non_empty(df_valid), non_empty(df_non_finishers)]))
+            upd = pd.concat([non_empty(df_valid), non_empty(df_non_finishers)])
+            df.update(upd)
+            # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False):
+            #     logger.debug(f'df \t= \n{df}') 
+            #     logger.debug(f'non_empty(df_valid) \t= \n{non_empty(df_valid)}')
+            #     logger.debug(f'non_empty(df_non_finishers) \t= \n{non_empty(df_non_finishers)}')
+            # for col in upd.columns.intersection(df.columns):
+            #     if upd[col].dtype != df[col].dtype:
+            #         upd[col] = upd[col].astype(df[col].dtype)
         # Update in place:
         self.df_races[[placing_col, pts_col]] = df[[placing_col, pts_col]]
         return
@@ -246,22 +251,37 @@ class Races:
         """
         return write_input_template(filename=filename, num_races=num_races)
 
+    def to_spreadsheet(
+        self,
+        filename: str,
+        index=False,
+    ):
+        """Write complete results DataFrames to .xlsx or .ods automatically based on file extension.
+        This is useful for debugging purposes.
 
-if __name__ == "__main__":
-    # write_input_template()
-    series = Races("", race_series_workbook="Race_Series.xlsx")
-    series.add_race(1, "Race 1")
+        :param filename: output file path
+        :param index:
+        :returns:
 
-    # series.add_race_from_excel(2, "Race_Series.xlsx", "Race 2")
-    # Optionally fill RDG points manually before series computation
-    #series.races[2].loc[series.races[2]["Sail No"] == "1234", "RDG"] = 2.0
+        """
+        scratch_scorer = self.scorer(fleet=FleetType.SCRATCH)
+        handicap_scorer = self.scorer(fleet=FleetType.HANDICAP)
+        df_scratch_scores = scratch_scorer.compute_series_scores()
+        df_handicap_scores = handicap_scorer.compute_series_scores()
+        df_scratch_races = scratch_scorer.races_with_drops_marked(df_scratch_scores)
+        df_handicap_races = handicap_scorer.races_with_drops_marked(df_handicap_scores)
 
-    # Compute series summary with 1 discard
-    # df_summary = series.compute_series(discards=1)
-    # write_spreadsheet(df_summary, "Series_Results.xlsx", sheet_name="Results", index=False)
-    # #    df_summary.to_excel("Series_Results.xlsx", index=False)
-    # logger.debug(f'df_summary \t= \n{df_summary}')
+        ext = os.path.splitext(filename)[1].lower()
+        if ext == ".xlsx":
+            engine = "openpyxl"
+        elif ext == ".ods":
+            engine = "odf"
+        else:
+            raise ValueError(f"Unsupported spreadsheet extension: {ext}. Use .xlsx or .ods")
 
-    # Compute cross-race handicapping
-    # df_handicap = series.cross_race_handicap(average_corrected_ratio)
-    # logger.debug(f'df_handicap \t= \n{df_handicap}')
+        # Write the DataFrame
+        with pd.ExcelWriter(filename, engine=engine) as writer:
+            df_scratch_races.reset_index().to_excel(writer, sheet_name="Races", index=index)
+            df_scratch_scores.reset_index().to_excel(writer, sheet_name="Scratch Scores", index=index)
+            df_handicap_scores.reset_index().to_excel(writer, sheet_name="Handicap Scores", index=index)
+        print(f"✅ DataFrame written to {filename} using engine '{engine}'")

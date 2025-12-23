@@ -6,7 +6,7 @@ from .sailwave_import import SailWaveImportExporter
 def get_exporter(kind, **kwargs):
     """Usage:
     get_exporter("sanity").export(series)
-    get_exporter("html", output_dir=Path("out/html"), filename="series_results.html").export(series)
+    get_exporter("html", output_dir=Path("out/html"), filename="scratch_results.html").export(series)
 
     """
     mapping = {

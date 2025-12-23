@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from ..races import Races
+from ..series import Series
 from .base import Exporter
 
 # ##############################################################
@@ -23,7 +23,7 @@ class SailWaveImportExporter(Exporter):
     """Exports simplified Excel file for import into another system."""
     filename: str = "sailwave_import_ready.csv"
 
-    def export(self, series: Races):
+    def export(self, series: Series):
         df_races: pd.DataFrame = series.df_races.copy()
         df_races = df_races.drop(columns=["Sail No"])
         df: pd.DataFrame = pd.merge(series.df_competitors, df_races, left_index=True, right_index=True)
