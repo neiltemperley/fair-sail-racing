@@ -25,23 +25,31 @@ class Discards:
     "If a boat has two or more equal worst scores, the score(s) for the race(s) sailed earliest in the series shall be
     excluded."
     """
-    pattern: list[tuple[int, int]] = field(default_factory=list)
+    pattern: list[tuple[int, int]] = field(default_factory=list) # ("To Race", "Discards")
 
     @classmethod
     def from_excel(cls, workbook_path: Path, sheet_name: str = "Discards"):
         df = read_discards_from_workbook(workbook_path, sheet_name)
         # Drop any rows without a valid "To Race", "Discards":
-        df = df.dropna(subset=["To Race", "Discards"]).astype(int).sort_values("To Race")
+        df = df.dropna(subset=["Up to and including Race", "Discards"]).astype(int).sort_values("Up to and including Race")
         pattern = list(df.itertuples(index=False, name=None))
+        # logger.debug(f'pattern \t= \n{pattern}') 
         return cls(pattern)
 
     def get_discards_allowed(self, n_races: int) -> int:
+        """Calc number of discards.
+
+        :param n_races: 
+        :returns: n discards
+        """
         discards = 0
         for min_races, n_discards in self.pattern:
-            if n_races >= min_races:
+            if n_races <= min_races:
                 discards = n_discards
-            else:
                 break
+            else:
+                continue
+        logger.info(f'No. of races = {n_races}, No. of discards = {discards}.')
         return discards
 
     def apply_in_place(self, df_races: pd.DataFrame, is_handicap: bool = False):

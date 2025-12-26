@@ -192,9 +192,9 @@ def create_unique_ids(df: pd.DataFrame, filename: Path, sheetname: str = ""):
     df_orig = df.copy()
     source = ""
     if filename:
-        source += f" in file '{filename}'"
+        source += f" in file \"{filename}\""
     if sheetname:
-        source += f" and sheet '{sheetname}'"
+        source += f" and sheet \"{sheetname}\""
     # --------------------------------------------------------------
     df["ID"] = df["Sail No"].astype(str).apply(sail_no_to_ID)  # astype(str).str.strip().str.upper()
     # Find missing Sail Numbers
@@ -272,9 +272,9 @@ def check_headers(df: pd.DataFrame, valid_headers: list[str], filename: Path, sh
     # Report
     source = ""
     if filename:
-        source += f" in file '{filename}'"
+        source += f" in file \"{filename}\""
     if sheetname:
-        source += f", in sheet '{sheetname}'"
+        source += f", in sheet \"{sheetname}\""
     if missing_headers or (unexpected_headers and is_report_unexpected):
         s = "⚠️ Header name issues found"
         logger.error(f'\n{s}{source}:', stacklevel=2)
@@ -304,15 +304,15 @@ def df_races_to_csv(df, basename="debug"):
     return df
 
 
-def df_series_to_csv(df_scores, basename="debug"):
-    """Multi-Index DataFrame to CSV"""
-    #from datetime import datetime
-    #filename = f"{basename}_{datetime.now():%H%M%S}.csv"
-    df_scores = df_scores.reset_index()  # flatten indexes.
-    filename = f"{basename}.csv"
-    df_scores.to_csv(filename, index=False)
-    print(f"→ {filename}")
-    return df_scores
+# def df_series_to_csv(df_scores, basename="debug"):
+#     """Multi-Index DataFrame to CSV"""
+#     #from datetime import datetime
+#     #filename = f"{basename}_{datetime.now():%H%M%S}.csv"
+#     df_scores = df_scores.reset_index()  # flatten indexes.
+#     filename = f"{basename}.csv"
+#     df_scores.to_csv(filename, index=False)
+#     print(f"→ {filename}")
+#     return df_scores
 
 
 def format_and_export(df: pd.DataFrame,

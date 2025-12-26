@@ -5,7 +5,7 @@ from functools import cmp_to_key
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import numpy as np
+# import numpy as np
 import pandas as pd
 
 from .discards import Discards
@@ -49,7 +49,8 @@ class SeriesScorer:
         # self.series.df_races = self.discards.apply_in_place(self.series.df_races, is_handicap=True)
 
     def compute_series_scores(self) -> pd.DataFrame:
-        df_scores = self.compute_progressive_scores(n_races=len(self.series.df_races))
+        n_races = self.series.df_races.index.get_level_values(0).nunique()
+        df_scores = self.compute_progressive_scores(n_races=n_races)
         # logger.debug(f'self.series.df_races \t= \n{self.series.df_races}')
         # df_handicap = self._compute_series_scores(is_handicap=True)
         # self.series.df_series = pd.merge(df_scratch, df_handicap, left_index=True, right_index=True)
@@ -62,6 +63,7 @@ class SeriesScorer:
         """
         fleet_prefix = "Handicap " if self.fleet == FleetType.HANDICAP else ""
         n_discards = self.discards.get_discards_allowed(n_races=n_races)
+        # logger.debug(f'n_discards \t= {n_discards} [-]') 
         results = []
         for boat_id, df_boat in self.series.df_races.groupby(level="ID", sort=False):
             total_points = df_boat[f"{fleet_prefix}Points"].sum(min_count=1)  # without discards
@@ -73,6 +75,12 @@ class SeriesScorer:
             )
 
             all_race_points = df_boat[f"{fleet_prefix}Points"].tolist()  # points in race order.
+            all_handicaps = df_boat[f"Pre-Race Handicap"].tolist()  # handicaps (.tolist() converts to float)
+            all_handicaps.append(float(df_boat[f"Post-Race Handicap"].iloc[-1]))
+            # all_handicaps_str = [f'{h:.4f}' for h in all_handicaps]
+            all_handicaps = [round(h,4) for h in all_handicaps]
+            all_race_performances = [round(h,4) for h in df_boat[f"Race Performance"].tolist()]
+            all_handicap_performances = [round(h,4) for h in df_boat[f"Handicap Performance"].tolist()]
             #
             discarded_races = df_sorted.index.get_level_values("Race No")[-n_discards:].tolist()  # only last items
             discarded_points = df_sorted[f"{fleet_prefix}Points"].iloc[-n_discards:].tolist()
@@ -82,6 +90,7 @@ class SeriesScorer:
             net_points = df_kept[f"{fleet_prefix}Points"].sum(min_count=1)  # score on early (non drops)
             results.append({
                 "ID": boat_id,
+                "All Race Points": all_race_points, # All races in order.  Same as A8.2 tie breaking.
                 "Total Points": total_points,
                 "Net Points": net_points,  #
                 "Dropped Races": discarded_races,
@@ -89,6 +98,9 @@ class SeriesScorer:
                 "A8.1 Tie Break Races": tie_break_races,  # used for checking
                 "A8.1 Tie Break Points": tie_break_points,
                 "A8.2 Tie Break Points": all_race_points,  # used for A8.2 tie breaking
+                "EMA Handicaps": all_handicaps,        # All pre-race and final post-race handicaps 
+                "All Handicap Performances": all_handicap_performances,
+                "All Race Performances": all_race_performances,
             })
 
         df_series = pd.DataFrame(results)
@@ -290,96 +302,3 @@ class SeriesScorer:
         # pdb.set_trace()  #### FIXME PDB ####
         return pd.Series(df_races.apply(lambda row: f"({int(row['Points'])})" if row["Discard"] else f"{int(row['Points'])}", axis=1))
 
-    # def export_htmlOLD(self, output_filename: str | Path = "zSeriesResults.html") -> Path:
-    #     """Export races + series summary to an HTML file."""
-    #     #if self.series.df_series.empty:
-    #     self.compute_series_scores()
-    #     df_races_display = self.races_mark_drops()
-    #     # df_races_display = self.series.df_races.copy()
-    #     df_races_display["Place Display"] = self.format_placings()
-
-    #     html = ("<h2>Race Results</h2>" + df_races_display.to_html(classes="races", border=1) + "<h2>Series Summary</h2>" +
-    #             self.series.df_series.to_html(classes="series", border=1))
-
-    #     output_filename = Path(output_filename)
-    #     output_filename.write_text(html, encoding="utf-8")
-    #     return output_filename
-
-    # def create_display_table02(self) -> pd.DataFrame:
-    #     """
-    #     Create a table suitable for display:
-    #     - One row per boat
-    #     - For each race, side-by-side columns (Elapsed, Place, Discard, etc.)
-    #     - Far-right column: series Net Points
-    #     """
-    #     # Reset index for easier pivot
-    #     df = self.series.df_races.reset_index()
-
-    #     # Identify data columns to include per race
-    #     #data_cols = [c for c in df.columns if c not in ["Race No", "ID", "Skipper", "Crew", "Club"]]
-    #     data_cols = [c for c in df.columns if c in ["Sail No", "Boat Name", "Elapsed", "Status", "Placing"]]
-
-    #     # Create a MultiIndex for columns: (Race No, data_col)
-    #     df_pivot = df.pivot(index="ID", columns="Race No", values=data_cols)
-
-    #     # The pivot creates a MultiIndex on columns: (value_col, Race No)
-    #     # Reorder so that race numbers are the *first* level, to group by race
-    #     df_pivot = df_pivot.swaplevel(axis=1).sort_index(axis=1, level=0)
-
-    #     # Flatten column MultiIndex: e.g. ("1", "Elapsed") → "R1_Elapsed"
-    #     df_pivot.columns = [f"R{race}_{col}" for race, col in df_pivot.columns]
-
-    #     # Add series points from df_series
-    #     if "Net Points" in self.series.df_series.columns:
-    #         df_pivot["Series Points"] = self.series.df_series["Net Points"]
-
-    #     # Optionally sort boats by rank
-    #     if "Rank" in self.series.df_series.columns:
-    #         df_pivot = df_pivot.reindex(self.series.df_series.sort_values("Rank").index)
-    #     logger.debug(f'df_pivot \t= \n{df_pivot}')
-    #     return df_pivot
-
-    # def create_display_tableJUNK(self, df_races: pd.DataFrame, df_series: pd.DataFrame) -> pd.DataFrame:
-    #     """
-    #     Create a regatta-style results table:
-    #     - One row per boat (ID)
-    #     - Each race has its own side-by-side columns (Elapsed, Place, Discard, etc.)
-    #     - Final column is Series Points (and optionally Rank)
-    #     """
-
-    #     # Reset index for easier manipulation
-    #     df = df_races.reset_index()
-
-    #     # Identify the value columns (excluding index levels)
-    #     value_cols = [c for c in df.columns if c not in ["Race No", "ID"]]
-
-    #     # Pivot so that Race No becomes a top-level column index
-    #     df_pivot = df.pivot(index="ID", columns="Race No", values=value_cols)
-
-    #     # The pivot creates a MultiIndex on columns: (value_col, Race No)
-    #     # Reorder so that race numbers are the *first* level, to group by race
-    #     df_pivot = df_pivot.swaplevel(axis=1).sort_index(axis=1, level=0)
-
-    #     # Flatten column MultiIndex: e.g. ("1", "Elapsed") → "R1_Elapsed"
-    #     df_pivot.columns = [f"R{race}_{col}" for race, col in df_pivot.columns]
-
-    #     # Add series-level columns
-    #     if not df_series.empty:
-    #         if "Net Points" in df_series.columns:
-    #             df_pivot["Series Points"] = df_series["Net Points"]
-    #         if "Rank" in df_series.columns:
-    #             df_pivot.insert(0, "Rank", df_series["Rank"])
-
-    #     # Sort by rank if available
-    #     if "Rank" in df_series.columns:
-    #         df_pivot = df_pivot.reindex(df_series.sort_values("Rank").index)
-
-    #     return df_pivot
-
-    # def to_pdf(self, filepath: str | Path, title: str = "Series Results") -> Path:
-    #     """Export results table to PDF (requires weasyprint)."""
-    #     from weasyprint import HTML
-    #     html_path = Path(filepath).with_suffix(".html")
-    #     self.to_html(html_path, title)
-    #     HTML(str(html_path)).write_pdf(str(filepath))
-    #     return Path(filepath)

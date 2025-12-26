@@ -64,18 +64,8 @@ def calc_series(
     series.df_races = pd.DataFrame(series.df_races[cols + [c for c in series.df_races.columns if c not in cols]])  # append ones missing from preferred_order
     phcp.assign_blend_factors(series.df_races)
     phcp.calc_handicap_data(series.df_competitors, series.df_races)
+    logger.debug(f'series.df_competitors \t= \n{series.df_competitors}') 
     series.assign_positions()
-    # scratch_scorer = SeriesScorer(series, fleet=FleetType.SCRATCH)
-    # handicap_scorer = SeriesScorer(series, fleet=FleetType.HANDICAP)
-    # # scratch_scorer.apply_discards()
-    # scratch_scorer.compute_series_scores()
-    # handicap_scorer.compute_series_scores()
-    # --------------------------------------------------------------
-    # df_series_display = scorer.build_display_table()
-    # scratch_scorer.to_html()
-    # handicap_scorer.to_html("zSeriesHandicapResult.html")
-    # scorer.export_html()
-    # scorer.create_display_table()
     # --------------------------------------------------------------
     series.to_spreadsheet("zDebug.xlsx")  # for debugging
     #df_races_to_csv(series.df_races, basename="zDebug")

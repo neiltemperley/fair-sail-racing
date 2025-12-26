@@ -5,7 +5,9 @@ from dataclasses import dataclass
 import datetime
 from openpyxl.utils import get_column_letter
 from openpyxl import Workbook
-from openpyxl.styles import Alignment, Font
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.formatting.rule import FormulaRule
+
 import pandas as pd
 
 from ..series import Series
@@ -29,8 +31,8 @@ class ExcelSanityExporter(Exporter):
     filename: str = "sanity_check.xlsx"
 
     def export(self, series: Series):
-        """Warning: Some formating depends on the column order,
-        If you change that the formatting will be on the wrong columns.
+        """Warning: Most of the formating depends on the column order,
+        If you change columns the formatting will be on the wrong columns.
         :param series: 
         :returns: none
         """
@@ -60,10 +62,14 @@ class ExcelSanityExporter(Exporter):
         # df_races["Elapsed Time"] = df_races["Elapsed Time"].apply(lambda x: str(x).split()[-1] if pd.notna(x) else "")
         # df_races["Finish Time"] = df_races["Finish Time"] / pd.Timedelta(days=1)  # convert to Excel fraction of a day.
         #
-
+        logger.warning('FIXME: Maybe does nothing!') 
         df_races["Elapsed Time"] = df_races["Elapsed Time"] / pd.Timedelta(days=1)  # convert to Excel fraction of a day.
         # wb = Workbook()
         # wb.excel_base_date = '1900'  #
+        df_scratch_races = df_scratch_races.astype({"Status": "string"})
+        #logger.debug(f'df_scratch_races.types \t= {df_scratch_races.dtypes}') # or omit ["A"]
+        # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+        # Note: We do a lot of column specific formating here!
         with pd.ExcelWriter(path, engine="openpyxl") as writer:
             # writer.book = wb
             df_scratch_races.to_excel(writer, sheet_name="Races", index=False)
@@ -75,108 +81,107 @@ class ExcelSanityExporter(Exporter):
                 
             # wb = writer.book
             # ==============================================================
-            wsr = writer.sheets["Races"]
+            competitor_hcp_cols = ("G", "M", "N", "O", "P", "Q", "R")
+            ws = writer.sheets["Competitors"]
+            for col in competitor_hcp_cols:
+                for row in range(2, ws.max_row + 1):
+                    cell = ws[f"{col}{row}"]
+                    cell.number_format = "0.0000"   # 4 decimal places
+            # ============================================================== 
+            ws = writer.sheets["Races"]
             # Turn on word wrapping on column headers:
-            for cell in wsr[1]:
+            for cell in ws[1]:
                 cell.alignment = Alignment(wrap_text=True)
-                wsr.row_dimensions[1].height = 40
+            ws.row_dimensions[1].height = 40
             # --------------------------------------------------------------
             # Fix float formats:
-            for row in wsr.iter_rows(min_row=2):   # skip header if needed
-                for cell in row:
-                    if isinstance(cell.value, (int, float)):
-                        cell.number_format = "0.0000"   # 2 decimal places
+            dp4_cols = ("P", "Q", "R", "S", "X", "Y", "Z")
+            for col in dp4_cols:
+                for row in range(2, ws.max_row + 1):
+                    cell = ws[f"{col}{row}"]
+                    cell.number_format = "0.0000"   # 4 decimal places
+            dp1_cols = ("M", "W")
+            for col in dp1_cols:
+                for row in range(2, ws.max_row + 1):
+                    cell = ws[f"{col}{row}"]
+                    cell.number_format = "0.0"   # 4 decimal places
+            # for row in ws.iter_rows(min_row=2):   # skip header if needed
+            #     for cell in row:
+            #         if isinstance(cell.value, float):
+            #             cell.number_format = "0.0000"   # 4 decimal places
+                    # if isinstance(cell.value, int):
+                    #     cell.number_format = "0."   # 2 decimal places
             # Fix time formats:
-            min_col_number = 5     # Column E (F,G) = "Start Time", ("Finish Time", "Elapsed Time")
-            for row in wsr.iter_rows(min_row=2, min_col=min_col_number, max_col=min_col_number+2, max_row=wsr.max_row):
-                for cell in row:
+            # min_col_number = 5     # Column E (F,G) = "Start Time", ("Finish Time", "Elapsed Time")
+            # for row in ws.iter_rows(min_row=2, min_col=min_col_number, max_col=min_col_number+2, max_row=ws.max_row):
+            #     for cell in row:
+            time_cols = ("E", "F", "G")
+            for col in time_cols:
+                for row in range(2, ws.max_row + 1):
+                    cell = ws[f"{col}{row}"]
                     cell.number_format = "hh:mm:ss"
             # -------------------------------------------------------------- 
             # Set Font size:
-            for row in wsr.iter_rows():
+            for row in ws.iter_rows():
                 for cell in row:
                     cell.font = Font(name="Arial", size=11)
-            for cell in wsr[1]:   # row 1 = first row
+            for cell in ws[1]:   # row 1 = first row
                 cell.font = Font(name="Arial", size=10, bold=True)
             # Colour bands:
-            N =  len(series.df_competitors)
-            max_row = wsr.max_row
+            N = len(series.df_competitors)
+            max_row = ws.max_row
             #max_col = wsr.max_column
             for row in range(2, max_row + 1):   # skip header row
                 band = (row - 2) // N
                 #fill = red_fill if band % 2 == 0 else default_fill
-                colour = "000000" if band % 2 == 0 else "FF0000"
-                for cell in wsr[row]:   # row 1 = first row
+                colour = "000000" if band % 2 == 0 else "AA0000"
+                for cell in ws[row]:   # row 1 = first row
                 #for col in range(1, max_col + 1):
                     #wsr.cell(row=row, column=col).fill = fill
                     cell.font = Font(name="Arial", size=10, bold=False, color=colour)
+            # --------------------------------------------------------------
+            # Colour the boolean columns:
+            green_fill = PatternFill(fill_type="solid", fgColor="C6EFCE") # pale red
+            red_fill   = PatternFill(fill_type="solid", fgColor="FFC7CE") # pale green
+            boolean_cols = ("I", "V", "AA")
+            for col in boolean_cols:
+                rng = f"{col}2:{col}{max_row}"
+                ws.conditional_formatting.add(
+                    rng,
+                    FormulaRule(formula=[f"{col}2=TRUE"], fill=green_fill)
+                )
+                ws.conditional_formatting.add(
+                    rng,
+                    FormulaRule(formula=[f"{col}2=FALSE"], fill=red_fill)
+                )
+            # --------------------------------------------------------------
+            ws.freeze_panes = "C2" # top left corner of unfrozen section
             # ==============================================================
-            df = df_scratch_races
-            # logger.debug(f'df.columns.get_loc("Start Date") \t= {df.columns.get_loc("Start Date")}')
-            # -------------------------------------------------------------- 
-            # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision",
-            #                        3, "display.expand_frame_repr", False):
-            #     logger.debug(f'df_scratch_races \t= \n{df_scratch_races}')
-            # -------------------------------------------------------------- 
-        # # Detect and format columns
-        #     for col_name in df.columns:
-        #         lower = col_name.lower()
-        #         col_idx = df.columns.get_loc(col_name) + 1  # Excel columns are 1-based
-        #         col_letter = get_column_letter(col_idx)
-
-        #         # Determine format
-        #         if "time" in lower:
-        #             number_format = "hh:mm"
-        #         elif "date" in lower:
-        #             number_format = "dd/mm/yyyy"
-        #         elif pd.api.types.is_timedelta64_dtype(df[col_name]):
-        #             number_format = "[h]:mm:ss"
-        #         else:
-        #             continue  # skip non-date/time columns
-
-        #         logger.debug(f'col_name = "{col_name}", ColumnLetter = "{col_letter}", Format = "{number_format}".')
-        #         # Apply format to all data rows (skip header)
-        #         for row in range(2, ws.max_row + 1):
-        #             cell = ws[f"{col_letter}{row}"]
-        #             val = cell.value
-
-        #             # Convert pandas Timestamp or Timedelta to Excel-friendly value
-        #             if isinstance(val, pd.Timestamp):
-        #                 cell.value = val.to_pydatetime()
-        #             elif isinstance(val, pd.Timedelta):
-        #                 # convert to fraction-of-day
-        #                 cell.value = val / pd.Timedelta(days=1)
-
-        #             # Only apply format if the cell is a date/time/duration
-        #             if isinstance(cell.value, (datetime.datetime, datetime.time, float)):
-        #                 cell.number_format = number_format
-        #                 logger.debug(f'ColumnLetter:Row \t= "{col_letter}{row}", Format = "{number_format}".')
-
-        # # Loop through dataframe columns
-        # for col_name in df.columns:
-        #     lower = col_name.lower()
-        #     # Choose number format based on column name
-        #     if " time" in lower:
-        #         number_format = "hh:mm:ss"
-        #         logger.debug(f'col_name \t= "{col_name}", Format = "{number_format}".')
-        #     elif "date" in lower:
-        #         number_format = "dd/mm/yyyy"
-        #         logger.debug(f'col_name \t= "{col_name}", Format = "{number_format}".')
-        #     else:
-        #         continue  # skip non-date/time columns
-        #     # Find Excel column letter
-        #     col_idx = df.columns.get_loc(col_name) + 1 + n_extra_columns  # pyright: ignore
-        #     col_letter = get_column_letter(col_idx)  # pyright: ignore
-        #     logger.debug(f'col_name = "{col_name}", ColumnLetter = "{col_letter}", Format = "{number_format}".')
-        #     # Apply number_format to all rows except header
-        #     for row in range(2, ws.max_row + 1):
-        #         cell = ws[f"{col_letter}{row}"]
-        #         logger.debug(f'type(cell.value) \t= "{type(cell.value)}" at "{col_letter}{row}"')
-        #         # Only apply if the value is a datetime/time
-        #         if isinstance(cell.value, (datetime.time, datetime.datetime, pd.Timestamp)):
-        #             cell.number_format = number_format
-        #             logger.debug(f'ColumnLetter:Row \t= "{col_letter}{row}", Format = "{number_format}".')
-
+            wss = (writer.sheets["Scratch Scores"], writer.sheets["Handicap Scores"], writer.sheets["Competitors"])
+            for ws in wss:
+                # Turn on word wrapping on column headers:
+                for cell in ws[1]:
+                    cell.alignment = Alignment(wrap_text=True)
+                ws.row_dimensions[1].height = 40
+                # Set Font size:
+                for row in ws.iter_rows():
+                    for cell in row:
+                        cell.font = Font(name="Arial", size=11)
+                for cell in ws[1]:   # row 1 = first row
+                    cell.font = Font(name="Arial", size=10, bold=True)
+            ws.freeze_panes = "B2" # top left corner of unfrozen section
+            # Approx column width:
+            for ws in wss[:-1]:
+                for col in ws.columns:
+                    data_cells = col[1:]  # skip header
+                    if not data_cells:
+                        continue
+                    max_len = max(
+                        len(str(cell.value)) if cell.value is not None else 0
+                        for cell in data_cells
+                    )
+                    ws.column_dimensions[col[0].column_letter].width = max(max_len*0.75, 7)
+            # ==============================================================
             print(f"✅ DataFrame written to {path} using engine '{engine}'")
         return path
 

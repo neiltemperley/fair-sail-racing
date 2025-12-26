@@ -2,12 +2,14 @@ import logging
 import os
 import re
 import sys
-from datetime import datetime, timedelta
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
-from .utils import check_headers, non_finish_codes, create_unique_ids, normalize_sail_no
+from .utils import (check_headers, create_unique_ids, non_finish_codes,
+                    normalize_sail_no)
+
 # from .seriesscorer import SeriesScorer
 
 # ##############################################################
@@ -41,14 +43,14 @@ def init_df_race() -> pd.DataFrame:
             "Handicap Placing": pd.Series(dtype=pd.Int64Dtype()),  # nullable integer
             "Pre-Race Handicap": pd.Series(dtype="float"),
             "Race Performance": pd.Series(dtype="float"),
-            "Blend Factor": pd.Series(dtype="float"),
+            "Blend Factor": pd.Series(dtype="float64"),
             "Post-Race Handicap": pd.Series(dtype="float"),
             "Status": pd.Series(dtype="string"),
         })
 
 
 def read_discards_from_workbook(workbook_path: Path, sheet_name: str = "Discards") -> pd.DataFrame:
-    """TODO describe function
+    """Read discard pattern.
 
         :param workbook_path: 
         :param sheet_name: usually "Discards"
@@ -58,14 +60,14 @@ def read_discards_from_workbook(workbook_path: Path, sheet_name: str = "Discards
     try:
         df_discards = pd.read_excel(workbook_path, sheet_name=sheet_name)
         expected_headers = [
-                "To Race",
+                "Up to and including Race",
                 "Discards",
         ]
         check_headers(df_discards, expected_headers, workbook_path, sheetname=sheet_name)
     except ValueError as e:
         # Check if it's specifically a missing sheet
         if f"'{sheet_name}'" in str(e):
-            print(f"❌ Error: Sheet '{sheet_name}' not found in '{workbook_path}'.")
+            print(f"❌ Error: Sheet \"{sheet_name}\" not found in \"{workbook_path}\".")
             print("   Please check your Excel file for correct sheet names.")
             exit(1)
             # return pd.DataFrame() # empty pattern so rest of code can handle it gracefully
@@ -164,7 +166,7 @@ def parse_race_dataframe(competitors: pd.DataFrame, df_race_raw: pd.DataFrame, w
         # If elapsed time data is provided it has priority.  Otherwise we use "Finish Time":
         if pd.notna(elapsed_str) and elapsed_str not in {"", "NAN"}:
             if elapsed_str in non_finish_codes:
-                result.update({"Status": elapsed_str, "Valid": False, "Finish Time": pd.NaT, "Elapsed Time": pd.NaT, "Elapsed": pd.NA})
+                result.update({"Status": elapsed_str, "Valid": False, "Finish Time": pd.NaT, "Elapsed Time": pd.NaT, "Elapsed": np.nan})
             else:
                 # elapsed_str = elapsed_str.split()[-1]
                 elapsed_td = excel_to_timedelta(row["Elapsed Time"])
@@ -181,7 +183,7 @@ def parse_race_dataframe(competitors: pd.DataFrame, df_race_raw: pd.DataFrame, w
                 result.update({"Valid": True, "Status": "OK", "Finish Time": finish_time, "Elapsed Time": elapsed_td, "Elapsed": elapsed_s})
         else:    # Check finish time instead:
             if finish_str in non_finish_codes:
-                result.update({"Status": finish_str, "Valid": False, "Finish Time": pd.NaT, "Elapsed Time": pd.NaT, "Elapsed": pd.NA})
+                result.update({"Status": finish_str, "Valid": False, "Finish Time": pd.NaT, "Elapsed Time": pd.NaT, "Elapsed": np.nan})
             else:
                 # finish_str = finish_str.split()[-1]  # 0 DAYS H:M:S -> '14:24:12'
                 # finish_time = datetime.strptime(finish_str, "%H:%M:%S")
@@ -215,7 +217,7 @@ def parse_race_dataframe(competitors: pd.DataFrame, df_race_raw: pd.DataFrame, w
     #     logger.debug(f'df_race  \t= \n{df_race}')
     # df_race["Valid"] = df_race["Valid"].astype("boolean") # nullable
     # Fix types coming from dict that overrided pandas types:
-    df_race = df_race.astype({"Status": "string"})
+    df_race = df_race.astype({"Status": "str"})
     return df_race
 
 

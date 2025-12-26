@@ -188,7 +188,7 @@ class Series:
         pts_col = f"{result_prefix}Points"
 
         df[placing_col] = pd.NA
-        df[pts_col] = pd.NA
+        df[pts_col] = np.nan
 
         def non_empty(df):
             """Only non-empty columns."""

@@ -57,6 +57,7 @@ def load_competitors(
         "Handicap Confidence",
         "Member",
         "Include",
+        "Comments",
     ]
     df = normalise_competitor_headers(df, competitor_headers_map)
     if check_headers(df, valid_headers, race_series_file, sheetname=competitors_sheetname, is_report_unexpected=False):
@@ -76,6 +77,12 @@ def load_competitors(
     # df.insert(0, "ID", df.pop("ID"))  # move ID column to 1st column
     df = df.set_index("ID")  # use this for lookups.
     # logger.debug(f'Competitor df \t= \n{df}')
+    df = df.astype({
+        "Handicap Confidence": str,
+        "Comments": str,
+        "Pre-Series Handicap": float,
+    })
+    logger.debug(f'df.types \t= {df.dtypes}')
     return df
 
 def normalize_preseries_handicap_quality(value: str) -> str:
@@ -91,12 +98,12 @@ def normalize_preseries_handicap_quality(value: str) -> str:
     # for p in parts:
     p = text
     p = p.strip()
-    if re.search(r"^(very|v)\b", p):
-        return "Very High"
     if re.search(r"^(hi|high|h)\b", p):
         return "High"
     if re.search(r"^(med|medium|m)\b", p):
         return "Medium"
+    if re.search(r"^(low|l)\b", p):
+        return "Low"
     if re.search(r"^(zero|none|0)\b", p):
         return "Zero"
     s = "⚠️ Handicap Confidence issues found"
