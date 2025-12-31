@@ -8,9 +8,21 @@ import numpy as np
 import pandas as pd
 
 from .competitors import load_competitors
-from .io_spreadsheet import (parse_race_dataframe, read_races_from_workbook, write_input_template)
-from .utils import (FleetType, create_unique_ids, non_finish_codes, write_spreadsheet)
+from .io_spreadsheet import (parse_race_dataframe, read_races_from_workbook,
+                             write_input_template)
+from .utils import (FleetType, create_unique_id_index, non_finish_codes,
+                    write_spreadsheet)
 from .seriesscorer import SeriesScorer
+from .excel.workbook import ExcelWorkbook
+#from .excel.specs.base import WorkbookSpec
+from .excel.specs.event import EVENT
+from .excel.specs.competitors import COMPETITORS
+from .excel.specs.discards import DISCARDS
+from .excel.specs.race import RACE
+from .excel.models.event import EventSheet
+from .excel.models.competitors import CompetitorsSheet
+from .excel.models.discards import DiscardsSheet
+from .excel.models.races import RaceSheets
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -45,10 +57,38 @@ class Series:
         self.name = name
         self.event = ""
         self.race_series_workbook = Path(race_series_workbook)
-        self.df_competitors: pd.DataFrame = load_competitors(self.race_series_workbook)
+        # xls = pd.ExcelFile(race_series_workbook)
+        # sheet_names = xls.sheet_names
+
+        # self.df_competitors: pd.DataFrame = load_competitors(
+        #     self.race_series_workbook)
         # logger.debug(f'self.competitors \t= \n{self.df_competitors}')
         self.df_races: pd.DataFrame  # multi-index ["Race No", "ID"] # Working data.
         self.df_scores: pd.DataFrame  # results go here (may not contain all races!)
+        #
+        wb = ExcelWorkbook(self.race_series_workbook)
+        wb.resolve_sheets(specs=[EVENT, DISCARDS, COMPETITORS])
+        wb.resolve_race_sheets(race_spec=RACE)
+        # self.df_event = wb.get_sheet("Event")
+        # self.df_discards = wb.get_sheet("Discards")
+        # self.df_competitorsA = wb.get_sheet("Competitors")
+
+        self.event = EventSheet.from_workbook(wb)
+        self.competitors = CompetitorsSheet.from_workbook(wb)
+        self.discards = DiscardsSheet.from_workbook(wb)
+        self.races = RaceSheets.from_workbook(wb)
+        with pd.option_context("display.max_rows", None, "display.max_columns",
+                               None, "display.width", 0,
+                               "display.max_colwidth", None,
+                               "display.precision", 3,
+                               "display.expand_frame_repr", False):
+            logger.debug(f'self.df_event \t= \n{self.event.df}')
+            # logger.debug(f'self.df_discards \t= \n{self.discards.df}')
+            # logger.debug(f'self.df_competitorsA \t= \n{self.competitors.df}')
+            #logger.debug(f'self.races \t= \n{self.races}')
+        exit(1)
+
+    # def merge_competitors_and_races():
 
     def scorer(self, fleet: FleetType):
         """Factory: always create the correct scorer."""
@@ -64,13 +104,18 @@ class Series:
         :param is_members_only: 
         :returns: 
         """
-        races = read_races_from_workbook(self.df_competitors, self.race_series_workbook)
+        races = read_races_from_workbook(self.df_competitors,
+                                         self.race_series_workbook)
         self.races_to_df(races)
         if is_members_only:
             # df_competitors has index = ID
-            ids_to_remove = self.df_competitors.index[self.df_competitors["Include"] != "YES"].tolist()
-            self.df_competitors = self.df_competitors.drop(index=ids_to_remove, errors="ignore")
-            self.df_races = self.df_races.drop(index=ids_to_remove, level="ID", errors="ignore")
+            ids_to_remove = self.df_competitors.index[
+                self.df_competitors["Include"] != "YES"].tolist()
+            self.df_competitors = self.df_competitors.drop(index=ids_to_remove,
+                                                           errors="ignore")
+            self.df_races = self.df_races.drop(index=ids_to_remove,
+                                               level="ID",
+                                               errors="ignore")
         logger.warning('FIXME: Maybe this belongs later?')
         mask = self.df_races["Elapsed Time"].isna()
         self.df_races.loc[mask, "Status"] = "DNC"
@@ -78,45 +123,6 @@ class Series:
         # for col in cols_to_fill:
         #     self.df_races[col] = self.df_races[col].fillna("DNC")
         return
-
-    # def read_race_sheets(self, required_cols=None):
-    #     """Read all sheets named 'Race 1', 'Race 2', ... until none found."""
-    #     path = self.race_series_workbook
-    #     self.races = {}
-    #     i = 1
-    #     while True:
-    #         sheet_name = f"Race {i}"
-    #         try:
-    #             df = pd.read_excel(path, sheet_name=sheet_name)
-    #         except ValueError:
-    #             # pandas raises ValueError if sheet doesn't exist
-    #             break
-    #         if df is None:  # no data rows
-    #             logger.error(f'Missing data rows in "{sheet_name}" in workbook {self.race_series_workbook}')
-    #             break
-    #         # Optionally, check for required columns
-    #         if required_cols and not set(required_cols).issubset(df.columns):
-    #             return None
-    #         # optional: require key columns to exist
-    #         # required_cols = {"Sail No", "Finish Time"}
-    #         # if not required_cols.issubset(df.columns):
-    #         #     return None  # invalid format
-    #         self.races[i] = df
-    #         logger.debug(f'Read sheet: "{sheet_name}"')
-    #         i += 1
-    #     return
-
-    # def add_race(self, race_number: int, sheet_name: str):
-    #     df_race = parse_race_dataframe(self.df_competitors, race_number, workbook_path=self.race_series_workbook, sheet_name=sheet_name)
-    #     # Assign positions and points
-    #     # df_race = self._assign_positions(df_race)
-    #     # Store in the races dict
-    #     self.races[race_number] = df_race
-    #     # df_race["Race No"] = race_number
-    #     create_unique_ids(df_race, self.race_series_workbook, sheetname=sheet_name)
-    #     df_race.insert(0, "ID", df_race.pop("ID"))  # move ID column after "Race No"
-    #     # logger.debug(f'df_race \t= \n{df_race}')
-    #     return
 
     def races_to_df(
         self,
@@ -132,8 +138,13 @@ class Series:
         :param is_sort: if True sort on boat ID then race.
         """
         # This is a multi-index dataframe:
-        df_all = pd.concat(races, keys=range(1, len(races) + 1), names=["Race"], ignore_index=False)
-        df_all = df_all.reset_index(level=1, drop=True)  # drops the default row indexes.
+        df_all = pd.concat(races,
+                           keys=range(1,
+                                      len(races) + 1),
+                           names=["Race"],
+                           ignore_index=False)
+        df_all = df_all.reset_index(
+            level=1, drop=True)  # drops the default row indexes.
         df_all = df_all.set_index("ID", append=True)
         df_all.index.names = ["Race No", "ID"]  # final MultiIndex
         self.df_races = df_all
@@ -178,11 +189,14 @@ class Series:
         result_prefix = "Handicap " if is_handicap else ""
 
         if non_finish_codes is None:
-            raise ValueError(f'Bad or missing non_finish_codes = {non_finish_codes}')
+            raise ValueError(
+                f'Bad or missing non_finish_codes = {non_finish_codes}')
 
         df = self.df_races.copy()
-        if not isinstance(df.index, pd.MultiIndex) or "Race No" not in df.index.names:
-            raise ValueError("df_races must have MultiIndex with 'Race No' as one level")
+        if not isinstance(df.index,
+                          pd.MultiIndex) or "Race No" not in df.index.names:
+            raise ValueError(
+                "df_races must have MultiIndex with 'Race No' as one level")
 
         placing_col = f"{result_prefix}Placing"
         pts_col = f"{result_prefix}Points"
@@ -206,13 +220,16 @@ class Series:
             if not df_valid.empty:
                 # logger.debug(f'df_valid \t= \n{df_valid}')
                 df_valid[placing_col] = (
-                    df_valid[time_col].rank(method="min")  # position numbers (ties share same rank)
+                    df_valid[time_col].rank(
+                        method="min"
+                    )  # position numbers (ties share same rank)
                     .astype("Int64"))
                 # Points with tie averaging (low-point)
                 df_valid[pts_col] = (df_valid[time_col].rank(method="average"))
 
             df_non_finishers = df_race[~valid_mask]
-            df.loc[df_non_finishers.index, placing_col] = df.loc[df_non_finishers.index, "Status"]
+            df.loc[df_non_finishers.index,
+                   placing_col] = df.loc[df_non_finishers.index, "Status"]
             non_finisher_points = len(self.df_competitors) + 1
             df.loc[df_non_finishers.index, pts_col] = non_finisher_points
 
@@ -220,7 +237,7 @@ class Series:
             upd = pd.concat([non_empty(df_valid), non_empty(df_non_finishers)])
             df.update(upd)
             # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False):
-            #     logger.debug(f'df \t= \n{df}') 
+            #     logger.debug(f'df \t= \n{df}')
             #     logger.debug(f'non_empty(df_valid) \t= \n{non_empty(df_valid)}')
             #     logger.debug(f'non_empty(df_non_finishers) \t= \n{non_empty(df_non_finishers)}')
             # for col in upd.columns.intersection(df.columns):
@@ -238,12 +255,16 @@ class Series:
         """
         n_available = len(self.df_races)
         if n_races > n_available:
-            logger.warning(f"n_races {n_races} is larger than available races {n_available}")
+            logger.warning(
+                f"n_races {n_races} is larger than available races {n_available}"
+            )
             n_races = n_available
         return self.df_races.head(n_races)
 
     @classmethod
-    def write_input_template(cls, filename="Sail_Racing-Template.xlsx", num_races=3) -> bool:
+    def write_input_template(cls,
+                             filename="Sail_Racing-Template.xlsx",
+                             num_races=3) -> bool:
         """
         Write an template with multiple sheets:
         - 'Competitors'
@@ -268,8 +289,10 @@ class Series:
         handicap_scorer = self.scorer(fleet=FleetType.HANDICAP)
         df_scratch_scores = scratch_scorer.compute_series_scores()
         df_handicap_scores = handicap_scorer.compute_series_scores()
-        df_scratch_races = scratch_scorer.races_with_drops_marked(df_scratch_scores)
-        df_handicap_races = handicap_scorer.races_with_drops_marked(df_handicap_scores)
+        df_scratch_races = scratch_scorer.races_with_drops_marked(
+            df_scratch_scores)
+        df_handicap_races = handicap_scorer.races_with_drops_marked(
+            df_handicap_scores)
 
         ext = os.path.splitext(filename)[1].lower()
         if ext == ".xlsx":
@@ -277,11 +300,16 @@ class Series:
         elif ext == ".ods":
             engine = "odf"
         else:
-            raise ValueError(f"Unsupported spreadsheet extension: {ext}. Use .xlsx or .ods")
+            raise ValueError(
+                f"Unsupported spreadsheet extension: {ext}. Use .xlsx or .ods")
 
         # Write the DataFrame
         with pd.ExcelWriter(filename, engine=engine) as writer:
-            df_scratch_races.reset_index().to_excel(writer, sheet_name="Races", index=index)
-            df_scratch_scores.reset_index().to_excel(writer, sheet_name="Scratch Scores", index=index)
-            df_handicap_scores.reset_index().to_excel(writer, sheet_name="Handicap Scores", index=index)
+            df_scratch_races.reset_index().to_excel(writer,
+                                                    sheet_name="Races",
+                                                    index=index)
+            df_scratch_scores.reset_index().to_excel(
+                writer, sheet_name="Scratch Scores", index=index)
+            df_handicap_scores.reset_index().to_excel(
+                writer, sheet_name="Handicap Scores", index=index)
         print(f"✅ DataFrame written to {filename} using engine '{engine}'")

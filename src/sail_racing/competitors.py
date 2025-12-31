@@ -5,10 +5,16 @@ from pathlib import Path
 
 import pandas as pd
 
-from .utils import (check_headers, create_unique_ids,
+# from sail_racing.excel import workbook
+
+from .utils import (check_headers, create_unique_id_index,
                     normalise_competitor_headers, normalise_member,
-                    normalize_sail_no,
-                    to_capitalized_with_spaces)
+                    normalize_sail_no, to_capitalized_with_spaces)
+from .excel.normalise import Normalise
+from .excel.specs.competitors import COMPETITORS
+from .excel.validation import Validator
+
+#from .excel.sheets import CompetitorsSheet
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -32,8 +38,8 @@ competitor_headers_map: dict = {
 
 
 def load_competitors(
-    race_series_file: Path,
-    competitors_sheetname="Competitors",
+    workbook_path: Path,
+    sheet_name="Competitors",
     # is_members_only: bool = True,
 ) -> pd.DataFrame:
     """
@@ -41,29 +47,49 @@ def load_competitors(
         Must have: 'Sail No', 'Skipper', 'Crew', 'Club', optional 'Yardstick'.
         Does basic column names cleaning.
         """
-    if race_series_file.suffix.lower() in [".xlsx", ".xls"]:
-        df = pd.read_excel(race_series_file, sheet_name=competitors_sheetname)
+    workbook_name = str(workbook_path)
+    if workbook_path.suffix.lower() in [".xlsx", ".xls"]:
+        df = pd.read_excel(workbook_path, sheet_name=sheet_name)
     else:
-        df = pd.read_csv(race_series_file)
+        df = pd.read_csv(workbook_path)
     # Ensure title case on all header names:
-    df.columns = [to_capitalized_with_spaces(c) for c in df.columns]
-    valid_headers = [
-        "Sail No",
-        "Boat Name",
-        "Skipper",
-        "Crew",
-        "Club",
-        "Pre-Series Handicap",
-        "Handicap Confidence",
-        "Member",
-        "Include",
-        "Comments",
-    ]
-    df = normalise_competitor_headers(df, competitor_headers_map)
-    if check_headers(df, valid_headers, race_series_file, sheetname=competitors_sheetname, is_report_unexpected=False):
-        pass
+
+    #CompetitorsSheet(df, str(race_series_file), competitors_sheetname)
+    # df["Handicap Confidence"] = df["Handicap Confidence"].apply(
+    #     #CompetitorsSheet.COLUMNS.
+    #     normalize_preseries_handicap_quality)  # clean data
+
+    # df.columns = [to_capitalized_with_spaces(c) for c in df.columns]
+    # valid_headers = [
+    #     "Sail No",
+    #     "Boat Name",
+    #     "Skipper",
+    #     "Crew",
+    #     "Club",
+    #     "Pre-Series Handicap",
+    #     "Handicap Confidence",
+    #     "Member",
+    #     "Include",
+    #     "Comments",
+    # ]
+    # df = normalise_competitor_headers(df, competitor_headers_map)
+    # if check_headers(df,
+    #                  valid_headers,
+    #                  race_series_file,
+    #                  sheetname=competitors_sheetname,
+    #                  is_report_unexpected=False):
+    #     pass
+    Normalise.columns(df,
+                      specs=COMPETITORS.columns,
+                      workbook_name=workbook_name,
+                      sheet_name=sheet_name)
+    Validator.validate_columns(df,
+                               specs=COMPETITORS.columns,
+                               workbook_name=workbook_name,
+                               sheet_name=sheet_name)
     df['Sail No'] = df['Sail No'].apply(normalize_sail_no)
-    df["Handicap Confidence"] = df["Handicap Confidence"].apply(normalize_preseries_handicap_quality)  # clean data
+    df["Handicap Confidence"] = df["Handicap Confidence"].apply(
+        normalize_preseries_handicap_quality)  # clean data
     df["Member"] = df["Member"].apply(normalise_member)
     df["Include"] = df["Include"].apply(normalise_member)
     # if is_members_only:
@@ -73,17 +99,19 @@ def load_competitors(
     df = df[df["Sail No"].astype(str).str.strip() != ""]
     # logger.debug(f'df["Sail No"] \t= \n{df["Sail No"]}')
     # --------------------------------------------------------------
-    create_unique_ids(df, race_series_file, sheetname=competitors_sheetname)
+    create_unique_id_index(df, workbook_path,
+                           sheet_name=sheet_name)  # pyright: ignore
     # df.insert(0, "ID", df.pop("ID"))  # move ID column to 1st column
     df = df.set_index("ID")  # use this for lookups.
     # logger.debug(f'Competitor df \t= \n{df}')
     df = df.astype({
         "Handicap Confidence": str,
         "Comments": str,
-        "Pre-Series Handicap": float,
+        "Pre-Series Handicap": "Float64",
     })
     logger.debug(f'df.types \t= {df.dtypes}')
     return df
+
 
 def normalize_preseries_handicap_quality(value: str) -> str:
     """Handicap quality is Very, High, Medium or Zero
@@ -112,6 +140,3 @@ def normalize_preseries_handicap_quality(value: str) -> str:
     # print("Note:\n" + self.confidence_help())
     # logger.debug(f'I read this: \n{df.to_string(index=False)}')
     return "Unknown"
-
-
-

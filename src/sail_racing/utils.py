@@ -6,7 +6,7 @@ from datetime import timedelta
 from enum import StrEnum
 # from datetime import datetime, timedelta, time
 from pathlib import Path
-
+import warnings
 import numpy as np
 import pandas as pd
 
@@ -27,9 +27,12 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # Usage: df_races = df_races[preferred_order]  # reorder
 # df_races = df_races.reindex(columns=[c for c in preferred_order if c in df.columns]) # handles extra columns
 preferred_order = [
-    "Sail No", "Boat Name", "Skipper", "Crew", "Club", "Start Date", "Start Time", "Finish Time", "Elapsed Time", "Elapsed", "Valid", "Status", "Placing",
-    "Points", "Discard", "Corrected Elapsed", "Handicap Placing", "Handicap Points", "HER", "Pre-Race Handicap", "Race Performance", "Blend Factor",
-    "Performance Increase", "Post-Race Handicap", "Handicap Discard"
+    "Sail No", "Boat Name", "Skipper", "Crew", "Club", "Start Date",
+    "Start Time", "Finish Time", "Elapsed Time", "Elapsed", "Valid", "Status",
+    "Placing", "Points", "Discard", "Corrected Elapsed", "Handicap Placing",
+    "Handicap Points", "HER", "Pre-Race Handicap", "Race Performance",
+    "Blend Factor", "Performance Increase", "Post-Race Handicap",
+    "Handicap Discard"
 ]
 
 non_finish_codes = ["DNC", "DNS", "DNF", "OCS", "RET", "BFD", "UFD", "DSQ"]
@@ -95,6 +98,89 @@ symbol = {
 }
 
 
+class WorkBookError(Exception):
+    """Neatly print workbook related errors.
+    raise WorkBookError(...)
+    """
+
+    def __init__(self, message: str, *, workbook_name: str):
+        self.message = message
+        self.workbook_name = workbook_name
+        super().__init__(message)
+
+    def __str__(self):
+        return f'❌ {self.message}\n See workbook \'{self.workbook_name}\'.'
+
+
+class WorkBookWarning(UserWarning):
+    """Usage:
+    warnings.warn(
+     WorkBookWarning(
+      f'Assuming "{sheet_spec.name}" is meant by "{actual}"!',
+      workbook=workbook), stacklevel=2, )    """
+
+    def __init__(self, message: str, *, workbook_name: str):
+        self.message = message
+        self.workbook_name = workbook_name
+        super().__init__(message)
+
+    def __str__(self):
+        return f'⚠️ {self.message}\n See workbook \'{self.workbook_name}\'.'
+
+
+class SheetError(Exception):
+    """Neatly print sheet related errors.
+    raise SheetError(
+        f"Missing column '{spec.name}'. "
+        f"Expected something matching /{spec.pattern.pattern}/. "
+        f"{spec.help or ''}",
+        workbook=self.workbook,
+        sheet=self.sheet_name,
+    )
+    """
+
+    def __init__(self, message: str, *, workbook_name: str, sheet_name: str):
+        self.message = message
+        self.workbook_name = workbook_name
+        self.sheet_name = sheet_name
+        super().__init__(message)
+
+    def __str__(self):
+        return f'❌ {self.message}\n See sheet \'{self.sheet_name}\' of workbook \'{self.workbook_name}\'.'
+
+
+class SheetWarning(UserWarning):
+    """Usage:
+        warnings.warn(SheetWarning(f'Missing Sail Numbers found!',
+                                   workbook_name=workbook_name,
+                                   sheet_name=sheet_name),
+                      stacklevel=2)
+    In cli.py
+    import warnings
+    warnings.simplefilter("default", SheetWarning)
+    """
+
+    def __init__(self, message: str, *, workbook_name: str, sheet_name: str):
+        self.message = message
+        self.workbook_name = workbook_name
+        self.sheet_name = sheet_name
+        super().__init__(message)
+
+    def __str__(self):
+        return f'⚠️ {self.message}\n See sheet \'{self.sheet_name}\' of workbook \'{self.workbook_name}\'.'
+
+
+def simple_showwarning(message,
+                       category,
+                       filename,
+                       lineno,
+                       file=None,
+                       line=None):
+    """warnings.showwarning = simple_showwarning"""
+    # Only print the formatted message
+    print(message, file=file or sys.stderr)
+
+
 def seconds_to_hms(seconds) -> str:
     """Convert seconds to HHMMSS format.
 
@@ -122,7 +208,10 @@ def is_time_format(hms_str: str) -> bool:
     return bool(re.fullmatch(r"\d{1,2}:\d{2}:\d{2}", hms_str))
 
 
-def write_spreadsheet(df: pd.DataFrame, filename: str, sheet_name="Sheet1", index=False):
+def write_spreadsheet(df: pd.DataFrame,
+                      filename: str,
+                      sheet_name="Sheet1",
+                      index=False):
     """
     Write a DataFrame to .xlsx or .ods automatically based on file extension.
     
@@ -141,7 +230,8 @@ def write_spreadsheet(df: pd.DataFrame, filename: str, sheet_name="Sheet1", inde
     elif ext == ".ods":
         engine = "odf"
     else:
-        raise ValueError(f"Unsupported spreadsheet extension: {ext}. Use .xlsx or .ods")
+        raise ValueError(
+            f"Unsupported spreadsheet extension: {ext}. Use .xlsx or .ods")
 
     # Write the DataFrame
     with pd.ExcelWriter(filename, engine=engine) as writer:
@@ -170,7 +260,7 @@ def normalize_sail_no(x):
     """
     # missing values become ""
     if x is None or (isinstance(x, float) and np.isnan(x)):
-        return np.nan # ""
+        return np.nan  # ""
     # floats like 2890.0 -> "2890"
     if isinstance(x, float) and x.is_integer():
         return str(int(x))
@@ -186,32 +276,38 @@ def sail_no_to_ID(sail_no):
     return sail_no.strip().upper()
 
 
-def create_unique_ids(df: pd.DataFrame, filename: Path, sheetname: str = ""):
+def create_unique_id_index(df: pd.DataFrame,
+                           workbook_name: str,
+                           sheet_name: str = ""):
     """Create unique IDs from Sail Numbers and ensure they are unique.
     Apply this to competitors sheet and to each race sheet."""
-    df_orig = df.copy()
-    source = ""
-    if filename:
-        source += f" in file \"{filename}\""
-    if sheetname:
-        source += f" and sheet \"{sheetname}\""
-    # --------------------------------------------------------------
-    df["ID"] = df["Sail No"].astype(str).apply(sail_no_to_ID)  # astype(str).str.strip().str.upper()
+
+    df["ID"] = df["Sail No"].apply(sail_no_to_ID)
     # Find missing Sail Numbers
     missing_mask = df["Sail No"].isna() | (df["ID"] == "")
     if missing_mask.any():
-        print(f"⚠️ Missing Sail Numbers found{source}:")
-        print(df_orig.loc[missing_mask, :])
+        warnings.warn(SheetWarning(
+            f'Missing Sail Numbers!'
+            f'{df.loc[missing_mask, :]}',
+            workbook_name=workbook_name,
+            sheet_name=sheet_name),
+                      stacklevel=2)
     else:
-        print(f"✅ No missing Sail Numbers{source}!")
+        logger.info(f'✅ No missing Sail Numbers in "{sheet_name}".')
+        # print(f"✅ No missing Sail Numbers{source}!")
 
     # Find duplicates:
     duplicates = df[df["ID"].duplicated(keep=False)]
     if not duplicates.empty:
-        print(f'⚠️ Duplicate IDs base on Sail Numbers found{source}:')
-        print(df_orig.loc[duplicates.index])
+        raise SheetError(
+            f'Duplicate IDs based on Sail Numbers found!'
+            f'{df.loc[duplicates.index]}',
+            workbook_name=workbook_name,
+            sheet_name=sheet_name)
     else:
-        print(f"✅ All Sail Numbers are unique{source}!")
+        logger.info(f'✅ All Sail Numbers are unique in "{sheet_name}"!')
+    df = df.set_index("ID")
+    return df
 
 
 def to_capitalized_with_spaces(s):
@@ -250,7 +346,8 @@ def normalise_competitor_headers(df: pd.DataFrame, regex_map: dict):
         replaced = None
 
         for pattern, preferred in regex_map.items():
-            if re.fullmatch(pattern, col_clean) or re.search(pattern, col_clean):
+            if re.fullmatch(pattern, col_clean) or re.search(
+                    pattern, col_clean):
                 replaced = preferred
                 break
 
@@ -259,7 +356,11 @@ def normalise_competitor_headers(df: pd.DataFrame, regex_map: dict):
     return df
 
 
-def check_headers(df: pd.DataFrame, valid_headers: list[str], filename: Path, sheetname: str = "", is_report_unexpected: bool = False):
+def check_headers(df: pd.DataFrame,
+                  valid_headers: list[str],
+                  filename: Path,
+                  sheetname: str = "",
+                  is_report_unexpected: bool = False):
     """Check expected headers are valid
 
     :param df: 
@@ -285,7 +386,8 @@ def check_headers(df: pd.DataFrame, valid_headers: list[str], filename: Path, sh
         print("\
   NOTE: Make sure the first row (only) has the correct header names!\n\
         The second row and following should be data!")
-        logger.debug(f'I read this: \n{df.to_string(index=False)}', stacklevel=2)
+        logger.debug(f'I read this: \n{df.to_string(index=False)}',
+                     stacklevel=2)
         # raise ValueError(f'Bad or missing header!')
         exit(1)
     else:

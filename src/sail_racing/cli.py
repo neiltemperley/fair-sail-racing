@@ -3,17 +3,20 @@ cd to Sail_Racing/
 poetry env activate
 python -m sail_racing.cli"""
 import logging
-import sys, os
+import sys
+import warnings
 
 import pandas as pd
 from cyclopts import App  # pyright: ignore
 
-#from rich.console import Console
+from .utils import SheetWarning, SheetError
+from sail_racing.exporters import get_exporter
 
 from .ema_handicap import ProgressiveEMAHandicapA
 from .series import Series
-from .utils import FleetType, df_races_to_csv, preferred_order  # series_to_spreadsheet
-from sail_racing.exporters import get_exporter
+from .utils import FleetType, preferred_order, simple_showwarning  # series_to_spreadsheet
+
+#from rich.console import Console
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -27,7 +30,12 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 #os.environ["COLUMNS"] = "200"
 pd.set_option("future.no_silent_downcasting", True)
 # ##############################################################
-
+# permissive (default)
+warnings.simplefilter("default", SheetWarning)
+# strict
+# warnings.simplefilter("error", SheetWarning)
+warnings.showwarning = simple_showwarning
+# --------------------------------------------------------------
 app = App(help="""\
 Sailing Performance and Handicapping Software.\n
 Provides a fast way to enter sail racing results using Excel spreadsheets for input.\n
@@ -55,39 +63,46 @@ def calc_series(
     :param is_members_only: True if we only include member in results.
 
     """
+    try:
+        series = Series("Test", race_series_workbook=input)
+        series.read_races_from_workbook(is_members_only=members_only)
+        phcp = ProgressiveEMAHandicapA(series.df_competitors)
+        # Tidy columns:
+        cols = [c for c in preferred_order if c in series.df_races.columns]
+        series.df_races = pd.DataFrame(series.df_races[
+            cols +
+            [c for c in series.df_races.columns
+             if c not in cols]])  # append ones missing from preferred_order
+        phcp.assign_blend_factors(series.df_races)
+        phcp.calc_handicap_data(series.df_competitors, series.df_races)
+        # logger.debug(f'series.df_competitors \t= \n{series.df_competitors}')
+        series.assign_positions()
+        # --------------------------------------------------------------
+        series.to_spreadsheet("zDebug.xlsx")  # for debugging
+        #df_races_to_csv(series.df_races, basename="zDebug")
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3,
+        #                        "display.expand_frame_repr", False):
+        #     logger.debug(f'df_races \t= \n{series.df_races}')
+        #
+        # --------------------------------------------------------------
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3,
+        #                        "display.expand_frame_repr", False):
+        #     df_scores = series.scorer(fleet=FleetType.SCRATCH).compute_series_scores()
+        #     logger.debug(f'fleet=FleetType.SCRATCH df_series \t= \n{df_scores}')
+        # --------------------------------------------------------------
+        #series = Series.load("2025_summer_series")
 
-    series = Series("Test", race_series_workbook=input)
-    series.read_races_from_workbook(is_members_only=members_only)
-    phcp = ProgressiveEMAHandicapA(series.df_competitors)
-    # Tidy columns:
-    cols = [c for c in preferred_order if c in series.df_races.columns]
-    series.df_races = pd.DataFrame(series.df_races[cols + [c for c in series.df_races.columns if c not in cols]])  # append ones missing from preferred_order
-    phcp.assign_blend_factors(series.df_races)
-    phcp.calc_handicap_data(series.df_competitors, series.df_races)
-    logger.debug(f'series.df_competitors \t= \n{series.df_competitors}') 
-    series.assign_positions()
-    # --------------------------------------------------------------
-    series.to_spreadsheet("zDebug.xlsx")  # for debugging
-    #df_races_to_csv(series.df_races, basename="zDebug")
-    # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3,
-    #                        "display.expand_frame_repr", False):
-    #     logger.debug(f'df_races \t= \n{series.df_races}')
-    #
-    # -------------------------------------------------------------- 
-    # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3,
-    #                        "display.expand_frame_repr", False):
-    #     df_scores = series.scorer(fleet=FleetType.SCRATCH).compute_series_scores()
-    #     logger.debug(f'fleet=FleetType.SCRATCH df_series \t= \n{df_scores}')
-    # -------------------------------------------------------------- 
-    #series = Series.load("2025_summer_series")
-
-    # --------------------------------------------------------------
-    # Basic exports
-    get_exporter("sanity").export(series)
-    get_exporter("html", filename="scratch_results.html").export(series, FleetType.SCRATCH, display_cols=("Place"))
-    get_exporter("html", filename="handicap_results.html").export(series, FleetType.HANDICAP, display_cols=("Place"))
-    get_exporter("sailwave").export(series)
-
+        # --------------------------------------------------------------
+        # Basic exports
+        get_exporter("sanity").export(series)
+        get_exporter("html", filename="scratch_results.html").export(
+            series, FleetType.SCRATCH, display_cols=("Place"))
+        get_exporter("html", filename="handicap_results.html").export(
+            series, FleetType.HANDICAP, display_cols=("Place"))
+        get_exporter("sailwave").export(series)
+    except SheetError as e:
+        print(e)
+        sys.exit(1)
     return True
 
 

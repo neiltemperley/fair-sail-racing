@@ -1,0 +1,115 @@
+import logging
+import re
+import sys
+import warnings
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import pandas as pd
+
+from ..utils import WorkBookError, WorkBookWarning
+from .specs.base import SheetSpec
+
+# ##############################################################
+logger = logging.getLogger(__name__)
+handler = logging.StreamHandler(sys.stdout)
+formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
+formatter = logging.Formatter(formatter_str)
+handler.setFormatter(formatter)
+logger.addHandler(handler)
+logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+# ##############################################################
+
+
+@dataclass
+class ExcelWorkbook:
+    """Minimal class to read a workbook and provide access to sheets via canonical (i.e. standard) names."""
+    path: Path
+    name: str = field(init=False)
+    _xls: pd.ExcelFile = field(init=False)
+    actual_sheet_names: list[str] = field(init=False)
+    resolved_sheets: dict[str, str] = field(default_factory=dict)
+    race_sheet_names: list[str] = field(
+        init=False
+    )  # These are actual names.  There is no attempt to correct them.
+
+    def __post_init__(self):
+        self._xls = pd.ExcelFile(self.path)
+        self.actual_sheet_names = self._xls.sheet_names
+        self.name = str(self.path)
+
+    def get_sheet(self, sheet_name: str) -> pd.DataFrame:
+        if not self.resolved_sheets:
+            raise RuntimeError(
+                "Workbook sheets not resolved.  Call resolve_sheets().")
+        return pd.read_excel(self._xls,
+                             sheet_name=self.resolved_sheets[sheet_name])
+
+    def get_race_sheets(self) -> list[tuple[str, pd.DataFrame]]:
+        if not self.race_sheet_names:
+            raise RuntimeError(
+                "Workbook race sheets not resolved.  Call resolve_race_sheets()."
+            )
+        races = [(name, pd.read_excel(self._xls, sheet_name=name))
+                 for name in self.race_sheet_names]
+        return races
+
+    def resolve_sheets(self, specs: list[SheetSpec]) -> dict[str, str]:
+        """
+        For each canonical name, find the first actual sheet in workbook that best matches it
+        """
+        resolve = {}
+        for sheet_spec in specs:
+            matches = []
+            for actual in self.actual_sheet_names:
+                if sheet_spec.pattern.fullmatch(actual.strip()):
+                    matches.append(actual)
+                    resolve[sheet_spec.name] = actual
+                    if sheet_spec.name != actual:
+                        warnings.warn(WorkBookWarning(
+                            f'Assuming \'{sheet_spec.name}\' is meant by sheet \'{actual}\'',
+                            workbook_name=self.name),
+                                      stacklevel=2)
+            if not matches:  # no match!
+                logger.debug("Can't find sheet!  See exception message.")
+                raise WorkBookError(
+                    f"Missing sheet matching /{sheet_spec.pattern.pattern}/.\n"
+                    f'Note: The preferred sheet name is \'{sheet_spec.name}\'.\n'
+                    f'Note: Running program --help will show how to create a working template.\n'
+                    f'Only found these sheets: {self.actual_sheet_names}',
+                    workbook_name=self.name)
+            if len(matches) > 1:  # too many matches!
+                logger.debug(
+                    "Too many sheet name matches!  See exception message.")
+                raise WorkBookError(
+                    f"Ambiguous sheet names {matches} all match /{sheet_spec.pattern.pattern}/.\n"
+                    f'Note: The preferred sheet name is \'{sheet_spec.name}\'.\n'
+                    f'Note: Running program --help will show how to create a working template.\n',
+                    workbook_name=self.name)
+
+        self.resolved_sheets = resolve
+        logger.debug(f'self.resolved_sheets \t= \n{self.resolved_sheets}')
+        return resolve
+
+    def resolve_race_sheets(self, race_spec: SheetSpec):
+        """
+        For each canonical name pattern, find the first actual sheet in workbook that best matches it
+        """
+        matches = []
+        for actual in self.actual_sheet_names:
+            if race_spec.pattern.fullmatch(actual.strip()):
+                matches.append(actual)
+        if not matches:  # no match!
+            logger.debug("Can't match sheet!")
+            raise WorkBookError(
+                f"Missing sheets matching /{race_spec.pattern.pattern}/.\n"
+                f'Note: The preferred sheet name is \'{race_spec.name}\'.\n'
+                f'Note: Running program --help will show how to create a working template.\n'
+                f'Only found these sheets: {self.actual_sheet_names}',
+                workbook_name=self.name)
+        # Sort on number portion of text.
+        self.race_sheet_names = sorted(
+            matches,
+            key=lambda s: int(re.search(r'\d+', s).group()))  # pyright: ignore
+        logger.debug(f'self.race_sheet_names \t= \n{self.race_sheet_names}')
+        return self.race_sheet_names

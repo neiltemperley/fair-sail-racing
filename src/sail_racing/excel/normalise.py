@@ -1,0 +1,199 @@
+"""Normalisation to make names canonical."""
+from __future__ import annotations
+import logging
+import re
+import sys
+import warnings
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+
+from ..utils import SheetWarning
+from .specs.base import ColumnSpec
+
+# ##############################################################
+logger = logging.getLogger(__name__)
+handler = logging.StreamHandler(sys.stdout)
+formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
+formatter = logging.Formatter(formatter_str)
+handler.setFormatter(formatter)
+logger.addHandler(handler)
+logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+# ##############################################################
+
+
+@dataclass
+class Normalise:
+
+    @staticmethod
+    def columns(
+        df: pd.DataFrame,
+        specs: list[ColumnSpec],
+        workbook_name: str = "<unknown workbook>",
+        sheet_name: str = "<unknown sheet>",
+    ) -> pd.DataFrame:
+        """
+        Rename columns of a DataFrame to canonical names based on regex matches.
+        Alters df in place.
+        :param workbook_name: source
+        :param sheet_name: source
+       """
+        df = df.copy()
+        rename_map = {}
+
+        for col_spec in specs:
+            for raw_col in df.columns:
+                raw_clean = raw_col.strip()
+                # Check if any pattern matches
+                if col_spec.pattern.fullmatch(raw_clean):
+                    rename_map[raw_col] = col_spec.name
+                    if raw_col != col_spec.name:
+                        warnings.warn(SheetWarning(
+                            f"Assuming '{col_spec.name}' is meant by column name '{raw_col}'.",
+                            workbook_name=workbook_name,
+                            sheet_name=sheet_name),
+                                      stacklevel=2)
+                    break
+        return df.rename(columns=rename_map)
+
+    @staticmethod
+    def yes_no_value(
+        value: object,
+        *,  # means keyword only parameters follow.
+        workbook_name: str = "<unknown workbook>",
+        sheet_name: str = "<unknown sheet>",
+    ) -> bool:
+        """Normalises values of Yes or No column data to True or False by dataframe map()
+        df["Member"] = df["Member"].map(partial(yes_no, workbook_name="x", sheet_name="y"))
+        
+        :param value: raw value read by pandas from Excel sheet.
+        :param workbook_name: source
+        :param sheet_name: source
+        returns: True for Yes, else False for No or empty.
+        """
+        patterns = [
+            (re.compile(r"^(Yes|Y)", re.I), "Yes"),
+            (re.compile(r"^(No|N)", re.I), "No"),
+        ]
+        # logger.debug(f'value \t= \n{value} in {sheet_name}')
+        # Is empty cell?
+        if pd.isna(value):  # pyright: ignore
+            return False
+        if isinstance(value, (bool, np.bool_)):
+            return bool(value)
+        if isinstance(value, str):
+            text = str(value).strip()
+            for regex, canonical in patterns:
+                if regex.match(text):
+                    return (canonical == "Yes")
+        raise ValueError(
+            f"Invalid value {value!r}.\n"
+            f"See sheet '{sheet_name}' in workbook '{workbook_name}'.")
+
+    @staticmethod
+    def excel_date_value(
+        value: object,
+        *,  # means keyword only parameters follow.
+        workbook_name: str = "<unknown workbook>",
+        sheet_name: str = "<unknown sheet>",
+    ):
+        """Normalises an Excel date to 
+        df["Member"] = df["Member"].map(partial(date_value, workbook_name="x", sheet_name="y"))
+        
+        :param value: raw value read by pandas from Excel sheet.
+        :param workbook_name: source
+        :param sheet_name: source
+        :returns: datetime value
+        """
+        return pd.to_datetime(value)  # type: ignore[arg-type]
+
+    @staticmethod
+    def finish_or_elapsed_time_value(
+        value: object,
+        *,  # means keyword only parameters follow.
+        workbook_name: str = "<unknown workbook>",
+        sheet_name: str = "<unknown sheet>",
+    ):
+        """Finish or Elapsed Time values may be a timedelta or a Finish Code string.
+        :param value: raw value read by pandas from Excel sheet.
+        :param workbook_name: source
+        :param sheet_name: source
+        :returns: datetime value
+        """
+        # Empty value:
+        if pd.isna(value):  # pyright: ignore
+            return np.nan
+        if isinstance(value, str):
+            return str(value).strip().upper()  # normalise code
+        return Normalise.excel_time_value(value)
+
+    @staticmethod
+    def excel_time_value(
+        value: object,
+        *,  # means keyword only parameters follow.
+        workbook_name: str = "<unknown workbook>",
+        sheet_name: str = "<unknown sheet>",
+    ):
+        #logger.debug(f'value \t= {value} of {type(value)}')
+        new = Normalise.excel_time_to_timedelta(value)
+        #logger.debug(f'new value \t= {new} of {type(new)}')
+        return new
+
+    @staticmethod
+    def excel_time_to_timedelta(value):
+        """
+        Deal with all the different ways a time might arrive from Excel.
+        
+        :param value: something from Excel!
+        :returns: a pd.Timedelta (this is not really a type??)
+        """
+        if pd.isna(value):
+            return np.nan
+        # Case 1 — direct pandas Timedelta
+        if isinstance(value, pd.Timedelta):
+            return value
+        # Case 2 — Excel float (fraction of 1 day)
+        if isinstance(value, (float, int)):
+            return pd.Timedelta(days=float(value))
+        # Ensure string
+        s = str(value).strip()
+        # Remove weird uppercase / text like "AM", "PM"
+        s = s.upper().replace("AM", "").replace("PM", "").strip()
+        # If datetime -> extract time
+        try:
+            dt = pd.to_datetime(s, dayfirst=True)
+            return pd.to_timedelta(dt.strftime("%H:%M:%S"))
+        except Exception:
+            logger.warning(
+                f'Conversion problem. Value = {value} of {type(value)}.')
+            pass
+        # Final fallback — parse as timedelta
+        return pd.to_timedelta(s, errors="coerce")
+
+    @staticmethod
+    def sail_no(
+        value: object,
+        *,
+        workbook_name: str = "<unknown workbook>",
+        sheet_name: str = "<unknown sheet>",
+    ) -> str | None:
+        """Sail numbers can be strings or integers.  But pandas excel might read them as floats so fix them all to be
+        strings without decimals.
+        Usage: df['Sail No'] = df['Sail No'].apply(normalize_sail_no)
+        :param value: raw value read by pandas from Excel sheet.
+        :param workbook_name: source
+        :param sheet_name: source
+        :returns: Sail number as a string
+         """
+        # missing values
+        if value is None or (isinstance(value, float) and np.isnan(value)):
+            return None  # np.nan  # ""
+        # floats like 2890.0 -> "2890"
+        if isinstance(value, float) and value.is_integer():
+            return str(int(value))
+        # int -> str
+        if isinstance(value, int):
+            return str(value)
+        # everything else -> str
+        return str(value).strip().upper()

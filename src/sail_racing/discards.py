@@ -8,6 +8,8 @@ import pandas as pd
 
 from .io_spreadsheet import read_discards_from_workbook
 
+#from .excel.sheets import DiscardsSheet
+
 # ##############################################################
 logger = logging.getLogger(__name__)
 handler = logging.StreamHandler(sys.stdout)
@@ -25,15 +27,18 @@ class Discards:
     "If a boat has two or more equal worst scores, the score(s) for the race(s) sailed earliest in the series shall be
     excluded."
     """
-    pattern: list[tuple[int, int]] = field(default_factory=list) # ("To Race", "Discards")
+    pattern: list[tuple[int, int, int]] = field(
+        default_factory=list)  # ("To Race", "Discards")
 
     @classmethod
     def from_excel(cls, workbook_path: Path, sheet_name: str = "Discards"):
         df = read_discards_from_workbook(workbook_path, sheet_name)
-        # Drop any rows without a valid "To Race", "Discards":
-        df = df.dropna(subset=["Up to and including Race", "Discards"]).astype(int).sort_values("Up to and including Race")
+        # Drop any rows without a valid "To Race", "Discards", "Handicap Discards":
+        df = df.dropna(subset=[
+            "Up to and including Race", "Discards", "Handicap Discards"
+        ]).astype(int).sort_values("Up to and including Race")
         pattern = list(df.itertuples(index=False, name=None))
-        # logger.debug(f'pattern \t= \n{pattern}') 
+        # logger.debug(f'pattern \t= \n{pattern}')
         return cls(pattern)
 
     def get_discards_allowed(self, n_races: int) -> int:
@@ -43,16 +48,20 @@ class Discards:
         :returns: n discards
         """
         discards = 0
-        for min_races, n_discards in self.pattern:
+        # logger.warning('FIXME: Remove PDB!')
+        # import pdb; pdb.set_trace()  #### FIXME PDB ####
+        for min_races, n_scratch_discards, n_hcp_discards in self.pattern:
             if n_races <= min_races:
-                discards = n_discards
+                discards = n_scratch_discards
                 break
             else:
                 continue
         logger.info(f'No. of races = {n_races}, No. of discards = {discards}.')
         return discards
 
-    def apply_in_place(self, df_races: pd.DataFrame, is_handicap: bool = False):
+    def apply_in_place(self,
+                       df_races: pd.DataFrame,
+                       is_handicap: bool = False):
         """Mark discards in df_races in place."""
         if not self.pattern:
             raise ValueError("Discard pattern not set!")
@@ -67,7 +76,9 @@ class Discards:
         for boat_id, df_boat in df_races.groupby(level="ID", sort=False):
             # points = df_boat[f"{result_prefix}Points"].to_numpy(dtype=float)
             # There should be no invalid points at this stage
-            points = df_boat[f"{result_prefix}Points"].replace({pd.NA: np.nan}).to_numpy(dtype=float)
+            points = df_boat[f"{result_prefix}Points"].replace({
+                pd.NA: np.nan
+            }).to_numpy(dtype=float)
             valid_mask = np.isfinite(points)
             logger.debug(f'valid_mask \t= \n{valid_mask}')
             logger.debug(f'Length valid_mask \t= \n{len(valid_mask)}')
@@ -86,7 +97,8 @@ class Discards:
             discard_idx = df_boat.index[discard_indices]
             df_races.loc[discard_idx, f"{result_prefix}Discard"] = True
         # Sort back again:
-        df_races = df_races.assign(_race_no=df_races.index.get_level_values("Race No"))
+        df_races = df_races.assign(
+            _race_no=df_races.index.get_level_values("Race No"))
         df_races.sort_values(by=["_race_no", "Points"], inplace=True)
         df_races.drop(columns="_race_no", inplace=True)
         # logger.debug(f'df_races \t= \n{df_races}')

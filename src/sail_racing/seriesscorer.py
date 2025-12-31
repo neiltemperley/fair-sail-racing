@@ -63,7 +63,7 @@ class SeriesScorer:
         """
         fleet_prefix = "Handicap " if self.fleet == FleetType.HANDICAP else ""
         n_discards = self.discards.get_discards_allowed(n_races=n_races)
-        # logger.debug(f'n_discards \t= {n_discards} [-]') 
+        logger.debug(f'n_discards \t= {n_discards} [-]') 
         results = []
         for boat_id, df_boat in self.series.df_races.groupby(level="ID", sort=False):
             total_points = df_boat[f"{fleet_prefix}Points"].sum(min_count=1)  # without discards
