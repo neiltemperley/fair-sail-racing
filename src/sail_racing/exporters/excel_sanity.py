@@ -104,16 +104,17 @@ class ExcelSanityExporter(Exporter):
             ws.row_dimensions[1].height = 40
             # --------------------------------------------------------------
             # Fix float formats:
-            dp4_cols = ("P", "Q", "R", "S", "X", "Y", "Z")
+            dp4_cols = ("Q", "R", "S", "T", "U", "V", "W", "X", "Y"
+                        )  # 4 decimal places
+            dp1_cols = ("I", "M", "N", "Q", "V")  # one decimal place
             for col in dp4_cols:
                 for row in range(2, ws.max_row + 1):
                     cell = ws[f"{col}{row}"]
                     cell.number_format = "0.0000"  # 4 decimal places
-            dp1_cols = ("M", "W")
             for col in dp1_cols:
                 for row in range(2, ws.max_row + 1):
                     cell = ws[f"{col}{row}"]
-                    cell.number_format = "0.0"  # 4 decimal places
+                    cell.number_format = "0.0"  # 1 decimal places
             # for row in ws.iter_rows(min_row=2):   # skip header if needed
             #     for cell in row:
             #         if isinstance(cell.value, float):
@@ -124,7 +125,7 @@ class ExcelSanityExporter(Exporter):
             # min_col_number = 5     # Column E (F,G) = "Start Time", ("Finish Time", "Elapsed Time")
             # for row in ws.iter_rows(min_row=2, min_col=min_col_number, max_col=min_col_number+2, max_row=ws.max_row):
             #     for cell in row:
-            time_cols = ("E", "F", "G")
+            time_cols = ("F", "G", "H")
             for col in time_cols:
                 for row in range(2, ws.max_row + 1):
                     cell = ws[f"{col}{row}"]
@@ -153,11 +154,11 @@ class ExcelSanityExporter(Exporter):
                                      color=colour)
             # --------------------------------------------------------------
             # Colour the boolean columns:
+            boolean_cols = ("J", "O", "Z")
             green_fill = PatternFill(fill_type="solid",
                                      fgColor="C6EFCE")  # pale red
             red_fill = PatternFill(fill_type="solid",
                                    fgColor="FFC7CE")  # pale green
-            boolean_cols = ("I", "V", "AA")
             for col in boolean_cols:
                 rng = f"{col}2:{col}{max_row}"
                 ws.conditional_formatting.add(
@@ -195,7 +196,8 @@ class ExcelSanityExporter(Exporter):
                     ws.column_dimensions[col[0].column_letter].width = max(
                         max_len * 0.75, 7)
             # ==============================================================
-            print(f"✅ DataFrame written to {path} using engine '{engine}'")
+            logger.info(
+                f"✅ DataFrame written to {path} using engine '{engine}'")
         return path
 
     # def to_spreadsheet(

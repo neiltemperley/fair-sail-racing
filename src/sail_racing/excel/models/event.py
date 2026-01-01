@@ -1,14 +1,12 @@
 from __future__ import annotations
+
 import logging
 import sys
 from dataclasses import dataclass
 
 import pandas as pd
 
-from ..normalise import Normalise
-from ..specs.base import SheetSpec
 from ..specs.event import EVENT
-from ..validation import Validator
 from ..workbook import ExcelWorkbook
 from .base import Sheet
 
@@ -47,4 +45,5 @@ class EventSheet(Sheet):
     def process(self):
         """Extra processing of sheet if required.
             """
-        logger.debug(f'self.df.types \t= \n{self.df.dtypes}')
+        #logger.debug(f'self.df.types \t= \n{self.df.dtypes}')
+        pass

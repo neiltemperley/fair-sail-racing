@@ -60,9 +60,9 @@ class Discards:
         logger.info(f'No. of races = {n_races}, No. of discards = {discards}.')
         return discards
 
-    def apply_in_place(self,
-                       df_races: pd.DataFrame,
-                       is_handicap: bool = False):
+    def apply_in_place_OLD(self,
+                           df_races: pd.DataFrame,
+                           is_handicap: bool = False):
         """Mark discards in df_races in place."""
         if not self.pattern:
             raise ValueError("Discard pattern not set!")

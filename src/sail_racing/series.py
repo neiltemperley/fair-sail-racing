@@ -2,28 +2,22 @@ import logging
 import os
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
 
-from .competitors import load_competitors
-from .io_spreadsheet import (parse_race_dataframe, read_races_from_workbook,
-                             write_input_template)
-from .utils import (FleetType, create_unique_id_index, non_finish_codes,
-                    write_spreadsheet)
-from .seriesscorer import SeriesScorer
-from .excel.workbook import ExcelWorkbook
-#from .excel.specs.base import WorkbookSpec
-from .excel.specs.event import EVENT
-from .excel.specs.competitors import COMPETITORS
-from .excel.specs.discards import DISCARDS
-from .excel.specs.race import RACE
-from .excel.models.event import EventSheet
 from .excel.models.competitors import CompetitorsSheet
 from .excel.models.discards import DiscardsSheet
+from .excel.models.event import EventSheet
 from .excel.models.races import RaceSheets
-from sail_racing import competitors
+from .excel.specs.competitors import COMPETITORS
+from .excel.specs.discards import DISCARDS
+from .excel.specs.event import EVENT
+from .excel.specs.race import RACE
+from .excel.workbook import ExcelWorkbook
+from .io_spreadsheet import write_input_template
+from .seriesscorer import SeriesScorer
+from .utils import FleetType, non_finish_codes, order_columns, race_cols_order
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -58,8 +52,6 @@ class Series:
         self.name = name
         self.event = ""
         self.race_series_workbook = Path(race_series_workbook)
-        # xls = pd.ExcelFile(race_series_workbook)
-        # sheet_names = xls.sheet_names
 
         self.df_competitors: pd.DataFrame
         self.df_races: pd.DataFrame  # multi-index ["Race No", "ID"] # Working data.
@@ -118,67 +110,6 @@ class Series:
     def scorer(self, fleet: FleetType):
         """Factory: always create the correct scorer."""
         return SeriesScorer(series=self, fleet=fleet)
-
-    # def read_races_from_workbook(
-    #     self,
-    #     is_members_only: bool = False,
-    # ):
-    #     """Read all races from the work book.  Optionally ignore participation in races
-    #     by non-members.
-
-    #     :param is_members_only:
-    #     :returns:
-    #     """
-    #     races = read_races_from_workbook(self.df_competitors,
-    #                                      self.race_series_workbook)
-    #     self.races_to_df(races)
-    #     if is_members_only:
-    #         # df_competitors has index = ID
-    #         ids_to_remove = self.df_competitors.index[
-    #             self.df_competitors["Include"] != "YES"].tolist()
-    #         self.df_competitors = self.df_competitors.drop(index=ids_to_remove,
-    #                                                        errors="ignore")
-    #         self.df_races = self.df_races.drop(index=ids_to_remove,
-    #                                            level="ID",
-    #                                            errors="ignore")
-    #     logger.warning('FIXME: Maybe this belongs later?')
-    #     mask = self.df_races["Elapsed Time"].isna()
-    #     self.df_races.loc[mask, "Status"] = "DNC"
-    #     # cols_to_fill = ["Finish Time", "Elapsed Time"]
-    #     # for col in cols_to_fill:
-    #     #     self.df_races[col] = self.df_races[col].fillna("DNC")
-    #     return
-
-    # def races_to_df(
-    #     self,
-    #     races: list,
-    #     is_sort: bool = False,
-    # ):
-    #     """Combines all races into a single multi-index DataFrame.
-    #     Use groupby etc to get data for one boat or race.
-    #     e.g.
-    #       df.groupby("ID")["Elapsed"].sum()
-    #       df.groupby("Race No")["Elapsed"].agg(lambda x: hmean(x))
-    #       df[df["ID"] == "2872"]
-    #     :param is_sort: if True sort on boat ID then race.
-    #     """
-    #     # This is a multi-index dataframe:
-    #     df_all = pd.concat(races,
-    #                        keys=range(1,
-    #                                   len(races) + 1),
-    #                        names=["Race"],
-    #                        ignore_index=False)
-    #     df_all = df_all.reset_index(
-    #         level=1, drop=True)  # drops the default row indexes.
-    #     df_all = df_all.set_index("ID", append=True)
-    #     df_all.index.names = ["Race No", "ID"]  # final MultiIndex
-    #     self.df_races = df_all
-
-    #     # logger.debug(f'self.df_races \t= \n{self.df_races}')
-    #     # Drop ID only if present
-    #     # if "ID" in self.df_races.columns:
-    #     #     self.df_races = self.df_races.drop(columns=["ID"])
-    #     return self.df_races
 
     def assign_positions(self) -> None:
         self._assign_positions(is_handicap=False)
@@ -253,7 +184,6 @@ class Series:
                 df_no_places = df_race.loc[~valid_mask].copy()
 
             # Assign positions with ties handled (average position)
-            logger.warning('FIXME: Check tie breaking.')
             if not df_places.empty:
                 # logger.debug(f'df_places \t= \n{df_places}')
                 df_places[placing_col] = (
@@ -304,6 +234,7 @@ class Series:
 
         # Update in place:
         self.df_races[[placing_col, pts_col]] = df[[placing_col, pts_col]]
+        self.df_races = order_columns(self.df_races, race_cols_order) # tidy
         return
 
     def slice_races(self, n_races: int) -> pd.DataFrame:
@@ -371,4 +302,4 @@ class Series:
                 writer, sheet_name="Scratch Scores", index=index)
             df_handicap_scores.reset_index().to_excel(
                 writer, sheet_name="Handicap Scores", index=index)
-        print(f"✅ DataFrame written to {filename} using engine '{engine}'")
+        logger.info(f"✅ DataFrame written to {filename} using engine '{engine}'")

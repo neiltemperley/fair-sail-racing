@@ -1,14 +1,15 @@
+from __future__ import annotations
+
 import logging
 import sys
 from dataclasses import dataclass
 
 import pandas as pd
 
-from ..normalise import Normalise
-from ..specs.base import SheetSpec
 from ..specs.discards import DISCARDS
-from ..validation import Validator
 from ..workbook import ExcelWorkbook
+from .base import Sheet
+from ...utils import SheetError
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -22,74 +23,57 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 
 @dataclass
-class DiscardsSheet:
-    df: pd.DataFrame
-    workbook_name: str
-    SPEC: SheetSpec = DISCARDS
+class DiscardsSheet(Sheet):
+
+    def __post_init__(self):
+        super().__post_init__()  # do normalisation and validation
+        self.validate_extra()
+        self.process()
 
     @classmethod
-    def from_workbook(cls, wb: ExcelWorkbook) -> "DiscardsSheet":
-        df = wb.get_sheet(cls.SPEC.name)
-        cls.normalise(df, workbook_name=wb.name, sheet_name=cls.SPEC.name)
-        cls.validate(df, workbook_name=wb.name, sheet_name=cls.SPEC.name)
-        return cls(df, wb.name)
+    def from_workbook(cls, wb: ExcelWorkbook) -> DiscardsSheet:
+        df = wb.get_sheet(DISCARDS.name)  # resolved canonical name
+        return cls(df, wb.name, sheet_name=DISCARDS.name, SPEC=DISCARDS)
 
-    @classmethod
-    def normalise(
-        cls,
-        df: pd.DataFrame,
-        workbook_name: str = "<unknown workbook>",
-        sheet_name: str = "<unknown sheet>",
-    ):
-        Normalise.columns(df,
-                          specs=cls.SPEC.columns,
-                          workbook_name=workbook_name,
-                          sheet_name=sheet_name)
-
-    @classmethod
-    def validate(
-        cls,
-        df: pd.DataFrame,
-        workbook_name: str = "<unknown workbook>",
-        sheet_name: str = "<unknown sheet>",
-    ):
-        Validator.validate_columns(df,
-                                   specs=cls.SPEC.columns,
-                                   workbook_name=workbook_name,
-                                   sheet_name=sheet_name)
-        df = df.dropna(subset=[
+    def validate_extra(self):
+        self.df = self.df.dropna(subset=[
             "Up to and including Race", "Discards",
             "Extra Handicap Establishment Discards"
         ]).astype(int).sort_values("Up to and including Race")
 
-    def process(
-        self,
-        # workbook_path: Path,
-        # sheet_name="Discards",
-        # is_members_only: bool = True,
-    ) -> pd.DataFrame:
-        """
-            Load discards from Excel or CSV.
-            Must have: 'Sail No', 'Skipper', 'Crew', 'Club', optional 'Yardstick'.
-            Does basic column names cleaning.
+    def process(self) -> pd.DataFrame:
+        """After validation create extra data column.
             """
-        # Remove rows with missing Sail No
-        # self.df = self.df.dropna(subset=["Sail No"])
-        # self.df = self.df[self.df["Sail No"].astype(str).str.strip() != ""]
-        # # logger.debug(f'df["Sail No"] \t= \n{df["Sail No"]}')
-        # # --------------------------------------------------------------
-        # create_unique_ids(self.df,
-        #                   Path(self.workbook_name),
-        #                   sheetname=sheet_name)  # pyright: ignore
-        # # df.insert(0, "ID", df.pop("ID"))  # move ID column to 1st column
-        # self.df = self.df.set_index("ID")  # use this for lookups.
-        # # logger.debug(f'Competitor df \t= \n{df}')
-        # self.df = self.df.astype({
-        #     "Handicap Confidence": str,
-        #     "Comments": str,
-        #     "Pre-Series Handicap": "Float64",
-        # })
+        # New column:
         self.df["Handicap Discards"] = self.df["Discards"] + self.df[
             "Extra Handicap Establishment Discards"]
-        logger.debug(f'df.types \t= {self.df.dtypes}')
+
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'self.df \t= \n{self.df}')
+        #     logger.debug(f'df.types \t= \n{self.df.dtypes}')
         return self.df
+
+
+    def get_discards_allowed(self, race_count: int,
+                           is_handicap: bool = False)-> int:
+
+        """Lookup number of discards permitted matching race_count.
+
+        :param race_count: Number of races
+        :param is_handicap: True if looking for handicap data
+        :returns: int no of discards
+
+        """
+        result_prefix = "Handicap " if is_handicap else ""
+        df_sorted = self.df.sort_values("Up to and including Race")
+        mask = df_sorted["Up to and including Race"] <= race_count
+        if not mask.any():
+            raise SheetError(
+                f"Problem looking up matching number of discards in column \"{result_prefix}Discards\" "
+                f"when number of races is {race_count} in column \"Up to and including Race\".",
+                workbook_name=self.workbook_name,
+                sheet_name=self.sheet_name,
+            )
+        discard = df_sorted.loc[mask, f"{result_prefix}Discards"].iloc[-1] # last on list
+        #logger.debug(f'is_handicap {is_handicap}, race_count = {race_count}, discards = {discard}.')
+        return discard

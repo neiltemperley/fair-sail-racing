@@ -37,6 +37,38 @@ preferred_order = [
 
 non_finish_codes = ["DNC", "DNS", "DNF", "OCS", "RET", "BFD", "UFD", "DSQ"]
 
+race_cols_order_OLD = [
+    "Race No", "ID", "Sail No", "Start Date", "Start Time", "Finish Time",
+    "Elapsed Time", "Elapsed", "Valid", "Status", "Placing", "Points",
+    "Corrected Elapsed", "Handicap Placing", "Handicap Points",
+    "Pre-Race Handicap", "Race Performance", "Blend Factor",
+    "Post-Race Handicap", "Start", "Finish", "HER", "Harmonic Mean",
+    "Handicap Performance", "Performance Increase", "Mean Perf. Devn",
+    "Discard"
+]
+race_cols_order = [
+    "Race No", "Sheet", "ID", "Sail No", "Boat Name", "Start Date",
+    "Start Time", "Finish Time", "Elapsed Time", "Elapsed", "Valid", "Status",
+    "Placing", "Points", "Corrected Elapsed", "HER", "Handicap Placing",
+    "Handicap Points", "Pre-Race Handicap", "Race Performance", "Blend Factor",
+    "Post-Race Handicap", "Harmonic Mean", "Handicap Performance",
+    "Performance Increase", "Mean Perf. Devn", "Discard"
+]
+
+
+def order_columns(df: pd.DataFrame, ordered_column_names: list[str]):
+    """Reorder columns of a DataFrame.
+    Ignore columns that don't match.
+    :param df: 
+    :param ordered_column_names: 
+    :returns: 
+
+    """
+    ordered = [c for c in ordered_column_names if c in df.columns]
+    rest = [c for c in df.columns if c not in ordered]
+    df = pd.DataFrame(df[ordered + rest])
+    return df
+
 
 class FleetType(StrEnum):
     HANDICAP = "Handicap"
@@ -236,7 +268,8 @@ def write_spreadsheet(df: pd.DataFrame,
     # Write the DataFrame
     with pd.ExcelWriter(filename, engine=engine) as writer:
         df.to_excel(writer, sheet_name=sheet_name, index=index)
-    print(f"✅ DataFrame written to {filename} using engine '{engine}'")
+        logger.info(
+            f"✅ DataFrame written to {filename} using engine '{engine}'")
 
 
 def normalise_member(x):

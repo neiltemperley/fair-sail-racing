@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import logging
 import sys
 from dataclasses import dataclass, field
@@ -8,7 +10,7 @@ from typing import TYPE_CHECKING
 # import numpy as np
 import pandas as pd
 
-from .discards import Discards
+#from .discards import Discards
 from .utils import FleetType
 
 if TYPE_CHECKING:
@@ -33,16 +35,17 @@ class SeriesScorer:
     Stateless: does scoring calcs but doesn't store results.
     """
     series: "Series"
-    discards: Discards = field(init=False)
+    #discards: Discards = field(init=False)
     fleet: FleetType = FleetType.SCRATCH  # OR FleetType.HANDICAP
 
     # df_scores: pd.DataFrame = field(init=False)  # results go here (may not contain all races!)
 
     def __post_init__(self):
         # Read discard plan:
-        self.discards = Discards.from_excel(
-            Path(self.series.race_series_workbook))
+        # self.discards = Discards.from_excel(
+        #     Path(self.series.race_series_workbook))
         # self.df_scores = pd.DataFrame()  # empty frame
+        pass
 
     def apply_discards(self):
         logger.warning('FIXME: Work on this!')
@@ -63,8 +66,8 @@ class SeriesScorer:
         Complies with RRS: A2.1, A8.1 and A8.2
         """
         fleet_prefix = "Handicap " if self.fleet == FleetType.HANDICAP else ""
-        n_discards = self.discards.get_discards_allowed(n_races=n_races)
-        logger.debug(f'n_discards \t= {n_discards} [-]')
+        n_discards = self.series.discards.get_discards_allowed(
+            race_count=n_races, is_handicap=(self.fleet == FleetType.HANDICAP))
         results = []
         for boat_id, df_boat in self.series.df_races.groupby(level="ID",
                                                              sort=False):

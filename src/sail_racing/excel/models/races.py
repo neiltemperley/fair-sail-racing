@@ -1,21 +1,15 @@
 from __future__ import annotations
 
 import logging
-import re
 import sys
-import warnings
 from dataclasses import dataclass
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from ...utils import (SheetError, SheetWarning, check_headers,
-                      create_unique_id_index, non_finish_codes,
-                      normalize_sail_no)
-from ..normalise import Normalise
+from ...utils import (SheetError, create_unique_id_index, order_columns,
+                      race_cols_order)
 from ..specs.race import RACE
-from ..validation import Validator
 from ..workbook import ExcelWorkbook
 from .base import Sheet
 
@@ -160,6 +154,7 @@ class RaceSheet(Sheet):
         # Create multi-index:
         self.df = (self.df.set_index("Race No", append=True).reorder_levels(
             ["Race No", "ID"]).sort_index())  # sort does some kind of tidy.
+        self.df = order_columns(self.df, race_cols_order)  # tidy
         # --------------------------------------------------------------
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, #
         #                        "display.max_colwidth", None, "display.precision", 2,
