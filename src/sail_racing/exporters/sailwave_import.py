@@ -26,12 +26,16 @@ class SailWaveImportExporter(Exporter):
     def export(self, series: Series):
         df_races: pd.DataFrame = series.df_races.copy()
         df_races = df_races.drop(columns=["Sail No"])
-        df: pd.DataFrame = pd.merge(series.df_competitors, df_races, left_index=True, right_index=True)
+        df: pd.DataFrame = pd.merge(series.df_competitors,
+                                    df_races,
+                                    left_index=True,
+                                    right_index=True)
         df = df.reset_index()  # flatten multiindex
         # Clean up times to just HH:MM:SS:
         for col in ["Start Time", "Finish Time", "Elapsed Time"]:
             df[col] = df[col].where(df[col].notna(), df["Status"])
-            df[col] = df[col].apply(lambda x: str(x).split()[-1] if pd.notna(x) else "")
+            df[col] = df[col].apply(lambda x: str(x).split()[-1]
+                                    if pd.notna(x) else "")
         df = df.rename(
             columns={
                 "Race No": "RaceNo",
@@ -43,6 +47,8 @@ class SailWaveImportExporter(Exporter):
                 "Skipper": "HelmName",
                 "Crew": "CrewName",
             })
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df \t= \n{df}')
         df["Class"] = "Tasar"
         df["Fleet"] = "Scratch"
         df["RaceRating"] = 1000

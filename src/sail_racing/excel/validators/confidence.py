@@ -31,7 +31,7 @@ def handicap_confidence(
         (re.compile(r"^(Low|L)", re.I), "Low"),
         (re.compile(r"^(Zero|None|0)", re.I), "Zero"),
     ]
-    logger.debug(f'value \t= \n{value} in {sheet_name}')
+    # logger.debug(f'value \t= \n{value} in {sheet_name}')
     # Is empty cell?
     if pd.isna(value):  # pyright: ignore
         return None
@@ -44,7 +44,7 @@ def handicap_confidence(
         f"See sheet '{sheet_name}' in workbook '{workbook_name}'.")
 
 
-def normalize_preseries_handicap_quality(value: str) -> str:
+def normalize_preseries_handicap_quality_OLD(value: str) -> str:
     """Handicap quality is Very, High, Medium or Zero
     Usage:
     df["Handicap Quality"] = df["Handicap Quality"].apply(normalize_handicap_quality)

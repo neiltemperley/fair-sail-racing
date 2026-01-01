@@ -33,9 +33,10 @@ class Discards:
     @classmethod
     def from_excel(cls, workbook_path: Path, sheet_name: str = "Discards"):
         df = read_discards_from_workbook(workbook_path, sheet_name)
-        # Drop any rows without a valid "To Race", "Discards", "Handicap Discards":
+        # Drop any rows without a valid "To Race", "Discards", "Extra Handicap Establishment Discards":
         df = df.dropna(subset=[
-            "Up to and including Race", "Discards", "Handicap Discards"
+            "Up to and including Race", "Discards",
+            "Extra Handicap Establishment Discards"
         ]).astype(int).sort_values("Up to and including Race")
         pattern = list(df.itertuples(index=False, name=None))
         # logger.debug(f'pattern \t= \n{pattern}')

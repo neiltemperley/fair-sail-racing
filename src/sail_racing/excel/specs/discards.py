@@ -5,7 +5,7 @@ from .base import ColumnSpec, SheetSpec
 
 DISCARDS = SheetSpec(
     name="Discards",
-    pattern=re.compile(r"^(discard).*", re.I),
+    pattern=re.compile(r"^(Discard).*", re.I),
     help="Contains the discards or drop pattern.",
     columns=[
         ColumnSpec(

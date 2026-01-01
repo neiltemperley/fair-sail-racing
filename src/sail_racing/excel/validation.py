@@ -52,16 +52,11 @@ class Validator:
             ]
 
             if not matches and specification.is_required:
-                with pd.option_context("display.max_rows", None,
-                                       "display.max_columns", None,
-                                       "display.width", 0,
-                                       "display.max_colwidth", None,
-                                       "display.precision", 3,
-                                       "display.expand_frame_repr", False):
+                with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
                     logger.debug(f'df \t= \n{df}')
                 raise SheetError(
-                    f"Missing column name matching /{specification.pattern.pattern}/ "
-                    f"for '{specification.name}'.\n"
+                    f"Missing column name matching /{specification.pattern.pattern}/.\n"
+                    f"Note: Preferred column name is \"{specification.name}\".\n"
                     f"Note: Column names must be in first row of the spreadsheet.",
                     workbook_name=workbook_name,
                     sheet_name=sheet_name,

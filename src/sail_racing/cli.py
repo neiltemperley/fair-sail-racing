@@ -35,6 +35,8 @@ warnings.simplefilter("default", SheetWarning)
 # strict
 # warnings.simplefilter("error", SheetWarning)
 warnings.showwarning = simple_showwarning
+warnings.simplefilter("error", FutureWarning)  #force traceback
+
 # --------------------------------------------------------------
 app = App(help="""\
 Sailing Performance and Handicapping Software.\n
@@ -65,14 +67,14 @@ def calc_series(
     """
     try:
         series = Series("Test", race_series_workbook=input)
-        series.read_races_from_workbook(is_members_only=members_only)
+        # series.read_races_from_workbook(is_members_only=members_only)
         phcp = ProgressiveEMAHandicapA(series.df_competitors)
-        # Tidy columns:
-        cols = [c for c in preferred_order if c in series.df_races.columns]
-        series.df_races = pd.DataFrame(series.df_races[
-            cols +
-            [c for c in series.df_races.columns
-             if c not in cols]])  # append ones missing from preferred_order
+        # # Tidy columns:
+        # cols = [c for c in preferred_order if c in series.df_races.columns]
+        # series.df_races = pd.DataFrame(series.df_races[
+        #     cols +
+        #     [c for c in series.df_races.columns
+        #      if c not in cols]])  # append ones missing from preferred_order
         phcp.assign_blend_factors(series.df_races)
         phcp.calc_handicap_data(series.df_competitors, series.df_races)
         # logger.debug(f'series.df_competitors \t= \n{series.df_competitors}')

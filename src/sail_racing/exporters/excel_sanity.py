@@ -36,7 +36,7 @@ class ExcelSanityExporter(Exporter):
         :param series: 
         :returns: none
         """
-        
+
         path = self._path(f"{series.name}-{self.filename}")
         df_races: pd.DataFrame = series.df_races.copy()
         # --------------------------------------------------------------
@@ -44,8 +44,10 @@ class ExcelSanityExporter(Exporter):
         handicap_scorer = series.scorer(fleet=FleetType.HANDICAP)
         df_scratch_scores = scratch_scorer.compute_series_scores()
         df_handicap_scores = handicap_scorer.compute_series_scores()
-        df_scratch_races = scratch_scorer.races_with_drops_marked(df_scratch_scores)
-        df_handicap_races = handicap_scorer.races_with_drops_marked(df_handicap_scores)
+        df_scratch_races = scratch_scorer.races_with_drops_marked(
+            df_scratch_scores)
+        df_handicap_races = handicap_scorer.races_with_drops_marked(
+            df_handicap_scores)
         #
         df_scratch_scores = df_scratch_scores.reset_index()
         df_handicap_scores = df_handicap_scores.reset_index()
@@ -57,13 +59,15 @@ class ExcelSanityExporter(Exporter):
         elif ext == ".ods":
             engine = "odf"
         else:
-            raise ValueError(f"Unsupported spreadsheet extension: {ext}. Use .xlsx or .ods")
+            raise ValueError(
+                f"Unsupported spreadsheet extension: {ext}. Use .xlsx or .ods")
         # --------------------------------------------------------------
         # df_races["Elapsed Time"] = df_races["Elapsed Time"].apply(lambda x: str(x).split()[-1] if pd.notna(x) else "")
         # df_races["Finish Time"] = df_races["Finish Time"] / pd.Timedelta(days=1)  # convert to Excel fraction of a day.
         #
-        logger.warning('FIXME: Maybe does nothing!') 
-        df_races["Elapsed Time"] = df_races["Elapsed Time"] / pd.Timedelta(days=1)  # convert to Excel fraction of a day.
+        logger.warning('FIXME: Maybe does nothing!')
+        df_races["Elapsed Time"] = df_races["Elapsed Time"] / pd.Timedelta(
+            days=1)  # convert to Excel fraction of a day.
         # wb = Workbook()
         # wb.excel_base_date = '1900'  #
         df_scratch_races = df_scratch_races.astype({"Status": "string"})
@@ -73,12 +77,17 @@ class ExcelSanityExporter(Exporter):
         with pd.ExcelWriter(path, engine="openpyxl") as writer:
             # writer.book = wb
             df_scratch_races.to_excel(writer, sheet_name="Races", index=False)
-            df_scratch_scores.to_excel(writer, sheet_name="Scratch Scores", index=False)
-            df_handicap_scores.to_excel(writer, sheet_name="Handicap Scores", index=False)
+            df_scratch_scores.to_excel(writer,
+                                       sheet_name="Scratch Scores",
+                                       index=False)
+            df_handicap_scores.to_excel(writer,
+                                        sheet_name="Handicap Scores",
+                                        index=False)
             n_extra_columns = 0  # two extra created by multi-index.
             if hasattr(series, "df_competitors"):
-                series.df_competitors.to_excel(writer, sheet_name="Competitors")
-                
+                series.df_competitors.to_excel(writer,
+                                               sheet_name="Competitors")
+
             # wb = writer.book
             # ==============================================================
             competitor_hcp_cols = ("G", "M", "N", "O", "P", "Q", "R")
@@ -86,8 +95,8 @@ class ExcelSanityExporter(Exporter):
             for col in competitor_hcp_cols:
                 for row in range(2, ws.max_row + 1):
                     cell = ws[f"{col}{row}"]
-                    cell.number_format = "0.0000"   # 4 decimal places
-            # ============================================================== 
+                    cell.number_format = "0.0000"  # 4 decimal places
+            # ==============================================================
             ws = writer.sheets["Races"]
             # Turn on word wrapping on column headers:
             for cell in ws[1]:
@@ -99,18 +108,18 @@ class ExcelSanityExporter(Exporter):
             for col in dp4_cols:
                 for row in range(2, ws.max_row + 1):
                     cell = ws[f"{col}{row}"]
-                    cell.number_format = "0.0000"   # 4 decimal places
+                    cell.number_format = "0.0000"  # 4 decimal places
             dp1_cols = ("M", "W")
             for col in dp1_cols:
                 for row in range(2, ws.max_row + 1):
                     cell = ws[f"{col}{row}"]
-                    cell.number_format = "0.0"   # 4 decimal places
+                    cell.number_format = "0.0"  # 4 decimal places
             # for row in ws.iter_rows(min_row=2):   # skip header if needed
             #     for cell in row:
             #         if isinstance(cell.value, float):
             #             cell.number_format = "0.0000"   # 4 decimal places
-                    # if isinstance(cell.value, int):
-                    #     cell.number_format = "0."   # 2 decimal places
+            # if isinstance(cell.value, int):
+            #     cell.number_format = "0."   # 2 decimal places
             # Fix time formats:
             # min_col_number = 5     # Column E (F,G) = "Start Time", ("Finish Time", "Elapsed Time")
             # for row in ws.iter_rows(min_row=2, min_col=min_col_number, max_col=min_col_number+2, max_row=ws.max_row):
@@ -120,44 +129,48 @@ class ExcelSanityExporter(Exporter):
                 for row in range(2, ws.max_row + 1):
                     cell = ws[f"{col}{row}"]
                     cell.number_format = "hh:mm:ss"
-            # -------------------------------------------------------------- 
+            # --------------------------------------------------------------
             # Set Font size:
             for row in ws.iter_rows():
                 for cell in row:
                     cell.font = Font(name="Arial", size=11)
-            for cell in ws[1]:   # row 1 = first row
+            for cell in ws[1]:  # row 1 = first row
                 cell.font = Font(name="Arial", size=10, bold=True)
             # Colour bands:
             N = len(series.df_competitors)
             max_row = ws.max_row
             #max_col = wsr.max_column
-            for row in range(2, max_row + 1):   # skip header row
+            for row in range(2, max_row + 1):  # skip header row
                 band = (row - 2) // N
                 #fill = red_fill if band % 2 == 0 else default_fill
                 colour = "000000" if band % 2 == 0 else "AA0000"
-                for cell in ws[row]:   # row 1 = first row
-                #for col in range(1, max_col + 1):
+                for cell in ws[row]:  # row 1 = first row
+                    #for col in range(1, max_col + 1):
                     #wsr.cell(row=row, column=col).fill = fill
-                    cell.font = Font(name="Arial", size=10, bold=False, color=colour)
+                    cell.font = Font(name="Arial",
+                                     size=10,
+                                     bold=False,
+                                     color=colour)
             # --------------------------------------------------------------
             # Colour the boolean columns:
-            green_fill = PatternFill(fill_type="solid", fgColor="C6EFCE") # pale red
-            red_fill   = PatternFill(fill_type="solid", fgColor="FFC7CE") # pale green
+            green_fill = PatternFill(fill_type="solid",
+                                     fgColor="C6EFCE")  # pale red
+            red_fill = PatternFill(fill_type="solid",
+                                   fgColor="FFC7CE")  # pale green
             boolean_cols = ("I", "V", "AA")
             for col in boolean_cols:
                 rng = f"{col}2:{col}{max_row}"
                 ws.conditional_formatting.add(
-                    rng,
-                    FormulaRule(formula=[f"{col}2=TRUE"], fill=green_fill)
-                )
+                    rng, FormulaRule(formula=[f"{col}2=TRUE"],
+                                     fill=green_fill))
                 ws.conditional_formatting.add(
-                    rng,
-                    FormulaRule(formula=[f"{col}2=FALSE"], fill=red_fill)
-                )
+                    rng, FormulaRule(formula=[f"{col}2=FALSE"], fill=red_fill))
             # --------------------------------------------------------------
-            ws.freeze_panes = "C2" # top left corner of unfrozen section
+            ws.freeze_panes = "C2"  # top left corner of unfrozen section
             # ==============================================================
-            wss = (writer.sheets["Scratch Scores"], writer.sheets["Handicap Scores"], writer.sheets["Competitors"])
+            wss = (writer.sheets["Scratch Scores"],
+                   writer.sheets["Handicap Scores"],
+                   writer.sheets["Competitors"])
             for ws in wss:
                 # Turn on word wrapping on column headers:
                 for cell in ws[1]:
@@ -167,9 +180,9 @@ class ExcelSanityExporter(Exporter):
                 for row in ws.iter_rows():
                     for cell in row:
                         cell.font = Font(name="Arial", size=11)
-                for cell in ws[1]:   # row 1 = first row
+                for cell in ws[1]:  # row 1 = first row
                     cell.font = Font(name="Arial", size=10, bold=True)
-            ws.freeze_panes = "B2" # top left corner of unfrozen section
+            ws.freeze_panes = "B2"  # top left corner of unfrozen section
             # Approx column width:
             for ws in wss[:-1]:
                 for col in ws.columns:
@@ -178,9 +191,9 @@ class ExcelSanityExporter(Exporter):
                         continue
                     max_len = max(
                         len(str(cell.value)) if cell.value is not None else 0
-                        for cell in data_cells
-                    )
-                    ws.column_dimensions[col[0].column_letter].width = max(max_len*0.75, 7)
+                        for cell in data_cells)
+                    ws.column_dimensions[col[0].column_letter].width = max(
+                        max_len * 0.75, 7)
             # ==============================================================
             print(f"✅ DataFrame written to {path} using engine '{engine}'")
         return path

@@ -48,7 +48,7 @@ class Sheet:
                         spec.normalise_data_fn,
                         workbook_name=self.workbook_name,  # pyright: ignore
                         sheet_name=self.sheet_name))  # pyright: ignore
-        logger.debug(f'self.df \t= \n{self.df}')
+        # logger.debug(f'self.df \t= \n{self.df}')
 
     def validate(self):
         """Validate column names then valid column data if a

@@ -84,10 +84,10 @@ class ProgressiveEMAHandicapA:
 
         return s
 
-    def check_confidence(self,
-                         df: pd.DataFrame,
-                         filename: Path,
-                         sheetname: str = ""):
+    def check_confidence_OLD(self,
+                             df: pd.DataFrame,
+                             filename: Path,
+                             sheetname: str = ""):
         """Check expected headers are valid
         FIXME: Values already get parsed by reader and converted.
 
@@ -135,17 +135,26 @@ class ProgressiveEMAHandicapA:
         """
         Assign blend factors and HER flags to all boats in a MultiIndex df_races.
         Assumes 'ID' is in the index and 'Race No' is a column.
+        Usage:
+        df_races.update(df_races.groupby(level="ID", group_keys=False).apply(assign_boat_factors))
         """
-        with pd.option_context("display.max_rows", None, "display.max_columns",
-                               None, "display.width", 0,
-                               "display.max_colwidth", None,
-                               "display.precision", 3,
-                               "display.expand_frame_repr", False):
-            logger.debug(f'self.competitors \t= \n{self.competitors}')
 
-        # --------------------------------------------------------------
+        # with pd.option_context("display.max_rows", None, "display.max_columns",
+        #                        None, "display.width", 0, "display.max_colwidth", None,
+        #                        "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'self.competitors \t= \n{self.competitors}')
+
+        # ==============================================================
+        # Embedded helper method:
         def assign_boat_factors(df_boat):
-            # df_boat is all rows for one boat
+            """Given a list of a boats race results work out blend factors to apply and
+            which races are Handicap Establishment Races (HERs)
+            Note: Any new columns must exist in calling DataFrame
+            :param df_boat: all races for one boat
+            :returns: df_boat with added HER and Blend Factor columns
+            """
+
+            # df_boat is all races for one boat
             boat_id = df_boat.name  # this is the ID when using groupby(level="ID")
             # self.check_confidence(df_boat, Path("~"), sheetname = "xxx")
 
@@ -154,14 +163,14 @@ class ProgressiveEMAHandicapA:
                 confidence = confidence.iloc[0]
             # logger.debug(f'confidence  \t= "{confidence }"')
             confidence = confidence.strip().lower()
-            if confidence == "unknown":
+            if confidence == "Unknown":
                 sail_no = self.competitors.loc[boat_id, "Sail No"]
                 if isinstance(sail_no, pd.Series):
                     sail_no = sail_no.iloc[0]
                 logger.error(
                     f'\n⚠️ Missing confidence for Sail No "{sail_no}"')
                 confidence = "zero"
-
+            # Get dictionary of blend factors matching confidence:
             blend_factors = self.blend_factor_confidence[confidence]["pattern"]
 
             factor_idx = 0
@@ -179,39 +188,41 @@ class ProgressiveEMAHandicapA:
                     else:
                         used_factors.append(blend_factors[-1])
                         her_flags.append(False)
-                else:
+                else:  # not a valid race
                     used_factors.append(np.nan)  # must be nan not pd.NA
-                    her_flags.append(factor_idx < len(blend_factors))
-
+                    her_flags.append(False)
+                    # her_flags.append(factor_idx < len(blend_factors))
+            # Update
             df_boat["Blend Factor"] = used_factors
             df_boat["HER"] = her_flags
-            #logger.debug(f'df_boat \t= \n{df_boat}')
+            # logger.debug(f'df_boat \t= \n{df_boat}')
             return df_boat
 
-        # --------------------------------------------------------------
-        #
+        # ==============================================================
         # Apply per boat (groupby the ID index level)
         # Sort in place
         df_races.sort_values("Race No", inplace=True)
-        df_races["HER"] = pd.NA  # add this column
+        # Add these columns for updating by assign_boat_factors()
+        df_races["HER"] = False  # pd.NA
+        df_races["Blend Factor"] = np.nan
         df_races.update(
             df_races.groupby(level="ID",
                              group_keys=False).apply(assign_boat_factors))
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3,
-        #                        "display.expand_frame_repr", False):
+        # --------------------------------------------------------------
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_races for export \t= \n{df_races}')
         return df_races
 
     def calc_handicap_data(self, df_competitors: pd.DataFrame,
                            df_races: pd.DataFrame):
         """Calcs each boat's handicap results and new handicaps.
+        The Race No index must be an integer 1..NoOfRaces.
 
         :param df_competitors: 
         :param df_races: flat dataframe of all races.
 
         """
         # --------------------------------------------------------------
-
         race_no = 1
         # Get all IDs from race 1
         # logger.debug(f'df_races \t= \n{df_races.loc[race_no].index}')

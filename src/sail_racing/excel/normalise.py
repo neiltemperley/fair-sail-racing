@@ -106,7 +106,8 @@ class Normalise:
         :param sheet_name: source
         :returns: datetime value
         """
-        return pd.to_datetime(value)  # type: ignore[arg-type]
+        # Force pd.NaT on a string:
+        return pd.to_datetime(value, errors="coerce")  # type: ignore[arg-type]
 
     @staticmethod
     def finish_or_elapsed_time_value(

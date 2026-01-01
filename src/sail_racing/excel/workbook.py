@@ -31,7 +31,7 @@ class ExcelWorkbook:
     resolved_sheets: dict[str, str] = field(default_factory=dict)
     race_sheet_names: list[str] = field(
         init=False
-    )  # These are actual names.  There is no attempt to correct them.
+    )  # These are actual names sort in order by the integer part of the name.  There is no attempt to correct them.
 
     def __post_init__(self):
         self._xls = pd.ExcelFile(self.path)
@@ -45,13 +45,17 @@ class ExcelWorkbook:
         return pd.read_excel(self._xls,
                              sheet_name=self.resolved_sheets[sheet_name])
 
-    def get_race_sheets(self) -> list[tuple[str, pd.DataFrame]]:
+    def get_race_sheets(self) -> list[tuple[int, str, pd.DataFrame]]:
+        """Reads all the race sheets
+        These are actual names sort in order by the integer part of the sheet name.
+        :returns: list of tuples (race_no, sheet_name, sheet)
+        """
         if not self.race_sheet_names:
             raise RuntimeError(
                 "Workbook race sheets not resolved.  Call resolve_race_sheets()."
             )
-        races = [(name, pd.read_excel(self._xls, sheet_name=name))
-                 for name in self.race_sheet_names]
+        races = [(i + 1, name, pd.read_excel(self._xls, sheet_name=name))
+                 for i, name in enumerate(self.race_sheet_names)]
         return races
 
     def resolve_sheets(self, specs: list[SheetSpec]) -> dict[str, str]:

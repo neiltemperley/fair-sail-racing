@@ -1,3 +1,4 @@
+from __future__ import annotations
 import logging
 import sys
 from dataclasses import dataclass
@@ -9,6 +10,7 @@ from ..specs.base import SheetSpec
 from ..specs.event import EVENT
 from ..validation import Validator
 from ..workbook import ExcelWorkbook
+from .base import Sheet
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -22,47 +24,27 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 
 @dataclass
-class EventSheet:
-    df: pd.DataFrame  # sheet dataframe
-    workbook_name: str
-    SPEC: SheetSpec = EVENT
+class EventSheet(Sheet):
+
+    def __post_init__(self):
+        super().__post_init__()  # do normalisation and validation
+        self.process()
 
     @classmethod
-    def from_workbook(cls, wb: ExcelWorkbook) -> "EventSheet":
-        """Use this to create a valid EventSheet dataframe"""
-        df = wb.get_sheet(cls.SPEC.name)
-        cls.normalise(df, workbook_name=wb.name, sheet_name=cls.SPEC.name)
-        cls.validate(df, workbook_name=wb.name, sheet_name=cls.SPEC.name)
-        cls.process(df)
-        return cls(df, wb.name)
+    def from_workbook(cls, wb: ExcelWorkbook) -> EventSheet:
+        df = wb.get_sheet(EVENT.name)  # resolved canonical name
+        return cls(df, wb.name, sheet_name=EVENT.name, SPEC=EVENT)
 
-    @classmethod
-    def normalise(
-        cls,
-        df: pd.DataFrame,
-        workbook_name: str = "<unknown workbook>",
-        sheet_name: str = "<unknown sheet>",
-    ):
-        Normalise.columns(df,
-                          specs=cls.SPEC.columns,
-                          workbook_name=workbook_name,
-                          sheet_name=sheet_name)
+    # @classmethod
+    # def from_workbook(cls, wb: ExcelWorkbook) -> "EventSheet":
+    #     """Use this to create a valid EventSheet dataframe"""
+    #     df = wb.get_sheet(cls.SPEC.name)
+    #     cls.normalise(df, workbook_name=wb.name, sheet_name=cls.SPEC.name)
+    #     cls.validate(df, workbook_name=wb.name, sheet_name=cls.SPEC.name)
+    #     cls.process(df)
+    #     return cls(df, wb.name)
 
-    @classmethod
-    def validate(
-        cls,
-        df: pd.DataFrame,
-        workbook_name: str = "<unknown workbook>",
-        sheet_name: str = "<unknown sheet>",
-    ):
-        Validator.validate_columns(df,
-                                   specs=cls.SPEC.columns,
-                                   workbook_name=workbook_name,
-                                   sheet_name=sheet_name)
-
-    @classmethod
-    def process(cls, df: pd.DataFrame):  # -> pd.DataFrame:
-        """
+    def process(self):
+        """Extra processing of sheet if required.
             """
-        logger.debug(f'df.types \t= {df.dtypes}')
-        # return df
+        logger.debug(f'self.df.types \t= \n{self.df.dtypes}')
