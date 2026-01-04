@@ -9,13 +9,14 @@ COMPETITORS = SheetSpec(
     name="Competitors",
     pattern=re.compile(r"^Competitor.*", re.I),
     help="List of all competitors. May include sailing members not competing.",
+    generate_samples_from_columns=True,
     columns=[
         ColumnSpec(
             name="Sail No",
             pattern=re.compile(r"^(Sail\s*No|Sail\s*Number|Number|ID)", re.I),
             dtype="string",
             help="Sail number.  Must be unique to this boat.",
-            example="2872",
+            examples=["2872", "AUS 1885", "1234", "5678", "AUS 98765"],
             normalise_data_fn=Normalise.sail_no,
         ),
         ColumnSpec(
@@ -23,69 +24,98 @@ COMPETITORS = SheetSpec(
             pattern=re.compile(r"^(Boat|Name).*", re.I),
             dtype=str,
             help="Name of the boat.",
-            example="Victory",
+            examples=[
+                "Victory", "Mars", "Conquerer", "Slowly Doesit", "Downside Up"
+            ],
         ),
         ColumnSpec(
             name="Skipper",
             pattern=re.compile(r"^(Helm|Skipper).*", re.I),
             dtype=str,
             help="Skipper or helm's full name.",
-            example="Horatio Nelson",
+            examples=[
+                "Horatio Nelson", "George Duff", "Israel Pellew", "Hedy Lamar", "Yahoo Serious"
+            ],
         ),
         ColumnSpec(
             name="Crew",
             pattern=re.compile(r"^(Crew).*", re.I),
             dtype=str,
             help="Crew's full name.",
-            example="Tom Hardy",
+            examples=[
+                "Tom Hardy", "William Hennah", "John Tancock", "Frank Lamar", "Charles Chaplin"
+            ],
         ),
         ColumnSpec(
             name="Club",
             pattern=re.compile(r"^(Club).*", re.I),
             dtype=str,
             help="Boat's club's full name with Sailing Club abbreviated to SC.",
-            example="Stormy Bay SC",
+            examples=[
+                "Stormy Bay SC", "Quiet Bay SC", "Dumpy Waves SC", "Choppy Seas SC", "Balmy Waters SC"
+            ],
         ),
         ColumnSpec(
             name="Pre-Series Handicap",
             pattern=re.compile(r"^(Pre-Series\s+Handicap)", re.I),
             dtype="Float64",
+            column_width=10,  # Excel template
+            cell_number_format="0.000",  # Excel template
+            help="Performance handicap.\n\n"
+            "Ideally all boats should be scaled to the same reference such that the \n\"Class Average Boat\" = 1.000\n\n"
+            "Values typically range between 1.100 (world champ) to 0.950 (entry level).",
+            examples=[1.060, 1.020, 1.00, 0.955, 1.00],
         ),
         ColumnSpec(
-            name="Handicap Confidence",
-            pattern=re.compile(r"^(Handicap\s+Confidence)", re.I),
+            name="Pre-Series Handicap Confidence",
+            pattern=re.compile(r"^(Pre-Series\s+Handicap\s+Confidence)", re.I),
+            column_width=10,
             dtype=
-            "string",  # better understands Python None and pd.NA for empty cells.
+            "string",
             help=
-            "Confidence level in \"Pre-Series Handicap\". Permitted values are High OR Medium OR Low OR Zero.",
-            example="High",
+            "Confidence level in \"Pre-Series Handicap\" of (which might be an estimate).\n\n"
+            "Permitted Values:\nHigh\nMedium\nLow\nZero\n\n"
+            "Confidence Meanings:\nHigh = 100%\nMedium = 50%\nLow = 33%\nZero = 0%\n\n"  #
+            "Use Zero when a \"Pre-Series Handicap\" is not known, e.g. strangers.\n"
+            "When Zero the \"Pre-Series Handicap\" is ignored!"#
+            ,
+            examples=["High", "Low", "Zero", "Medium", "Zero"],
             normalise_data_fn=handicap_confidence,
         ),
         ColumnSpec(
             name="Include",
             pattern=re.compile(r"^(Include).*", re.I),
+            column_width=10,
             dtype="string",
             help=
-            "Whether to include this competitor in the series.  Yes OR No.",
-            example="Yes",
+            "Whether to include this competitor in the series.\nYes OR No.",
+            examples=["Yes", "No", "Yes", "Yes", "Yes"],
             normalise_data_fn=Normalise.yes_no_value,
         ),
         ColumnSpec(
             name="Member",
             pattern=re.compile(r"^(Member).*", re.I),
+            column_width=10,
             dtype="string",
             help=
-            "Whether this boat is a member of the organising body instead of a visitor.  Yes OR No.",
-            example="Yes",
+            "Whether this boat is a member of the organising body instead of a visitor.\nYes OR No.",
+            examples=["Yes", "Yes", "Yes", "No", "Yes"],
             is_required=False,
             normalise_data_fn=Normalise.yes_no_value,
         ),
         ColumnSpec(
             name="Comment",
             pattern=re.compile(r"^(Comment|Note).*", re.I),
+            column_width=40,
             dtype="string",
             is_required=False,
             help="Optional comment can be added here.",
-            example="Only members will be included in this scoring!",
+            examples=[
+                "",
+                "e.g. Member Slowly Doesit missed the entry deadline so is not included in the series!",
+                "",
+                "e.g. Not a member but a visitor to the event.",
+                ""
+            ],
         ),
-    ])
+    ])                          # yapf: disable

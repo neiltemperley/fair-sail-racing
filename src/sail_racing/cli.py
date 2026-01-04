@@ -5,16 +5,23 @@ python -m sail_racing.cli"""
 import logging
 import sys
 import warnings
+from copy import deepcopy
+from pathlib import Path
 
 import pandas as pd
 from cyclopts import App  # pyright: ignore
 
-from .utils import SheetWarning, SheetError
 from sail_racing.exporters import get_exporter
 
 from .ema_handicap import ProgressiveEMAHandicapA
+from .excel.specs.competitors import COMPETITORS
+from .excel.specs.discards import DISCARDS
+from .excel.specs.event import EVENT
+from .excel.specs.handicapping import HANDICAPPING
+from .excel.specs.race import RACE
+from .excel.writers.template import WorkbookTemplateWriter
 from .series import Series
-from .utils import FleetType, preferred_order, simple_showwarning  # series_to_spreadsheet
+from .utils import FleetType, SheetError, SheetWarning, simple_showwarning
 
 #from rich.console import Console
 
@@ -68,7 +75,9 @@ def calc_series(
     try:
         series = Series("Test", race_series_workbook=input)
         # series.read_races_from_workbook(is_members_only=members_only)
-        phcp = ProgressiveEMAHandicapA(series.df_competitors)
+        phcp = ProgressiveEMAHandicapA(
+            series.df_competitors,
+            series.handicapping.df["Handicap Blending Balance"].iloc[0])
         phcp.assign_blend_factors(series.df_races)
         phcp.calc_handicap_data(series.df_competitors, series.df_races)
         # logger.debug(f'series.df_competitors \t= \n{series.df_competitors}')
@@ -125,9 +134,18 @@ def make_template(output: str = "Race_Series-Template.xlsx"):
     
     :param output: "Race_Series-Template.xlsx"
     """
+    # Move Sail No before Finish Time:
+    race = deepcopy(RACE)
+    race.columns.insert(2, race.columns.pop(0))
 
-    if Series.write_input_template(output):
-        logging.info(f"✅ Template written to {output}")
+    WorkbookTemplateWriter.write_workbook(
+        Path(output),
+        [EVENT, DISCARDS, HANDICAPPING, COMPETITORS, race],
+    )
+    # logging.info(f"✅ Wrote template '{output}'.")
+    print(f"✅ Wrote template '{output}'.")
+    # if Series.write_input_template(output):
+    #     logging.info(f"✅ Template written to {output}")
 
 
 if __name__ == "__main__":

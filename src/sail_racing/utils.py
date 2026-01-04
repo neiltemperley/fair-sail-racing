@@ -35,7 +35,7 @@ preferred_order = [
     "Handicap Discard"
 ]
 
-non_finish_codes = ["DNC", "DNS", "DNF", "OCS", "RET", "BFD", "UFD", "DSQ"]
+non_finish_codes = ["BFD", "DNC", "DNF", "DNS", "DSQ", "OCS", "RET", "UFD"]
 
 race_cols_order_OLD = [
     "Race No", "ID", "Sail No", "Start Date", "Start Time", "Finish Time",

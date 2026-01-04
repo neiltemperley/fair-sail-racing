@@ -55,7 +55,7 @@ def load_competitors(
     # Ensure title case on all header names:
 
     #CompetitorsSheet(df, str(race_series_file), competitors_sheetname)
-    # df["Handicap Confidence"] = df["Handicap Confidence"].apply(
+    # df["Pre-Series Handicap Confidence"] = df["Pre-Series Handicap Confidence"].apply(
     #     #CompetitorsSheet.COLUMNS.
     #     normalize_preseries_handicap_quality)  # clean data
 
@@ -67,7 +67,7 @@ def load_competitors(
     #     "Crew",
     #     "Club",
     #     "Pre-Series Handicap",
-    #     "Handicap Confidence",
+    #     "Pre-Series Handicap Confidence",
     #     "Member",
     #     "Include",
     #     "Comments",
@@ -88,8 +88,9 @@ def load_competitors(
                                workbook_name=workbook_name,
                                sheet_name=sheet_name)
     df['Sail No'] = df['Sail No'].apply(normalize_sail_no)
-    df["Handicap Confidence"] = df["Handicap Confidence"].apply(
-        normalize_preseries_handicap_quality)  # clean data
+    df["Pre-Series Handicap Confidence"] = df[
+        "Pre-Series Handicap Confidence"].apply(
+            normalize_preseries_handicap_quality)  # clean data
     df["Member"] = df["Member"].apply(normalise_member)
     df["Include"] = df["Include"].apply(normalise_member)
     # if is_members_only:
@@ -105,7 +106,7 @@ def load_competitors(
     df = df.set_index("ID")  # use this for lookups.
     # logger.debug(f'Competitor df \t= \n{df}')
     df = df.astype({
-        "Handicap Confidence": str,
+        "Pre-Series Handicap Confidence": str,
         "Comments": str,
         "Pre-Series Handicap": "Float64",
     })
@@ -134,7 +135,7 @@ def normalize_preseries_handicap_quality(value: str) -> str:
         return "Low"
     if re.search(r"^(zero|none|0)\b", p):
         return "Zero"
-    s = "⚠️ Handicap Confidence issues found"
+    s = "⚠️ Pre-Series Handicap Confidence issues found"
     logger.error(f'\n{s}:')
     print("  Unexpected or misspelt confidence values:", value)
     # print("Note:\n" + self.confidence_help())

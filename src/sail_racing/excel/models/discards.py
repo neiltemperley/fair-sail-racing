@@ -36,10 +36,19 @@ class DiscardsSheet(Sheet):
         return cls(df, wb.name, sheet_name=DISCARDS.name, SPEC=DISCARDS)
 
     def validate_extra(self):
-        self.df = self.df.dropna(subset=[
-            "Up to and including Race", "Discards",
-            "Extra Handicap Establishment Discards"
-        ]).astype(int).sort_values("Up to and including Race")
+        required_numeric = [
+            "Up to and including Race",
+            "Discards",
+            "Extra Handicap Establishment Discards",
+        ]
+        # Drop rows missing required numeric data
+        self.df = self.df.dropna(subset=required_numeric)
+        for col in required_numeric:
+            self.df[col] = pd.to_numeric(self.df[col], errors="coerce")
+        # Convert only numeric columns
+        self.df[required_numeric] = self.df[required_numeric].astype(int)
+        # Sort by race number
+        self.df = self.df.sort_values("Up to and including Race")
 
     def process(self) -> pd.DataFrame:
         """After validation create extra data column.

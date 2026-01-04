@@ -65,7 +65,7 @@ def normalize_preseries_handicap_quality_OLD(value: str) -> str:
         return "Low"
     if re.search(r"^(zero|none|0)\b", p):
         return "Zero"
-    s = "⚠️ Handicap Confidence issues found"
+    s = "⚠️ Pre-Series Handicap Confidence issues found"
     print(f'\n{s}:')
     print("  Unexpected or misspelt confidence values:", value)
     # print("Note:\n" + self.confidence_help())

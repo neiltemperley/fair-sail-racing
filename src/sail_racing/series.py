@@ -6,10 +6,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from sail_racing.excel.models.handicapping import HandicappingSheet
+
 from .excel.models.competitors import CompetitorsSheet
 from .excel.models.discards import DiscardsSheet
 from .excel.models.event import EventSheet
 from .excel.models.races import RaceSheets
+from .excel.specs.handicapping import HANDICAPPING
 from .excel.specs.competitors import COMPETITORS
 from .excel.specs.discards import DISCARDS
 from .excel.specs.event import EVENT
@@ -58,7 +61,7 @@ class Series:
         self.df_scores: pd.DataFrame  # results go here (may not contain all races!)
         #
         wb = ExcelWorkbook(self.race_series_workbook)
-        wb.resolve_sheets(specs=[EVENT, DISCARDS, COMPETITORS])
+        wb.resolve_sheets(specs=[EVENT, DISCARDS, HANDICAPPING, COMPETITORS])
         wb.resolve_race_sheets(race_spec=RACE)
         # self.df_event = wb.get_sheet("Event")
         # self.df_discards = wb.get_sheet("Discards")
@@ -67,6 +70,7 @@ class Series:
         self.event = EventSheet.from_workbook(wb)
         self.competitors = CompetitorsSheet.from_workbook(wb)
         self.discards = DiscardsSheet.from_workbook(wb)
+        self.handicapping = HandicappingSheet.from_workbook(wb)
         self.races = RaceSheets.from_workbook(wb)
         self.df_competitors = self.competitors.df
         self.df_races = self.join_races()  # multi-index all races.

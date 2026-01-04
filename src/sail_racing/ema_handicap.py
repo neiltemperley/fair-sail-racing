@@ -1,5 +1,6 @@
 import logging
 import sys
+from typing import ClassVar
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -22,64 +23,135 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 @dataclass
 class ProgressiveEMAHandicapA:
     competitors: pd.DataFrame
-    blend_factor_confidence: dict = field(init=False)
+    blend_factor_adjustment_choice: str  # e.g. "Recommended"
+    blend_factor_adjustment: dict = field(init=False)
+
+    BLEND_FACTOR_CONFIDENCES: ClassVar[dict] = {
+        "zero": {
+            "pattern": [1.0, 0.5, 0.3333, 0.3],
+            "min_HERs": 2,
+            "max_HERs": 3,
+            "help":
+            "Can't count first race.  Depending on series length, try not to count race two either.  Ideally shouldn't count third too.",
+        },
+        "low": {
+            "pattern": [0.5, 0.3333, 0.3],
+            "min_HERs": 1,
+            "max_HERs": 2,
+            "help":
+            "Can't count first completed race; shouldn't count second either; handicaps are valid from 3rd completed race onward.",
+        },
+        "medium": {
+            "pattern": [0.3333, 0.3],
+            "min_HERs": 1,
+            "max_HERs": 1,
+            "help":
+            "Can't count first completed race; handicaps are valid from 2nd completed race onward.",
+        },
+        "high": {
+            "pattern": [0.3],
+            "min_HERs": 0,
+            "max_HERs": 0,
+            "help":
+            "No Handicap Establishment Races; handicaps are valid from 1st completed race onward.",
+        },
+    }                     # yapf: disable
+    # --------------------------------------------------------------
+    # Multiply blend factor by this factor before applying.
+    # We apply once HERs are complete.
+    BLEND_FACTOR_ADJUSTMENTS: ClassVar[dict] = { #
+        "Recommended": {"Increasing": 1.0, "Declining": 0.5}, # RYA 2025 values
+        "Identical":  {"Increasing": 1.0, "Declining": 1.0}, # ECHO values
+    } # yapf: disable
+    # --------------------------------------------------------------
 
     def __post_init__(self):
-        # Confidence patterns
-        self.blend_factor_confidence = {
-            "zero": {
-                "pattern": [1.0, 0.5, 0.3333, 0.3],
-                "min_HERs":
-                2,
-                "max_HERs":
-                3,
-                "help":
-                "Can't count first race.  Depending on series length, try not to count race two either.  Ideally shouldn't count third too.",
-            },
-            "low": {
-                "pattern": [0.5, 0.3333, 0.3],
-                "min_HERs":
-                1,
-                "max_HERs":
-                2,
-                "help":
-                "Can't count first completed race; shouldn't count second either; handicaps are valid from 3rd completed race onward.",
-            },
-            "medium": {
-                "pattern": [0.3333, 0.3],
-                "min_HERs":
-                1,
-                "max_HERs":
-                1,
-                "help":
-                "Can't count first completed race; handicaps are valid from 2nd completed race onward.",
-            },
-            "high": {
-                "pattern": [0.3],
-                "min_HERs":
-                0,
-                "max_HERs":
-                0,
-                "help":
-                "No Handicap Establishment Races; handicaps are valid from 1st completed race onward.",
-            },
-        }
-        # logger.debug(
-        #     f'self.blend_factor_confidence \t= \n{self.blend_factor_confidence}'
-        # )
-        # logger.debug(
-        #     f'self.blend_factor_confidence["high"] \t= \n{self.blend_factor_confidence["high"]}'
-        # )
+        try:
+            self.blend_factor_adjustment = (self.BLEND_FACTOR_ADJUSTMENTS[
+                self.blend_factor_adjustment_choice])
+        except KeyError as exc:
+            logger.error(f"Unknown blend factor adjustment choice: "
+                         f"{self.blend_factor_adjustment_choice!r}")
+            raise ValueError(
+                f"Unknown blend factor adjustment choice: "
+                f"{self.blend_factor_adjustment_choice!r}") from exc
+
+    def blend_adjustment_factor_vector(
+        self,
+        new_performance: np.ndarray,
+        old_performance: np.ndarray,
+        is_handicap_establishment_race: np.ndarray | bool = False
+    ) -> np.ndarray:
+        """
+        Vectorised version of blend_adjustment_factor.
+
+        :param new_performance: array of latest race performances
+        :param old_performance: array of previous race performances
+        :param is_handicap_establishment_race: array of booleans or single bool
+        :returns: array of blend adjustment factors
+        """
+        # Ensure inputs are arrays
+        new_perf = np.asarray(new_performance)
+        old_perf = np.asarray(old_performance)
+        # Set default if is_handicap_establishment_race is a scalar:
+        if isinstance(is_handicap_establishment_race, bool):
+            is_her = np.full_like(new_perf,
+                                  is_handicap_establishment_race,
+                                  dtype=bool)
+        else:
+            is_her = np.asarray(is_handicap_establishment_race, dtype=bool)
+
+        # Start with default: increasing factor
+        baf = np.full_like(new_perf,
+                           self.blend_factor_adjustment["Increasing"],
+                           dtype=float)
+
+        # Apply decreasing factor where new < old
+        mask_decreasing = new_perf < old_perf
+        baf[mask_decreasing] = self.blend_factor_adjustment["Declining"]
+
+        # Set factor to 1.0 where handicap establishment race
+        baf[is_her] = 1.0
+
+        logger.debug(f'baf \t= \n{baf}')
+        return baf
+
+    def blend_adjustment_factor_OLD(
+            self,
+            new_performance: float,
+            old_performance: float,
+            is_handicap_establishment_race: bool = False) -> float:
+        """
+        Lookup the factor to apply to the blend_factor which may be asymetric based on
+        blend_factor_adjustment dictionary.
+        This enables asymmetric adjustment of blend factors where a bad result is more likely
+        than a good result.
+        
+        :param new_performance: # latest race performance
+        :param old_performance:
+        :param is_handicap_establishment_race: if True don't adjust returns 1.0
+        :returns: adjusted blend factor = blend_factor * blend_adjustment_factor(...)
+        """
+        if is_handicap_establishment_race:
+            return 1.0  # don't alter blend factor
+        if new_performance >= old_performance:
+            bf = self.blend_factor_adjustment["increasing"]
+        else:
+            bf = self.blend_factor_adjustment["decreasing"]
+        logger.debug(f'new_performance \t= {new_performance:6.3f} [-]')
+        logger.debug(f'old_performance \t= {old_performance:6.3f} [-]')
+        logger.debug(f'blend_factor    \t= {bf:6.3f} [-]')
+        return bf
 
     def confidence_help(self, indent: str = "    "):
         s = f"\
 {indent}These values indicate your confidence in the Pre-Series Handicap for each boat.\n\
 {indent}The higher the confidence the fewer 'Handicap Establishment Races' (HERs) required for a given competitor.\n\
 {indent}Confidence: No of HERs\n\
-{indent}High:       {self.blend_factor_confidence['high']['min_HERs']}..{self.blend_factor_confidence['high']['max_HERs']} {self.blend_factor_confidence['high']['help']}\n\
-{indent}Medium:     {self.blend_factor_confidence['medium']['min_HERs']}..{self.blend_factor_confidence['medium']['max_HERs']} {self.blend_factor_confidence['medium']['help']}\n\
-{indent}Low:        {self.blend_factor_confidence['low']['min_HERs']}..{self.blend_factor_confidence['low']['max_HERs']}    {self.blend_factor_confidence['high']['help']}\n\
-{indent}Zero:       {self.blend_factor_confidence['zero']['min_HERs']}..{self.blend_factor_confidence['zero']['max_HERs']}    {self.blend_factor_confidence['high']['help']}\n\
+{indent}High:       {self.BLEND_FACTOR_CONFIDENCES['high']['min_HERs']}..{self.BLEND_FACTOR_CONFIDENCES['high']['max_HERs']} {self.BLEND_FACTOR_CONFIDENCES['high']['help']}\n\
+{indent}Medium:     {self.BLEND_FACTOR_CONFIDENCES['medium']['min_HERs']}..{self.BLEND_FACTOR_CONFIDENCES['medium']['max_HERs']} {self.BLEND_FACTOR_CONFIDENCES['medium']['help']}\n\
+{indent}Low:        {self.BLEND_FACTOR_CONFIDENCES['low']['min_HERs']}..{self.BLEND_FACTOR_CONFIDENCES['low']['max_HERs']}    {self.BLEND_FACTOR_CONFIDENCES['high']['help']}\n\
+{indent}Zero:       {self.BLEND_FACTOR_CONFIDENCES['zero']['min_HERs']}..{self.BLEND_FACTOR_CONFIDENCES['zero']['max_HERs']}    {self.BLEND_FACTOR_CONFIDENCES['high']['help']}\n\
         "
 
         return s
@@ -95,19 +167,22 @@ class ProgressiveEMAHandicapA:
         :param valid_headers: valid headers
         :returns: True if all OK, else False.
         """
-        expected_values = self.blend_factor_confidence.keys()
+        expected_values = self.BLEND_FACTOR_CONFIDENCES.keys()
         # Compute issues
         logger.warning(
             'FIXME: Values already get parsed by reader and converted.  Check if needed!!!!'
         )
         logger.debug(f'expected_values \t= \n{expected_values}')
         logger.debug(
-            f'df["Handicap Confidence"] \t= \n{df["Handicap Confidence"]}')
+            f'df["Pre-Series Handicap Confidence"] \t= \n{df["Pre-Series Handicap Confidence"]}'
+        )
         missing_values = [
-            h for h in expected_values if h not in df["Handicap Confidence"]
+            h for h in expected_values
+            if h not in df["Pre-Series Handicap Confidence"]
         ]
         unexpected_values = [
-            h for h in df["Handicap Confidence"] if h not in expected_values
+            h for h in df["Pre-Series Handicap Confidence"]
+            if h not in expected_values
         ]
         # Report
         source = ""
@@ -116,7 +191,7 @@ class ProgressiveEMAHandicapA:
         if sheetname:
             source += f", in sheet \"{sheetname}\""
         if missing_values or unexpected_values:
-            s = "⚠️ Handicap Confidence issues found"
+            s = "⚠️ Pre-Series Handicap Confidence issues found"
             logger.error(f'\n{s}{source}:')
             if missing_values:
                 print("  Missing expected confidence values:", missing_values)
@@ -158,7 +233,8 @@ class ProgressiveEMAHandicapA:
             boat_id = df_boat.name  # this is the ID when using groupby(level="ID")
             # self.check_confidence(df_boat, Path("~"), sheetname = "xxx")
 
-            confidence = self.competitors.loc[boat_id, "Handicap Confidence"]
+            confidence = self.competitors.loc[boat_id,
+                                              "Pre-Series Handicap Confidence"]
             if isinstance(confidence, pd.Series):
                 confidence = confidence.iloc[0]
             # logger.debug(f'confidence  \t= "{confidence }"')
@@ -171,7 +247,8 @@ class ProgressiveEMAHandicapA:
                     f'\n⚠️ Missing confidence for Sail No "{sail_no}"')
                 confidence = "zero"
             # Get dictionary of blend factors matching confidence:
-            blend_factors = self.blend_factor_confidence[confidence]["pattern"]
+            blend_factors = self.BLEND_FACTOR_CONFIDENCES[confidence][
+                "pattern"]
 
             factor_idx = 0
             used_factors: list[float] = []
@@ -203,7 +280,7 @@ class ProgressiveEMAHandicapA:
         # Sort in place
         df_races.sort_values("Race No", inplace=True)
         # Add these columns for updating by assign_boat_factors()
-        df_races["HER"] = False  # pd.NA
+        df_races["HER"] = False  # initialise all to False
         df_races["Blend Factor"] = np.nan
         df_races.update(
             df_races.groupby(level="ID",
@@ -275,11 +352,17 @@ class ProgressiveEMAHandicapA:
 
             # Blend update
             blend_factor = df_races.loc[(race_n, ids_valid), "Blend Factor"]
+            blend_adjustment_factor = self.blend_adjustment_factor_vector(
+                df_races.loc[(race_n, ids_valid), "Race Performance"],
+                df_races.loc[(race_n, ids_valid), "Pre-Race Handicap"],
+                df_races.loc[(race_n, ids_valid), "HER"])
+            adjusted_blend_factor = blend_adjustment_factor * blend_factor
+
             df_races.loc[(race_n, ids_valid), "Post-Race Handicap"] = (
                 df_races.loc[(race_n, ids_valid), "Pre-Race Handicap"] *
-                (1 - blend_factor) +
-                df_races.loc[(race_n, ids_valid), "Race Performance"] *
-                blend_factor)
+                (1 - adjusted_blend_factor) +
+                df_races.loc[(race_n, ids_valid), "Race Performance"] *  #
+                adjusted_blend_factor)
             # For invalid races just copy the pre to the post:
             df_races.loc[(race_n, ids_invalid),
                          "Post-Race Handicap"] = df_races.loc[(

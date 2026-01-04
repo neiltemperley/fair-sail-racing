@@ -26,6 +26,7 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 class CompetitorsSheet(Sheet):
 
     def __post_init__(self):
+        logger.debug(f'self.df \t= \n{self.df}')
         super().__post_init__()  # do normalisation and validation
         self.process()
 
@@ -43,7 +44,7 @@ class CompetitorsSheet(Sheet):
                                          workbook_name=self.workbook_name,
                                          sheet_name=self.sheet_name)
         self.df = self.df.astype({
-            "Comments": str,  # coerce type
+            "Comment": str,  # coerce type
             #     "Pre-Series Handicap": "Float64",
         })
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None,

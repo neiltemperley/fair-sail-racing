@@ -297,7 +297,7 @@ class CompetitorsSheet(ExcelSheet):
             dtype="Float64",
         ),
         ColumnSpec(
-            name="Handicap Confidence",
+            name="Pre-Series Handicap Confidence",
             pattern=re.compile(r"^(Handicap\s+Confidence)", re.I),
             dtype=str,
             help=

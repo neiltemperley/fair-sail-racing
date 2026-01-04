@@ -58,6 +58,35 @@ class Normalise:
         return df.rename(columns=rename_map)
 
     @staticmethod
+    def handicap_blending(
+        value: object,
+        *,  # means keyword only parameters follow.
+        workbook_name: str = "<unknown workbook>",
+        sheet_name: str = "<unknown sheet>",
+    ) -> str | None:
+        """Normalises values of handicap confidence.
+        df["Confidence"] = df["Confidence"].map(partial(handicap_confidence, workbook_name="x", sheet_name="y"))
+        returns: None on empty cell, else canonical value if matched.
+        """
+        patterns = [
+            (re.compile(r"^(Recommend|Normal|Norm|Standard).*",
+                        re.I), "Recommended"),
+            (re.compile(r"^(Identical|Matching|Same)", re.I), "Identical"),
+        ]
+        # logger.debug(f'value \t= \n{value} in {sheet_name}')
+        # Is empty cell?
+        if pd.isna(value):  # pyright: ignore
+            return None
+        text = str(value).strip()
+        for regex, canonical in patterns:
+            if regex.match(text):
+                return canonical
+        raise ValueError(
+            f"Unrecognised \"Handicap Blending\" value {value!r}.\n"
+            f"Recommended value is \"Recommended\".\n"
+            f"See sheet '{sheet_name}' in workbook '{workbook_name}'.")
+
+    @staticmethod
     def yes_no_value(
         value: object,
         *,  # means keyword only parameters follow.
@@ -88,7 +117,8 @@ class Normalise:
                 if regex.match(text):
                     return (canonical == "Yes")
         raise ValueError(
-            f"Invalid value {value!r}.\n"
+            f"Unrecognised value {value!r}.\n"
+            f'Use "Yes" OR "No"'
             f"See sheet '{sheet_name}' in workbook '{workbook_name}'.")
 
     @staticmethod

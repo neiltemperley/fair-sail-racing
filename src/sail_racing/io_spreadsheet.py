@@ -375,7 +375,7 @@ def write_input_template(filename="Sail_Racing-Template.xlsx",
         "Crew",
         "Club",
         "Pre-Series Handicap",
-        "Handicap Confidence",
+        "Pre-Series Handicap Confidence",
     ])
     competitors_example = [
         [
