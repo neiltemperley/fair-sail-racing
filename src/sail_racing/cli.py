@@ -3,13 +3,15 @@ cd to Sail_Racing/
 poetry env activate
 python -m sail_racing.cli"""
 import logging
+import os
 import sys
 import warnings
 from copy import deepcopy
 from pathlib import Path
 
 import pandas as pd
-from cyclopts import App  # pyright: ignore
+from cyclopts import App
+from scipy.stats import cumfreq  # pyright: ignore
 
 from sail_racing.exporters import get_exporter
 
@@ -22,6 +24,7 @@ from .excel.specs.race import RACE
 from .excel.writers.template import WorkbookTemplateWriter
 from .series import Series
 from .utils import FleetType, SheetError, SheetWarning, simple_showwarning
+from .runcontext import RunContext  # config info
 
 #from rich.console import Console
 
@@ -44,8 +47,10 @@ warnings.simplefilter("default", SheetWarning)
 warnings.showwarning = simple_showwarning
 warnings.simplefilter("error", FutureWarning)  #force traceback
 
-# --------------------------------------------------------------
-app = App(help="""\
+# ==============================================================
+app = App(
+    name="sail_racing",  #
+    help="""\
 Sailing Performance and Handicapping Software.\n
 Provides a fast way to enter sail racing results using Excel spreadsheets for input.\n
 Optionally produces output suitable for results publication via SailWave.\n
@@ -59,6 +64,10 @@ Neil Temperley, 2025-10-31""")
 #     # s = SailingSeries()
 #     # s.add_race_from_excel(filepath)
 #     typer.echo(f"✅ Race added from {filepath}")
+# ==============================================================
+
+SUPERUSER = os.getenv("SAILRACING_SUPERUSER"
+                      ) == "1"  # if environment var == 1 set SUPERUSER mode.
 
 
 @app.command
@@ -69,11 +78,23 @@ def calc_series(
     """Calculate race series results to date.
 
     :param input: Excel file Series info.
-    :param is_members_only: True if we only include member in results.
+    :param members_only: True if we only include member in results.
 
     """
+    run_context = RunContext(
+        # allow_invalid_columns=allow_invalid_columns,
+        # special_blend_factor=special_blend_factor,
+        # dump_intermediate=os.getenv("MYAPP_DUMP_INTERMEDIATE") == "1",
+    )
+    if run_context.is_override_active:
+        logger.warning("Running with superuser overrides: %s", run_context)
+    # if run_context.is_override_active:
+    #     print(f"⚠ Running with superuser overrides: {run_context}")
+
     try:
-        series = Series("Test", race_series_workbook=input)
+        series = Series("Test",
+                        race_series_workbook=input,
+                        run_context=run_context)
         # series.read_races_from_workbook(is_members_only=members_only)
         phcp = ProgressiveEMAHandicapA(
             series.df_competitors,
@@ -129,7 +150,8 @@ def check_competitors(
 
 
 @app.command
-def make_template(output: str = "Race_Series-Template.xlsx"):
+def make_template(test_raw: bool = False,
+                  output: str = "Race_Series-Template.xlsx"):
     """Create an empty input Race Series template workbook with sheets for Competitors and Races.
     
     :param output: "Race_Series-Template.xlsx"
@@ -146,6 +168,53 @@ def make_template(output: str = "Race_Series-Template.xlsx"):
     print(f"✅ Wrote template '{output}'.")
     # if Series.write_input_template(output):
     #     logging.info(f"✅ Template written to {output}")
+
+
+@app.command()  # hidden=True) later cyclopts option
+def doctor(TDB: bool = False
+           # dump_dataframe: bool = False,
+           # trace_pipeline: bool = False,
+           ):
+    """Special hidden Super User options.
+    
+    :param TBD: not implemented yet.
+    """
+
+    if not SUPERUSER:
+        # Hide existence unless explicitly invoked
+        print(
+            "❌ Internal diagnostics are disabled.\n"
+            "Enable with:\n"
+            f"  SAILRACING_SUPERUSER=1 {app.name} doctor\n"
+            "Exiting...",
+            file=sys.stderr)
+        sys.exit(2)
+
+    # if not SUPERUSER:
+    #     # Hide existence unless explicitly invoked
+    #     print("❌ Undocumented Super User command! Exiting...", file=sys.stderr)
+    #     sys.exit(2)
+
+    # if not SUPERUSER:
+    #     raise RuntimeError("Superuser mode disabled. "
+    #                        "Set SAILRACING_SUPERUSER=1")
+
+    # if dump_dataframe:
+    #     print("DUMMY Dumping intermediate DataFrames")
+
+    # if trace_pipeline:
+    #     print("DUMMY Tracing pipeline")
+
+
+def build_run_context(cli, env):
+    if os.getenv("MYAPP_SUPERUSER") != "1":
+        return RunContext()
+
+    return RunContext(
+        allow_invalid_columns=cli.allow_invalid_columns,
+        dump_intermediate=cli.dump_intermediate,
+        # special_blend_factor=env.get("MYAPP_BLEND_FACTOR"),
+    )
 
 
 if __name__ == "__main__":

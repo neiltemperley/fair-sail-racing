@@ -113,7 +113,7 @@ class ProgressiveEMAHandicapA:
         # Set factor to 1.0 where handicap establishment race
         baf[is_her] = 1.0
 
-        logger.debug(f'baf \t= \n{baf}')
+        # logger.debug(f'baf \t= \n{baf}')
         return baf
 
     def blend_adjustment_factor_OLD(
@@ -143,7 +143,7 @@ class ProgressiveEMAHandicapA:
         logger.debug(f'blend_factor    \t= {bf:6.3f} [-]')
         return bf
 
-    def confidence_help(self, indent: str = "    "):
+    def confidence_help_UNUSED(self, indent: str = "    "):
         s = f"\
 {indent}These values indicate your confidence in the Pre-Series Handicap for each boat.\n\
 {indent}The higher the confidence the fewer 'Handicap Establishment Races' (HERs) required for a given competitor.\n\
@@ -270,7 +270,7 @@ class ProgressiveEMAHandicapA:
                     her_flags.append(False)
                     # her_flags.append(factor_idx < len(blend_factors))
             # Update
-            df_boat["Blend Factor"] = used_factors
+            df_boat["Nominal Blend Factor"] = used_factors
             df_boat["HER"] = her_flags
             # logger.debug(f'df_boat \t= \n{df_boat}')
             return df_boat
@@ -281,7 +281,8 @@ class ProgressiveEMAHandicapA:
         df_races.sort_values("Race No", inplace=True)
         # Add these columns for updating by assign_boat_factors()
         df_races["HER"] = False  # initialise all to False
-        df_races["Blend Factor"] = np.nan
+        df_races["Nominal Blend Factor"] = np.nan
+        df_races["Blend Factor"] = np.nan  # actual one used
         df_races.update(
             df_races.groupby(level="ID",
                              group_keys=False).apply(assign_boat_factors))
@@ -316,9 +317,10 @@ class ProgressiveEMAHandicapA:
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False):
         #     logger.debug(f'df_races \t= \n{df_races}')
         # --------------------------------------------------------------
+        # For each race:
         for i in range(len(race_numbers)):
             race_n = race_numbers[i]
-            # Select valid boats for this race
+            # Select boats with valid finish times for this race
             valid_mask = df_races.loc[race_n, "Valid"]
             ids_valid = df_races.loc[race_n].index[valid_mask]
             ids_invalid = df_races.loc[race_n].index[~valid_mask]
@@ -339,8 +341,9 @@ class ProgressiveEMAHandicapA:
             else:
                 harmonic_mean = np.nan  # float("nan")
             # logger.debug(f'race: {race_n}.  N = {len(corrected_elapsed)}; harmonic_mean \t= {harmonic_mean:6.3f} [s]')
-            # df_races["Harmonic Mean"] = harmonic_mean
-            df_races.loc[race_n, "Harmonic Mean"] = harmonic_mean
+            # df_races["Corrected Elapsed Harmonic Mean"] = harmonic_mean
+            df_races.loc[race_n,
+                         "Corrected Elapsed Harmonic Mean"] = harmonic_mean
             # --------------------------------------------------------------
             # Performance
             elapsed = df_races.loc[(race_n, ids_valid), "Elapsed"].dropna()
@@ -351,12 +354,15 @@ class ProgressiveEMAHandicapA:
                 "Handicap Performance"] = harmonic_mean / corrected_elapsed
 
             # Blend update
-            blend_factor = df_races.loc[(race_n, ids_valid), "Blend Factor"]
+            blend_factor = df_races.loc[(race_n, ids_valid),
+                                        "Nominal Blend Factor"]
             blend_adjustment_factor = self.blend_adjustment_factor_vector(
                 df_races.loc[(race_n, ids_valid), "Race Performance"],
                 df_races.loc[(race_n, ids_valid), "Pre-Race Handicap"],
                 df_races.loc[(race_n, ids_valid), "HER"])
             adjusted_blend_factor = blend_adjustment_factor * blend_factor
+            df_races.loc[(race_n, ids_valid),
+                         "Blend Factor"] = adjusted_blend_factor
 
             df_races.loc[(race_n, ids_valid), "Post-Race Handicap"] = (
                 df_races.loc[(race_n, ids_valid), "Pre-Race Handicap"] *
@@ -372,6 +378,32 @@ class ProgressiveEMAHandicapA:
             df_races.loc[(race_n, ids_valid), "Performance Increase"] = (
                 df_races.loc[(race_n, ids_valid), "Post-Race Handicap"] -
                 df_races.loc[(race_n, ids_valid), "Pre-Race Handicap"])
+            # --------------------------------------------------------------
+            # Statistics:
+            self.race_statistics(df_races, race_n, ids_valid,
+                                 "Race Performance", "Race Performance")
+            self.race_statistics(df_races, race_n, ids_valid,
+                                 "Handicap Performance", "Handicap Performance") # yapf: disable
+            self.race_statistics(df_races, race_n, ids_valid,
+                                 "Pre-Race Handicap", "Pre-Race Handicap")
+            self.race_statistics(df_races, race_n, ids_valid,
+                                 "Post-Race Handicap", "Post-Race Handicap")
+
+            # subset = df_races.loc[(race_n, ids_valid), "Race Performance"]
+            # mean = subset.mean() if not subset.empty else np.nan
+            # std = subset.std() if not subset.empty else np.nan
+            # df_races.loc[(race_n, ids_valid), "Performance Mean"] = mean
+            # df_races.loc[(race_n, ids_valid), "Performance Std Devn"] = std
+            # #
+            # subset = df_races.loc[(race_n, ids_valid), "Handicap Performance"]
+            # mean = subset.mean() if not subset.empty else np.nan
+            # std = subset.std() if not subset.empty else np.nan
+            # df_races.loc[(race_n, ids_valid),
+            #              "Handicap Performance Mean"] = mean
+            # df_races.loc[(race_n, ids_valid),
+            #              "Handicap Performance Std Devn"] = std
+            # --------------------------------------------------------------
+
             if i < len(race_numbers) - 1:
                 # Carry forward Post → next Pre
                 race_next = race_numbers[i + 1]
@@ -385,8 +417,8 @@ class ProgressiveEMAHandicapA:
         # --------------------------------------------------------------
         # Create a column with the mean performance absolute deviation
         mpd_per_race = df_races.groupby(level="Race No").apply(
-            self.mean_performance_deviation)
-        df_races["Mean Perf. Devn"] = (
+            self.performance_mean_abs_deviation)
+        df_races["Performance Mean Abs Devn"] = (
             df_races.index.get_level_values("Race No").map(mpd_per_race))
         # logger.debug(f'df_races.types \t= {df_races.dtypes}') # or omit ["A"]
         # --------------------------------------------------------------
@@ -410,7 +442,23 @@ class ProgressiveEMAHandicapA:
             'Post-Series Handicap'].std()
         return
 
-    def mean_performance_deviation(self, df_race: pd.DataFrame):
+    def race_statistics(self, df_races, race_n, ids_valid, read_name: str,
+                        write_name: str):
+        """Helper  function
+        :param df_races: 
+        :param race_n: 
+        :param ids_valid: 
+        :param read_name: 
+        :param write_name: 
+        :returns: 
+        """
+        subset = df_races.loc[(race_n, ids_valid), f"{read_name}"]
+        mean = subset.mean() if not subset.empty else np.nan
+        std = subset.std() if not subset.empty else np.nan
+        df_races.loc[(race_n, ids_valid), f"{write_name} Mean"] = mean
+        df_races.loc[(race_n, ids_valid), f"{write_name} Std Devn"] = std
+
+    def performance_mean_abs_deviation(self, df_race: pd.DataFrame):
         """Mean Absolute Deviation.
         Shows how well handicapping is working.
         Absolute Deviation is less liable to be affected by outliers than a variance-style residual.

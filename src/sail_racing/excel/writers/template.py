@@ -73,8 +73,9 @@ class WorkbookTemplateWriter:
                 # ws.cell(row=1, column=wb_col_idx).font = Font(bold=True,
                 cell.font = Font(name="Arial", size=11, bold=True, italic=True)
 
-        # Freeze header
-        ws.freeze_panes = "A2"
+        # Freeze header on some sheets.
+        if sheet_spec.freeze_panes_corner:
+            ws.freeze_panes = sheet_spec.freeze_panes_corner
         ws.row_dimensions[1].height = 42
 
         # explicit sample rows

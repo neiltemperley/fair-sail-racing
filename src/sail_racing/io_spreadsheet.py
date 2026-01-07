@@ -54,6 +54,7 @@ def init_df_race() -> pd.DataFrame:
         pd.Series(dtype=pd.Int64Dtype()),  # nullable integer
         "Pre-Race Handicap": pd.Series(dtype="float"),
         "Race Performance": pd.Series(dtype="float"),
+        "Nominal Blend Factor": pd.Series(dtype="float64"),
         "Blend Factor": pd.Series(dtype="float64"),
         "Post-Race Handicap": pd.Series(dtype="float"),
         "Status": pd.Series(dtype="string"),

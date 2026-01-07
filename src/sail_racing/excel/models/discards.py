@@ -18,7 +18,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -29,6 +29,9 @@ class DiscardsSheet(Sheet):
         super().__post_init__()  # do normalisation and validation
         self.validate_extra()
         self.process()
+        if logger.level == logging.DEBUG:
+            self.print_discards(is_handicap=False)
+            self.print_discards(is_handicap=True)
 
     @classmethod
     def from_workbook(cls, wb: ExcelWorkbook) -> DiscardsSheet:
@@ -75,14 +78,34 @@ class DiscardsSheet(Sheet):
         """
         result_prefix = "Handicap " if is_handicap else ""
         df_sorted = self.df.sort_values("Up to and including Race")
-        mask = df_sorted["Up to and including Race"] <= race_count
+        mask = df_sorted["Up to and including Race"] >= race_count
+        logger.debug(f'race_count \t= {race_count} [-]')
+        logger.debug(f'df_sorted \t= \n{df_sorted}')
+        logger.debug(f'mask \t=\n{mask}')
         if not mask.any():
             raise SheetError(
-                f"Problem looking up matching number of discards in column \"{result_prefix}Discards\" "
+                f"Problem looking up matching number of discards in column \"{result_prefix}Discards\"\n"
                 f"when number of races is {race_count} in column \"Up to and including Race\".",
                 workbook_name=self.workbook_name,
                 sheet_name=self.sheet_name,
             )
-        discard = df_sorted.loc[mask, f"{result_prefix}Discards"].iloc[-1] # last on list
+        discard = df_sorted.loc[mask, f"{result_prefix}Discards"].iloc[0] # first on list
         #logger.debug(f'is_handicap {is_handicap}, race_count = {race_count}, discards = {discard}.')
         return discard
+
+    def print_discards(self, is_handicap: bool = False):
+        """Print the discards as a simple table for checking.
+
+        :param is_handicap: if True show handicap discards else scratch.
+        :returns: None
+
+        """
+        #
+        lines: list[str] = []
+        lines.append(f'{"N Races":>7}\t{"N Discards":>10}')
+        for n in range(1,10+1):
+            n_discards = self.get_discards_allowed(n, is_handicap=is_handicap)
+            line = f'{n:7d}\t{n_discards:10d}'
+            lines.append(line)
+        s = "\n".join(lines)
+        logger.debug(f'\n{"Handicap" if is_handicap else "Scratch"} Discards\n{s}')

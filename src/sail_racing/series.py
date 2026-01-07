@@ -19,8 +19,10 @@ from .excel.specs.event import EVENT
 from .excel.specs.race import RACE
 from .excel.workbook import ExcelWorkbook
 from .io_spreadsheet import write_input_template
-from .seriesscorer import SeriesScorer
+from .scoring.engine import ScratchScorer, HandicapScorer, SeriesScorer
 from .utils import FleetType, non_finish_codes, order_columns, race_cols_order
+from .runcontext import RunContext
+from .scoring.result import ScoreResult
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -44,36 +46,39 @@ class Series:
     Note: Series focusses on managing drops and proper scoring using RRS A8.
     """
 
-    def __init__(self, name: str, race_series_workbook: str):
+    def __init__(self, name: str, race_series_workbook: str,
+                 run_context: RunContext):
         """
         To get one race: race1 = self.df_races.loc[2] # Race 2
         # To look at all races:
         for race_no, df_race in df.groupby(level="Race No"):
           pass
+        
+        :param name: series name
+        :param race_series_workbook: 
+        :param run_context: overrides etc.
 
         """
         self.name = name
-        self.event = ""
         self.race_series_workbook = Path(race_series_workbook)
-
+        self.run_context = run_context
+        # --------------------------------------------------------------
         self.df_competitors: pd.DataFrame
         self.df_races: pd.DataFrame  # multi-index ["Race No", "ID"] # Working data.
-        self.df_scores: pd.DataFrame  # results go here (may not contain all races!)
-        #
+        # self.df_scores: pd.DataFrame  # results go here (may not contain all races!)
+        # --------------------------------------------------------------
         wb = ExcelWorkbook(self.race_series_workbook)
         wb.resolve_sheets(specs=[EVENT, DISCARDS, HANDICAPPING, COMPETITORS])
         wb.resolve_race_sheets(race_spec=RACE)
-        # self.df_event = wb.get_sheet("Event")
-        # self.df_discards = wb.get_sheet("Discards")
-        # self.df_competitorsA = wb.get_sheet("Competitors")
 
         self.event = EventSheet.from_workbook(wb)
         self.competitors = CompetitorsSheet.from_workbook(wb)
         self.discards = DiscardsSheet.from_workbook(wb)
         self.handicapping = HandicappingSheet.from_workbook(wb)
         self.races = RaceSheets.from_workbook(wb)
+        #
         self.df_competitors = self.competitors.df
-        self.df_races = self.join_races()  # multi-index all races.
+        self.df_races = self._join_races()  # multi-index all races.
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0,
         #                        "display.max_colwidth", None, "display.precision", 3,
         #                        "display.expand_frame_repr", False): # yapf: disable
@@ -82,9 +87,10 @@ class Series:
         # logger.debug(f'self.df_competitorsA \t= \n{self.competitors.df}')
         #logger.debug(f'self.races \t= \n{self.races}')
         # exit(1)
+        # --------------------------------------------------------------
         return
 
-    def join_races(self) -> pd.DataFrame:
+    def _join_races(self) -> pd.DataFrame:
         COMPETITOR_COLS = ["Boat Name", "Skipper", "Club"]
         dfs_races = [
             race.df
@@ -111,9 +117,30 @@ class Series:
 
         return self.df_races
 
-    def scorer(self, fleet: FleetType):
+    def scorer(self, fleet: FleetType) -> SeriesScorer:
         """Factory: always create the correct scorer."""
-        return SeriesScorer(series=self, fleet=fleet)
+        if fleet == FleetType.HANDICAP:
+            return HandicapScorer(series=self)
+        else:
+            return ScratchScorer(series=self)
+
+    def score_series(self) -> tuple[ScoreResult, ScoreResult, pd.DataFrame]:
+        """Score a complete series: Scratch and Handicap
+        Returns:
+        scratch_scores: ScoreResult
+        handicap_scores: ScoreResult
+        df_races_annotated: pd.DataFrame with discard annotations
+        """
+        scratch_scorer = self.scorer(fleet=FleetType.SCRATCH)
+        handicap_scorer = self.scorer(fleet=FleetType.HANDICAP)
+        scratch_scores = scratch_scorer.compute_series_scores(self.df_races)
+        handicap_scores = handicap_scorer.compute_series_scores(self.df_races)
+        # df_scratch_scores = scratch_scores.df_scores.reset_index()
+        # df_handicap_scores = handicap_scores.df_scores.reset_index()
+        # Make a new copy with extra columns:
+        df_races_annotated = (self.df_races.join(
+            scratch_scores.df_discards).join(handicap_scores.df_discards))
+        return (scratch_scores, handicap_scores, df_races_annotated)
 
     def assign_positions(self) -> None:
         self._assign_positions(is_handicap=False)
@@ -255,16 +282,16 @@ class Series:
             n_races = n_available
         return self.df_races.head(n_races)
 
-    @classmethod
-    def write_input_template(cls,
-                             filename="Sail_Racing-Template.xlsx",
-                             num_races=3) -> bool:
-        """
-        Write an template with multiple sheets:
-        - 'Competitors'
-        - 'Race 1', 'Race 2', ..., 'Race N'
-        """
-        return write_input_template(filename=filename, num_races=num_races)
+    # @classmethod
+    # def write_input_template(cls,
+    #                          filename="Sail_Racing-Template.xlsx",
+    #                          num_races=3) -> bool:
+    #     """
+    #     Write an template with multiple sheets:
+    #     - 'Competitors'
+    #     - 'Race 1', 'Race 2', ..., 'Race N'
+    #     """
+    #     return write_input_template(filename=filename, num_races=num_races)
 
     def to_spreadsheet(
         self,
@@ -279,14 +306,15 @@ class Series:
         :returns:
 
         """
-        scratch_scorer = self.scorer(fleet=FleetType.SCRATCH)
-        handicap_scorer = self.scorer(fleet=FleetType.HANDICAP)
-        df_scratch_scores = scratch_scorer.compute_series_scores()
-        df_handicap_scores = handicap_scorer.compute_series_scores()
-        df_scratch_races = scratch_scorer.races_with_drops_marked(
-            df_scratch_scores)
-        df_handicap_races = handicap_scorer.races_with_drops_marked(
-            df_handicap_scores)
+        logger.warning('FIXME: Deprecate this later!')
+        scratch_scores, handicap_scores, df_races_annotated = self.score_series()
+
+        # scratch_scorer = self.scorer(fleet=FleetType.SCRATCH)
+        # handicap_scorer = self.scorer(fleet=FleetType.HANDICAP)
+        # scratch_full_result = scratch_scorer.compute_series_scores(self.df_races)
+        # handicap_full_result = handicap_scorer.compute_series_scores(self.df_races)
+        # df_scratch_races = scratch_full_result.df_races_annotated #  scratch_scorer.races_with_drops_marked(self.df_races)
+        # df_handicap_races = handicap_full_result.df_races_annotated
 
         ext = os.path.splitext(filename)[1].lower()
         if ext == ".xlsx":
@@ -299,11 +327,14 @@ class Series:
 
         # Write the DataFrame
         with pd.ExcelWriter(filename, engine=engine) as writer:
-            df_scratch_races.reset_index().to_excel(writer,
-                                                    sheet_name="Races",
-                                                    index=index)
-            df_scratch_scores.reset_index().to_excel(
+            df_races_annotated.reset_index().to_excel(writer,
+                                                  sheet_name="Races",
+                                                  index=index)
+            # df_handicap_races.reset_index().to_excel(writer,
+            #                                         sheet_name="Handicap Races",
+            #                                         index=index)
+            scratch_scores.df_scores.reset_index().to_excel(
                 writer, sheet_name="Scratch Scores", index=index)
-            df_handicap_scores.reset_index().to_excel(
+            handicap_scores.df_scores.reset_index().to_excel(
                 writer, sheet_name="Handicap Scores", index=index)
         logger.info(f"✅ DataFrame written to {filename} using engine '{engine}'")

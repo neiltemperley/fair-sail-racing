@@ -37,6 +37,8 @@ class ColumnSpec:
     normalise_data_fn: Callable[[object], object | None] | None = None
     validate_data_fn: Callable[[object], object
                                | None] | None = None  # check missing data
+    value_range: Optional[
+        str] = None  # range of valid values, e.g. ["Recommended", "Identical"] or 0 to +1.00
     help: Optional[str] = None
     examples: list[object] | list[list[object]] | None = None
     column_width: int | None = None  # Excel template column width.
@@ -52,6 +54,7 @@ class SheetSpec:
     columns: list[ColumnSpec]
     pattern: Pattern  # regexp matches
     normalise_fn: Callable[[str, str, str], str] | None = None
+    freeze_panes_corner: str | None = None  # For template.  Typical is ws.freeze_panes = "A2"
     help: Optional[str] = None
     #
     n_sample_sheet_repeats: int | None = None  # Sheet repeats for Races e.g. Race 1, Race 2 etc.

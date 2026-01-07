@@ -15,6 +15,7 @@ HANDICAPPING = SheetSpec(
             pattern=re.compile(r"^(Handicap\s+Blend).*", re.I),
             column_width=14,
             dtype="string",  # better understands Python None and pd.NA for empty cells.
+            value_range="Recommended, Identical",
             help=
             "Sets balance between Handicap Blend Factor applied for Improving vs Declining race performance.\n\n"
             "Permitted Values:\nRecommended\nIdentical\n\n"

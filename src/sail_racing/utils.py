@@ -31,8 +31,8 @@ preferred_order = [
     "Start Time", "Finish Time", "Elapsed Time", "Elapsed", "Valid", "Status",
     "Placing", "Points", "Discard", "Corrected Elapsed", "Handicap Placing",
     "Handicap Points", "HER", "Pre-Race Handicap", "Race Performance",
-    "Blend Factor", "Performance Increase", "Post-Race Handicap",
-    "Handicap Discard"
+    "Nominal Blend Factor", "Blend Factor", "Performance Increase",
+    "Post-Race Handicap", "Handicap Discard"
 ]
 
 non_finish_codes = ["BFD", "DNC", "DNF", "DNS", "DSQ", "OCS", "RET", "UFD"]
@@ -42,16 +42,17 @@ race_cols_order_OLD = [
     "Elapsed Time", "Elapsed", "Valid", "Status", "Placing", "Points",
     "Corrected Elapsed", "Handicap Placing", "Handicap Points",
     "Pre-Race Handicap", "Race Performance", "Blend Factor",
-    "Post-Race Handicap", "Start", "Finish", "HER", "Harmonic Mean",
-    "Handicap Performance", "Performance Increase", "Mean Perf. Devn",
-    "Discard"
+    "Post-Race Handicap", "Start", "Finish", "HER",
+    "Corrected Elapsed Harmonic Mean", "Handicap Performance",
+    "Performance Increase", "Mean Perf. Devn", "Discard"
 ]
 race_cols_order = [
     "Race No", "Sheet", "ID", "Sail No", "Boat Name", "Start Date",
     "Start Time", "Finish Time", "Elapsed Time", "Elapsed", "Valid", "Status",
     "Placing", "Points", "Corrected Elapsed", "HER", "Handicap Placing",
-    "Handicap Points", "Pre-Race Handicap", "Race Performance", "Blend Factor",
-    "Post-Race Handicap", "Harmonic Mean", "Handicap Performance",
+    "Handicap Points", "Pre-Race Handicap", "Race Performance",
+    "Nominal Blend Factor", "Blend Factor", "Post-Race Handicap",
+    "Corrected Elapsed Harmonic Mean", "Handicap Performance",
     "Performance Increase", "Mean Perf. Devn", "Discard"
 ]
 

@@ -8,6 +8,7 @@ from ..normalise import Normalise
 COMPETITORS = SheetSpec(
     name="Competitors",
     pattern=re.compile(r"^Competitor.*", re.I),
+    freeze_panes_corner="A2",   # For template.  Typical is ws.freeze_panes = "A2"
     help="List of all competitors. May include sailing members not competing.",
     generate_samples_from_columns=True,
     columns=[

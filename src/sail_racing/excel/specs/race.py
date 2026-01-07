@@ -16,6 +16,7 @@ nfc = "\n".join(non_finish_codes)
 RACE = SheetSpec(
     name="Race",  # Note in reality "Race 1", "Race 2" etc.
     pattern=re.compile(r"^(Race\s+)[0-9]+$", re.I),
+    freeze_panes_corner="A2",    # For template.  Typical is ws.freeze_panes = "A2"
     n_sample_sheet_repeats=2,   # Create sheets "Race 1", "Race 2" etc. Must match len(examples) below.
     generate_samples_from_columns=True,
     columns=[
