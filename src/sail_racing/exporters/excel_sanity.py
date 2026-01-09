@@ -38,14 +38,7 @@ class ExcelSanityExporter(Exporter):
         """
 
         path = self._path(f"{series.name}-{self.filename}")
-        # df_races: pd.DataFrame = series.df_races.copy()
-        # --------------------------------------------------------------
-        scratch_scores, handicap_scores, df_races_annotated = series.score_series(
-        )
-        logger.warning('FIXME: TEMP')
-        # df_races_annotated = handicap_scores.df_races_annotated.reset_index()
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_scratch_races \t= \n{df_scratch_races}')
+        scratch_scores, handicap_scores, df_races_annotated = series.score_series() # yapf: disable
         # --------------------------------------------------------------
         ext = os.path.splitext(self.filename)[1].lower()
         if ext == ".xlsx":
@@ -79,12 +72,9 @@ class ExcelSanityExporter(Exporter):
                 writer, sheet_name="Scratch Scores", index=False)
             handicap_scores.df_scores.reset_index().to_excel(
                 writer, sheet_name="Handicap Scores", index=False)
-            n_extra_columns = 0  # two extra created by multi-index.
             if hasattr(series, "df_competitors"):
                 series.df_competitors.reset_index().to_excel(
                     writer, sheet_name="Competitors", index=False)
-
-            # wb = writer.book
             # ==============================================================
             competitor_hcp_cols = ("G", "L", "M", "N", "O", "P", "Q")
             ws = writer.sheets["Competitors"]
