@@ -21,15 +21,22 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 class Col(Enum):
     """Column types"""
-    PLACE = auto()
-    POINTS = auto()
-    PROG_POINTS = auto()
-    SAIL_NO = auto()
+    BLEND_FACTOR = auto()
     BOAT_NAME = auto()
+    CORRECTED_ELAPSED = auto()
+    DISCARD = auto()
+    ELAPSED = auto()
+    ELAPSED_TIME = auto()
     HELM = auto()
     NET_POINTS = auto()
+    PERFORMANCE = auto()
+    PLACE = auto()
+    POINTS = auto()
+    POST_RACE_HANDICAP = auto()
+    PRE_RACE_HANDICAP = auto()
+    PROGRESSIVE_POINTS = auto()
     RANK = auto()
-    ELAPSED_TIME = auto()
+    SAIL_NO = auto()
 
 
 @dataclass(frozen=True)
@@ -96,21 +103,41 @@ def apply_formats(df: pd.DataFrame, formats: dict[str, str]) -> None:
 
 
 COLUMN_SPECS: dict[Col, dict[FleetType, ColumnSpec]] = {
-    Col.POINTS: {
-        FleetType.SCRATCH:  ColumnSpec(canonical="Points",          display="Pts", fmt=".1f"),
-        FleetType.HANDICAP: ColumnSpec(canonical="Handicap Points", display="Hcp Pts", fmt=".1f"),
+    Col.BLEND_FACTOR: {
+        FleetType.SCRATCH:  ColumnSpec(canonical="Blend Factor", display="Blend Factor"),
+        FleetType.HANDICAP: ColumnSpec(canonical="Blend Factor", display="Blend Factor"),
+    },
+    Col.DISCARD: {
+        FleetType.SCRATCH:  ColumnSpec(canonical="Discard",          display="Discard"),
+        FleetType.HANDICAP: ColumnSpec(canonical="Handicap Discard", display="Hcp Discard"),
     },
     Col.NET_POINTS: {
         FleetType.SCRATCH:  ColumnSpec(canonical="Net Points", display="Series Pts", fmt=".1f"),
         FleetType.HANDICAP: ColumnSpec(canonical="Net Points", display="Hcp Series Pts", fmt=".1f"),
     },
-    Col.PROG_POINTS: {
+    Col.POST_RACE_HANDICAP: {
+        FleetType.SCRATCH:  ColumnSpec(canonical="Post-Race Handicap", display="Post-Race Hcp", fmt=".4f"),
+        FleetType.HANDICAP: ColumnSpec(canonical="Post-Race Handicap", display="Post-Race Hcp", fmt=".4f"),
+    },
+    Col.PRE_RACE_HANDICAP: {
+        FleetType.SCRATCH:  ColumnSpec(canonical="Pre-Race Handicap", display="Pre-Race Hcp", fmt=".4f"),
+        FleetType.HANDICAP: ColumnSpec(canonical="Pre-Race Handicap", display="Pre-Race Hcp", fmt=".4f"),
+    },
+    Col.PROGRESSIVE_POINTS: {
         FleetType.SCRATCH:  ColumnSpec( canonical="Progressive Points",          display="Prog. Pts", fmt=".1f"),
         FleetType.HANDICAP: ColumnSpec( canonical="Handicap Progressive Points", display="Hcp Prog.", fmt=".1f"),
     },
+    Col.PERFORMANCE: {
+        FleetType.SCRATCH:  ColumnSpec( canonical="Race Performance",     display="Race Performance", fmt=".0f"),
+        FleetType.HANDICAP: ColumnSpec( canonical="Handicap Performance", display="Hcp Performance", fmt=".0f"),
+    },
     Col.PLACE: {
         FleetType.SCRATCH:  ColumnSpec( canonical="Place",          display="Place", fmt=".0f"),
-        FleetType.HANDICAP: ColumnSpec( canonical="Handicap Place", display="Place", fmt=".0f"),
+        FleetType.HANDICAP: ColumnSpec( canonical="Handicap Place", display="Hcp Place", fmt=".0f"),
+    },
+    Col.POINTS: {
+        FleetType.SCRATCH:  ColumnSpec(canonical="Points",          display="Pts",     fmt=".1f"),
+        FleetType.HANDICAP: ColumnSpec(canonical="Handicap Points", display="Hcp Pts", fmt=".1f"),
     },
     Col.SAIL_NO: {
         FleetType.SCRATCH:  ColumnSpec("Sail No", "Sail No"),
@@ -128,11 +155,23 @@ COLUMN_SPECS: dict[Col, dict[FleetType, ColumnSpec]] = {
         FleetType.SCRATCH:  ColumnSpec("Rank", "Rank"),
         FleetType.HANDICAP: ColumnSpec("Rank", "Rank"),
     },
+    Col.ELAPSED: {
+        FleetType.SCRATCH:  ColumnSpec("Elapsed", "Elapsed [s]"),
+        FleetType.HANDICAP: ColumnSpec("Elapsed", "Elapsed [s]"),
+    },
     Col.ELAPSED_TIME: {
         FleetType.SCRATCH:  ColumnSpec("Elapsed Time", "Elapsed Time"),
         FleetType.HANDICAP: ColumnSpec("Elapsed Time", "Elapsed Time"),
     },
+    Col.CORRECTED_ELAPSED: {
+        FleetType.SCRATCH:  ColumnSpec("Corrected Elapsed", "Corrected Elapsed"),
+        FleetType.HANDICAP: ColumnSpec("Corrected Elapsed", "Corrected Elapsed"),
+    },
 }                               # yapf: disable
+
+def colname(col: Col, fleet: FleetType):
+    """Helper lookup."""
+    return COLUMN_SPECS[col][fleet].canonical
 
 
 @dataclass(frozen=True)
@@ -156,7 +195,8 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
     HtmlTableSpec(
         fleet=FleetType.HANDICAP,
         competitor_columns=(Col.SAIL_NO, Col.BOAT_NAME),
-        race_columns=(Col.PLACE, Col.POINTS),
+        race_columns=(Col.PLACE, Col.POINTS, Col.BLEND_FACTOR,
+                      Col.PRE_RACE_HANDICAP, Col.POST_RACE_HANDICAP),
         caption="Handicap – Points",
     ),
 }

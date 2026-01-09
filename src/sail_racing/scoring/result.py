@@ -39,12 +39,13 @@ class ScoreResult:
     def fleet_prefix(self):
         return "Handicap " if self.fleet == FleetType.HANDICAP else ""
 
-    def format_placings(self, df_races_slice: pd.DataFrame) -> pd.Series:
+    def format_placings(self, df_races_slice: pd.DataFrame,
+                        discard_col: str) -> pd.Series:
         """Format points for display, wrapping discards in parentheses.
 
         Ties can have half marks so one decimal place is required.
         """
-        discard_col = f"{self.fleet_prefix}Discard"
+        # discard_col = f"{self.fleet_prefix}Discard"
 
         return pd.Series(
             df_races_slice.apply(

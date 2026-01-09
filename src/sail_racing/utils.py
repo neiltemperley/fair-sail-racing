@@ -49,11 +49,11 @@ race_cols_order_OLD = [
 race_cols_order = [
     "Race No", "Sheet", "ID", "Sail No", "Boat Name", "Start Date",
     "Start Time", "Finish Time", "Elapsed Time", "Elapsed", "Valid", "Status",
-    "Placing", "Points", "Corrected Elapsed", "HER", "Handicap Placing",
+    "Place", "Points", "Corrected Elapsed", "HER", "Handicap Place",
     "Handicap Points", "Pre-Race Handicap", "Race Performance",
     "Nominal Blend Factor", "Blend Factor", "Post-Race Handicap",
     "Corrected Elapsed Harmonic Mean", "Handicap Performance",
-    "Performance Increase", "Mean Perf. Devn", "Discard"
+    "Performance Increase", "Mean Perf. Devn", "Discard", "Handicap Discard"
 ]
 
 
