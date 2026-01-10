@@ -37,7 +37,6 @@ class SeriesScorer:
     Stateless: does scoring calcs but doesn't store results.
     """
     series: Series
-    #discards: Discards = field(init=False)
     fleet: FleetType = field(init=False)  # OR FleetType.HANDICAP
     df_scores: pd.DataFrame = field(init=False)  # scores for full series.
 
@@ -244,125 +243,6 @@ class SeriesScorer:
             df.apply(lambda row: f"({row['Points']:.1f})" if row[
                 f"{self.fleet_prefix}Discard"] else f"{row['Points']:.1f}",
                      axis=1))
-
-    # def races_with_drops_marked(self) -> pd.DataFrame:
-    #     """For each boat tags race colums with dropped races.
-    #     Use this prior to printing points to put dropped points in brackets.
-    #     :returns: df_races with extra columns that tag the dropped races in the series.
-    #     """
-    #     df = self.series.df_races_slice  #.copy()
-    #     for boat_id, df_boat in df.groupby(level="ID"):
-    #         dropped_idxs = self.df_scores.loc[
-    #             boat_id, "Dropped Races"]  # list of race numbers
-    #         mask = df_boat.index.get_level_values("Race No").isin(dropped_idxs)
-    #         df.loc[df_boat.index, f"{self.fleet_prefix}Discard"] = mask
-    #     # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3,
-    #     #                        "display.expand_frame_repr", False):
-    #     #     logger.debug(f'df \t= \n{df}')
-    #     return df
-
-    # def format_placings(self) -> pd.Series:
-    #     """Ties can have half marks so one decimal place is required.
-    #     :param df_races:
-    #     :returns: formated string with () around discards.
-    #     """
-    #     df = self.series.df_races_slice.copy()
-    #     # df = pd.Series(df_races.apply(lambda row: f"({int(row['Points'])})" if row["Discard"] else f"{int(row['Points'])}", axis=1))
-    #     # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3,
-    #     #                        "display.expand_frame_repr", False):
-    #     #     logger.debug(f'df \t= \n{df}')
-    #     # logger.warning('FIXME: Remove PDB!')
-    #     # import pdb
-    #     # pdb.set_trace()  #### FIXME PDB ####
-    #     return pd.Series(
-    #         df.apply(lambda row: f"({row['Points']:.1f})" if row[
-    #             f"{self.fleet_prefix}Discard"] else f"{row['Points']:.1f}",
-    #                  axis=1))
-
-    # def compute_progressive_scores_JUNK_REPLACE(
-    #         self, df_races_slice: pd.DataFrame) -> ScoreResult:
-    #     """Calcs scores after n_races of a series factoring in discards.
-    #     Then does a count back score to break overall ties.
-    #     Complies with RRS: A2.1, A8.1 and A8.2
-    #     """
-    #     n_races = len(df_races_slice)
-    #     n_discards = self.series.discards.get_discards_allowed(
-    #         race_count=n_races, is_handicap=(self.fleet == FleetType.HANDICAP))
-    #     results = []
-    #     for boat_id, df_boat in df_races_slice.groupby(level="ID", sort=False):
-    #         total_points = df_boat[f"{self.fleet_prefix}Points"].sum(
-    #             min_count=1)  # without discards
-    #         # Want highest points then earliest races at end of the list! to comply with A2.1
-    #         # Then we discard from the end of the list.
-    #         df_sorted = df_boat.sort_values(
-    #             by=[f"{self.fleet_prefix}Points", "Race No"],
-    #             ascending=[True, False],
-    #         )
-
-    #         all_race_points = df_boat[f"{self.fleet_prefix}Points"].tolist(
-    #         )  # points in race order.
-    #         all_handicaps = df_boat[f"Pre-Race Handicap"].tolist(
-    #         )  # handicaps (.tolist() converts to float)
-    #         all_handicaps.append(float(
-    #             df_boat[f"Post-Race Handicap"].iloc[-1]))
-    #         # all_handicaps_str = [f'{h:.4f}' for h in all_handicaps]
-    #         all_handicaps = [round(h, 4) for h in all_handicaps]
-    #         all_race_performances = [
-    #             round(h, 4) for h in df_boat[f"Race Performance"].tolist()
-    #         ]
-    #         all_handicap_performances = [
-    #             round(h, 4) for h in df_boat[f"Handicap Performance"].tolist()
-    #         ]
-    #         #
-    #         discarded_races = df_sorted.index.get_level_values(
-    #             "Race No")[-n_discards:].tolist()  # only last items
-    #         with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #             logger.debug(f'df_sorted \t= \n{df_sorted}')
-    #             logger.debug(f'discarded_races \t= \n{discarded_races}')
-    #         discarded_points = df_sorted[f"{self.fleet_prefix}Points"].iloc[
-    #             -n_discards:].tolist()
-    #         tie_break_races = df_sorted.index.get_level_values(
-    #             "Race No")[:-n_discards].tolist()  # only early items
-    #         tie_break_points = df_sorted[
-    #             f"{self.fleet_prefix}Points"].iloc[:-n_discards].tolist()
-    #         df_kept = df_sorted.iloc[:-n_discards]  # only early items
-    #         net_points = df_kept[f"{self.fleet_prefix}Points"].sum(
-    #             min_count=1)  # score on early (non drops)
-    #         results.append({
-    #             "ID": boat_id,
-    #             "All Race Points":
-    #             all_race_points,  # All races in order.  Same as A8.2 tie breaking.
-    #             "Total Points": total_points,
-    #             "Net Points": net_points,  #
-    #             "Dropped Races": discarded_races,  # index numbers.
-    #             "Dropped Points": discarded_points,  # used for checking
-    #             "A8.1 Tie Break Races": tie_break_races,  # used for checking
-    #             "A8.1 Tie Break Points": tie_break_points,
-    #             "A8.2 Tie Break Points":
-    #             all_race_points,  # used for A8.2 tie breaking
-    #             "EMA Handicaps":
-    #             all_handicaps,  # All pre-race and final post-race handicaps
-    #             "All Handicap Performances": all_handicap_performances,
-    #             "All Race Performances": all_race_performances,
-    #         })
-    #         logger.warning('FIXME: Check!!!!')
-    #         # df_sorted["Discard"] = False
-    #         # df_sorted.loc[discarded_races, "Discard"] = True
-
-    #     df_series = pd.DataFrame(results)
-    #     # df_series_sorted = df_series.sort_values(f"Net Points")
-    #     # df_series_sorted["Rank"] = range(1, len(df_series_sorted) + 1)
-
-    #     # Sort breaking any ties according to A8.1 and A8.2
-    #     records = df_series.to_dict("records")
-    #     sorted_records = sorted(records,
-    #                             key=cmp_to_key(self.compare_series_rows))
-    #     df_series_sorted = pd.DataFrame(sorted_records)
-    #     df_series_sorted["Rank"] = range(1, len(df_series_sorted) + 1)
-
-    #     df_scores = df_series_sorted.set_index(
-    #         "ID")  # set index for new frame.
-    #     return ScoreResult(n_races, df_scores=df_scores, fleet=self.fleet)
 
 
 @dataclass

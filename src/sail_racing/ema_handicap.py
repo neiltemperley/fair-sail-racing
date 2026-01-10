@@ -21,7 +21,54 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 
 @dataclass
-class ProgressiveEMAHandicapA:
+class HandicapModel:
+
+    def assign_blend_factors(self, df_races: pd.DataFrame):
+        raise NotImplementedError(
+            f'Subclasses must implement "assign_blend_factors()"')
+
+    def calc_handicap_data(self, df_competitors: pd.DataFrame,
+                           df_races: pd.DataFrame):
+        raise NotImplementedError(
+            f'Subclasses must implement "calc_handicap_data()"')
+
+    def race_statistics(self, df_races, race_n, ids_valid, read_name: str,
+                        write_name: str):
+        """Helper  function
+        :param df_races: 
+        :param race_n: 
+        :param ids_valid: 
+        :param read_name: 
+        :param write_name: 
+        :returns: 
+        """
+        subset = df_races.loc[(race_n, ids_valid), f"{read_name}"]
+        mean = subset.mean() if not subset.empty else np.nan
+        std = subset.std() if not subset.empty else np.nan
+        df_races.loc[(race_n, ids_valid), f"{write_name} Mean"] = mean
+        df_races.loc[(race_n, ids_valid), f"{write_name} Std Devn"] = std
+
+    def performance_mean_abs_deviation(self, df_race: pd.DataFrame):
+        """Mean Absolute Deviation.
+        Shows how well handicapping is working.
+        Absolute Deviation is less liable to be affected by outliers than a variance-style residual.
+        
+
+        :param df_race: 
+        :returns: 
+
+        """
+        # Expected vs Predicted
+        deviations = df_race["Race Performance"] - df_race["Pre-Race Handicap"]
+        mad = deviations.abs().mean()
+        # Alternative [more robust in large fleets.]
+        #median_residual = deviations.median()
+        #mad = (deviations - median_residual).abs().median()
+        return mad
+
+
+@dataclass
+class ProgressiveEMAHandicapA(HandicapModel):
     competitors: pd.DataFrame
     blend_factor_adjustment_choice: str  # e.g. "Recommended"
     blend_factor_adjustment: dict = field(init=False)
@@ -441,37 +488,3 @@ class ProgressiveEMAHandicapA:
         df_competitors['Post-Series Handicap Std Devn'] = df_competitors[
             'Post-Series Handicap'].std()
         return
-
-    def race_statistics(self, df_races, race_n, ids_valid, read_name: str,
-                        write_name: str):
-        """Helper  function
-        :param df_races: 
-        :param race_n: 
-        :param ids_valid: 
-        :param read_name: 
-        :param write_name: 
-        :returns: 
-        """
-        subset = df_races.loc[(race_n, ids_valid), f"{read_name}"]
-        mean = subset.mean() if not subset.empty else np.nan
-        std = subset.std() if not subset.empty else np.nan
-        df_races.loc[(race_n, ids_valid), f"{write_name} Mean"] = mean
-        df_races.loc[(race_n, ids_valid), f"{write_name} Std Devn"] = std
-
-    def performance_mean_abs_deviation(self, df_race: pd.DataFrame):
-        """Mean Absolute Deviation.
-        Shows how well handicapping is working.
-        Absolute Deviation is less liable to be affected by outliers than a variance-style residual.
-        
-
-        :param df_race: 
-        :returns: 
-
-        """
-        # Expected vs Predicted
-        deviations = df_race["Race Performance"] - df_race["Pre-Race Handicap"]
-        mad = deviations.abs().mean()
-        # Alternative [more robust in large fleets.]
-        #median_residual = deviations.median()
-        #mad = (deviations - median_residual).abs().median()
-        return mad

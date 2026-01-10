@@ -77,6 +77,8 @@ def pivot_and_merge_competitors(
 
     # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
     #     logger.debug(f'df_display \t= \n{df_display}')
+    #     logger.debug(
+    #         f'df_display.types \t= {df_display.dtypes}')  # or omit ["A"]
     # --------------------------------------------------------------
     return pd.DataFrame(df_display)
 
@@ -189,8 +191,7 @@ class HTMLResultsExporter(Exporter):
         :returns: path to output file
         """
         fleet: FleetType = HTML_TABLES[table_key].fleet
-        df_series = self.build_display_frame(series,
-                                             HTML_TABLES[table_key])
+        df_series = self.build_display_frame(series, HTML_TABLES[table_key])
         # --------------------------------------------------------------
         html_table = df_series.to_html(
             index=False, classes="results"
@@ -214,13 +215,8 @@ class HTMLResultsExporter(Exporter):
         """
         return df.astype(str).replace(["nan", "<NA>"], "")
 
-
-
-    def df_races_to_strings(self,
-                            df_races: pd.DataFrame,
-                            fleet: FleetType,
-                            table_spec: HtmlTableSpec
-                            ) -> pd.DataFrame:
+    def df_races_to_strings(self, df_races: pd.DataFrame, fleet: FleetType,
+                            table_spec: HtmlTableSpec) -> pd.DataFrame:
         """Convert the races dataframe to strings.
         Values that are discarded are in brackets.
 
@@ -230,30 +226,18 @@ class HTMLResultsExporter(Exporter):
         # Cleanup for display!
         for col in df_races.columns:
             if "Elapsed" in col:
-                df_races[col] = df_races[col].apply(
-                    seconds_to_hms)
+                df_races[col] = df_races[col].apply(seconds_to_hms)
         col_fmts = get_formats(table_spec.race_columns, fleet)
         # Find columns that match canonical names in COLUMN_SPECS can convert to strings:
         for col, fmt in col_fmts:
             if col in df_races.columns:
-                df_races[col] = (
-                    df_races[col]
-                    .astype(object)
-                    .apply(
-                        lambda x: (
-                            format(x, fmt)
-                            if isinstance(x, (int, float))
-                            else ("" if pd.isna(x) else x)
-                        )
-                    )
-                )
+                df_races[col] = (df_races[col].astype(
+                    object).apply(lambda x: (format(x, fmt) if isinstance(
+                        x, (int, float)) else ("" if pd.isna(x) else x))))
         return df_races
 
-    def build_display_frame(
-        self,
-        series: Series,
-        table_spec: HtmlTableSpec
-    ) -> pd.DataFrame:
+    def build_display_frame(self, series: Series,
+                            table_spec: HtmlTableSpec) -> pd.DataFrame:
         """Assemble full regatta-style DataFrame formatted table with metadata, race data, and summary columns.
         Still uses canonical names and no formatting.
         :param series: 
@@ -264,8 +248,8 @@ class HTMLResultsExporter(Exporter):
         """
         fleet = table_spec.fleet
         df_scores, df_races = self.score(series, table_spec)
-        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df_races \t= \n{df_races}')
+        # with pd.option_context("display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_races \t= \n{df_races}')
         # ==============================================================
         # CLEANUP
         # --------------------------------------------------------------
@@ -303,21 +287,27 @@ class HTMLResultsExporter(Exporter):
         # --------------------------------------------------------------
         # Identify per-race data columns (exclude index levels)
         race_col_specs = [
-            resolve_column(c, table_spec.fleet) for c in table_spec.race_columns
+            resolve_column(c, table_spec.fleet)
+            for c in table_spec.race_columns
         ]
         all_race_cols = [spec.canonical for spec in race_col_specs]
         race_cols = [c for c in df_races.columns if c in all_race_cols]
-        logger.debug(f'table_spec.fleet \t= {table_spec.fleet}')
-        logger.debug(f'race_cols \t= \n{race_cols}')
+        # logger.debug(f'table_spec.fleet \t= {table_spec.fleet}')
+        # logger.debug(f'race_cols \t= \n{race_cols}')
         #
         competitor_col_specs = [
-            resolve_column(c, table_spec.fleet) for c in table_spec.competitor_columns
+            resolve_column(c, table_spec.fleet)
+            for c in table_spec.competitor_columns
         ]
         all_competitor_cols = [spec.canonical for spec in competitor_col_specs]
-        competitor_cols = [c for c in series.df_competitors.columns if c in all_competitor_cols]
+        competitor_cols = [
+            c for c in series.df_competitors.columns
+            if c in all_competitor_cols
+        ]
         #
-        df_display = pivot_and_merge_competitors(df_races, series.df_competitors,
-                                             race_cols, competitor_cols)
+        df_display = pivot_and_merge_competitors(df_races,
+                                                 series.df_competitors,
+                                                 race_cols, competitor_cols)
         # ==============================================================
         # Add series summary columns
         #if not self.df_scores.empty:
@@ -325,21 +315,19 @@ class HTMLResultsExporter(Exporter):
         # Insert as first column:
         if rank_name in df_scores.columns:
             df_display.insert(0, rank_name,
-                              df_scores[rank_name]) # pyright: ignore
+                              df_scores[rank_name])  # pyright: ignore
         if COLUMN_SPECS[Col.NET_POINTS][fleet].canonical in df_scores.columns:
-            df_display[COLUMN_SPECS[Col.NET_POINTS][fleet].display] = df_scores[COLUMN_SPECS[Col.NET_POINTS][fleet].canonical]
+            df_display[COLUMN_SPECS[Col.NET_POINTS]
+                       [fleet].display] = df_scores[COLUMN_SPECS[
+                           Col.NET_POINTS][fleet].canonical]
 
         # Sort by rank if available
         if rank_name in df_display.columns:
             df_display = df_display.sort_values(rank_name)
         # --------------------------------------------------------------
-        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df_display \t= \n{df_display}')
-        logger.warning('FIXME: Remove PDB!')
-        import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
-
+        # with pd.option_context("display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_display \t= \n{df_display}')
         return df_display
-
 
     def score(
         self,
@@ -363,11 +351,13 @@ class HTMLResultsExporter(Exporter):
         if fleet is FleetType.HANDICAP:
             df_scores = handicap_scores.df_scores
             df_races_annotated[pts_col] = handicap_scores.format_placings(
-                df_races_annotated, colname(Col.DISCARD, fleet=fleet))
+                df_races_annotated, colname(Col.POINTS, fleet=fleet),
+                colname(Col.DISCARD, fleet=fleet))
         else:
             df_scores = scratch_scores.df_scores
             df_races_annotated[pts_col] = scratch_scores.format_placings(
-                df_races_annotated, colname(Col.DISCARD, fleet=fleet))
+                df_races_annotated, colname(Col.POINTS, fleet=fleet),
+                colname(Col.DISCARD, fleet=fleet))
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'Handicap? = {fleet is FleetType.HANDICAP}; df_races_annotated \t= \n{df_races_annotated}')
 

@@ -95,29 +95,11 @@ def calc_series(
         series = Series("Test",
                         race_series_workbook=input,
                         run_context=run_context)
-        # series.read_races_from_workbook(is_members_only=members_only)
-        phcp = ProgressiveEMAHandicapA(
-            series.df_competitors,
-            series.handicapping.df["Handicap Blending Balance"].iloc[0])
-        phcp.assign_blend_factors(series.df_races)
-        phcp.calc_handicap_data(series.df_competitors, series.df_races)
-        # logger.debug(f'series.df_competitors \t= \n{series.df_competitors}')
-        series.assign_positions()
-        # --------------------------------------------------------------
-        series.to_spreadsheet("zDebug.xlsx")  # for debugging
-        #df_races_to_csv(series.df_races, basename="zDebug")
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3,
-        #                        "display.expand_frame_repr", False):
-        #     logger.debug(f'df_races \t= \n{series.df_races}')
-        #
-        # --------------------------------------------------------------
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3,
-        #                        "display.expand_frame_repr", False):
-        #     df_scores = series.scorer(fleet=FleetType.SCRATCH).compute_series_scores()
-        #     logger.debug(f'fleet=FleetType.SCRATCH df_series \t= \n{df_scores}')
-        # --------------------------------------------------------------
-        #series = Series.load("2025_summer_series")
-
+        series.calc_races_with_handicap(
+            ProgressiveEMAHandicapA(
+                series.df_competitors,
+                series.handicapping.df["Handicap Blending Balance"].iloc[0]))
+        series.score_series()
         # --------------------------------------------------------------
         # Basic exports
         get_exporter("sanity").export(series)

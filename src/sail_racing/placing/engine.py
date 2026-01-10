@@ -1,0 +1,155 @@
+from __future__ import annotations
+
+import logging
+import sys
+from dataclasses import dataclass, field
+
+import pandas as pd
+
+from ..exporters.html_tables import Col, colname
+#from .discards import Discards
+from ..utils import FleetType, non_finish_codes
+
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from ..series import Series
+
+# ##############################################################
+logger = logging.getLogger(__name__)
+handler = logging.StreamHandler(sys.stdout)
+formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
+formatter = logging.Formatter(formatter_str)
+handler.setFormatter(formatter)
+logger.addHandler(handler)
+logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+# ##############################################################
+
+
+@dataclass
+class RacePlacings:
+    series: "Series"
+    fleet: FleetType = field(init=False)  # SCRATCH OR FleetType.HANDICAP
+    df_placings: pd.DataFrame = field(init=False)
+
+    def compute_race_placings(self) -> pd.DataFrame:
+        """
+        Assign positions and low-point scores for each race based on elapsed or corrected times.
+
+        Ties are given equal positions and average points (e.g. two tied for 2nd each receive 2.5 points).
+        Non-finishers (e.g. DNS, DNF, DSQ) receive points equal to number_of_finishers + 1.
+        :return: Multi-index DataFrame matching self.series.df_races with Col.PLACE and Col.POINTS
+        """
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'self.series.df_races \t= \n{self.series.df_races}')
+        fleet = self.fleet
+        df = pd.DataFrame(index=self.series.df_races.index
+                          )  # empty frame with self.series.df_races structure
+
+        if non_finish_codes is None:
+            raise ValueError(
+                f'Bad or missing non_finish_codes = {non_finish_codes}')
+
+        # Placing are based on this column:
+        time_col = colname(
+            Col.CORRECTED_ELAPSED,
+            FleetType.HANDICAP) if fleet is FleetType.HANDICAP else colname(
+                Col.ELAPSED, FleetType.SCRATCH)
+        placing_col = colname(Col.PLACE, fleet)  # f"{result_prefix}Placing"
+        pts_col = colname(Col.POINTS, fleet)  # = f"{result_prefix}Points"
+
+        # Initialise:
+        df[placing_col] = self.series.df_races["Status"]  # e.g. OK, DNC
+        df[pts_col] = len(self.series.df_competitors) + 1  # penalty value
+
+        # def non_empty(df) -> pd.Series:
+        #     """Only non-empty columns."""
+        #     return df.loc[:, df.notna().any()]
+
+        # --- Assign positions within each race ---
+        for race_no, df_race in self.series.df_races.groupby(level="Race No",
+                                                             sort=False):
+
+            her_points = len(self.series.df_competitors)
+            invalid_pts = len(self.series.df_competitors) + 1
+
+            # Subset of racers to score:
+            her_mask = df_race["HER"]  #
+            valid_mask = df_race["Valid"]
+
+            if fleet is FleetType.HANDICAP:
+                df_places = df_race.loc[(valid_mask & ~her_mask)].sort_values(time_col).copy() # yapf: disable
+                df_non_places = df_race.loc[~(valid_mask & ~her_mask)].copy()
+            else:
+                df_places = df_race.loc[valid_mask].sort_values(time_col).copy() # yapf: disable
+                df_non_places = df_race.loc[~valid_mask].copy()
+
+            # Assign positions with ties handled (average position)
+            if not df_places.empty:
+                # logger.debug(f'df_places \t= \n{df_places}')
+                df_places[placing_col] = df_places[time_col].rank(
+                    method="min").astype(
+                        "Int64")  # position numbers (ties share same rank)
+                # Points with tie averaging (low-point)
+                df_places[pts_col] = (df_places[time_col].rank(
+                    method="average"))
+
+            if fleet is FleetType.HANDICAP:
+                # Initialise with HER values:
+                df_non_places[placing_col] = "HER"
+                df_non_places[pts_col] = her_points  # N competitors
+            # Override with invalid races:
+            invalid_mask = ~df_non_places["Valid"]
+            df_non_places.loc[invalid_mask, placing_col] = df_non_places.loc[invalid_mask, "Status"] # yapf: disable
+            df_non_places.loc[invalid_mask, pts_col] = invalid_pts
+
+            # Reconstruct race results:
+            #upd = pd.concat([non_empty(df_places), non_empty(df_non_places)])
+            upd = pd.concat([df_places, df_non_places])
+
+            # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            #      logger.debug(f'upd \t= \n{upd}')
+            #      logger.debug(f'upd.types \t= \n{upd.dtypes}')
+            #      logger.debug(f'non_empty(df_places) \t= \n{non_empty(df_places)}') # yapf: disable
+            #      logger.debug(f'non_empty(df_places).types \t= \n{non_empty(df_places).dtypes}') # yapf: disable
+            #      logger.debug(f'non_empty(df_non_places) \t= \n{non_empty(df_non_places)}')      # yapf: disable
+            #      logger.debug(f'non_empty(df_non_places) \t= \n{non_empty(df_non_places).dtypes}') # yapf: disable
+
+            # for col in upd.columns.intersection(df.columns):
+            #     if upd[col].dtype != df[col].dtype:
+            #         logger.debug(f'col \t= \n{col}')
+            #         print(col, df[col].dtype, "←", upd[col].dtype)
+
+            # --------------------------------------------------------------
+            # df.update(upd) # ..AVOID.  THIS HAS PROBLEMS.  Use this:...
+            # Update one race in df:
+            df.loc[upd.index, df.columns] = upd[df.columns]
+
+            # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            #     logger.debug(f'fleet \t= {fleet}')
+            #     logger.debug(f'df \t= \n{df}')
+            #     logger.debug(f'df.columns \t= \n{df.columns}')
+            #     logger.debug(f'upd.index \t= \n{upd.index}') # (Race No, Sail No)
+
+        # --------------------------------------------------------------
+        df = df.astype({
+            placing_col: str,
+            pts_col: float,
+        })
+        # --------------------------------------------------------------
+        # with pd.option_context("display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'fleet = {fleet}; self.df \t= \n{df}')
+        #     logger.debug(f'df.types \t= \n{df.dtypes}')
+        # --------------------------------------------------------------
+        self.df_placings = df
+        return self.df_placings
+
+
+
+@dataclass
+class HandicapPlacings(RacePlacings):
+    fleet: FleetType = FleetType.HANDICAP
+
+
+@dataclass
+class ScratchPlacings(RacePlacings):
+    fleet: FleetType = FleetType.SCRATCH
