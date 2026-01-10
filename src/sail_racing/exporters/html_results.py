@@ -56,11 +56,55 @@ def pivot_and_merge_competitors(
         values=race_cols,
     )  # Now access by tuple (metric [e.g. Points], Race No)
 
+    # df = df_pivot.copy()
+    # logger.warning('FIXME: Remove PDB!')
+    # import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+    # # 1. Ensure desired hierarchy
+    # df = df.swaplevel(0, 1, axis=1)  # if needed
+    # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+    #     logger.debug(f'df \t= \n{df}')
+
+    # # 2. Reindex without caring about order
+    # df = df.reindex(race_cols, axis=1, level=1)
+    # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+    #     logger.debug(f'df.columns.names \t= \n{df.columns.names}')
+    #     logger.debug(f'race_cols \t= \n{race_cols}')
+    #     logger.debug(f'df \t= \n{df}')
+
+    # # 3. Sort to physically group
+    # df = df.sort_index(axis=1, level=0)
+    # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+    #     logger.debug(f'df \t= \n{df}')
+
+    # # 4. Order metrics inside each race
+    # df = df.reindex(race_cols, axis=1, level=1)
+    # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+    #     logger.debug(f'df \t= \n{df}')
+
     # After pivot: columns = (metric, Race No) switch these!
     # sort ensures it is tidy.
     df_pivot = (
-        df_pivot.swaplevel(0, 1, axis=1)  # Change to (Race No, metric)
-        .sort_index(axis=1, level=0))
+        df_pivot  #
+        .swaplevel(0, 1, axis=1)  # Change to (Race No, metric)
+        .reindex(race_cols, axis=1,
+                 level=1)  # Reindex without caring about order
+        .sort_index(axis=1, level=0)  # 3. Sort to physically group
+        .reindex(race_cols, axis=1, level=1)  # Order metrics inside each race
+    )
+
+    # df_pivot = (
+    #     df_pivot  #
+    #     .swaplevel(0, 1, axis=1)  # (metric, Race No)
+    #     .reindex(race_cols, axis=1, level=1)  #
+    #     .swaplevel(0, 1, axis=1)  # (Race No, metric) ← critical
+    #     .sort_index(axis=1, level=0)  # group by Race No
+    # )
+
+    # df_pivot = (
+    #     df_pivot  #
+    #     .swaplevel(0, 1, axis=1)  # Change to (Race No, metric)
+    #     .reindex(race_cols, axis=1, level=1)  #
+    #     .sort_index(axis=1, level=0))  # restore groupings by Race
     #
     # Change Race No index to R1, R2 etc:
     df_pivot.columns = pd.MultiIndex.from_tuples(
@@ -148,7 +192,7 @@ def style_races_in_results(df_results: pd.DataFrame, fleet: FleetType,
     df_styled = (
         df_results.style.format({
             col: (lambda x, fmt=fmt: fmt_with_brackets(
-                x, fmt, discard.loc[x.name], mode="css"))
+                x, fmt, discard.loc[x.name], mode="css")) # type: ignore
             for col, fmt in col_fmts
         })  #
         .apply(  # pyright: ignore[reportAttributeAccessIssue] 
@@ -232,7 +276,8 @@ class HTMLResultsExporter(Exporter):
         for col, fmt in col_fmts:
             if col in df_races.columns:
                 df_races[col] = (df_races[col].astype(
-                    object).apply(lambda x: (format(x, fmt) if isinstance(
+                    object).apply(lambda x: (format(x, fmt) # type: ignore
+                                             if isinstance(
                         x, (int, float)) else ("" if pd.isna(x) else x))))
         return df_races
 
@@ -285,13 +330,15 @@ class HTMLResultsExporter(Exporter):
         # ==============================================================
         # RESHAPE
         # --------------------------------------------------------------
+        # NOTE: Column order matches table_spec.XXXX_columns order!
         # Identify per-race data columns (exclude index levels)
         race_col_specs = [
             resolve_column(c, table_spec.fleet)
             for c in table_spec.race_columns
         ]
         all_race_cols = [spec.canonical for spec in race_col_specs]
-        race_cols = [c for c in df_races.columns if c in all_race_cols]
+        # race_cols = [c for c in df_races.columns if c in all_race_cols]
+        race_cols = [c for c in all_race_cols if c in df_races.columns]
         # logger.debug(f'table_spec.fleet \t= {table_spec.fleet}')
         # logger.debug(f'race_cols \t= \n{race_cols}')
         #
@@ -301,8 +348,8 @@ class HTMLResultsExporter(Exporter):
         ]
         all_competitor_cols = [spec.canonical for spec in competitor_col_specs]
         competitor_cols = [
-            c for c in series.df_competitors.columns
-            if c in all_competitor_cols
+            c for c in all_competitor_cols
+            if c in series.df_competitors.columns
         ]
         #
         df_display = pivot_and_merge_competitors(df_races,
