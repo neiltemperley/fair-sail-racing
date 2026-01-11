@@ -1,4 +1,5 @@
 import logging
+import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -6,14 +7,17 @@ from typing import Literal
 
 import pandas as pd
 from jinja2 import Environment, FileSystemLoader, Template
-
-# from sail_racing.excel.specs.discards import DISCARDS
+from pandas import DataFrame
+from pandas.io.formats.style import Styler
 
 from ..series import Series
 from ..utils import FleetType, seconds_to_hms
 from .base import Exporter
-from .html_tables import (COLUMN_SPECS, HTML_TABLES, Col, HtmlTableSpec,
-                          get_formats, resolve_column, colname)
+from .html_tables import (ColumnKey, ColumnSpec, COLUMN_SPECS, HTML_TABLES,
+                          Col, HtmlTableSpec, colname, get_formats,
+                          resolve_column, get_col_specs)
+
+# from sail_racing.excel.specs.discards import DISCARDS
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -25,6 +29,9 @@ logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 # ##############################################################
+
+# Used to detect Race columns for styling:
+RACE_PATTERN = r"^(R|Race )\d+$"  # Matches "R1", "R2", "Race 1", etc.
 
 
 def pivot_and_merge_competitors(
@@ -49,6 +56,9 @@ def pivot_and_merge_competitors(
     df_competitors = df_competitors.copy()  # don't trash competitors
 
     # --------------------------------------------------------------
+    # Safety.  An empty value creates an empty column label after pivot.
+    race_cols = [c for c in race_cols if c and c.strip()]
+
     df_reset = df_races.reset_index()
     df_pivot = df_reset.pivot(
         index="ID",
@@ -83,6 +93,8 @@ def pivot_and_merge_competitors(
 
     # After pivot: columns = (metric, Race No) switch these!
     # sort ensures it is tidy.
+
+    # Note: Metric is the name for any per-race data like "Elapsed Time":
     df_pivot = (
         df_pivot  #
         .swaplevel(0, 1, axis=1)  # Change to (Race No, metric)
@@ -90,22 +102,15 @@ def pivot_and_merge_competitors(
                  level=1)  # Reindex without caring about order
         .sort_index(axis=1, level=0)  # 3. Sort to physically group
         .reindex(race_cols, axis=1, level=1)  # Order metrics inside each race
+        .rename_axis(["Race No", "Metric"], axis=1)  # Required by styler
     )
 
-    # df_pivot = (
-    #     df_pivot  #
-    #     .swaplevel(0, 1, axis=1)  # (metric, Race No)
-    #     .reindex(race_cols, axis=1, level=1)  #
-    #     .swaplevel(0, 1, axis=1)  # (Race No, metric) ← critical
-    #     .sort_index(axis=1, level=0)  # group by Race No
-    # )
+    # Safety not to get empty columns that confuses styler.
+    # df_pivot.columns = df_pivot.columns.remove_unused_levels()
 
-    # df_pivot = (
-    #     df_pivot  #
-    #     .swaplevel(0, 1, axis=1)  # Change to (Race No, metric)
-    #     .reindex(race_cols, axis=1, level=1)  #
-    #     .sort_index(axis=1, level=0))  # restore groupings by Race
-    #
+    # ['Race No', 'Metric']
+    # logger.debug(f'df_pivot.columns.names \t= \n{df_pivot.columns.names}')
+
     # Change Race No index to R1, R2 etc:
     df_pivot.columns = pd.MultiIndex.from_tuples(
         [(f"R{race}", metric) for race, metric in df_pivot.columns],
@@ -115,9 +120,14 @@ def pivot_and_merge_competitors(
     assert not df_meta.empty, "No matching competitor data found."
     # Convert flat competitor columns to MultiIndex for easy join to races:
     df_meta.columns = pd.MultiIndex.from_tuples([("Competitor", col)
-                                                 for col in df_meta.columns])
+                                                 for col in df_meta.columns],
+                                                names=df_pivot.columns.names)
+    # df_meta.columns = df_meta.columns.set_names(["Race No", "Metric"])
     df_display = df_meta.join(df_pivot,
                               how="left")  # aligned by shared index ID
+
+    # Safety not to get empty columns that confuses styler.
+    df_display.columns = df_display.columns.remove_unused_levels()
 
     # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
     #     logger.debug(f'df_display \t= \n{df_display}')
@@ -127,7 +137,7 @@ def pivot_and_merge_competitors(
     return pd.DataFrame(df_display)
 
 
-def fmt_with_brackets(
+def fmt_with_brackets_OLD(
     x,
     fmt: str,
     is_discard: bool,
@@ -166,48 +176,219 @@ def discard_css(_):
     }
 
 
-def style_races_in_results(df_results: pd.DataFrame, fleet: FleetType,
-                           table_spec: HtmlTableSpec):
-    """Add a style to df_results which puts () around discarded race data
-    when df_races is rendered to HTML
-    Note: df_results includes competitors merged with races.
-    :param df_races_annotated: 
-    :returns: 
+# def style_races_in_results_OLD(df_results: pd.DataFrame, table_spec: HtmlTableSpec):
+#     """Add a style to df_results which puts () around discarded race data
+#     when df_races is rendered to HTML
+#     Note: df_results includes competitors merged with races.
 
+# html = (
+#     df.style
+#       .format({
+#           "Performance Mean": "{:.2f}",
+#           "Performance Std Devn": "{:.2f}",
+#       })
+#       .to_html()
+# )
+#     :param df_races_annotated:
+#     :returns:
+
+#     """
+#     fleet =  table_spec.fleet
+#     with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+#         logger.debug(f'df_results \t= \n{df_results}')
+#     logger.warning('FIXME: Remove PDB!')
+#     import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+
+
+#     logger.warning('FIXME: Names must match columns')
+#     col_fmts = get_formats(table_spec.race_columns, fleet)
+
+#     discard = df_results["Discard"]
+
+#     def css_discard_class(df: pd.DataFrame) -> pd.DataFrame:
+#         return pd.DataFrame(
+#             {
+#                 col: discard.map(lambda d: "discard" if d else "")
+#                 for col in col_fmts
+#             },
+#             index=df.index,
+#         )
+
+#     df_styled = (
+#         df_results.style.format({
+#             col: (lambda x, fmt=fmt: fmt_with_brackets(
+#                 x, fmt, discard.loc[x.name], mode="css")) # type: ignore
+#             for col, fmt in col_fmts
+#         })  #
+#         .apply(  # pyright: ignore[reportAttributeAccessIssue]
+#             css_discard_class,
+#             axis=None).set_table_styles([
+#                 {
+#                     "selector": "td.discard::before",
+#                     "props": [("content", "'('")],
+#                 },
+#                 {
+#                     "selector": "td.discard::after",
+#                     "props": [("content", "')'")],
+#                 },
+#             ]))
+#     return df_styled
+
+def get_race_nos(df: pd.DataFrame, pattern: str = r"^R\d+$") -> list[str]:
     """
-    logger.warning('FIXME: Names must match columns')
-    col_fmts = get_formats(table_spec.race_columns, fleet)
+    Extract Race No values from the first level of a pivoted MultiIndex DataFrame.
 
-    discard = df_results["Discard"]
+    :param df: Pivoted DataFrame with MultiIndex columns (Race No, Metric)
+    :param pattern: Regex pattern to match race column names
+    :return: Sorted list of race numbers
+    """
+    first_level = df.columns.get_level_values(0)
+    race_nos = [str(r) for r in pd.unique(first_level) if re.match(pattern, str(r))]
+    return sorted(race_nos)
 
-    def css_discard_class(df: pd.DataFrame) -> pd.DataFrame:
-        return pd.DataFrame(
-            {
-                col: discard.map(lambda d: "discard" if d else "")
-                for col in col_fmts
-            },
-            index=df.index,
-        )
+# def css_if_discard(row: pd.Series) -> list[str]:
+#     """
+#     Row-wise CSS: style this column if the corresponding Discard column is True.
+#     """
+#     race_no, metric = key
+#     discard_key = (race_no, "Discard")
 
-    df_styled = (
-        df_results.style.format({
-            col: (lambda x, fmt=fmt: fmt_with_brackets(
-                x, fmt, discard.loc[x.name], mode="css")) # type: ignore
-            for col, fmt in col_fmts
-        })  #
-        .apply(  # pyright: ignore[reportAttributeAccessIssue] 
-            css_discard_class,
-            axis=None).set_table_styles([
-                {
-                    "selector": "td.discard::before",
-                    "props": [("content", "'('")],
-                },
-                {
-                    "selector": "td.discard::after",
-                    "props": [("content", "')'")],
-                },
-            ]))
-    return df_styled
+#     if discard_key in row.index and bool(row[discard_key]):
+#         return ["color: #999; text-decoration: line-through;"]
+#     else:
+#         return [""]
+
+# def css_if_discard_factory(key: tuple[str, str], discard_col: str):
+#     """
+#     Create a row-wise CSS function that styles `key`
+#     when the corresponding (race_no, 'Discard') column is True.
+#     """
+#     race_no, _ = key
+#     discard_key = (race_no, discard_col)
+#     # logger.debug(f'discard_key \t= {discard_key}')
+
+#     def css_func(row):
+#         discard_val = bool(row.get(discard_key, False))
+#         # logger.debug(f'discard_val \t= {discard_val}')
+#         if discard_val:
+#             # IMPORTANT: length must match subset (= 1 column)
+#             #if discard_key in row.index and bool(row[discard_key]):
+#             logger.debug(f'discard_val \t= {discard_val}')
+#             return "color: #999; text-decoration: line-through;"
+#         return ""
+
+#     return css_func
+
+def build_styler(df: DataFrame, table_spec: HtmlTableSpec) -> Styler:
+    """
+    Build a Pandas Styler for a display DataFrame.
+    Automatically detects race columns using regex.
+    """
+    specs: list[ColumnSpec] = (
+        [COLUMN_SPECS[Col.RANK][table_spec.fleet]]
+        + get_col_specs(table_spec.competitor_columns, table_spec.fleet)
+        + get_col_specs(table_spec.race_columns, table_spec.fleet)
+        + [COLUMN_SPECS[Col.NET_POINTS][table_spec.fleet]]
+    )
+    discard_col: str = COLUMN_SPECS[Col.DISCARD][table_spec.fleet].display
+
+    race_cols_to_style: list[str] = [COLUMN_SPECS[Col.POINTS][table_spec.fleet].display]
+
+    styler: Styler = df.style
+    hidden_cols: list[tuple[str, str]] = []
+
+    # --------------------------------------------------------------
+    # IMPORTANT: collect ALL formatters first (Styler.format is NOT additive)
+    formatters: dict[tuple[str, str], str] = {}
+
+    for spec in specs:
+        # logger.debug(f'spec \t= {spec}')
+        # Loop over all columns in the DataFrame
+        for col in df.columns:
+            race_no, metric = col  # get level name tuples.
+            # logger.debug(f'spec = {spec}col \t= {col}')
+
+            # Determine if this column is a race column
+            is_race_col = bool(re.match(RACE_PATTERN, str(race_no))) and spec.is_race_data
+
+            # Non-race columns
+            if not is_race_col and not spec.is_race_data:
+                key = spec.display_key()
+                if key != col:
+                    # logger.debug(f'col and key \t= {col} and {key}')
+                    continue
+            else:
+                # Race column: match metric name
+                if metric != spec.display:
+                    # logger.debug(f'metric = {metric}; \tspec.display = {spec.display}')
+                    continue
+                # Legit race column:
+                key = col
+                #logger.debug(f'MATCH! metric = {metric}; \tspec.display = {spec.display}')
+                #logger.debug(f'key \t= {key}')
+
+                # ==============================================================
+                # APPLY DISCARD STYLING (row-wise)
+                race_no, _ = key
+                discard_key = (race_no, discard_col)
+
+                if key[1] not in race_cols_to_style:
+                    # logger.debug(f"Skipping discard styling for column {key} (not in allowed list).")
+                    pass
+                else:
+                    if discard_key in df.columns:
+                        mask = df[discard_key] == True
+                        #logger.debug(f"Discard mask for {key}:\n{mask}")
+
+                        # Wrap values in brackets if discarded
+                        df.loc[mask, key] = df.loc[mask, key].apply(lambda v: f"({v})")
+
+                        # Row-wise CSS function
+                        def css_func_row(row, key=key, discard_key=discard_key, mask=mask):
+                            """
+                            Return CSS for a single row.
+                            Strike-through and grey-out if discarded.
+                            """
+                            is_discarded = mask.loc[row.name]
+                            #logger.debug(f"Row {row.name}, column {key}, is_discarded={is_discarded}")
+                            # Must return a list matching subset length (1 here)
+                            return ["color: #955; text-decoration: line-through;" if is_discarded else ""]
+
+                        # Apply per row
+                        styler.apply(css_func_row, subset=[key], axis=1)
+                    else:
+                        logger.warning(f"Discard column {discard_key} not found; skipping CSS for {key}")
+                # ==============================================================
+
+            # --------------------------------------------------------------
+            # Apply formatting (COLLECT, do NOT apply yet)
+            if spec.fmt is not None:
+                # logger.debug(f'STYLING! key = {key}; \tspec.fmt = {spec.fmt}')
+                # logger.debug(f'df[key].dtype \t= {df[key].dtype}')
+                # Coerce dtype for presentation (required for Styler.format)
+                # df[key] = df[key].astype(float)
+                formatters[key] = spec.fmt
+
+
+            # Track hidden columns
+            if not spec.is_visible:
+                hidden_cols.append(key)
+
+    # --------------------------------------------------------------
+    # Apply Formatters Once for whole dataframe (critical fix)
+    if formatters:
+        #logger.debug(f'APPLYING FORMATTERS \t= \n{formatters}')
+        styler.format(formatters) # type: ignore
+
+    if hidden_cols:
+        #logger.debug(f'HIDING! hidden_cols\t= \n{hidden_cols}')
+        # styler.hide(columns=hidden_cols)
+        styler.hide(subset=hidden_cols, axis=1)
+
+    # logger.debug(f'styler.to_html() \t= {styler.to_html()}')
+
+    return styler
+
 
 
 @dataclass
@@ -234,13 +415,15 @@ class HTMLResultsExporter(Exporter):
         :param competitor_columns: ("Sail No", "Boat Name", "Skipper", "Crew")
         :returns: path to output file
         """
+        table_spec = HTML_TABLES[table_key]
         fleet: FleetType = HTML_TABLES[table_key].fleet
-        df_series = self.build_display_frame(series, HTML_TABLES[table_key])
+        df_display = self.build_display_frame(series, table_spec)
         # --------------------------------------------------------------
-        html_table = df_series.to_html(
-            index=False, classes="results"
-        )  # .to_html(index=False, border=1, justify="center")
-        # --------------------------------------------------------------
+        styler = build_styler(df_display, table_spec)
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'styler \t= \n{styler}')
+        html_table = styler.to_html()
+        # ==============================================================
         template: Template = self.env.get_template("series_results.html")
         html: str = template.render(
             series=series,

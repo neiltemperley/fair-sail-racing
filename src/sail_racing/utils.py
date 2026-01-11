@@ -354,6 +354,18 @@ def to_capitalized_with_spaces(s):
     return s.title()
 
 
+def race_label(race_no: int) -> str:
+    """Create a column label for presentation.
+
+    :param race_no: from Race_No index.
+    :returns: short hand name "R1", "R2" etc.
+
+    """
+    if race_no < 1:
+        raise ValueError(f"Invalid race number: {race_no}")
+    return f"R{race_no}"
+
+
 def normalise_competitor_headers(df: pd.DataFrame, regex_map: dict):
     """Normalise headers to standard names.
     A partial match is sufficient.
@@ -451,12 +463,12 @@ def df_races_to_csv(df, basename="debug"):
 #     return df_scores
 
 
-def format_and_export(df: pd.DataFrame,
-                      preferred_order: list[str],
-                      filename: str | Path | None = None,
-                      sheet_name: str = "Sheet1",
-                      show: bool = True,
-                      justify: str = "center") -> pd.DataFrame:
+def format_and_export_OLD(df: pd.DataFrame,
+                          preferred_order: list[str],
+                          filename: str | Path | None = None,
+                          sheet_name: str = "Sheet1",
+                          show: bool = True,
+                          justify: str = "center") -> pd.DataFrame:
     """
     Reorders DataFrame columns, prints a neat preview, and optionally exports to Excel.
 
