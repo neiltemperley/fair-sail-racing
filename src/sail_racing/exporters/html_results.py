@@ -344,7 +344,9 @@ def build_styler(df: DataFrame, table_spec: HtmlTableSpec) -> Styler:
                         df.loc[mask, key] = df.loc[mask, key].apply(lambda v: f"({v})")
 
                         # Row-wise CSS function
-                        def css_func_row(row, key=key, discard_key=discard_key, mask=mask):
+                        # Note: default args are evaluated once and are constants permanently...
+                        def css_func_row(row, mask=mask):
+                            # def css_func_row(row, key=key, discard_key=discard_key, mask=mask):
                             """
                             Return CSS for a single row.
                             Strike-through and grey-out if discarded.
@@ -378,15 +380,17 @@ def build_styler(df: DataFrame, table_spec: HtmlTableSpec) -> Styler:
     # Apply Formatters Once for whole dataframe (critical fix)
     if formatters:
         #logger.debug(f'APPLYING FORMATTERS \t= \n{formatters}')
-        styler.format(formatters) # type: ignore
+        styler.format(formatters, na_rep="") # type: ignore
 
     if hidden_cols:
         #logger.debug(f'HIDING! hidden_cols\t= \n{hidden_cols}')
         # styler.hide(columns=hidden_cols)
         styler.hide(subset=hidden_cols, axis=1)
 
-    # logger.debug(f'styler.to_html() \t= {styler.to_html()}')
+    # Hide the index column in rendered output
+    styler.hide(axis="index")
 
+    # logger.debug(f'styler.to_html() \t= {styler.to_html()}')
     return styler
 
 
@@ -580,14 +584,14 @@ class HTMLResultsExporter(Exporter):
         pts_col = COLUMN_SPECS[Col.POINTS][fleet].canonical
         if fleet is FleetType.HANDICAP:
             df_scores = handicap_scores.df_scores
-            df_races_annotated[pts_col] = handicap_scores.format_placings(
-                df_races_annotated, colname(Col.POINTS, fleet=fleet),
-                colname(Col.DISCARD, fleet=fleet))
+            # df_races_annotated[pts_col] = handicap_scores.format_placings(
+            #     df_races_annotated, colname(Col.POINTS, fleet=fleet),
+            #     colname(Col.DISCARD, fleet=fleet))
         else:
             df_scores = scratch_scores.df_scores
-            df_races_annotated[pts_col] = scratch_scores.format_placings(
-                df_races_annotated, colname(Col.POINTS, fleet=fleet),
-                colname(Col.DISCARD, fleet=fleet))
+            # df_races_annotated[pts_col] = scratch_scores.format_placings(
+            #     df_races_annotated, colname(Col.POINTS, fleet=fleet),
+            #     colname(Col.DISCARD, fleet=fleet))
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'Handicap? = {fleet is FleetType.HANDICAP}; df_races_annotated \t= \n{df_races_annotated}')
 
