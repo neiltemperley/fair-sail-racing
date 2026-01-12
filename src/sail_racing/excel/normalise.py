@@ -1,5 +1,7 @@
 """Normalisation to make names canonical."""
 from __future__ import annotations
+
+import datetime as dt
 import logging
 import re
 import sys
@@ -124,20 +126,46 @@ class Normalise:
     @staticmethod
     def excel_date_value(
         value: object,
-        *,  # means keyword only parameters follow.
+        *,
         workbook_name: str = "<unknown workbook>",
         sheet_name: str = "<unknown sheet>",
-    ):
-        """Normalises an Excel date to 
-        df["Member"] = df["Member"].map(partial(date_value, workbook_name="x", sheet_name="y"))
-        
-        :param value: raw value read by pandas from Excel sheet.
-        :param workbook_name: source
-        :param sheet_name: source
-        :returns: datetime value
+    ):  # -> pd.Timestamp
+        """Normalise an Excel date to pandas Timestamp.
+            df["Member"] = df["Member"].map(partial(date_value, workbook_name="x", sheet_name="y"))
+
+            :param value: raw value read by pandas from Excel sheet.
+            :param workbook_name: source
+            :param sheet_name: source
+            :returns: datetime value
+        Handles:
+          - Excel serial numbers
+          - Datetime/date objects
+          - Strings in any locale format
+          - Missing / invalid values
         """
-        # Force pd.NaT on a string:
-        return pd.to_datetime(value, errors="coerce")  # type: ignore[arg-type]
+
+        # 1. Missing values
+        if value is None or value is pd.NaT:
+            return pd.NaT
+        # 2. Already a datetime-like object
+        if isinstance(value, (pd.Timestamp, dt.datetime, dt.date)):
+            return pd.to_datetime(value)
+        # 3. Excel serial date (float or int)
+        if isinstance(value, (int, float)):
+            return pd.to_datetime(value, unit="D", origin="1899-12-30")
+        # 4. Strings (last resort)
+        if isinstance(value, str):
+            value = value.strip()
+            if not value:
+                return pd.NaT
+            # Let pandas infer, but be explicit about ambiguity
+            return pd.to_datetime(
+                value,
+                errors="coerce",
+                dayfirst=True,  # Excel in AU/UK contexts
+            )
+        # 5. Anything else → NaT
+        return pd.NaT
 
     @staticmethod
     def finish_or_elapsed_time_value(

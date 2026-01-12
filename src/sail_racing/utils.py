@@ -315,7 +315,7 @@ def create_unique_id_index(df: pd.DataFrame,
                            sheet_name: str = ""):
     """Create unique IDs from Sail Numbers and ensure they are unique.
     Apply this to competitors sheet and to each race sheet."""
-
+    df = df.copy()  # necessary!
     df["ID"] = df["Sail No"].apply(sail_no_to_ID)
     # Find missing Sail Numbers
     missing_mask = df["Sail No"].isna() | (df["ID"] == "")

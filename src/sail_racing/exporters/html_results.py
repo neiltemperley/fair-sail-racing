@@ -12,8 +12,8 @@ from pandas.io.formats.style import Styler
 from ..series import Series
 from ..utils import FleetType
 from .base import Exporter
-from .html_tables import (COLUMN_SPECS, HTML_TABLES, Col, ColumnSpec,
-                          HtmlTableSpec, get_col_specs,
+from .html_tables import (COLUMN_SPECS, HTML_TABLES, TABLE_STYLES, Col,
+                          ColumnSpec, HtmlTableSpec, get_col_specs,
                           rename_canonical_to_display, resolve_column,
                           apply_column_kinds)
 
@@ -297,12 +297,27 @@ def build_styler(df: DataFrame, table_spec: HtmlTableSpec) -> Styler:
     # IMPORTANT: collect ALL formatters first (Styler.format is NOT additive)
     formatters: dict[tuple[str, str], str] = {}
 
+    # Holder for cell (table data) css class strings.
+    td_classes = pd.DataFrame("", index=df.index, columns=df.columns)
+
+    # logger.debug(f'specs \t= \n{specs}')
+
     for spec in specs:
         # logger.debug(f'spec \t= {spec}')
         # Loop over all columns in the DataFrame
+        # Apply generic column styling to all columns:
+        if spec.css_class:
+            cols = df.columns[
+                df.columns.get_level_values("Metric") == spec.display
+            ]
+            # logger.debug(f'spec.display \t= "{spec.display}"')
+            # logger.debug(f'cols \t= \n{cols}')
+            td_classes.loc[:, cols] += f" {spec.css_class}"
+
         for col in df.columns:
             race_no, metric = col  # get level name tuples.
             # logger.debug(f'spec = {spec}col \t= {col}')
+
 
             # Determine if this column is a race column
             is_race_col = bool(re.match(RACE_PATTERN, str(race_no))) and spec.is_race_data
@@ -313,17 +328,19 @@ def build_styler(df: DataFrame, table_spec: HtmlTableSpec) -> Styler:
                 if key != col:
                     # logger.debug(f'col and key \t= {col} and {key}')
                     continue
+                # if spec.css_class:
+                #     td_classes.loc[:, key] += f" {spec.css_class}" # all rows in column "key"
             else:
                 # Race column: match metric name
                 if metric != spec.display:
                     # logger.debug(f'metric = {metric}; \tspec.display = {spec.display}')
                     continue
+                # ==============================================================
                 # Legit race column:
                 key = col
                 #logger.debug(f'MATCH! metric = {metric}; \tspec.display = {spec.display}')
                 #logger.debug(f'key \t= {key}')
-
-                # ==============================================================
+                # --------------------------------------------------------------
                 # APPLY DISCARD STYLING (row-wise)
                 race_no, _ = key
                 discard_key = (race_no, discard_col)
@@ -331,32 +348,18 @@ def build_styler(df: DataFrame, table_spec: HtmlTableSpec) -> Styler:
                 if key[1] in race_cols_to_style:
                     if discard_key in df.columns:
                         mask = df[discard_key] == True
-                        #logger.debug(f"Discard mask for {key}:\n{mask}")
-                        df[key] = df[key].astype(object)
-                        # Wrap values in brackets if discarded
-                        df.loc[mask, key] = df.loc[mask, key].apply(lambda v: f"({v})")
-
-                        # Row-wise CSS function
-                        # Note: default args are evaluated once and are constants permanently...
-                        def css_func_row(row, mask=mask):
-                            # def css_func_row(row, key=key, discard_key=discard_key, mask=mask):
-                            """
-                            Return CSS for a single row.
-                            Strike-through and grey-out if discarded.
-                            """
-                            is_discarded = mask.loc[row.name]
-                            #logger.debug(f"Row {row.name}, column {key}, is_discarded={is_discarded}")
-                            # Must return a list matching subset length (1 here)
-                            return ["color: #955; text-decoration: line-through;" if is_discarded else ""]
-
-                        # Apply per row
-                        styler.apply(css_func_row, subset=[key], axis=1)
+                        # logger.debug(f"Discard mask for {key}:\n{mask}")
+                        # Append "discard" class string for cells of matching rows in this column
+                        td_classes.loc[mask, key] += " discard"
                     else:
-                        logger.warning(f"Discard column {discard_key} not found; skipping CSS for {key}")
+                        logger.warning(
+                            f"Discard column {discard_key} not found; skipping CSS for {key}"
+                        )
                 else:
-                    # logger.debug(f"Skipping discard styling for column {key} (not in allowed list).")
+                    # logger.debug(
+                    #     f"Skipping discard styling for column {key} (not in allowed list)."
+                    # )
                     pass
-                # ==============================================================
 
             # --------------------------------------------------------------
             # Apply formatting (COLLECT, do NOT apply yet)
@@ -365,18 +368,22 @@ def build_styler(df: DataFrame, table_spec: HtmlTableSpec) -> Styler:
                 # logger.debug(f'df[key].dtype \t= {df[key].dtype}')
                 # Coerce dtype for presentation (required for Styler.format)
                 # df[key] = df[key].astype(float)
-                formatters[key] = spec.fmt
-
+                formatters[key] = spec.fmt # type: ignore # build dict
 
             # Track hidden columns
             if not spec.is_visible:
                 hidden_cols.append(key)
 
     # --------------------------------------------------------------
-    # Apply Formatters Once for whole dataframe (critical fix)
+    # Apply Formatters ONCE for whole dataframe (critical fix)
     if formatters:
         #logger.debug(f'APPLYING FORMATTERS \t= \n{formatters}')
         styler.format(formatters, na_rep="") # type: ignore
+
+    # Apply classes:
+    styler.set_td_classes(td_classes)
+    # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+    #     logger.debug(f'td_classes \t= \n{td_classes}')
 
     if hidden_cols:
         #logger.debug(f'HIDING! hidden_cols\t= \n{hidden_cols}')
@@ -386,9 +393,12 @@ def build_styler(df: DataFrame, table_spec: HtmlTableSpec) -> Styler:
     # Hide the index column in rendered output
     styler.hide(axis="index")
 
+    # styler.set_properties(subset=[("Competitor","Boat Name") **{"text-align": "left"})
+
+    styler.set_table_styles(TABLE_STYLES) # type: ignore
+
     # logger.debug(f'styler.to_html() \t= {styler.to_html()}')
     return styler
-
 
 
 @dataclass
@@ -561,9 +571,9 @@ class HTMLResultsExporter(Exporter):
         if rank.display in df_display.columns:
             df_display = df_display.sort_values(rank.display)
         # --------------------------------------------------------------
-        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df_display  \t= \n{df_display }')
-        logger.debug(f'df_display .types \t= \n{df_display .dtypes}') # or df.dtypes["A"]
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_display  \t= \n{df_display }')
+        # logger.debug(f'df_display .types \t= \n{df_display .dtypes}') # or df.dtypes["A"]
 
         return df_display
 

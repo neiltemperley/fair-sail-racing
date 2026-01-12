@@ -39,6 +39,8 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 #os.environ["COLUMNS"] = "200"
 pd.set_option("future.no_silent_downcasting", True)
+pd.set_option("mode.chained_assignment",
+              "raise")  # pandas special warnings raise an error
 # ##############################################################
 # permissive (default)
 warnings.simplefilter("default", SheetWarning)
@@ -105,8 +107,8 @@ def calc_series(
         # get_exporter("sanity").export(series)
         get_exporter("html", filename="scratch_results.html").export(
             series, table_key="scratch_points")
-        # get_exporter("html", filename="handicap_results.html").export(
-        #     series, table_key="handicap_points")
+        get_exporter("html", filename="handicap_results.html").export(
+            series, table_key="handicap_points")
         # get_exporter("sailwave").export(series)
     except SheetError as e:
         print(e)

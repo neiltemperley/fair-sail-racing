@@ -63,6 +63,7 @@ class ColumnSpec:
     display: str  # HTML column identifier
     kind: ColumnKind | None = None
     fmt: str | Callable | None = None  # for display in HTML
+    css_class: str | None = None  # CSS class in table for HTML CSS decoration
     is_visible: bool = True
     is_race_data: bool = True  # race columns tuples e.g. ("R1", "Elapsed Time"), else this form ("Rank", "")
 
@@ -109,7 +110,7 @@ def apply_column_kinds(df_display: pd.DataFrame, specs: list[ColumnSpec]):
             continue
 
         cols = [c for c in df_display.columns if c[0] == spec.display]
-        logger.debug(f'cols \t= \n{cols}')
+        # logger.debug(f'cols \t= \n{cols}')
 
         if not cols:
             continue
@@ -148,8 +149,8 @@ COLUMN_SPECS: dict[Col, dict[FleetType, ColumnSpec]] = {
         FleetType.HANDICAP: ColumnSpec(canonical="Handicap Discard", display="Hcp Discard", kind="bool", is_visible=False),
     },
     Col.NET_POINTS: {
-        FleetType.SCRATCH:  ColumnSpec(canonical="Net Points", display="Series Pts",     kind="float", fmt="{:.1f}", is_race_data=False),
-        FleetType.HANDICAP: ColumnSpec(canonical="Net Points", display="Hcp Series Pts", kind="float", fmt="{:.1f}", is_race_data=False),
+        FleetType.SCRATCH:  ColumnSpec(canonical="Net Points", display="Series Pts",     kind="float", fmt="{:.1f}", is_race_data=False, css_class="highlight"),
+        FleetType.HANDICAP: ColumnSpec(canonical="Net Points", display="Hcp Series Pts", kind="float", fmt="{:.1f}", is_race_data=False, css_class="highlight"),
     },
     Col.POST_RACE_HANDICAP: {
         FleetType.SCRATCH:  ColumnSpec(canonical="Post-Race Handicap", display="Post-Race Handicap", kind="float",),
@@ -173,23 +174,23 @@ COLUMN_SPECS: dict[Col, dict[FleetType, ColumnSpec]] = {
     },
     Col.POINTS: {
         FleetType.SCRATCH:  ColumnSpec(canonical="Points",          display="Points",     kind="float", fmt="{}"),
-        FleetType.HANDICAP: ColumnSpec(canonical="Handicap Points", display="Hcp Points", kind="float", fmt="{}"), # FIXME this is a string!!! 2026-01-12 08:43
+        FleetType.HANDICAP: ColumnSpec(canonical="Handicap Points", display="Hcp Points", kind="float", fmt="{}", css_class="highlight"), # FIXME
     },
     Col.SAIL_NO: {
         FleetType.SCRATCH:  ColumnSpec("Sail No", "Sail No", kind="string", is_race_data=False),
         FleetType.HANDICAP: ColumnSpec("Sail No", "Sail No", kind="string", is_race_data=False),
     },
     Col.BOAT_NAME: {
-        FleetType.SCRATCH:  ColumnSpec("Boat Name", "Boat Name", kind="string", is_race_data=False),
-        FleetType.HANDICAP: ColumnSpec("Boat Name", "Boat Name", kind="string", is_race_data=False),
+        FleetType.SCRATCH:  ColumnSpec("Boat Name", "Boat Name", kind="string", is_race_data=False, css_class="left-align"),
+        FleetType.HANDICAP: ColumnSpec("Boat Name", "Boat Name", kind="string", is_race_data=False, css_class="left-align"),
     },
     Col.HELM: {
-        FleetType.SCRATCH:  ColumnSpec("Skipper", "Helm", kind="string", is_race_data=False),
-        FleetType.HANDICAP: ColumnSpec("Skipper", "Helm", kind="string", is_race_data=False),
+        FleetType.SCRATCH:  ColumnSpec("Skipper", "Helm", kind="string", is_race_data=False, css_class="left-align"),
+        FleetType.HANDICAP: ColumnSpec("Skipper", "Helm", kind="string", is_race_data=False, css_class="left-align"),
     },
     Col.RANK: {
-        FleetType.SCRATCH:  ColumnSpec("Rank", "Rank", kind="int", is_race_data=False),
-        FleetType.HANDICAP: ColumnSpec("Rank", "Rank", kind="int", is_race_data=False),
+        FleetType.SCRATCH:  ColumnSpec("Rank", "Rank", kind="int", is_race_data=False, css_class="highlight"),
+        FleetType.HANDICAP: ColumnSpec("Rank", "Rank", kind="int", is_race_data=False, css_class="highlight"),
     },
     Col.ELAPSED: {
         FleetType.SCRATCH:  ColumnSpec("Elapsed", "Elapsed [s]", kind="float", fmt="{:.1f}"),
@@ -200,6 +201,48 @@ COLUMN_SPECS: dict[Col, dict[FleetType, ColumnSpec]] = {
         FleetType.HANDICAP: ColumnSpec("Elapsed Time", "Elapsed Time", kind="timedelta", fmt=fmt_timedelta),
     },
 }                               # yapf: disable
+
+# These define the permitted values of css_class.
+TABLE_STYLES: list[dict] = [
+    # ----------------------------------
+    # Discard styling
+    {
+        "selector": "td.discard",  # css_class="discard"
+        "props": [
+            ("color", "#955"),
+            ("text-decoration", "line-through"),
+        ],
+    },
+    {
+        "selector": "td.discard::before",
+        "props": [("content", "'('")],
+    },
+    {
+        "selector": "td.discard::after",
+        "props": [("content", "')'")],
+    },
+
+    # ----------------------------------
+    # Left-aligned text
+    {
+        "selector": "td.left-align",  # css_class="left-aligned"
+        "props": [
+            ("text-align", "left"),
+            # ("white-space", "nowrap"),
+        ],
+    },
+
+    # ----------------------------------
+    # Emphasised values
+    {
+        "selector": "td.highlight",
+        "props": [
+            ("font-weight", "bold"),
+            ("color", "#003366"),
+        ],
+    },
+]
+
 
 def resolve_column(col: Col,
                    fleet: FleetType,
