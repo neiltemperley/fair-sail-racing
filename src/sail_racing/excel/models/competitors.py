@@ -26,7 +26,7 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 class CompetitorsSheet(Sheet):
 
     def __post_init__(self):
-        logger.debug(f'self.df \t= \n{self.df}')
+        # logger.debug(f'self.df \t= \n{self.df}')
         super().__post_init__()  # do normalisation and validation
         self.process()
 

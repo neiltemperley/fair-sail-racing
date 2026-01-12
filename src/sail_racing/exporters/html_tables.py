@@ -1,7 +1,10 @@
+from __future__ import annotations
+
 import logging
 import sys
 from dataclasses import dataclass
 from enum import Enum, auto
+from typing import Callable, Literal
 
 import pandas as pd
 
@@ -20,7 +23,7 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 
 class Col(Enum):
-    """Column types"""
+    """Unique identifiers for all column types from all sheets"""
     BLEND_FACTOR = auto()
     BOAT_NAME = auto()
     CORRECTED_ELAPSED = auto()
@@ -42,13 +45,24 @@ class Col(Enum):
 # Type alias:
 ColumnKey = tuple[str, str]
 
+# Different types of pandas data.
+ColumnKind = Literal[
+    "float",
+    "int",
+    "timedelta",
+    "datetime",
+    "string",
+    "bool",
+]
+
 
 @dataclass(frozen=True)
 class ColumnSpec:
     """Column names for DataFrame and HTML display."""
     canonical: str  # DataFrame column identifier
     display: str  # HTML column identifier
-    fmt: str | None = None  # for display in HTML
+    kind: ColumnKind | None = None
+    fmt: str | Callable | None = None  # for display in HTML
     is_visible: bool = True
     is_race_data: bool = True  # race columns tuples e.g. ("R1", "Elapsed Time"), else this form ("Rank", "")
 
@@ -64,6 +78,128 @@ class ColumnSpec:
         else:
             return (self.display, "")
 
+
+def fmt_timedelta(x):
+    """Format pandas timedelta64 type.
+    e.g. "Elapsed Time"
+    Usage: styler.format(fmt_td, subset=["Elapsed Time"])
+    :param x: 
+    :returns: "HH:MM:SS" where hours can be >24.
+
+    """
+    if pd.isna(x):
+        return ""
+    total = int(x.total_seconds())
+    h, rem = divmod(total, 3600)
+    m, s = divmod(rem, 60)
+    return f"{h:02d}:{m:02d}:{s:02d}"
+
+
+def apply_column_kinds(df_display: pd.DataFrame, specs: list[ColumnSpec]):
+    """After a pivot a dataframe can lose track of dtypes.
+    This can be data dependent, e.g. missing data.
+    We use this to coerce them back.
+    :param df: 
+    :param specs: 
+    :returns: 
+
+    """
+    for spec in specs:
+        if spec.kind is None:
+            continue
+
+        cols = [c for c in df_display.columns if c[0] == spec.display]
+        logger.debug(f'cols \t= \n{cols}')
+
+        if not cols:
+            continue
+
+        if spec.kind == "timedelta":
+            df_display[cols] = df_display[cols].apply(pd.to_timedelta)
+
+        elif spec.kind == "float":
+            df_display[cols] = df_display[cols].apply(pd.to_numeric,
+                                                      errors="coerce")
+
+        elif spec.kind == "int":
+            df_display[cols] = (df_display[cols].apply(
+                pd.to_numeric, errors="coerce").astype("Int64"))
+
+        elif spec.kind == "datetime":
+            df_display[cols] = df_display[cols].apply(pd.to_datetime)
+
+        elif spec.kind == "bool":
+            df_display[cols] = df_display[cols].astype("boolean")
+
+        elif spec.kind == "string":
+            df_display[cols] = df_display[cols].astype("string")
+
+COLUMN_SPECS: dict[Col, dict[FleetType, ColumnSpec]] = {
+    Col.BLEND_FACTOR: {
+        FleetType.SCRATCH:  ColumnSpec(canonical="Blend Factor", display="Blend Factor", kind="float", fmt="{:.2f}"),
+        FleetType.HANDICAP: ColumnSpec(canonical="Blend Factor", display="Blend Factor", kind="float", fmt="{:.2f}"),
+    },
+    Col.CORRECTED_ELAPSED: {
+        FleetType.SCRATCH:  ColumnSpec("Corrected Elapsed", "Corrected Elapsed", kind="timedelta", fmt=fmt_timedelta),
+        FleetType.HANDICAP: ColumnSpec("Corrected Elapsed", "Corrected Elapsed", kind="timedelta", fmt=fmt_timedelta),
+    },
+    Col.DISCARD: {
+        FleetType.SCRATCH:  ColumnSpec(canonical="Discard",          display="Discard",     kind="bool", is_visible=False),
+        FleetType.HANDICAP: ColumnSpec(canonical="Handicap Discard", display="Hcp Discard", kind="bool", is_visible=False),
+    },
+    Col.NET_POINTS: {
+        FleetType.SCRATCH:  ColumnSpec(canonical="Net Points", display="Series Pts",     kind="float", fmt="{:.1f}", is_race_data=False),
+        FleetType.HANDICAP: ColumnSpec(canonical="Net Points", display="Hcp Series Pts", kind="float", fmt="{:.1f}", is_race_data=False),
+    },
+    Col.POST_RACE_HANDICAP: {
+        FleetType.SCRATCH:  ColumnSpec(canonical="Post-Race Handicap", display="Post-Race Handicap", kind="float",),
+        FleetType.HANDICAP: ColumnSpec(canonical="Post-Race Handicap", display="Post-Race Hcp",      kind="float", fmt="{:.3f}"),
+    },
+    Col.PRE_RACE_HANDICAP: {
+        FleetType.SCRATCH:  ColumnSpec(canonical="Pre-Race Handicap", display="Pre-Race Handicap", kind="float", fmt="{:.3f}"),
+        FleetType.HANDICAP: ColumnSpec(canonical="Pre-Race Handicap", display="Pre-Race Hcp",      kind="float", fmt="{:.3f}"),
+    },
+    Col.PROGRESSIVE_POINTS: {
+        FleetType.SCRATCH:  ColumnSpec( canonical="Progressive Points",          display="Prog. Pts",     kind="float", fmt="{:.1f}"),
+        FleetType.HANDICAP: ColumnSpec( canonical="Handicap Progressive Points", display="Hcp Prog. Pts", kind="float", fmt="{:.1f}"),
+    },
+    Col.PERFORMANCE: {
+        FleetType.SCRATCH:  ColumnSpec( canonical="Race Performance",     display="Race Performance", kind="float", fmt="{:.3f}"),
+        FleetType.HANDICAP: ColumnSpec( canonical="Handicap Performance", display="Hcp Performance",  kind="float", fmt="{:.3f}"),
+    },
+    Col.PLACE: {
+        FleetType.SCRATCH:  ColumnSpec( canonical="Place",          display="Place",     kind="string", fmt="{}"), # place is a string e.g. DNF
+        FleetType.HANDICAP: ColumnSpec( canonical="Handicap Place", display="Hcp Place", kind="string", fmt="{}"),
+    },
+    Col.POINTS: {
+        FleetType.SCRATCH:  ColumnSpec(canonical="Points",          display="Points",     kind="float", fmt="{}"),
+        FleetType.HANDICAP: ColumnSpec(canonical="Handicap Points", display="Hcp Points", kind="float", fmt="{}"), # FIXME this is a string!!! 2026-01-12 08:43
+    },
+    Col.SAIL_NO: {
+        FleetType.SCRATCH:  ColumnSpec("Sail No", "Sail No", kind="string", is_race_data=False),
+        FleetType.HANDICAP: ColumnSpec("Sail No", "Sail No", kind="string", is_race_data=False),
+    },
+    Col.BOAT_NAME: {
+        FleetType.SCRATCH:  ColumnSpec("Boat Name", "Boat Name", kind="string", is_race_data=False),
+        FleetType.HANDICAP: ColumnSpec("Boat Name", "Boat Name", kind="string", is_race_data=False),
+    },
+    Col.HELM: {
+        FleetType.SCRATCH:  ColumnSpec("Skipper", "Helm", kind="string", is_race_data=False),
+        FleetType.HANDICAP: ColumnSpec("Skipper", "Helm", kind="string", is_race_data=False),
+    },
+    Col.RANK: {
+        FleetType.SCRATCH:  ColumnSpec("Rank", "Rank", kind="int", is_race_data=False),
+        FleetType.HANDICAP: ColumnSpec("Rank", "Rank", kind="int", is_race_data=False),
+    },
+    Col.ELAPSED: {
+        FleetType.SCRATCH:  ColumnSpec("Elapsed", "Elapsed [s]", kind="float", fmt="{:.1f}"),
+        FleetType.HANDICAP: ColumnSpec("Elapsed", "Elapsed [s]", kind="float", fmt="{:.1f}"),
+    },
+    Col.ELAPSED_TIME: {
+        FleetType.SCRATCH:  ColumnSpec("Elapsed Time", "Elapsed Time", kind="timedelta", fmt=fmt_timedelta),
+        FleetType.HANDICAP: ColumnSpec("Elapsed Time", "Elapsed Time", kind="timedelta", fmt=fmt_timedelta),
+    },
+}                               # yapf: disable
 
 def resolve_column(col: Col,
                    fleet: FleetType,
@@ -100,106 +236,61 @@ def get_col_specs(cols: tuple[Col, ...], fleet: FleetType) -> list[ColumnSpec]:
     return [COLUMN_SPECS[col][fleet] for col in cols]
 
 
-def get_formats(cols: tuple[Col, ...],
-                fleet: FleetType) -> list[tuple[str, str | None]]:
-    """Get formats matching canonical names.
-    :param column_specs: 
-    :param fleet: Scratch or Handicap fleets.
-    :returns: 
+# def get_formats(cols: tuple[Col, ...],
+#                 fleet: FleetType) -> list[tuple[str, str | None]]:
+#     """Get formats matching canonical names.
+#     :param column_specs:
+#     :param fleet: Scratch or Handicap fleets.
+#     :returns:
 
-    """
-    fmts = []
-    for col in cols:
-        spec = COLUMN_SPECS[col][fleet]
-        fmts.append((spec.canonical, spec.fmt))
-    return fmts
+#     """
+#     fmts = []
+#     for col in cols:
+#         spec = COLUMN_SPECS[col][fleet]
+#         fmts.append((spec.canonical, spec.fmt))
+#     return fmts
 
+# # def apply_formats(df: pd.DataFrame, formats: dict[str, str]) -> None:
+# #     """Apply to Multi-Index df_races
 
-def apply_formats(df: pd.DataFrame, formats: dict[str, str]) -> None:
-    """Apply to Multi-Index df_races
+# #     :param df:
+# #     :param formats:
+# #     :returns:
 
-    :param df: 
-    :param formats: 
-    :returns: 
-
-    """
-    for (race, canonical) in df.columns:
-        if canonical in formats:
-            df[(race, canonical)] = df[(
-                race, canonical)].map(lambda v: format(v, formats[canonical]))
-
+# #     """
+# #     for (race, canonical) in df.columns:
+# #         if canonical in formats:
+# #             df[(race, canonical)] = df[(
+# #                 race, canonical)].map(lambda v: format(v, formats[canonical]))
 
 
-COLUMN_SPECS: dict[Col, dict[FleetType, ColumnSpec]] = {
-    Col.BLEND_FACTOR: {
-        FleetType.SCRATCH:  ColumnSpec(canonical="Blend Factor", display="Blend Factor", fmt="{:.3f}"),
-        FleetType.HANDICAP: ColumnSpec(canonical="Blend Factor", display="Blend Factor", fmt="{:.3f}"),
-    },
-    Col.DISCARD: {
-        FleetType.SCRATCH:  ColumnSpec(canonical="Discard",          display="Discard",          is_visible=False),
-        FleetType.HANDICAP: ColumnSpec(canonical="Handicap Discard", display="Handicap Discard", is_visible=False),
-    },
-    Col.NET_POINTS: {
-        FleetType.SCRATCH:  ColumnSpec(canonical="Net Points", display="Series Pts",     fmt="{:.1f}", is_race_data=False),
-        FleetType.HANDICAP: ColumnSpec(canonical="Net Points", display="Hcp Series Pts", fmt="{:.1f}", is_race_data=False),
-    },
-    Col.POST_RACE_HANDICAP: {
-        FleetType.SCRATCH:  ColumnSpec(canonical="Post-Race Handicap", display="Post-Race Handicap", fmt="{:.3f}"),
-        FleetType.HANDICAP: ColumnSpec(canonical="Post-Race Handicap", display="Post-Race Handicap", fmt="{:.3f}"),
-    },
-    Col.PRE_RACE_HANDICAP: {
-        FleetType.SCRATCH:  ColumnSpec(canonical="Pre-Race Handicap", display="Pre-Race Handicap", fmt="{:.4f}"),
-        FleetType.HANDICAP: ColumnSpec(canonical="Pre-Race Handicap", display="Pre-Race Handicap", fmt="{:.4f}"),
-    },
-    Col.PROGRESSIVE_POINTS: {
-        FleetType.SCRATCH:  ColumnSpec( canonical="Progressive Points",          display="Prog. Pts", fmt="{:.1f}"),
-        FleetType.HANDICAP: ColumnSpec( canonical="Handicap Progressive Points", display="Hcp Prog.", fmt="{:.1f}"),
-    },
-    Col.PERFORMANCE: {
-        FleetType.SCRATCH:  ColumnSpec( canonical="Race Performance",     display="Race Performance", fmt="{:.4f}"),
-        FleetType.HANDICAP: ColumnSpec( canonical="Handicap Performance", display="Hcp Performance", fmt="{:.4f}"),
-    },
-    Col.PLACE: {
-        FleetType.SCRATCH:  ColumnSpec( canonical="Place",          display="Place", fmt="{}"),
-        FleetType.HANDICAP: ColumnSpec( canonical="Handicap Place", display="Handicap Place", fmt="{}"),
-    },
-    Col.POINTS: {
-        FleetType.SCRATCH:  ColumnSpec(canonical="Points",          display="Pts",     fmt="{:.1f}"),
-        FleetType.HANDICAP: ColumnSpec(canonical="Handicap Points", display="Handicap Points", fmt="{}"),
-    },
-    Col.SAIL_NO: {
-        FleetType.SCRATCH:  ColumnSpec("Sail No", "Sail No", is_race_data=False),
-        FleetType.HANDICAP: ColumnSpec("Sail No", "Sail No", is_race_data=False),
-    },
-    Col.BOAT_NAME: {
-        FleetType.SCRATCH:  ColumnSpec("Boat Name", "Boat Name", is_race_data=False),
-        FleetType.HANDICAP: ColumnSpec("Boat Name", "Boat Name", is_race_data=False),
-    },
-    Col.HELM: {
-        FleetType.SCRATCH:  ColumnSpec("Skipper", "Helm", is_race_data=False),
-        FleetType.HANDICAP: ColumnSpec("Skipper", "Helm", is_race_data=False),
-    },
-    Col.RANK: {
-        FleetType.SCRATCH:  ColumnSpec("Rank", "Rank", is_race_data=False),
-        FleetType.HANDICAP: ColumnSpec("Rank", "Rank", is_race_data=False),
-    },
-    Col.ELAPSED: {
-        FleetType.SCRATCH:  ColumnSpec("Elapsed", "Elapsed [s]"),
-        FleetType.HANDICAP: ColumnSpec("Elapsed", "Elapsed [s]"),
-    },
-    Col.ELAPSED_TIME: {
-        FleetType.SCRATCH:  ColumnSpec("Elapsed Time", "Elapsed Time", fmt="{:%H:%M:%S}"),
-        FleetType.HANDICAP: ColumnSpec("Elapsed Time", "Elapsed Time", fmt="{:%H:%M:%S}"),
-    },
-    Col.CORRECTED_ELAPSED: {
-        FleetType.SCRATCH:  ColumnSpec("Corrected Elapsed", "Corrected Elapsed"),
-        FleetType.HANDICAP: ColumnSpec("Corrected Elapsed", "Corrected Elapsed"),
-    },
-}                               # yapf: disable
-
-def colname(col: Col, fleet: FleetType):
+def colcanonical(col: Col, fleet: FleetType):
     """Helper lookup."""
     return COLUMN_SPECS[col][fleet].canonical
+
+
+def coldisplay(col: Col, fleet: FleetType):
+    """Helper lookup."""
+    return COLUMN_SPECS[col][fleet].display
+
+
+def rename_canonical_to_display(specs: list[ColumnSpec]) -> dict[str, str]:
+    """Create a column rename map for DataFrame.rename.
+
+    Maps canonical column names to display names.
+    Intended for use with DataFrame.rename(..., level="Metric").
+    Usage: df.rename( columns=rename_dict(col_specs), level="Metric")
+
+    :param specs: ColumnSpec definitions
+    :returns: dict mapping canonical -> display names
+    """
+    rename: dict[str, str] = {}
+    for spec in specs:
+        if spec.canonical in rename:
+            raise ValueError(f"Duplicate canonical name: {spec.canonical!r}")
+        rename[spec.canonical] = spec.display
+    # logger.debug(f'rename \t= \n{rename}')
+    return rename
 
 
 @dataclass(frozen=True)

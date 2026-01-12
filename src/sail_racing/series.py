@@ -24,7 +24,7 @@ from .placing.engine import ScratchPlacings, HandicapPlacings, RacePlacings
 from .utils import FleetType, non_finish_codes, order_columns, race_cols_order
 from .runcontext import RunContext
 from .scoring.result import ScoreResult
-from .exporters.html_tables import Col, colname
+from .exporters.html_tables import Col, colcanonical
 from .ema_handicap import ProgressiveEMAHandicapA, HandicapModel
 
 # ##############################################################
@@ -170,6 +170,10 @@ class Series:
                 self.df_races_placings)
         df_races_scored = (df_races_scored.join(
             scratch_scores.df_discards).join(handicap_scores.df_discards))
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_races_scored  \t= \n{df_races_scored }')
+        # logger.debug(f'df_races_scored.types \t= \n{df_races_scored.dtypes}') # or df.dtypes["A"]
+        # Note: at this point all types of df_races_scored are correct.
         return (scratch_scores, handicap_scores, df_races_scored)
 
     def assign_positions(self) -> None:
@@ -200,9 +204,9 @@ class Series:
         :return: None.  Updates self.df_races in place with calculated positions, points, and optional discard flags.
         """
         # Placing are based on this column:
-        time_col = colname(
+        time_col = colcanonical(
             Col.CORRECTED_ELAPSED,
-            FleetType.HANDICAP) if fleet is FleetType.HANDICAP else colname(
+            FleetType.HANDICAP) if fleet is FleetType.HANDICAP else colcanonical(
                 Col.ELAPSED, FleetType.SCRATCH)
         # result_prefix = "Handicap " if is_handicap else ""
 
@@ -216,8 +220,8 @@ class Series:
             raise ValueError(
                 "df_races must have MultiIndex with 'Race No' as one level")
 
-        placing_col = colname(Col.PLACE, fleet)  # f"{result_prefix}Placing"
-        pts_col = colname(Col.POINTS, fleet)  # = f"{result_prefix}Points"
+        placing_col = colcanonical(Col.PLACE, fleet)  # f"{result_prefix}Placing"
+        pts_col = colcanonical(Col.POINTS, fleet)  # = f"{result_prefix}Points"
 
         df[placing_col] = df["Status"]  # None  # pd.NA
         df[pts_col] = len(self.df_competitors) + 1  # np.nan

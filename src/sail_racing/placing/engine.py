@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 
 import pandas as pd
 
-from ..exporters.html_tables import Col, colname
+from ..exporters.html_tables import Col, colcanonical
 #from .discards import Discards
 from ..utils import FleetType, non_finish_codes
 
@@ -50,12 +50,12 @@ class RacePlacings:
                 f'Bad or missing non_finish_codes = {non_finish_codes}')
 
         # Placing are based on this column:
-        time_col = colname(
+        time_col = colcanonical(
             Col.CORRECTED_ELAPSED,
-            FleetType.HANDICAP) if fleet is FleetType.HANDICAP else colname(
+            FleetType.HANDICAP) if fleet is FleetType.HANDICAP else colcanonical(
                 Col.ELAPSED, FleetType.SCRATCH)
-        placing_col = colname(Col.PLACE, fleet)  # f"{result_prefix}Placing"
-        pts_col = colname(Col.POINTS, fleet)  # = f"{result_prefix}Points"
+        placing_col = colcanonical(Col.PLACE, fleet)  # f"{result_prefix}Placing"
+        pts_col = colcanonical(Col.POINTS, fleet)  # = f"{result_prefix}Points"
 
         # Initialise:
         df[placing_col] = self.series.df_races["Status"]  # e.g. OK, DNC
@@ -138,7 +138,7 @@ class RacePlacings:
         # --------------------------------------------------------------
         # with pd.option_context("display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'fleet = {fleet}; self.df \t= \n{df}')
-        #     logger.debug(f'df.types \t= \n{df.dtypes}')
+        # logger.debug(f'df.types \t= \n{df.dtypes}')
         # --------------------------------------------------------------
         self.df_placings = df
         return self.df_placings

@@ -103,10 +103,10 @@ def calc_series(
         # --------------------------------------------------------------
         # Basic exports
         # get_exporter("sanity").export(series)
-        # get_exporter("html", filename="scratch_results.html").export(
-        #     series, table_key="scratch_points")
-        get_exporter("html", filename="handicap_results.html").export(
-            series, table_key="handicap_points")
+        get_exporter("html", filename="scratch_results.html").export(
+            series, table_key="scratch_points")
+        # get_exporter("html", filename="handicap_results.html").export(
+        #     series, table_key="handicap_points")
         # get_exporter("sailwave").export(series)
     except SheetError as e:
         print(e)
