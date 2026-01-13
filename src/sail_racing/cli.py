@@ -25,6 +25,7 @@ from .excel.writers.template import WorkbookTemplateWriter
 from .series import Series
 from .utils import FleetType, SheetError, SheetWarning, simple_showwarning
 from .runcontext import RunContext  # config info
+from .excel.models.competitors import CompetitorsSheet
 
 #from rich.console import Console
 
@@ -104,12 +105,14 @@ def calc_series(
         series.score_series()
         # --------------------------------------------------------------
         # Basic exports
-        # get_exporter("sanity").export(series)
+        get_exporter("sanity").export(series)
         get_exporter("html", filename="scratch_results.html").export(
             series, table_key="scratch_points")
         get_exporter("html", filename="handicap_results.html").export(
             series, table_key="handicap_points")
         # get_exporter("sailwave").export(series)
+        CompetitorsSheet.update_workbook(series, write_back=True)
+
     except SheetError as e:
         print(e)
         sys.exit(1)

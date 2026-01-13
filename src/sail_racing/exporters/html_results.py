@@ -13,9 +13,9 @@ from ..series import Series
 from ..utils import FleetType
 from .base import Exporter
 from .html_tables import (COLUMN_SPECS, HTML_TABLES, TABLE_STYLES, Col,
-                          ColumnSpec, HtmlTableSpec, get_col_specs,
-                          rename_canonical_to_display, resolve_column,
-                          apply_column_kinds)
+                          ColumnSpec, HtmlTableSpec, colcanonical, coldisplay,
+                          get_col_specs, rename_canonical_to_display,
+                          resolve_column, apply_column_kinds)
 
 # from sail_racing.excel.specs.discards import DISCARDS
 
@@ -125,102 +125,6 @@ def pivot_and_merge_competitors(
     return pd.DataFrame(df_display)
 
 
-# def fmt_with_brackets_OLD(
-#     x,
-#     fmt: str,
-#     is_discard: bool,
-#     *,
-#     mode: Literal["text", "css"] = "text",
-# ) -> str:
-#     """
-#     Format a numeric value with optional discard brackets.
-#     mode="text":
-#         Returns '(5.5)' – suitable for HTML output no CSS styling
-#     mode="css":
-#         Returns '5.5' – brackets & styling handled via CSS
-#     """
-#     if not is_discard:
-#         return format(x, fmt)
-#     if mode == "css":
-#         return format(x, fmt)
-#     # mode == "text"
-#     return f"({format(x, fmt)})"
-
-
-# def discard_css(_):
-#     """Special HTML CSS styling for Discards
-#     :param _:
-#     :returns:
-
-#     """
-#     return {
-#         "selector":
-#         "td.discard",
-#         "props": [
-#             ("font-style", "italic"),
-#             ("color", "#666"),
-#             ("position", "relative"),
-#         ],
-#     }
-
-
-# # def style_races_in_results_OLD(df_results: pd.DataFrame, table_spec: HtmlTableSpec):
-# #     """Add a style to df_results which puts () around discarded race data
-# #     when df_races is rendered to HTML
-# #     Note: df_results includes competitors merged with races.
-
-# # html = (
-# #     df.style
-# #       .format({
-# #           "Performance Mean": "{:.2f}",
-# #           "Performance Std Devn": "{:.2f}",
-# #       })
-# #       .to_html()
-# # )
-# #     :param df_races_annotated:
-# #     :returns:
-
-# #     """
-# #     fleet =  table_spec.fleet
-# #     with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-# #         logger.debug(f'df_results \t= \n{df_results}')
-# #     logger.warning('FIXME: Remove PDB!')
-# #     import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
-
-
-# #     logger.warning('FIXME: Names must match columns')
-# #     col_fmts = get_formats(table_spec.race_columns, fleet)
-
-# #     discard = df_results["Discard"]
-
-# #     def css_discard_class(df: pd.DataFrame) -> pd.DataFrame:
-# #         return pd.DataFrame(
-# #             {
-# #                 col: discard.map(lambda d: "discard" if d else "")
-# #                 for col in col_fmts
-# #             },
-# #             index=df.index,
-# #         )
-
-# #     df_styled = (
-# #         df_results.style.format({
-# #             col: (lambda x, fmt=fmt: fmt_with_brackets(
-# #                 x, fmt, discard.loc[x.name], mode="css")) # type: ignore
-# #             for col, fmt in col_fmts
-# #         })  #
-# #         .apply(  # pyright: ignore[reportAttributeAccessIssue]
-# #             css_discard_class,
-# #             axis=None).set_table_styles([
-# #                 {
-# #                     "selector": "td.discard::before",
-# #                     "props": [("content", "'('")],
-# #                 },
-# #                 {
-# #                     "selector": "td.discard::after",
-# #                     "props": [("content", "')'")],
-# #                 },
-# #             ]))
-# #     return df_styled
 
 def get_race_nos(df: pd.DataFrame, pattern: str = r"^R\d+$") -> list[str]:
     """
@@ -234,38 +138,6 @@ def get_race_nos(df: pd.DataFrame, pattern: str = r"^R\d+$") -> list[str]:
     race_nos = [str(r) for r in pd.unique(first_level) if re.match(pattern, str(r))]
     return sorted(race_nos)
 
-# def css_if_discard(row: pd.Series) -> list[str]:
-#     """
-#     Row-wise CSS: style this column if the corresponding Discard column is True.
-#     """
-#     race_no, metric = key
-#     discard_key = (race_no, "Discard")
-
-#     if discard_key in row.index and bool(row[discard_key]):
-#         return ["color: #999; text-decoration: line-through;"]
-#     else:
-#         return [""]
-
-# def css_if_discard_factory(key: tuple[str, str], discard_col: str):
-#     """
-#     Create a row-wise CSS function that styles `key`
-#     when the corresponding (race_no, 'Discard') column is True.
-#     """
-#     race_no, _ = key
-#     discard_key = (race_no, discard_col)
-#     # logger.debug(f'discard_key \t= {discard_key}')
-
-#     def css_func(row):
-#         discard_val = bool(row.get(discard_key, False))
-#         # logger.debug(f'discard_val \t= {discard_val}')
-#         if discard_val:
-#             # IMPORTANT: length must match subset (= 1 column)
-#             #if discard_key in row.index and bool(row[discard_key]):
-#             logger.debug(f'discard_val \t= {discard_val}')
-#             return "color: #999; text-decoration: line-through;"
-#         return ""
-
-#     return css_func
 
 def build_styler(df: DataFrame, table_spec: HtmlTableSpec) -> Styler:
     """
@@ -435,44 +307,33 @@ class HTMLResultsExporter(Exporter):
         html_table = styler.to_html()
         # ==============================================================
         template: Template = self.env.get_template("series_results.html")
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'series.event.df \t= \n{series.event.df}')
+        #     logger.debug(f'colcanonical(Col.EVENT_VENUE, fleet) \t= {colcanonical(Col.EVENT_VENUE, fleet)}')
+
+        # Change any empty event values to None which will render as empty.
+        event_row0 = series.event.df.iloc[0]
+        event_row0_display = {
+            col: (None if pd.isna(event_row0[col]) else event_row0[col])
+            for col in series.event.df.columns
+        }
         html: str = template.render(
-            series=series,
+            # series=series,
+            event_title=event_row0_display[colcanonical(Col.EVENT_TITLE, fleet)],
+            event_subtitle=event_row0_display[colcanonical(Col.EVENT_SUBTITLE, fleet)],
+            event_venue=event_row0_display[colcanonical(Col.EVENT_VENUE, fleet)],
+            # event_date="Start",
+            # status="Preliminary Results",
             fleet="Scratch" if fleet == FleetType.SCRATCH else "Handicap",
-            table=html_table)
+            table=html_table,
+            footnote="* Discarded results are shown in brackets.\n"
+            + "* HER means Handicap Establishment Race. Race(s) used to calculate a valid handicap; awarded maximum points and typically discarded." if fleet is FleetType.HANDICAP else "",
+        )
         path: Path = self._path(f"{series.name}-{self.filename}")
         path.write_text(html, encoding="utf-8")
+        # ==============================================================
         return path
 
-    # def df_for_html(self, df: pd.DataFrame):
-    #     """Convert all cells to strings and replace NaN with blanks.
-
-    #     :param df:
-    #     :returns: df
-
-    #     """
-    #     return df.astype(str).replace(["nan", "<NA>"], "")
-
-    # def df_races_to_strings(self, df_races: pd.DataFrame, fleet: FleetType,
-    #                         table_spec: HtmlTableSpec) -> pd.DataFrame:
-    #     """Convert the races dataframe to strings.
-    #     Values that are discarded are in brackets.
-
-    #     :param series:
-    #     :returns: print ready dataframe
-    #     """
-    #     # Cleanup for display!
-    #     for col in df_races.columns:
-    #         if "Elapsed" in col:
-    #             df_races[col] = df_races[col].apply(seconds_to_hms)
-    #     col_fmts = get_formats(table_spec.race_columns, fleet)
-    #     # Find columns that match canonical names in COLUMN_SPECS can convert to strings:
-    #     for col, fmt in col_fmts:
-    #         if col in df_races.columns:
-    #             df_races[col] = (df_races[col].astype(
-    #                 object).apply(lambda x: (format(x, fmt) # type: ignore
-    #                                          if isinstance(
-    #                     x, (int, float)) else ("" if pd.isna(x) else x))))
-    #     return df_races
 
     def build_display_frame(self, series: Series,
                             table_spec: HtmlTableSpec) -> pd.DataFrame:
@@ -490,38 +351,6 @@ class HTMLResultsExporter(Exporter):
 
         # with pd.option_context("display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_races \t= \n{df_races}')
-        # ==============================================================
-        # CLEANUP
-        # --------------------------------------------------------------
-        # Will add brackets to race values when exporting to HTML
-        # df_races = style_df_races(df_races, fleet, table_spec)
-        # df_races = self.df_races_to_strings(df_races, fleet, table_spec)
-        # --------------------------------------------------------------
-        # # Cleanup for display!
-        # for col in df_races.columns:
-        #     if "Elapsed" in col:
-        #         df_races[col] = df_races[col].apply(
-        #             seconds_to_hms)
-        # # --------------------------------------------------------------
-        # col_fmts = get_formats(table_spec.race_columns, fleet)
-
-        # df_races = df_races.round(5)  # significant figures
-        # formatters = {
-        #     "Pre-Race Handicap": "{:.3f}".format,
-        #     "Post-Race Handicap": "{:.3f}".format,
-        #     "Race Performance": "{:.3f}".format,
-        #     "Performance Increase": "{:.4f}".format,
-        #     # "Elapsed": "{:.0f}".format,
-        #     "Corrected Elapsed": "{:.1f}".format,
-        # }
-        # # Formats columns that may have strings or floats or NaN. Blanks and NaN go to ""
-        # for col, func in formatters.items():
-        #     if col in df_races.columns:
-        #         df_races[col] = df_races[col].astype(
-        #             object).apply(lambda x: func(x) if isinstance(
-        #                 x, (int, float)) else ("" if pd.isna(x) else x))
-        #     # if col == "Elapsed":
-        #     #     df[col] = df["Status"]
         # ==============================================================
         # RESHAPE
         # --------------------------------------------------------------

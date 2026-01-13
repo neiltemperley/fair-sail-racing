@@ -68,6 +68,7 @@ class Series:
         # --------------------------------------------------------------
         self.df_competitors: pd.DataFrame
         self.df_races_raw: pd.DataFrame  # raw race input data.
+        # All series race data (handicaps and placings) without scoring:
         self.df_races: pd.DataFrame = None  # type: ignore multi-index ["Race No", "ID"] with handicap data.
         # Cache for df_races with extra placings and scoring columns:
         self._df_races_placings: pd.DataFrame | None = None  # race placings
@@ -118,6 +119,7 @@ class Series:
     ) -> pd.DataFrame:
         """Raw race data with performance and handicap calcs added.
         Applies the correct handicap model.
+        No scoring!
         Must CALL THIS AFTER CREATING A SERIES.
         :param handicap_model: 
         :returns: 

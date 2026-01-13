@@ -1,16 +1,71 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>{{ series.name }} Results</title>
+  <title>{{ event_name }} — {{fleet}} Results</title>
   <style>
     body { font-family: sans-serif; margin: 2em; }
     table { border-collapse: collapse; width: 100%; margin-bottom: 2em; }
     th, td { border: 1px solid #ddd; padding: 0.5em; text-align: center; }
     th { background: #f0f0f0; }
+    
+    .results-header {
+	text-align: center;
+	margin-bottom: 1.5em;
+    }
+
+    .results-header h1 {
+	font-size: 1.8em;
+	margin: 0;
+  	color: #D44;
+   }
+
+    .results-header h2 {
+	font-size: 1.2em;
+	font-weight: normal;
+	margin: 0.2em 0;
+	color: #444;
+    }
+
+    .results-header h3 {
+	font-size: 1em;
+	font-weight: normal;
+	margin-top: 0.4em;
+	color: #666;
+    }
+
+    .results-header .status {
+	font-style: italic;
+    }
+    
+    .table-footnote {
+	font-size: 0.85em;
+	color: #755;
+	margin-top: 0.4em;
+    }
+    
   </style>
 </head>
+
+<!-- ===== Header block ===== -->
+<header class="results-header">
+  <h1>{{ event_title }} &mdash; {{ fleet }} Results</h1>
+  <h2>{{ event_venue }}</h2>
+  <h3>  {% if event_subtitle %}
+    <span class="event_subtitle">{{ event_subtitle }}</span>
+    {% endif %}
+  </h3>
+</header>
+
 <body>
-  <h1>{{ series.name }} — {{fleet}} Results</h1>
-  {{ table | safe }}
+  <!-- <h1>{ series.name } — {fleet} Results</h1> -->
+  
+  <!-- ===== Results table ===== -->
+  <div class="table-wrapper">
+    {{ table | safe }}
+
+    <div class="table-footnote">
+      <em>{{ footnote | replace('\n', '<br>') | safe }}</em>
+    </div>
+  </div>
 </body>
 </html>

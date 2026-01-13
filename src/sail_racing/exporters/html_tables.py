@@ -30,12 +30,16 @@ class Col(Enum):
     DISCARD = auto()
     ELAPSED = auto()
     ELAPSED_TIME = auto()
+    EVENT_TITLE = auto()
+    EVENT_SUBTITLE = auto()
+    EVENT_VENUE = auto()
     HELM = auto()
     NET_POINTS = auto()
     PERFORMANCE = auto()
     PLACE = auto()
     POINTS = auto()
     POST_RACE_HANDICAP = auto()
+    POST_SERIES_HANDICAP = auto()
     PRE_RACE_HANDICAP = auto()
     PROGRESSIVE_POINTS = auto()
     RANK = auto()
@@ -152,9 +156,17 @@ COLUMN_SPECS: dict[Col, dict[FleetType, ColumnSpec]] = {
         FleetType.SCRATCH:  ColumnSpec(canonical="Net Points", display="Series Pts",     kind="float", fmt="{:.1f}", is_race_data=False, css_class="highlight"),
         FleetType.HANDICAP: ColumnSpec(canonical="Net Points", display="Hcp Series Pts", kind="float", fmt="{:.1f}", is_race_data=False, css_class="highlight"),
     },
+    Col.PERFORMANCE: {
+        FleetType.SCRATCH:  ColumnSpec( canonical="Race Performance",     display="Race Performance", kind="float", fmt="{:.3f}"),
+        FleetType.HANDICAP: ColumnSpec( canonical="Handicap Performance", display="Hcp Performance",  kind="float", fmt="{:.3f}"),
+    },
     Col.POST_RACE_HANDICAP: {
-        FleetType.SCRATCH:  ColumnSpec(canonical="Post-Race Handicap", display="Post-Race Handicap", kind="float",),
+        FleetType.SCRATCH:  ColumnSpec(canonical="Post-Race Handicap", display="Post-Race Handicap", kind="float", fmt="{:.3f}"),
         FleetType.HANDICAP: ColumnSpec(canonical="Post-Race Handicap", display="Post-Race Hcp",      kind="float", fmt="{:.3f}"),
+    },
+    Col.POST_SERIES_HANDICAP: {
+        FleetType.SCRATCH:  ColumnSpec(canonical="Post-Series Handicap", display="Post-Series Handicap", kind="float", fmt="{:.3f}"),
+        FleetType.HANDICAP: ColumnSpec(canonical="Post-Series Handicap", display="Post-Series Hcp",      kind="float", fmt="{:.3f}"),
     },
     Col.PRE_RACE_HANDICAP: {
         FleetType.SCRATCH:  ColumnSpec(canonical="Pre-Race Handicap", display="Pre-Race Handicap", kind="float", fmt="{:.3f}"),
@@ -163,10 +175,6 @@ COLUMN_SPECS: dict[Col, dict[FleetType, ColumnSpec]] = {
     Col.PROGRESSIVE_POINTS: {
         FleetType.SCRATCH:  ColumnSpec( canonical="Progressive Points",          display="Prog. Pts",     kind="float", fmt="{:.1f}"),
         FleetType.HANDICAP: ColumnSpec( canonical="Handicap Progressive Points", display="Hcp Prog. Pts", kind="float", fmt="{:.1f}"),
-    },
-    Col.PERFORMANCE: {
-        FleetType.SCRATCH:  ColumnSpec( canonical="Race Performance",     display="Race Performance", kind="float", fmt="{:.3f}"),
-        FleetType.HANDICAP: ColumnSpec( canonical="Handicap Performance", display="Hcp Performance",  kind="float", fmt="{:.3f}"),
     },
     Col.PLACE: {
         FleetType.SCRATCH:  ColumnSpec( canonical="Place",          display="Place",     kind="string", fmt="{}"), # place is a string e.g. DNF
@@ -199,6 +207,18 @@ COLUMN_SPECS: dict[Col, dict[FleetType, ColumnSpec]] = {
     Col.ELAPSED_TIME: {
         FleetType.SCRATCH:  ColumnSpec("Elapsed Time", "Elapsed Time", kind="timedelta", fmt=fmt_timedelta),
         FleetType.HANDICAP: ColumnSpec("Elapsed Time", "Elapsed Time", kind="timedelta", fmt=fmt_timedelta),
+    },
+   Col.EVENT_TITLE: {
+        FleetType.SCRATCH:  ColumnSpec("Event Title", "Event"),
+        FleetType.HANDICAP: ColumnSpec("Event Title", "Event"),
+    },
+   Col.EVENT_SUBTITLE: {
+        FleetType.SCRATCH:  ColumnSpec("Subtitle", "Subtitle"),
+        FleetType.HANDICAP: ColumnSpec("Subtitle", "Subtitle"),
+    },
+   Col.EVENT_VENUE: {
+        FleetType.SCRATCH:  ColumnSpec("Location", "Location"),
+        FleetType.HANDICAP: ColumnSpec("Location", "Location"),
     },
 }                               # yapf: disable
 

@@ -54,12 +54,13 @@ class SheetSpec:
     columns: list[ColumnSpec]
     pattern: Pattern  # regexp matches
     normalise_fn: Callable[[str, str, str], str] | None = None
-    freeze_panes_corner: str | None = None  # For template.  Typical is ws.freeze_panes = "A2"
+    freeze_panes_corner: str | None = None  # For Excel template.  Typical is ws.freeze_panes = "A2"
     help: Optional[str] = None
     #
     n_sample_sheet_repeats: int | None = None  # Sheet repeats for Races e.g. Race 1, Race 2 etc.
-    sample_rows: Sequence[Sequence[object]] | None = None
-    generate_samples_from_columns: bool = False  # fill sample_rows
+    sample_rows: Sequence[
+        Sequence[object]] | None = None  # For Excel template.
+    generate_samples_from_columns: bool = False  # fill sample_rows. For Excel template.
 
     def generate_sample_rows_from_columns(
             self,
