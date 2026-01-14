@@ -74,8 +74,12 @@ class SeriesScorer:
         n_races = df_races_slice.index.get_level_values(0).nunique()
         logger.debug(f'n_races \t= {n_races}')
         # self.fleet_prefix = "Handicap " if self.fleet == FleetType.HANDICAP else ""
-        n_discards = self.series.discards.get_discards_allowed(
-            race_count=n_races, is_handicap=(self.fleet == FleetType.HANDICAP))
+        if self.fleet is FleetType.HANDICAP:
+            n_discards = self.series.handicap_settings.get_discards_allowed(
+                race_count=n_races)
+        else:
+            n_discards = self.series.scratch_settings.get_discards_allowed(
+                race_count=n_races)
 
         # Make a new Multi-index annotation for later merging with df_races_annotated
         discard_col = f"{self.fleet_prefix}Discard"

@@ -1,6 +1,7 @@
 """Schema
 Doesn't know about render, e.g. openpyxl"""
 from __future__ import annotations
+
 import logging
 import sys
 from dataclasses import dataclass

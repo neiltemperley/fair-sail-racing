@@ -17,6 +17,7 @@ from sail_racing.exporters import get_exporter
 
 from .ema_handicap import ProgressiveEMAHandicapA
 from .excel.specs.competitors import COMPETITORS
+from .excel.specs.settings import SCRATCH_SETTINGS, HANDICAP_SETTINGS
 from .excel.specs.discards import DISCARDS
 from .excel.specs.event import EVENT
 from .excel.specs.handicapping import HANDICAPPING
@@ -100,8 +101,8 @@ def calc_series(
                         run_context=run_context)
         series.calc_races_with_handicap(
             ProgressiveEMAHandicapA(
-                series.df_competitors,
-                series.handicapping.df["Handicap Blending Balance"].iloc[0]))
+                series.df_competitors, series.handicap_settings.
+                df["Handicap Blending Balance"].iloc[0]))
         series.score_series()
         # --------------------------------------------------------------
         # Basic exports
@@ -149,7 +150,7 @@ def make_template(test_raw: bool = False,
 
     WorkbookTemplateWriter.write_workbook(
         Path(output),
-        [EVENT, DISCARDS, HANDICAPPING, COMPETITORS, race],
+        [EVENT, SCRATCH_SETTINGS, HANDICAP_SETTINGS, COMPETITORS, race],
     )
     # logging.info(f"✅ Wrote template '{output}'.")
     print(f"✅ Wrote template '{output}'.")

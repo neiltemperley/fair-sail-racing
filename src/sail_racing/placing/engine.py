@@ -61,6 +61,11 @@ class RacePlacings:
         df[placing_col] = self.series.df_races["Status"]  # e.g. OK, DNC
         df[pts_col] = len(self.series.df_competitors) + 1  # penalty value
 
+        df = df.astype({
+            placing_col: str,
+            pts_col: float,
+        })
+
         # def non_empty(df) -> pd.Series:
         #     """Only non-empty columns."""
         #     return df.loc[:, df.notna().any()]
@@ -88,10 +93,11 @@ class RacePlacings:
                 # logger.debug(f'df_places \t= \n{df_places}')
                 df_places[placing_col] = df_places[time_col].rank(
                     method="min").astype(
-                        "Int64")  # position numbers (ties share same rank)
+                        "Int64").astype(str) # position numbers (ties share same rank) Int64 is nullable. Rank returns floats.
                 # Points with tie averaging (low-point)
                 df_places[pts_col] = (df_places[time_col].rank(
-                    method="average"))
+                    method="average").astype(
+                        float))
 
             if fleet is FleetType.HANDICAP:
                 # Initialise with HER values:
@@ -120,9 +126,16 @@ class RacePlacings:
             #         print(col, df[col].dtype, "←", upd[col].dtype)
 
             # --------------------------------------------------------------
+            # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            #     logger.debug(f'upd[df.columns] \t= \n{upd[df.columns]}')
+            #     logger.debug(f'df.loc[upd.index, df.columns]\t= \n{df.loc[upd.index, df.columns]}')
+            # logger.debug(f'df.columns\t= \n{df.columns}')
+            # logger.debug(f'df.types \t= \n{df.dtypes}') # or df.dtypes["A"]
+            #
             # df.update(upd) # ..AVOID.  THIS HAS PROBLEMS.  Use this:...
             # Update one race in df:
             df.loc[upd.index, df.columns] = upd[df.columns]
+
 
             # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
             #     logger.debug(f'fleet \t= {fleet}')
@@ -130,11 +143,11 @@ class RacePlacings:
             #     logger.debug(f'df.columns \t= \n{df.columns}')
             #     logger.debug(f'upd.index \t= \n{upd.index}') # (Race No, Sail No)
 
-        # --------------------------------------------------------------
-        df = df.astype({
-            placing_col: str,
-            pts_col: float,
-        })
+        # # --------------------------------------------------------------
+        # df = df.astype({
+        #     placing_col: str,
+        #     pts_col: float,
+        # })
         # --------------------------------------------------------------
         # with pd.option_context("display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'fleet = {fleet}; self.df \t= \n{df}')

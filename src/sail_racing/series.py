@@ -8,24 +8,29 @@ import pandas as pd
 
 from sail_racing.excel.models.handicapping import HandicappingSheet
 
-from .excel.models.competitors import CompetitorsSheet
+from .ema_handicap import HandicapModel
 from .excel.models.discards import DiscardsSheet
 from .excel.models.event import EventSheet
+from .excel.models.scratch_settings import ScratchSettingsSheet
+from .excel.models.handicap_settings import HandicapSettingsSheet
+from .excel.models.competitors import CompetitorsSheet
 from .excel.models.races import RaceSheets
-from .excel.specs.handicapping import HANDICAPPING
-from .excel.specs.competitors import COMPETITORS
-from .excel.specs.discards import DISCARDS
+
 from .excel.specs.event import EVENT
+from .excel.specs.settings import SCRATCH_SETTINGS, HANDICAP_SETTINGS
+from .excel.specs.competitors import COMPETITORS
 from .excel.specs.race import RACE
+
+from .excel.specs.discards import DISCARDS
+from .excel.specs.handicapping import HANDICAPPING
+
 from .excel.workbook import ExcelWorkbook
-from .io_spreadsheet import write_input_template
-from .scoring.engine import ScratchScorer, HandicapScorer, SeriesScorer
-from .placing.engine import ScratchPlacings, HandicapPlacings, RacePlacings
-from .utils import FleetType, non_finish_codes, order_columns, race_cols_order
-from .runcontext import RunContext
-from .scoring.result import ScoreResult
 from .exporters.html_tables import Col, colcanonical
-from .ema_handicap import ProgressiveEMAHandicapA, HandicapModel
+from .placing.engine import HandicapPlacings, RacePlacings, ScratchPlacings
+from .runcontext import RunContext
+from .scoring.engine import HandicapScorer, ScratchScorer, SeriesScorer
+from .scoring.result import ScoreResult
+from .utils import FleetType, non_finish_codes, order_columns, race_cols_order
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -75,13 +80,17 @@ class Series:
         self._df_races_scored: pd.DataFrame | None = None  # With discard columns added.
         # --------------------------------------------------------------
         wb = ExcelWorkbook(self.race_series_workbook)
-        wb.resolve_sheets(specs=[EVENT, DISCARDS, HANDICAPPING, COMPETITORS])
+        wb.resolve_sheets(
+            specs=[EVENT, SCRATCH_SETTINGS, HANDICAP_SETTINGS, COMPETITORS])
         wb.resolve_race_sheets(race_spec=RACE)
 
         self.event = EventSheet.from_workbook(wb)
+        self.scratch_settings = ScratchSettingsSheet.from_workbook(wb)
+        self.handicap_settings = HandicapSettingsSheet.from_workbook(wb)
         self.competitors = CompetitorsSheet.from_workbook(wb)
-        self.discards = DiscardsSheet.from_workbook(wb)
-        self.handicapping = HandicappingSheet.from_workbook(wb)
+
+        #self.discards = DiscardsSheet.from_workbook(wb)
+        #self.handicapping = HandicappingSheet.from_workbook(wb)
         self.races_raw = RaceSheets.from_workbook(wb)
         #
         self.df_competitors = self.competitors.df

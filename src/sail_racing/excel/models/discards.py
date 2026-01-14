@@ -42,7 +42,7 @@ class DiscardsSheet(Sheet):
         required_numeric = [
             "Up to and including Race",
             "Discards",
-            "Extra Handicap Establishment Discards",
+            "Handicap Establishment Races",
         ]
         # Drop rows missing required numeric data
         self.df = self.df.dropna(subset=required_numeric)
@@ -58,7 +58,7 @@ class DiscardsSheet(Sheet):
             """
         # New column:
         self.df["Handicap Discards"] = self.df["Discards"] + self.df[
-            "Extra Handicap Establishment Discards"]
+            "Handicap Establishment Races"]
 
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'self.df \t= \n{self.df}')

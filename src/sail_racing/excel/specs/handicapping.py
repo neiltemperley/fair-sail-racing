@@ -28,7 +28,7 @@ HANDICAPPING = SheetSpec(
         ColumnSpec(
             name="Comment",
             pattern=re.compile(r"^(Comment|Note).*", re.I),
-            column_width=70,
+            column_width=65,
             dtype="string",
             is_required=False,
             help="Optional comment can be added here.",

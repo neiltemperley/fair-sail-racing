@@ -276,7 +276,7 @@ def build_styler(df: DataFrame, table_spec: HtmlTableSpec) -> Styler:
 @dataclass
 class HTMLResultsExporter(Exporter):
     template_dir: Path = field(
-        default_factory=lambda: Path(__file__).parent / "templates")
+        default_factory=lambda: Path(__file__).parent / "html_templates")
     filename: str = "results.html"
     env: Environment = field(init=False)
 
