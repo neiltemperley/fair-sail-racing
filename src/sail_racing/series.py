@@ -6,24 +6,16 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from sail_racing.excel.models.handicapping import HandicappingSheet
-
 from .ema_handicap import HandicapModel
-from .excel.models.discards import DiscardsSheet
-from .excel.models.event import EventSheet
-from .excel.models.scratch_settings import ScratchSettingsSheet
-from .excel.models.handicap_settings import HandicapSettingsSheet
 from .excel.models.competitors import CompetitorsSheet
+from .excel.models.event import EventSheet
+from .excel.models.handicap_settings import HandicapSettingsSheet
 from .excel.models.races import RaceSheets
-
-from .excel.specs.event import EVENT
-from .excel.specs.settings import SCRATCH_SETTINGS, HANDICAP_SETTINGS
+from .excel.models.scratch_settings import ScratchSettingsSheet
 from .excel.specs.competitors import COMPETITORS
+from .excel.specs.event import EVENT
 from .excel.specs.race import RACE
-
-from .excel.specs.discards import DISCARDS
-from .excel.specs.handicapping import HANDICAPPING
-
+from .excel.specs.settings import HANDICAP_SETTINGS, SCRATCH_SETTINGS
 from .excel.workbook import ExcelWorkbook
 from .exporters.html_tables import Col, colcanonical
 from .placing.engine import HandicapPlacings, RacePlacings, ScratchPlacings

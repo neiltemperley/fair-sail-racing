@@ -91,7 +91,7 @@ HANDICAP_EXTRA_COLUMNS = [
         ),
         ColumnSpec(
             name="Comment - Discards",
-            pattern=re.compile(r"^(Comment|Note|Help)\s*[-D]+", re.I),
+            pattern=re.compile(r"^(Comment|Note|Help)\s*-\s*[D].*", re.I),
             column_width=35,
             dtype=str,
             help="Optional comment can be added here.",

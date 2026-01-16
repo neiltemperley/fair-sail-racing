@@ -7,8 +7,6 @@ import sys
 from dataclasses import dataclass
 from typing import Callable, Optional, Pattern, Sequence, Union
 
-import pandas as pd
-
 # ##############################################################
 logger = logging.getLogger(__name__)
 handler = logging.StreamHandler(sys.stdout)

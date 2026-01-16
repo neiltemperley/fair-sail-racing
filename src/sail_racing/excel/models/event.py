@@ -4,8 +4,6 @@ import logging
 import sys
 from dataclasses import dataclass
 
-import pandas as pd
-
 from ..specs.event import EVENT
 from ..workbook import ExcelWorkbook
 from .base import Sheet
@@ -32,15 +30,6 @@ class EventSheet(Sheet):
     def from_workbook(cls, wb: ExcelWorkbook) -> EventSheet:
         df = wb.get_sheet(EVENT.name)  # resolved canonical name
         return cls(df, wb.name, sheet_name=EVENT.name, SPEC=EVENT)
-
-    # @classmethod
-    # def from_workbook(cls, wb: ExcelWorkbook) -> "EventSheet":
-    #     """Use this to create a valid EventSheet dataframe"""
-    #     df = wb.get_sheet(cls.SPEC.name)
-    #     cls.normalise(df, workbook_name=wb.name, sheet_name=cls.SPEC.name)
-    #     cls.validate(df, workbook_name=wb.name, sheet_name=cls.SPEC.name)
-    #     cls.process(df)
-    #     return cls(df, wb.name)
 
     def process(self):
         """Extra processing of sheet if required.

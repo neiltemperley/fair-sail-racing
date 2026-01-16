@@ -11,22 +11,19 @@ from pathlib import Path
 
 import pandas as pd
 from cyclopts import App
-from scipy.stats import cumfreq  # pyright: ignore
 
 from sail_racing.exporters import get_exporter
 
 from .ema_handicap import ProgressiveEMAHandicapA
-from .excel.specs.competitors import COMPETITORS
-from .excel.specs.settings import SCRATCH_SETTINGS, HANDICAP_SETTINGS
-from .excel.specs.discards import DISCARDS
-from .excel.specs.event import EVENT
-from .excel.specs.handicapping import HANDICAPPING
-from .excel.specs.race import RACE
-from .excel.writers.template import WorkbookTemplateWriter
-from .series import Series
-from .utils import FleetType, SheetError, SheetWarning, simple_showwarning
-from .runcontext import RunContext  # config info
 from .excel.models.competitors import CompetitorsSheet
+from .excel.specs.competitors import COMPETITORS
+from .excel.specs.event import EVENT
+from .excel.specs.race import RACE
+from .excel.specs.settings import HANDICAP_SETTINGS, SCRATCH_SETTINGS
+from .excel.writers.template import WorkbookTemplateWriter
+from .runcontext import RunContext  # config info
+from .series import Series
+from .utils import SheetError, SheetWarning, simple_showwarning
 
 #from rich.console import Console
 
@@ -45,9 +42,9 @@ pd.set_option("mode.chained_assignment",
               "raise")  # pandas special warnings raise an error
 # ##############################################################
 # permissive (default)
-warnings.simplefilter("default", SheetWarning)
+warnings.simplefilter("default", SheetWarning)  # warning message only.
 # strict
-# warnings.simplefilter("error", SheetWarning)
+# warnings.simplefilter("error", SheetWarning) # throw error with full stack trace
 warnings.showwarning = simple_showwarning
 warnings.simplefilter("error", FutureWarning)  #force traceback
 
@@ -78,11 +75,13 @@ SUPERUSER = os.getenv("SAILRACING_SUPERUSER"
 def calc_series(
     input: str = "Race_Series.xlsx",
     members_only: bool = False,
+    write_back: bool = False,
 ):
     """Calculate race series results to date.
 
     :param input: Excel file Series info.
     :param members_only: True if we only include member in results.
+    :param write_back: Set True to write final handicap results back to Competitors sheet.
 
     """
     run_context = RunContext(
@@ -106,13 +105,13 @@ def calc_series(
         series.score_series()
         # --------------------------------------------------------------
         # Basic exports
-        get_exporter("sanity").export(series)
-        get_exporter("html", filename="scratch_results.html").export(
-            series, table_key="scratch_points")
+        # get_exporter("sanity").export(series)
+        # get_exporter("html", filename="scratch_results.html").export(
+        #     series, table_key="scratch_points")
         get_exporter("html", filename="handicap_results.html").export(
             series, table_key="handicap_points")
         # get_exporter("sailwave").export(series)
-        CompetitorsSheet.update_workbook(series, write_back=True)
+        CompetitorsSheet.update_workbook(series, write_back=write_back)
 
     except SheetError as e:
         print(e)
@@ -200,7 +199,7 @@ def build_run_context(cli, env):
 
     return RunContext(
         allow_invalid_columns=cli.allow_invalid_columns,
-        dump_intermediate=cli.dump_intermediate,
+        #dump_intermediate=cli.dump_intermediate,
         # special_blend_factor=env.get("MYAPP_BLEND_FACTOR"),
     )
 

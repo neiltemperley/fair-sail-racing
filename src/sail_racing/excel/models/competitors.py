@@ -67,38 +67,6 @@ class CompetitorsSheet(Sheet):
         #     logger.debug(f'self.df.types \t= {self.df.dtypes}')
         return self.df
 
-
-#     from datetime import date
-# from pathlib import Path
-# from typing import List
-# import pandas as pd
-
-# @dataclass
-# class CompetitorsSheet(Sheet):
-#     # your existing fields from Sheet: df, workbook_path, sheet_name, SPEC
-
-#     def __post_init__(self):
-#         super().__post_init__()  # existing normalization/validation
-#         self.process()
-
-#     @classmethod
-#     def from_workbook(cls, wb: ExcelWorkbook) -> "CompetitorsSheet":
-#         df = wb.get_sheet(COMPETITORS.name)
-#         return cls(df, wb.name, sheet_name=COMPETITORS.name, SPEC=COMPETITORS)
-
-#     @property
-#     def post_series_cols(self) -> List[str]:
-#         """Return list of Post-Series columns in the dataframe."""
-#         return [c for c in self.df.columns if c.startswith("Post-Series")]
-
-#     def calculate_post_series(self) -> None:
-#         """
-#         Perform Post-Series Handicap calculation in memory.
-#         Replace this logic with your real calculation.
-#         """
-#         # Example: increment Pre-Series Handicap by 0.5
-#         self.df["Post-Series Handicap"] = self.df["Pre-Series Handicap"] + 0.5
-
     @staticmethod
     def update_workbook(
         series: "Series",

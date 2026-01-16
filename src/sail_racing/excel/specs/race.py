@@ -3,13 +3,13 @@ import re
 
 from sail_racing.excel.validation import Validator
 
-from .base import ColumnSpec, SheetSpec
-from ..normalise import Normalise
-
 from ...utils import non_finish_codes
+from ..normalise import Normalise
+from .base import ColumnSpec, SheetSpec
 
 td = Normalise.excel_time_to_timedelta  # method alias
 edv = Normalise.excel_date_value  # method alias
+# ##############################################################
 
 nfc = "\n".join(non_finish_codes)
 

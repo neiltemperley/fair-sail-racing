@@ -1,9 +1,11 @@
 """Schema Only"""
 import re
 
-from .base import ColumnSpec, SheetSpec
-from ..validators.confidence import handicap_confidence
 from ..normalise import Normalise
+from ..validators.confidence import handicap_confidence
+from .base import ColumnSpec, SheetSpec
+
+# ##############################################################
 
 COMPETITORS = SheetSpec(
     name="Competitors",
