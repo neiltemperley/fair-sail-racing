@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from .columns.semantic import canonical
 from .ema_handicap import HandicapModel
 from .excel.models.competitors import CompetitorsSheet
 from .excel.models.event import EventSheet
@@ -17,7 +18,7 @@ from .excel.specs.event import EVENT
 from .excel.specs.race import RACE
 from .excel.specs.settings import HANDICAP_SETTINGS, SCRATCH_SETTINGS
 from .excel.workbook import ExcelWorkbook
-from .exporters.html_tables import Col, colcanonical
+from .exporters.html_tables import Col
 from .placing.engine import HandicapPlacings, RacePlacings, ScratchPlacings
 from .runcontext import RunContext
 from .scoring.engine import HandicapScorer, ScratchScorer, SeriesScorer
@@ -151,6 +152,13 @@ class Series:
                 fleet=FleetType.SCRATCH).compute_race_placings())
             df_handicap_placings = (self._placer(
                 fleet=FleetType.HANDICAP).compute_race_placings())
+
+            # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            #     logger.debug(
+            #         f'df_scratch_placings \t= \n{df_scratch_placings}')
+            #     logger.debug(
+            #         f'df_handicap_placings \t= \n{df_handicap_placings}')
+
             self._df_races_placings = (self.df_races.join(
                 df_scratch_placings).join(df_handicap_placings))
             self._df_races_placings = order_columns(self._df_races_placings,
@@ -207,9 +215,9 @@ class Series:
         :return: None.  Updates self.df_races in place with calculated positions, points, and optional discard flags.
         """
         # Placing are based on this column:
-        time_col = colcanonical(
+        time_col = canonical(
             Col.CORRECTED_ELAPSED,
-            FleetType.HANDICAP) if fleet is FleetType.HANDICAP else colcanonical(
+            FleetType.HANDICAP) if fleet is FleetType.HANDICAP else canonical(
                 Col.ELAPSED, FleetType.SCRATCH)
         # result_prefix = "Handicap " if is_handicap else ""
 
@@ -223,8 +231,8 @@ class Series:
             raise ValueError(
                 "df_races must have MultiIndex with 'Race No' as one level")
 
-        placing_col = colcanonical(Col.PLACE, fleet)  # f"{result_prefix}Placing"
-        pts_col = colcanonical(Col.POINTS, fleet)  # = f"{result_prefix}Points"
+        placing_col = canonical(Col.RACE_PLACE, fleet)  # f"{result_prefix}Placing"
+        pts_col = canonical(Col.RACE_POINTS, fleet)  # = f"{result_prefix}Points"
 
         df[placing_col] = df["Status"]  # None  # pd.NA
         df[pts_col] = len(self.df_competitors) + 1  # np.nan

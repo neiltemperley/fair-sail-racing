@@ -4,22 +4,20 @@ import logging
 import sys
 from dataclasses import dataclass
 from datetime import date
-from openpyxl.comments import Comment
+from typing import TYPE_CHECKING
 
 import pandas as pd
 from openpyxl import load_workbook
-from openpyxl.utils import get_column_letter
 from openpyxl.comments import Comment
+from openpyxl.utils import get_column_letter
 
-from sail_racing.exporters.html_tables import colcanonical
-
-from ...exporters.html_tables import Col, colcanonical
-from ...utils import FleetType, create_unique_id_index
+from ...columns.semantic import canonical
+from ...columns.canonical import Col
+from ...utils import create_unique_id_index
 from ..specs.competitors import COMPETITORS
 from ..workbook import ExcelWorkbook
 from .base import Sheet
 
-from typing import TYPE_CHECKING
 if TYPE_CHECKING:  # prevent circular reference
     from ...series import Series
 
@@ -82,10 +80,8 @@ class CompetitorsSheet(Sheet):
         """
         if not write_back:
             return
-        post_race_handicap = colcanonical(Col.POST_RACE_HANDICAP,
-                                          FleetType.HANDICAP)
-        post_series_handicap = colcanonical(Col.POST_SERIES_HANDICAP,
-                                            FleetType.HANDICAP)
+        post_race_handicap = canonical(Col.POST_RACE_HANDICAP)
+        post_series_handicap = canonical(Col.POST_SERIES_HANDICAP)
 
         df_competitors = series.competitors.df.copy()
 

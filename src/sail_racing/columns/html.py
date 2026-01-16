@@ -106,23 +106,23 @@ HTML_COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.BLEND_FACTOR:       ColumnSpec("_Race", "Blend Factor",      kind="float", fmt="{:.2f}"),
     Col.BOAT_NAME:          ColumnSpec("Competitor", "Boat Name", kind="string", css_class="left-align"),
     Col.CORRECTED_ELAPSED:  ColumnSpec("_Race", "Corrected Elapsed", kind="timedelta", fmt=fmt_timedelta),
-    Col.DISCARD:            ColumnSpec("_Race", "Discard",       kind="bool", is_visible=False),
+    Col.RACE_DISCARD:            ColumnSpec("_Race", "Discard",       kind="bool", is_visible=False),
     Col.ELAPSED:            ColumnSpec("_Race", "Elapsed [s]",   kind="float", fmt="{:.1f}"),
     Col.ELAPSED_TIME:       ColumnSpec("_Race", "Elapsed Time",  kind="timedelta", fmt=fmt_timedelta),
     Col.EVENT_SUBTITLE: ColumnSpec("Event", "Subtitle"),
     Col.EVENT_TITLE:    ColumnSpec("Event", "Event"),
     Col.EVENT_VENUE:    ColumnSpec("Event", "Location"),
-    Col.HANDICAP_DISCARD:     ColumnSpec("_Race",  "Hcp Discard",   kind="bool", is_visible=False),
+    Col.HANDICAP_RACE_DISCARD:     ColumnSpec("_Race",  "Hcp Discard",   kind="bool", is_visible=False),
     Col.HANDICAP_NET_POINTS:  ColumnSpec("Series", "Hcp Points", kind="float", fmt="{:.1f}", css_class="highlight"),
-    Col.HANDICAP_PERFORMANCE: ColumnSpec("_Race",  "Hcp Performance",  kind="float", fmt="{:.3f}"),
-    Col.HANDICAP_PLACE:       ColumnSpec("_Race",  "Hcp Place",  kind="string", fmt="{}"),
-    Col.HANDICAP_POINTS:      ColumnSpec("_Race",  "Hcp Points", kind="float", fmt="{:.1f}", css_class="highlight"), # FIXME
+    Col.HANDICAP_RACE_PERFORMANCE: ColumnSpec("_Race",  "Hcp Performance",  kind="float", fmt="{:.3f}"),
+    Col.HANDICAP_RACE_PLACE:       ColumnSpec("_Race",  "Hcp Place",  kind="string", fmt="{}"),
+    Col.HANDICAP_RACE_POINTS:      ColumnSpec("_Race",  "Hcp Points", kind="float", fmt="{:.1f}", css_class="highlight"), # FIXME
     Col.HANDICAP_PROGRESSIVE_POINTS: ColumnSpec("_Race", "Hcp Prog. Pts", kind="float", fmt="{:.1f}"),
     Col.HELM:                 ColumnSpec("Competitor", "Helm",      kind="string", css_class="left-align"),
     Col.NET_POINTS:           ColumnSpec("Series", "Points",     kind="float", fmt="{:.1f}", css_class="highlight"),
     Col.HANDICAP_NET_POINTS:  ColumnSpec("Series", "Hcp Points", kind="float", fmt="{:.1f}", css_class="highlight"), # FIXME
-    Col.PLACE:                ColumnSpec("_Race",  "Place",      kind="string", fmt="{}"), # place is a string e.g. DNF
-    Col.POINTS:               ColumnSpec("_Race",  "Points",     kind="float", fmt="{:.1f}"),
+    Col.RACE_PLACE:                ColumnSpec("_Race",  "Place",      kind="string", fmt="{}"), # place is a string e.g. DNF
+    Col.RACE_POINTS:               ColumnSpec("_Race",  "Points",     kind="float", fmt="{:.1f}"),
     Col.POST_RACE_HANDICAP:   ColumnSpec("_Race",  "Post-Race Handicap",   kind="float", fmt="{:.3f}"),
     Col.POST_SERIES_HANDICAP: ColumnSpec("_Race",  "Post-Series Handicap", kind="float", fmt="{:.3f}"),
     Col.PRE_RACE_HANDICAP:    ColumnSpec("_Race",  "Pre-Race Handicap",    kind="float", fmt="{:.3f}"),
@@ -172,6 +172,26 @@ def html_header(spec: ColumnSpec,
     if spec.group == "_Race" and race_no is not None:
         return (f"R{race_no}", spec.label)
     return (spec.group, spec.label)
+
+
+def rename_canonical_to_display(cols: tuple[Col, ...]) -> dict[str, str]:
+    """Create a column rename map for DataFrame.rename.
+
+    Maps canonical column names to display names.
+    Intended for use with DataFrame.rename(..., level="Metric").
+    Usage: df.rename( columns=rename_dict(col_specs), level="Metric")
+
+    :param specs: ColumnSpecDEPRECATED definitions
+    :returns: dict mapping canonical -> display names
+    """
+    rename: dict[str, str] = {}
+    for col in cols:
+        if col.value in rename:
+            raise ValueError(f"Duplicate canonical name: {col.value!r}")
+        colspec = HTML_COLUMN_SPECS[col]
+        rename[col.value] = colspec.label
+    # logger.debug(f'rename \t= \n{rename}')
+    return rename
 
 
 def get_column_spec_DEPRECATED(

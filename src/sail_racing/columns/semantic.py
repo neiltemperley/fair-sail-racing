@@ -6,29 +6,34 @@ from enum import Enum, auto
 
 # These have Handicap versions and Scratch versions:
 class SemanticCol(Enum):
-    DISCARD = auto()
+    RACE_DISCARD = auto()
     NET_POINTS = auto()
-    PLACE = auto()
-    POINTS = auto()
+    TOTAL_POINTS = auto()
+    RACE_PLACE = auto()
+    RACE_POINTS = auto()
     PROGRESSIVE_POINTS = auto()
 
 
 SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
-    SemanticCol.DISCARD: {
-        FleetType.SCRATCH: Col.DISCARD,
-        FleetType.HANDICAP: Col.HANDICAP_DISCARD,
+    SemanticCol.RACE_DISCARD: {
+        FleetType.SCRATCH: Col.RACE_DISCARD,
+        FleetType.HANDICAP: Col.HANDICAP_RACE_DISCARD,
     },
     SemanticCol.NET_POINTS: {
         FleetType.SCRATCH: Col.NET_POINTS,
         FleetType.HANDICAP: Col.HANDICAP_NET_POINTS,
     },
-    SemanticCol.PLACE: {
-        FleetType.SCRATCH: Col.PLACE,
-        FleetType.HANDICAP: Col.HANDICAP_PLACE,
+    SemanticCol.TOTAL_POINTS: {
+        FleetType.SCRATCH: Col.TOTAL_POINTS,
+        FleetType.HANDICAP: Col.HANDICAP_TOTAL_POINTS,
     },
-    SemanticCol.POINTS: {
-        FleetType.SCRATCH: Col.POINTS,
-        FleetType.HANDICAP: Col.HANDICAP_POINTS,
+    SemanticCol.RACE_PLACE: {
+        FleetType.SCRATCH: Col.RACE_PLACE,
+        FleetType.HANDICAP: Col.HANDICAP_RACE_PLACE,
+    },
+    SemanticCol.RACE_POINTS: {
+        FleetType.SCRATCH: Col.RACE_POINTS,
+        FleetType.HANDICAP: Col.HANDICAP_RACE_POINTS,
     },
     SemanticCol.PROGRESSIVE_POINTS: {
         FleetType.SCRATCH: Col.PROGRESSIVE_POINTS,
@@ -37,9 +42,10 @@ SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
 }
 
 
-def canonical(col: SemanticCol | Col,
-              *,
-              fleet: FleetType | None = None) -> str:
+def canonical(
+        col: SemanticCol | Col,
+        # *,
+        fleet: FleetType | None = None) -> str:
     """Get the correct canonical name for referencing DataFrame columns.
     Use this as the only interface!
     e.g. canonical(SemanticCol.DISCARD, fleet=fleet)

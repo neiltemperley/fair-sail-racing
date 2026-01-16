@@ -12,7 +12,8 @@ import pandas as pd
 #from .discards import Discards
 from ..utils import FleetType
 from .result import ScoreResult
-
+from ..columns.semantic import SemanticCol, canonical
+from ..columns.canonical import Col
 if TYPE_CHECKING:
     from ..series import Series
 
@@ -71,35 +72,51 @@ class SeriesScorer:
                 race_count=n_races)
 
         # Make a new Multi-index annotation for later merging with df_races_annotated
-        discard_col = f"{self.fleet_prefix}Discard"
+        # discard_col1 = f"{self.fleet_prefix}Discard"
+        discard_col = canonical(SemanticCol.RACE_DISCARD, fleet=self.fleet)
+
         df_slice_discards = pd.DataFrame(index=df_races_slice.index)
         df_slice_discards[discard_col] = False  # initialise all
         results = []
         # df_races_slice[f"{self.fleet_prefix}Discard"] = False  # initialise
         for boat_id, df_boat in df_races_slice.groupby(level="ID", sort=False):
-            total_points = df_boat[f"{self.fleet_prefix}Points"].sum(
-                min_count=1)  # without discards
+            total_points = df_boat[
+                f"{canonical(SemanticCol.RACE_POINTS, fleet=self.fleet)}"].sum(
+                    min_count=1)  # without discards
             #
             # Want highest points then earliest races at end of the list! to comply with A2.1
             # Then we discard from the end of the list.
             dfb_sorted = df_boat.sort_values(
-                by=[f"{self.fleet_prefix}Points", "Race No"],
+                # by=[f"{self.fleet_prefix}Points", "Race No"],
+                by=[
+                    f"{canonical(SemanticCol.RACE_POINTS, fleet=self.fleet)}",
+                    "Race No"
+                ],
                 ascending=[True, False],
             )
 
-            all_race_points = df_boat[f"{self.fleet_prefix}Points"].tolist(
-            )  # points in race order.
-            all_handicaps = df_boat[f"Pre-Race Handicap"].tolist(
-            )  # handicaps (.tolist() converts to float)
-            all_handicaps.append(float(
-                df_boat[f"Post-Race Handicap"].iloc[-1]))
+            #all_race_points = df_boat[f"{self.fleet_prefix}Points"].tolist(
+            all_race_points = df_boat[
+                f"{canonical(SemanticCol.RACE_POINTS, fleet=self.fleet)}"].tolist(
+                )  # points in race order.
+            all_handicaps = df_boat[
+                f"{canonical(Col.PRE_RACE_HANDICAP)}"].tolist(
+                )  # handicaps (.tolist() converts to float)
+            all_handicaps.append(
+                float(
+                    df_boat[f"{canonical(Col.POST_RACE_HANDICAP)}"].iloc[-1]))
             # all_handicaps_str = [f'{h:.4f}' for h in all_handicaps]
             all_handicaps = [round(h, 4) for h in all_handicaps]
             all_race_performances = [
-                round(h, 4) for h in df_boat[f"Race Performance"].tolist()
+                #                round(h, 4) for h in df_boat[f"Race Performance"].tolist()
+                round(h, 4) for h in
+                df_boat[f"{canonical(Col.RACE_PERFORMANCE)}"].tolist()
             ]
             all_handicap_performances = [
-                round(h, 4) for h in df_boat[f"Handicap Performance"].tolist()
+                #round(h, 4) for h in df_boat[f"Handicap Performance"].tolist()
+                round(h, 4)
+                for h in df_boat[f"{canonical(Col.HANDICAP_RACE_PERFORMANCE)}"]
+                .tolist()
             ]
             #
             discarded_races = dfb_sorted.index.get_level_values(
@@ -120,32 +137,42 @@ class SeriesScorer:
                 discarded_races)
             df_slice_discards.loc[dfb_sorted.index[mask], discard_col] = True
 
-            discarded_points = dfb_sorted[f"{self.fleet_prefix}Points"].iloc[
+            race_points_col = f"{canonical(SemanticCol.RACE_POINTS, fleet=self.fleet)}"
+            discarded_points = dfb_sorted[race_points_col].iloc[
                 -n_discards:].tolist()
             tie_break_races = dfb_sorted.index.get_level_values(
                 "Race No")[:-n_discards].tolist()  # only early items
             tie_break_points = dfb_sorted[
-                f"{self.fleet_prefix}Points"].iloc[:-n_discards].tolist()
+                race_points_col].iloc[:-n_discards].tolist()
             df_kept = dfb_sorted.iloc[:-n_discards]  # only early items
-            net_points = df_kept[f"{self.fleet_prefix}Points"].sum(
+            # net_points = df_kept[f"{self.fleet_prefix}Points"].sum(
+            #     min_count=1)  # score on early (non drops)
+            net_points = df_kept[race_points_col].sum(
                 min_count=1)  # score on early (non drops)
             results.append({
-                "ID": boat_id,
+                "ID":
+                boat_id,
                 "All Race Points":
                 all_race_points,  # All races in order.  Same as A8.2 tie breaking.
-                "Total Points": total_points,
-                "Net Points": net_points,  #
+                f"{canonical(SemanticCol.TOTAL_POINTS, fleet=self.fleet)}": total_points,
+                # "Total Points": total_points,
+                f"{canonical(SemanticCol.NET_POINTS, fleet=self.fleet)}": net_points,
+                 # "Net Points": net_points,  #
                 "Dropped Races": discarded_races,
                 "Dropped Points": discarded_points,  # used for checking
-                "A8.1 Tie Break Races": tie_break_races,  # used for checking
-                "A8.1 Tie Break Points": tie_break_points,
+                "A8.1 Tie Break Races":
+                tie_break_races,  # used for checking
+                "A8.1 Tie Break Points":
+                tie_break_points,
                 "A8.2 Tie Break Points":
                 all_race_points,  # used for A8.2 tie breaking
                 "EMA Handicaps":
                 all_handicaps,  # All pre-race and final post-race handicaps 
-                "All Handicap Performances": all_handicap_performances,
-                "All Race Performances": all_race_performances,
-            })
+                "All Handicap Performances":
+                all_handicap_performances,
+                "All Race Performances":
+                all_race_performances,
+            })                  # yapf: disable
 
         df_series = pd.DataFrame(results)
         # df_series_sorted = df_series.sort_values(f"Net Points")
@@ -161,15 +188,15 @@ class SeriesScorer:
         df_slice_scores = df_series_sorted.set_index(
             "ID")  # set index for new frame.
 
-        # Since scores names are fleet agnostic keep track!
+        # Since scores names may be fleet agnostic keep track!
         df_slice_scores.attrs["fleet"] = self.fleet
         df_slice_discards.attrs["fleet"] = self.fleet
-        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df_slice_scores \t= \n{df_slice_scores}')
-            logger.debug(f'df_slice_discards \t= \n{df_slice_discards}')
-            logger.debug(f'df_slice_scores.attrs \t= {df_slice_scores.attrs}')
-            logger.debug(
-                f'df_slice_discards.attrs \t= {df_slice_discards.attrs}')
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_slice_scores \t= \n{df_slice_scores}')
+        #     logger.debug(f'df_slice_discards \t= \n{df_slice_discards}')
+        #     logger.debug(f'df_slice_scores.attrs \t= {df_slice_scores.attrs}')
+        #     logger.debug(
+        #         f'df_slice_discards.attrs \t= {df_slice_discards.attrs}')
 
         sr = ScoreResult(
             n_races_scored=n_races,
@@ -181,8 +208,9 @@ class SeriesScorer:
     def compare_series_rows(self, row_a, row_b):
         """Rows are dictionary keys."""
         # primary comparison: Net Points
-        net_a = row_a["Net Points"]
-        net_b = row_b["Net Points"]
+        net_points = f"{canonical(SemanticCol.NET_POINTS, fleet=self.fleet)}"
+        net_a = row_a[net_points]
+        net_b = row_b[net_points]
 
         if net_a < net_b:
             return -1

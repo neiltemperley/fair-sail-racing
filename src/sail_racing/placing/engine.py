@@ -3,14 +3,15 @@ from __future__ import annotations
 import logging
 import sys
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 import pandas as pd
 
-from ..exporters.html_tables import Col, colcanonical
+from ..columns.semantic import SemanticCol, canonical
+from ..exporters.html_tables import Col
 #from .discards import Discards
 from ..utils import FleetType, non_finish_codes
 
-from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from ..series import Series
 
@@ -50,15 +51,14 @@ class RacePlacings:
                 f'Bad or missing non_finish_codes = {non_finish_codes}')
 
         # Placing are based on this column:
-        time_col = colcanonical(
-            Col.CORRECTED_ELAPSED,
-            FleetType.HANDICAP) if fleet is FleetType.HANDICAP else colcanonical(
-                Col.ELAPSED, FleetType.SCRATCH)
-        placing_col = colcanonical(Col.PLACE, fleet)  # f"{result_prefix}Placing"
-        pts_col = colcanonical(Col.POINTS, fleet)  # = f"{result_prefix}Points"
+        time_col = canonical(
+            Col.CORRECTED_ELAPSED) if fleet is FleetType.HANDICAP else canonical(
+                Col.ELAPSED)
+        placing_col = canonical(SemanticCol.RACE_PLACE, fleet)  # f"{result_prefix}Placing"
+        pts_col = canonical(SemanticCol.RACE_POINTS, fleet)  # = f"{result_prefix}Points"
 
         # Initialise:
-        df[placing_col] = self.series.df_races["Status"]  # e.g. OK, DNC
+        df[placing_col] = self.series.df_races[canonical(Col.STATUS)]  # e.g. OK, DNC yapf: disable
         df[pts_col] = len(self.series.df_competitors) + 1  # penalty value
 
         df = df.astype({

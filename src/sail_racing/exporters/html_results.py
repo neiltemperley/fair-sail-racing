@@ -10,14 +10,14 @@ from pandas import DataFrame
 from pandas.io.formats.style import Styler
 
 from ..columns.html import (HTML_COLUMN_SPECS, ColumnSpec, html_colspec,
-                            html_colspecs, html_header)
+                            html_colspecs, rename_canonical_to_display,
+                            html_header)
 from ..columns.semantic import SemanticCol, canonical, resolve_col
 from ..series import Series
 from ..utils import FleetType
 from .base import Exporter
 from .html_tables import (HTML_TABLES, TABLE_STYLES, Col, HtmlTableSpec,
-                          apply_column_kinds, colcanonical,
-                          rename_canonical_to_display)
+                          apply_column_kinds)
 
 # from sail_racing.excel.specs.discards import DISCARDS
 
@@ -179,7 +179,7 @@ def build_styler(df: DataFrame, table_spec: HtmlTableSpec) -> Styler:
         + [html_colspec(SemanticCol.NET_POINTS,fleet=table_spec.fleet)]
         # + [get_column_spec_DEPRECATED(Col.NET_POINTS,fleet=table_spec.fleet)]
     )
-    logger.debug(f'specs \t= \n{[c.label for c in specs]}')
+    # logger.debug(f'specs \t= \n{[c.label for c in specs]}')
 
     # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
     #     logger.debug(f'df \t= \n{df}')
@@ -188,22 +188,20 @@ def build_styler(df: DataFrame, table_spec: HtmlTableSpec) -> Styler:
     # logger.debug(f'df.columns \t= \n{df.columns}')
     # logger.debug(f'df.columns.names \t= \n{df.columns.names}')
 
-    #discard_col: str = COLUMN_SPECS[Col.DISCARD][table_spec.fleet].display[1]
-    discard_c: Col = resolve_col(SemanticCol.DISCARD, fleet=table_spec.fleet)
-    discard_col: str = html_colspec(SemanticCol.DISCARD, fleet=table_spec.fleet).label
+    discard_col: str = html_colspec(SemanticCol.RACE_DISCARD, fleet=table_spec.fleet).label
 
     # )HTML_COLUMN_SPECS[discard_c].label # display name
 
-    logger.debug(f'discard_col \t= {discard_col}')
-    logger.debug(f'resolve_col(SemanticCol.POINTS, fleet=table_spec.fleet) \t= {resolve_col(SemanticCol.POINTS, fleet=table_spec.fleet)}')
-    logger.warning('FIXME: Maybe extend this list')
-    #race_cols_to_style: list[str] = [COLUMN_SPECS[Col.POINTS][table_spec.fleet].display[1]]
-    race_cols_to_style: list[str] = [
-        HTML_COLUMN_SPECS[resolve_col(SemanticCol.POINTS, fleet=table_spec.fleet)].label,
+    # logger.debug(f'discard_col \t= {discard_col}')
+    # logger.debug(f'resolve_col(SemanticCol.POINTS, fleet=table_spec.fleet) \t= {resolve_col(SemanticCol.RACE_POINTS, fleet=table_spec.fleet)}')
+
+    logger.debug('FIXME: Maybe extend this list')
+    race_cols_to_discard_style: list[str] = [
+        HTML_COLUMN_SPECS[resolve_col(SemanticCol.RACE_POINTS, fleet=table_spec.fleet)].label,
     ]
 
 
-    logger.debug(f'race_cols_to_style \t= {race_cols_to_style}')
+    # logger.debug(f'race_cols_to_style \t= {race_cols_to_style}')
 
     styler: Styler = df.style
     hidden_cols: list[tuple[str, str]] = []
@@ -227,7 +225,7 @@ def build_styler(df: DataFrame, table_spec: HtmlTableSpec) -> Styler:
             )
         if spec.fmt:
             for col in df.columns[cols]:
-                formatters[col] = spec.fmt
+                formatters[col] = spec.fmt # type: ignore
 
         if not spec.is_visible:
             hidden_cols.extend(df.columns[cols])
@@ -241,7 +239,7 @@ def build_styler(df: DataFrame, table_spec: HtmlTableSpec) -> Styler:
         discard_key = (race_no, discard_col)
         # discard_key = html_header(html_colspec(SemanticCol.DISCARD, fleet=table_spec.fleet), ra)
 
-        if key[1] not in race_cols_to_style:
+        if key[1] not in race_cols_to_discard_style:
             continue
 
         if discard_key not in df.columns:
@@ -485,9 +483,9 @@ class HTMLResultsExporter(Exporter):
         }
         html: str = template.render(
             # series=series,
-            event_title=event_row0_display[colcanonical(Col.EVENT_TITLE, fleet)],
-            event_subtitle=event_row0_display[colcanonical(Col.EVENT_SUBTITLE, fleet)],
-            event_venue=event_row0_display[colcanonical(Col.EVENT_VENUE, fleet)],
+            event_title=event_row0_display[canonical(Col.EVENT_TITLE)],
+            event_subtitle=event_row0_display[canonical(Col.EVENT_SUBTITLE)],
+            event_venue=event_row0_display[canonical(Col.EVENT_VENUE)],
             # event_date="Start",
             # status="Preliminary Results",
             fleet="Scratch" if fleet == FleetType.SCRATCH else "Handicap",
@@ -525,7 +523,7 @@ class HTMLResultsExporter(Exporter):
         # --------------------------------------------------------------
         # SWITCH FROM CANONICAL TO DISPLAY NAMES:
         df_races = df_races.copy()
-        logger.debug(f'table_spec.race_columns \t= \n{table_spec.race_cols}')
+        # logger.debug(f'table_spec.race_columns \t= \n{table_spec.race_cols}')
 
         # race_col_specs = [
         #     resolve_column(c, table_spec.fleet)
@@ -577,7 +575,6 @@ class HTMLResultsExporter(Exporter):
         col_net_points = canonical(SemanticCol.NET_POINTS, fleet=fleet)
         points_colspec = html_colspec(SemanticCol.NET_POINTS, fleet=fleet)
         points_col = (points_colspec.group, points_colspec.label)
-        logger.warning('FIXME: Use better name resolution here!')
         if col_net_points in df_scores.columns:
             df_display.insert(
                 len(df_display.columns), # RHS.
