@@ -41,14 +41,37 @@ class Sheet:
                           workbook_name=self.workbook_name,
                           sheet_name=self.sheet_name)
         # Apply data level normalisers:
-        for spec in self.SPEC.columns:
-            if spec.normalise_data_fn:
+        expected = {spec.name: spec for spec in self.SPEC.columns}
+        actual = set(self.df.columns)
+        unexpected = actual - expected.keys()
+        if unexpected:
+            logger.debug(
+                f'\n⚠️ Extra columns found \t= \n  {unexpected}.\n'
+                f'  See sheet {self.sheet_name!r} in workbook {self.workbook_name!r}.'
+            )
+        # missing = { name for name, spec in expected.items()
+        #     if not spec.optional and name not in actual}
+
+        for name, spec in expected.items():
+            if name not in self.df.columns:
+                continue  # optional + missing already handled
+
+            if not spec.normalise_data_fn:
+                continue
+
+            try:
                 self.df[spec.name] = self.df[spec.name].map(
                     partial(
                         spec.normalise_data_fn,
-                        workbook_name=self.workbook_name,  # pyright: ignore
-                        sheet_name=self.sheet_name))  # pyright: ignore
+                        workbook_name=self.workbook_name,  # pyright: ignore 
+                        sheet_name=self.sheet_name))  # pyright: ignore yapf: disable
+            except Exception as exc:
+                raise TypeError(
+                    f"Failed to normalise column name:\n"
+                    f"  spec\t= {spec}\n"
+                    f"  self.df[spec.name]\t= {self.df.columns!r}\n") from exc
         # logger.debug(f'self.df \t= \n{self.df}')
+        return
 
     def validate(self):
         """Validate column names then valid column data if a
@@ -59,10 +82,18 @@ class Sheet:
                                    workbook_name=self.workbook_name,
                                    sheet_name=self.sheet_name)
         for spec in self.SPEC.columns:
-            if spec.validate_data_fn:
+            if not spec.validate_data_fn:
+                continue
+
+            try:
                 self.df[spec.name] = self.df[spec.name].map(
                     partial(
                         spec.validate_data_fn,
                         workbook_name=self.workbook_name,  # pyright: ignore
                         sheet_name=self.sheet_name))  # pyright: ignore
+            except Exception as exc:
+                raise TypeError(f"Failed to validate column name:\n"
+                                f"  Spec   \t= {spec}\n"
+                                f"  Columns\t= {self.df.columns!r}\n") from exc
+
         return

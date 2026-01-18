@@ -66,6 +66,76 @@ class HandicapModel:
         #mad = (deviations - median_residual).abs().median()
         return mad
 
+    def carry_forward_by_id(
+        self,
+        df: pd.DataFrame,
+        *,
+        race_from: int,
+        race_to: int,
+        src_col: str,
+        dst_col: str,
+        initialise: object = np.nan,
+    ) -> None:
+        """Carry values forward from one race to the next by ID.
+
+        Assumes df has a MultiIndex: ('Race No', 'ID').
+
+        - Values are aligned by ID
+        - Missing IDs are skipped
+        - Extra IDs are left initialised
+        - Never raises KeyError or length-mismatch errors
+
+        :param df: 
+        :param race_from: 
+        :param race_to: 
+        :param src_col: 
+        :param dst_col: 
+        :param initialise: 
+        :returns: 
+
+        """
+
+        idx = pd.IndexSlice
+
+        # --- Initialise destination race
+        df.loc[idx[race_to, :], dst_col] = initialise
+
+        # --- Source values
+        src = df.loc[idx[race_from, :], src_col]
+
+        if src.empty:
+            logger.warning(f"No source values to carry forward "
+                           f"(race {race_from} → race {race_to})")
+            return
+
+        # --- Destination IDs
+        dst_ids = df.loc[idx[race_to, :]].index.get_level_values("ID")
+        src_ids = src.index.get_level_values("ID")
+
+        # --- Align by ID
+        common_ids = src_ids.intersection(dst_ids)
+
+        if common_ids.empty:
+            logger.warning(f"No common competitors between race {race_from} "
+                           f"and race {race_to}")
+            return
+
+        # --- Assign aligned values
+        df.loc[idx[race_to, common_ids],
+               dst_col] = src.loc[idx[race_from, common_ids]].values
+
+        # --- Domain-aware logging
+        missing = set(src_ids) - set(dst_ids)
+        extra = set(dst_ids) - set(src_ids)
+
+        if missing:
+            logger.warning(
+                f"Competitors missing in race {race_to}: {sorted(missing)}")
+
+        if extra:
+            logger.info(f"New competitors in race {race_to}: {sorted(extra)}")
+        return
+
 
 @dataclass
 class ProgressiveEMAHandicapA(HandicapModel):
@@ -282,20 +352,53 @@ class ProgressiveEMAHandicapA(HandicapModel):
 
             confidence = self.competitors.loc[boat_id,
                                               "Pre-Series Handicap Confidence"]
+
+            # Collapse Series → scalar
             if isinstance(confidence, pd.Series):
                 confidence = confidence.iloc[0]
-            # logger.debug(f'confidence  \t= "{confidence }"')
-            confidence = confidence.strip().lower()
-            if confidence == "Unknown":
+
+            # logger.debug(f'confidence\t= {confidence!r}')
+
+            # Normalise to string safely
+            if confidence is None or pd.isna(confidence):
+                confidence = ""
+            else:
+                confidence = str(confidence).strip().lower()
+
+            if confidence == "" or confidence == "unknown":
                 sail_no = self.competitors.loc[boat_id, "Sail No"]
                 if isinstance(sail_no, pd.Series):
                     sail_no = sail_no.iloc[0]
+
                 logger.error(
-                    f'\n⚠️ Missing confidence for Sail No "{sail_no}"')
+                    f'\n⚠️ Missing or unknown confidence for Sail No "{sail_no}"'
+                )
                 confidence = "zero"
-            # Get dictionary of blend factors matching confidence:
-            blend_factors = self.BLEND_FACTOR_CONFIDENCES[confidence][
-                "pattern"]
+
+            # Defensive lookup
+            try:
+                blend_factors = self.BLEND_FACTOR_CONFIDENCES[confidence][
+                    "pattern"]
+            except KeyError as exc:
+                raise KeyError(f"Invalid confidence level {confidence!r} "
+                               f"for boat_id={boat_id}") from exc
+
+            # confidence = self.competitors.loc[boat_id,
+            #                                   "Pre-Series Handicap Confidence"]
+            # if isinstance(confidence, pd.Series):
+            #     confidence = confidence.iloc[0]
+            # logger.debug(f'confidence  \t= "{confidence }"')
+            # confidence = confidence.strip().lower()
+            # if confidence == "unknown":
+            #     sail_no = self.competitors.loc[boat_id, "Sail No"]
+            #     if isinstance(sail_no, pd.Series):
+            #         sail_no = sail_no.iloc[0]
+            #     logger.error(
+            #         f'\n⚠️ Missing confidence for Sail No "{sail_no}"')
+            #     confidence = "zero"
+            # # Get dictionary of blend factors matching confidence:
+            # blend_factors = self.BLEND_FACTOR_CONFIDENCES[confidence][
+            #     "pattern"]
 
             factor_idx = 0
             used_factors: list[float] = []
@@ -454,11 +557,54 @@ class ProgressiveEMAHandicapA(HandicapModel):
             if i < len(race_numbers) - 1:
                 # Carry forward Post → next Pre
                 race_next = race_numbers[i + 1]
-                df_races.loc[(race_next, slice(None)), "Pre-Race Handicap"] = \
-                    df_races.loc[(race_n, slice(None)), "Post-Race Handicap"].values
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 2,
-        #                        "display.expand_frame_repr", False):
-        #     logger.debug(f'df_races \t= \n{df_races}')
+
+                self.carry_forward_by_id(df_races,
+                                         race_from=race_n,
+                                         race_to=race_next,
+                                         src_col="Post-Race Handicap",
+                                         dst_col="Pre-Race Handicap")
+
+        #         # Select the rows for the two races
+        #         idx = pd.IndexSlice
+        #         df_next_idx = df_races.loc[idx[race_next, :]].index
+        #         df_prev_vals = df_races.loc[idx[race_n, :],
+        #                                     "Post-Race Handicap"]
+        #         # df_next_idx = df_races.loc[(race_next, slice(None))].index
+        #         # df_prev_vals = df_races.loc[(race_n, slice(None)),
+        #         #                            "Post-Race Handicap"]
+        #         with pd.option_context("display.max_rows", 40, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #             logger.debug(f'df_races \t= \n{df_races}')
+        #             logger.debug(f'df_next_idx \t= \n{df_next_idx}')
+        #             logger.debug(f'df_races.columns \t= {df_races.columns}')
+        #             logger.debug(f'df_races.index \t= {df_races.index}')
+        #             logger.debug(
+        #                 f'df_races.index.name \t= \n{df_races.index.name}')
+        #             logger.debug(
+        #                 f'df_races.index.dtype\t= \n{df_races.index.dtype}')
+        #             # print(df_races.index)        # shows current index values
+        #             # print(df_races.index.name)   # None means unnamed
+        #             # print(df_races.columns)      # see if 'ID' is still a column
+
+        #         logger.warning('FIXME: It\'s multindex so this is wrong')
+        #         # df_next_idx = df_races.loc[idx[race_next, :]].index
+        #         df_races.loc[df_next_idx,
+        #                      "Pre-Race Handicap"] = np.nan  # initialise
+
+        #         # Check if lengths match
+        #         if len(df_next_idx) != len(df_prev_vals):
+        #             logger.warning(
+        #                 "\nSkipping Pre-Race Handicap copy:\n"
+        #                 "  Number of boats differs between Race %s (%d) and Race %s (%d).",
+        #                 race_n, len(df_prev_vals), race_next, len(df_next_idx))
+        #         else:
+        #             # Safe to assign
+        #             df_races.loc[df_next_idx,
+        #                          "Pre-Race Handicap"] = df_prev_vals.values
+        #         # df_races.loc[(race_next, slice(None)), "Pre-Race Handicap"] = \
+        #         #     df_races.loc[(race_n, slice(None)), "Post-Race Handicap"].values
+        # # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 2,
+        # #                        "display.expand_frame_repr", False):
+        # #     logger.debug(f'df_races \t= \n{df_races}')
 
         #
         # --------------------------------------------------------------

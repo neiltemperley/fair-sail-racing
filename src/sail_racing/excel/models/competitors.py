@@ -47,18 +47,27 @@ class CompetitorsSheet(Sheet):
         df["_excel_row"] = range(2, 2 + len(df))
         return cls(df, wb.name, sheet_name=COMPETITORS.name, SPEC=COMPETITORS)
 
+    def validate(self):
+        super().validate()
+        include_mask = self.df[canonical(Col.INCLUDE)] == True
+        if not include_mask.any():
+            logger.error(
+                f'No Competitors included!  Competitors = \n{self.df}')
+
     def process(self) -> pd.DataFrame:
         """Create index ready for matching to Race Sheets
             """
         # Remove rows with missing Sail No
-        self.df = self.df.dropna(subset=["Sail No"])
+        self.df = self.df.dropna(subset=[canonical(Col.SAIL_NO)])
         self.df = create_unique_id_index(self.df,
                                          workbook_name=self.workbook_name,
                                          sheet_name=self.sheet_name)
-        self.df = self.df.astype({
-            "Comment": str,  # coerce type
-            #     "Pre-Series Handicap": "Float64",
-        })
+        logger.warning('FIXME: Kludge')
+        if "Comment" in self.df.columns:
+            self.df = self.df.astype({
+                "Comment": str,  # coerce type
+                #     "Pre-Series Handicap": "Float64",
+            })
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None,
         #                        "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'Competitor self.df \t= \n{self.df}')

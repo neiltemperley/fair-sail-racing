@@ -47,8 +47,8 @@ class Validator:
 
         for specification in specs:
             matches = [
-                col for col in df.columns
-                if specification.pattern.fullmatch(col)
+                col for col in df.columns if isinstance(col, str)
+                and specification.pattern.fullmatch(col)
             ]
 
             if not matches and specification.is_required:

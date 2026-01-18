@@ -12,6 +12,9 @@ class Col(StrEnum):
     BLEND_FACTOR = "Blend Factor"
     BOAT_NAME = "Boat Name"
     CORRECTED_ELAPSED = "Corrected Elapsed"
+    COMMENT = "Comment"
+    CREW = "Crew"
+    CLUB = "Club"
     ELAPSED = "Elapsed"
     ELAPSED_TIME = "Elapsed Time"
     EVENT_SUBTITLE = "Subtitle"
@@ -26,9 +29,12 @@ class Col(StrEnum):
     HANDICAP_TOTAL_POINTS = "Hcp Total Points"
     HELM = "Skipper"
     NET_POINTS = "Net Points"
+    MEMBER = "Member"
     POST_RACE_HANDICAP = "Post-Race Handicap"
     POST_SERIES_HANDICAP = "Post-Series Handicap"
     PRE_RACE_HANDICAP = "Pre-Race Handicap"
+    PRE_SERIES_HANDICAP = "Pre-Series Handicap"
+    PRE_SERIES_HANDICAP_CONFIDENCE = "Pre-Series Handicap Confidence"
     PROGRESSIVE_POINTS = "Progressive Points"
     RACE_DISCARD = "Discard"
     RACE_PERFORMANCE = "Race Performance"
@@ -38,6 +44,9 @@ class Col(StrEnum):
     SAIL_NO = "Sail No"
     STATUS = "Status"
     TOTAL_POINTS = "Total Points"
+    INCLUDE = "Include"
+    START_TIME = "Start Time"
+    START_DATE = "Start Date"
 
 
 # Type alias:

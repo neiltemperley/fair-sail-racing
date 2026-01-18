@@ -3,16 +3,20 @@ from __future__ import annotations
 import logging
 import sys
 from dataclasses import dataclass
+import warnings
 
 import numpy as np
 import pandas as pd
+from pandas.io.stata import _pad_bytes
 
-from ...utils import (SheetError, create_unique_id_index, order_columns,
-                      race_cols_order)
+from ...utils import (SheetError, SheetWarning, create_unique_id_index,
+                      order_columns, race_cols_order)
 from ..specs.race import RACE
 from ..workbook import ExcelWorkbook
 from .base import Sheet
-
+from .competitors import CompetitorsSheet
+from ...columns.semantic import canonical
+from ...columns.canonical import Col
 # ##############################################################
 logger = logging.getLogger(__name__)
 handler = logging.StreamHandler(sys.stdout)
@@ -27,12 +31,18 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 @dataclass
 class RaceSheets:
     races: list[RaceSheet]  # races in order
+    # Need competitors to validate race participants!
 
     @classmethod
-    def from_workbook(cls, wb: ExcelWorkbook) -> RaceSheets:
+    def from_workbook(cls, wb: ExcelWorkbook,
+                      competitors: CompetitorsSheet) -> RaceSheets:
         races_data = wb.get_race_sheets()
         races = [
-            RaceSheet.from_df(df, i, wb.name, sheet_name=sheet_name)
+            RaceSheet.from_df(df,
+                              i,
+                              competitors,
+                              wb.name,
+                              sheet_name=sheet_name)
             for i, sheet_name, df in races_data
         ]
         return cls(races)
@@ -41,38 +51,176 @@ class RaceSheets:
 @dataclass
 class RaceSheet(Sheet):
     race_no: int  # 1...N races in order
+    competitors: CompetitorsSheet
 
     def __post_init__(self):
         super().__post_init__()  # do normalisation and validation
         self.process()
 
     @classmethod
-    def from_df(cls, df: pd.DataFrame, race_no: int, workbook_name: str,
+    def from_df(cls, df: pd.DataFrame, race_no: int,
+                competitors: CompetitorsSheet, workbook_name: str,
                 sheet_name: str) -> RaceSheet:
         return cls(df,
                    workbook_name,
                    sheet_name=sheet_name,
                    SPEC=RACE,
-                   race_no=race_no)
+                   race_no=race_no,
+                   competitors=competitors)
+
+    def validate(self):
+        super().validate()
+        self.df = create_unique_id_index(self.df,
+                                         workbook_name=self.workbook_name,
+                                         sheet_name=self.sheet_name)
+        include_mask = self.competitors.df["Include"] == True
+        logger.warning('FIXME: This belongs elsewhere.')
+        # logger.debug(f'include_mask  \t= \n{include_mask }')
+        if not include_mask.any():
+            logger.error(
+                f'No Competitors included!  Competitors = \n{self.df}')
+        # ==============================================================
+        expected_ids = set(
+            self.competitors.df.index[self.competitors.df[canonical(
+                Col.INCLUDE)]])
+        all_known_ids = set(self.competitors.df.index)
+        present_ids = set(self.df.index)  # assuming ID is the index
+        #
+        missing_ids = expected_ids - present_ids  # should be counted but missing from race.
+        new_unknown_ids = present_ids - all_known_ids  # seen for the first time in this race.  Perhaps an error!
+        non_counted_ids = present_ids - expected_ids  # These shouldn't be counted.
+
+        # ==============================================================
+        if non_counted_ids:
+            # Score as Not Counted.
+            self.df.loc[list(non_counted_ids),
+                        canonical(Col.ELAPSED_TIME)] = "NC"  # Not Counted
+
+        # ==============================================================
+        if missing_ids:
+            logger.warning(
+                "Race %s: %d expected competitors missing: %s",
+                self.race_no,
+                len(missing_ids),
+                sorted(missing_ids),
+            )
+            warnings.warn(
+                SheetWarning(
+                    f'Expected competitors are missing from Race {self.race_no}.\n'
+                    f'  The {len(missing_ids)} missing competitor(s) are: {sorted(missing_ids)}.\n'
+                    f'  They will be awarded "DNC" for this race.',
+                    workbook_name=self.workbook_name,
+                    sheet_name=self.sheet_name,
+                ),
+                stacklevel=2,
+            )
+            # --------------------------------------------------------------
+            # Create race entry from competitor data!
+            # index = missing competitor IDs
+            idx = self.competitors.df.index.intersection(missing_ids)
+            # logger.debug(f'idx \t= \n{idx}')
+            # sail numbers indexed by ID
+            sail_nos = self.competitors.df.loc[idx, canonical(Col.SAIL_NO)]
+            # build rows for df_races
+            df_new = pd.DataFrame(
+                {
+                    canonical(Col.SAIL_NO):
+                    sail_nos,
+                    canonical(Col.ELAPSED_TIME):
+                    "DNC",
+                    canonical(Col.COMMENT):
+                    "Missing entry for this competitor added!",
+                },
+                index=idx,
+            )
+            self.df = pd.concat([self.df, df_new])
+
+        # ==============================================================
+        # Extra boats or not included boats are in this race.
+        if new_unknown_ids:
+            extra_sailnos = list(self.df.loc[list(new_unknown_ids),
+                                             canonical(Col.SAIL_NO)])
+            logger.warning(
+                "Race %s: %d unrecognised competitors present: %s",
+                self.race_no,
+                len(new_unknown_ids),
+                sorted(new_unknown_ids),
+            )
+            warnings.warn(
+                SheetWarning(
+                    f'Extra unrecognised competitors participated in Race {self.race_no}.\n'
+                    # f'  The {len(extra_ids)} extra competitor(s) IDs are: {sorted(extra_ids)}.\n'
+                    f'  The {len(new_unknown_ids)} extra competitor(s) Sail Nos are: {extra_sailnos}.',
+                    workbook_name=self.workbook_name,
+                    sheet_name=self.sheet_name,
+                ),
+                stacklevel=2,
+            )
+            # Score as Not Counted.
+            self.df.loc[list(new_unknown_ids),
+                        canonical(Col.ELAPSED_TIME)] = "NC"  # Not Counted
+            # Create matching entry in self.competitors.df
+            idx = list(new_unknown_ids)
+            sail_nos = self.df.loc[idx, canonical(Col.SAIL_NO)]
+            df_new = pd.DataFrame(
+                {
+                    canonical(Col.SAIL_NO):
+                    sail_nos,
+                    canonical(Col.BOAT_NAME):
+                    "[Unknown CHECK YOUR DATA!]",
+                    canonical(Col.HELM):
+                    "[Unknown CHECK YOUR DATA!]",
+                    canonical(Col.CREW):
+                    "[Unknown CHECK YOUR DATA!]",
+                    canonical(Col.CLUB):
+                    "[Unknown CHECK YOUR DATA!]",
+                    canonical(Col.PRE_SERIES_HANDICAP):
+                    1.0,
+                    canonical(Col.PRE_SERIES_HANDICAP_CONFIDENCE):
+                    "Zero",
+                    canonical(Col.INCLUDE):
+                    False,
+                    canonical(Col.MEMBER):
+                    False,
+                    canonical(Col.COMMENT):
+                    f"Missing entry for this competitor added from sheet {self.sheet_name}!",
+                },
+                index=idx,  # type: ignore
+            )
+            self.competitors.df = pd.concat([self.competitors.df, df_new])
+
+            # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            #     logger.debug(f'self.df \t= \n{self.df}')
+            #     logger.debug(f'self.competitors.df \t= \n{self.competitors.df}')
+            #     logger.debug(f'extra_ids \t= {extra_ids}')
+
+        # logger.debug(f'missing_ids \t= \n{missing_ids}')
+        # ==============================================================
+        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'self.competitors.df \t= \n{self.competitors.df}')
+            logger.debug(f'extra_ids \t= {new_unknown_ids}')
+            logger.debug(f'self.df \t= \n{self.df}')
+            logger.debug(f'missing_ids \t= \n{missing_ids}')
+        return
 
     def process(self):
         """Calculate elapsed times and related times.
         TODO: Deal with races that go overnight and Start Time is really a datetime.
         This assumes all data is valid or None.
             """
-        self.df = self.df.dropna(subset=["Sail No"
+        self.df = self.df.dropna(subset=[canonical(Col.SAIL_NO)
                                          ])  # drop rows without sail numbers
         #logger.debug(f'df_race_raw \t= \n{df_race_raw}')
         # --------------------------------------------------------------
         # df_race = init_df_race()
         rows = []
         for _, row in self.df.iterrows():  # Row by row...
-            start_time = self.df["Start Time"].iloc[0]
+            start_time = self.df[canonical(Col.START_TIME)].iloc[0]
             elapsed_s: float = 0
             # --------------------------------------------------------------
             result = {
-                "Sail No": row["Sail No"],
-                "Start Date": self.df["Start Date"].iloc[0],
+                "Sail No": row[canonical(Col.SAIL_NO)],
+                "Start Date": self.df[canonical(Col.START_DATE)].iloc[0],
                 "Start Time": start_time,
             }
             # --------------------------------------------------------------

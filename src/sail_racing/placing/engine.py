@@ -74,39 +74,113 @@ class RacePlacings:
         for race_no, df_race in self.series.df_races.groupby(level="Race No",
                                                              sort=False):
 
-            her_points = len(self.series.df_competitors)
-            invalid_pts = len(self.series.df_competitors) + 1
+            n_competitors = len(self.series.df_competitors)
+            her_points = n_competitors
+            invalid_pts = n_competitors + 1
 
             # Subset of racers to score:
-            her_mask = df_race["HER"]  #
-            valid_mask = df_race["Valid"]
+            if "Valid" not in df_race.columns:
+                raise KeyError('"Valid" column missing from df_race')
+            valid_mask = (df_race["Valid"].fillna(False).astype(bool))
+            # logger.debug(f'valid_mask \t= \n{valid_mask}')
 
             if fleet is FleetType.HANDICAP:
-                df_places = df_race.loc[(valid_mask & ~her_mask)].sort_values(time_col).copy() # yapf: disable
-                df_non_places = df_race.loc[~(valid_mask & ~her_mask)].copy()
+                if "HER" not in df_race.columns:
+                    raise KeyError('"HER" column missing from df_race (HANDICAP fleet)')
+                her_mask = (df_race["HER"].fillna(False).astype(bool))
             else:
-                df_places = df_race.loc[valid_mask].sort_values(time_col).copy() # yapf: disable
-                df_non_places = df_race.loc[~valid_mask].copy()
+                her_mask = None  # not used
 
-            # Assign positions with ties handled (average position)
-            if not df_places.empty:
-                # logger.debug(f'df_places \t= \n{df_places}')
-                df_places[placing_col] = df_places[time_col].rank(
-                    method="min").astype(
-                        "Int64").astype(str) # position numbers (ties share same rank) Int64 is nullable. Rank returns floats.
-                # Points with tie averaging (low-point)
-                df_places[pts_col] = (df_places[time_col].rank(
-                    method="average").astype(
-                        float))
-
+            # --- Subset racers ---
             if fleet is FleetType.HANDICAP:
-                # Initialise with HER values:
+                place_mask = valid_mask & ~her_mask
+            else:
+                place_mask = valid_mask
+
+            df_places = df_race.loc[place_mask].sort_values(time_col).copy()
+            df_non_places = df_race.loc[~place_mask].copy()
+
+            # --- Assign placings & points ---
+            if not df_places.empty:
+                # Placings (ties share lowest rank)
+                df_places[placing_col] = (
+                    df_places[time_col]
+                    .rank(method="min")
+                    .astype("Int64") # position numbers (ties share same rank) Int64 is nullable. Rank returns floats.
+                    .astype(str)
+                )
+
+                # Points (low-point system, averaged for ties)
+                df_places[pts_col] = (
+                    df_places[time_col]
+                    .rank(method="average")
+                    .astype(float)
+                )
+
+            # Initialise values for Non-placing boats:
+            if fleet is FleetType.HANDICAP:
                 df_non_places[placing_col] = "HER"
-                df_non_places[pts_col] = her_points  # N competitors
-            # Override with invalid races:
-            invalid_mask = ~df_non_places["Valid"]
-            df_non_places.loc[invalid_mask, placing_col] = df_non_places.loc[invalid_mask, "Status"] # yapf: disable
-            df_non_places.loc[invalid_mask, pts_col] = invalid_pts
+                df_non_places[pts_col] = her_points
+
+            # logger.debug(f'df_non_places \t= \n{df_non_places}')
+            # Ensure df_non_places is not empty
+            if not df_non_places.empty:
+                invalid_mask = ~df_non_places["Valid"].fillna(False).astype(bool)
+
+                # Ensure column exists
+                if pts_col not in df_non_places.columns:
+                    df_non_places[pts_col] = invalid_pts
+
+                # Only assign if there is at least one invalid row
+                if invalid_mask.any():
+                    df_non_places.loc[invalid_mask, pts_col] = invalid_pts # overwrite any HERs
+
+                    if "Status" not in df_non_places.columns:
+                        raise KeyError('"Status" column missing from df_race')
+                    # logger.debug(f'invalid_mask \t= \n{invalid_mask}')
+                    df_non_places.loc[invalid_mask, placing_col] = (df_non_places.loc[invalid_mask, "Status"].astype(str))
+                    # df_non_places.loc[invalid_mask, pts_col] = invalid_pts
+
+            # logger.debug(f'df_non_places \t= \n{df_non_places}')
+
+            # ##############################################################
+
+            # # her_points = len(self.series.df_competitors)
+            # # invalid_pts = len(self.series.df_competitors) + 1
+
+            # # Subset of racers to score:
+            # her_mask = df_race["HER"]  #
+            # valid_mask = df_race["Valid"]
+
+            # # if fleet is FleetType.HANDICAP:
+            # #     df_places = df_race.loc[(valid_mask & ~her_mask)].sort_values(time_col).copy() # yapf: disable
+            # #     df_non_places = df_race.loc[~(valid_mask & ~her_mask)].copy()
+            # # else:
+            # #     df_places = df_race.loc[valid_mask].sort_values(time_col).copy() # yapf: disable
+            # #     df_non_places = df_race.loc[~valid_mask].copy()
+
+            # # Assign positions with ties handled (average position)
+            # if not df_places.empty:
+            #     # logger.debug(f'df_places \t= \n{df_places}')
+            #     df_places[placing_col] = df_places[time_col].rank(
+            #         method="min").astype(
+            #             "Int64").astype(str) # position numbers (ties share same rank) Int64 is nullable. Rank returns floats.
+            #     # Points with tie averaging (low-point)
+            #     df_places[pts_col] = (df_places[time_col].rank(
+            #         method="average").astype(
+            #             float))
+
+            # if fleet is FleetType.HANDICAP:
+            #     # Initialise with HER values:
+            #     df_non_places[placing_col] = "HER"
+            #     df_non_places[pts_col] = her_points  # N competitors
+            # # Override with invalid races:
+            # invalid_mask = ~df_non_places["Valid"]
+            # df_non_places.loc[invalid_mask, placing_col] = df_non_places.loc[invalid_mask, "Status"] # yapf: disable
+            # logger.debug(f'df_race["Valid"] \t= \n{df_race["Valid"]}')
+            # logger.debug(f'invalid_mask \t= \n{invalid_mask}')
+            # logger.debug(f'pts_col \t= \n{pts_col}')
+            # df_non_places.loc[invalid_mask, pts_col] = invalid_pts
 
             # Reconstruct race results:
             #upd = pd.concat([non_empty(df_places), non_empty(df_non_places)])

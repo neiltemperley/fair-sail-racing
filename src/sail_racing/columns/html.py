@@ -97,32 +97,28 @@ def materialise_display(
 
 
 # ==============================================================
-
-#ColumnEntry = ColumnSpec | dict[FleetType, ColumnSpec]
-
-# Two types of entry a permitted. Fleet independent and fleet dependent.
 # Note: _Race gets replaced by "R1", "R2" etc.
 HTML_COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.BLEND_FACTOR:       ColumnSpec("_Race", "Blend Factor",      kind="float", fmt="{:.2f}"),
     Col.BOAT_NAME:          ColumnSpec("Competitor", "Boat Name", kind="string", css_class="left-align"),
     Col.CORRECTED_ELAPSED:  ColumnSpec("_Race", "Corrected Elapsed", kind="timedelta", fmt=fmt_timedelta),
-    Col.RACE_DISCARD:            ColumnSpec("_Race", "Discard",       kind="bool", is_visible=False),
+    Col.RACE_DISCARD:       ColumnSpec("_Race", "Discard",       kind="bool", is_visible=False),
     Col.ELAPSED:            ColumnSpec("_Race", "Elapsed [s]",   kind="float", fmt="{:.1f}"),
     Col.ELAPSED_TIME:       ColumnSpec("_Race", "Elapsed Time",  kind="timedelta", fmt=fmt_timedelta),
     Col.EVENT_SUBTITLE: ColumnSpec("Event", "Subtitle"),
     Col.EVENT_TITLE:    ColumnSpec("Event", "Event"),
     Col.EVENT_VENUE:    ColumnSpec("Event", "Location"),
-    Col.HANDICAP_RACE_DISCARD:     ColumnSpec("_Race",  "Hcp Discard",   kind="bool", is_visible=False),
+    Col.HANDICAP_RACE_DISCARD:       ColumnSpec("_Race",  "Hcp Discard",   kind="bool", is_visible=False),
     Col.HANDICAP_NET_POINTS:  ColumnSpec("Series", "Hcp Points", kind="float", fmt="{:.1f}", css_class="highlight"),
-    Col.HANDICAP_RACE_PERFORMANCE: ColumnSpec("_Race",  "Hcp Performance",  kind="float", fmt="{:.3f}"),
-    Col.HANDICAP_RACE_PLACE:       ColumnSpec("_Race",  "Hcp Place",  kind="string", fmt="{}"),
-    Col.HANDICAP_RACE_POINTS:      ColumnSpec("_Race",  "Hcp Points", kind="float", fmt="{:.1f}", css_class="highlight"), # FIXME
+    Col.HANDICAP_RACE_PERFORMANCE:   ColumnSpec("_Race", "Hcp Performance",  kind="float", fmt="{:.3f}"),
+    Col.HANDICAP_RACE_PLACE:         ColumnSpec("_Race", "Hcp Place",  kind="string", fmt="{}"),
+    Col.HANDICAP_RACE_POINTS:        ColumnSpec("_Race", "Hcp Points", kind="float", fmt="{:.1f}", css_class="highlight"),
     Col.HANDICAP_PROGRESSIVE_POINTS: ColumnSpec("_Race", "Hcp Prog. Pts", kind="float", fmt="{:.1f}"),
     Col.HELM:                 ColumnSpec("Competitor", "Helm",      kind="string", css_class="left-align"),
     Col.NET_POINTS:           ColumnSpec("Series", "Points",     kind="float", fmt="{:.1f}", css_class="highlight"),
     Col.HANDICAP_NET_POINTS:  ColumnSpec("Series", "Hcp Points", kind="float", fmt="{:.1f}", css_class="highlight"), # FIXME
-    Col.RACE_PLACE:                ColumnSpec("_Race",  "Place",      kind="string", fmt="{}"), # place is a string e.g. DNF
-    Col.RACE_POINTS:               ColumnSpec("_Race",  "Points",     kind="float", fmt="{:.1f}"),
+    Col.RACE_PLACE:           ColumnSpec("_Race",  "Place",      kind="string", fmt="{}"), # place is a string e.g. DNF
+    Col.RACE_POINTS:          ColumnSpec("_Race",  "Points",     kind="float", fmt="{:.1f}"),
     Col.POST_RACE_HANDICAP:   ColumnSpec("_Race",  "Post-Race Handicap",   kind="float", fmt="{:.3f}"),
     Col.POST_SERIES_HANDICAP: ColumnSpec("_Race",  "Post-Series Handicap", kind="float", fmt="{:.3f}"),
     Col.PRE_RACE_HANDICAP:    ColumnSpec("_Race",  "Pre-Race Handicap",    kind="float", fmt="{:.3f}"),
@@ -192,34 +188,3 @@ def rename_canonical_to_display(cols: tuple[Col, ...]) -> dict[str, str]:
         rename[col.value] = colspec.label
     # logger.debug(f'rename \t= \n{rename}')
     return rename
-
-
-def get_column_spec_DEPRECATED(
-    col: Col,
-    *,
-    fleet: FleetType,
-) -> ColumnSpec:
-    """Use this do get a column.
-    e.g. 
-    get_column_spec(Col.EVENT_VENUE)
-    get_column_spec(Col.NET_POINTS, fleet)
-
-    :param col: 
-    :param fleet: SCRATCH or HANDICAP
-    :returns: 
-    """
-    entry = HTML_COLUMN_SPECS[col]
-    if isinstance(entry, ColumnSpec):
-        return entry
-    return entry[fleet]
-
-
-def get_column_specs_DEPRECATED(cols: tuple[Col, ...],
-                                fleet: FleetType) -> list[ColumnSpec]:
-    """Get ColumnSpecs matching cols.
-    :param cols: 
-    :param fleet: Scratch or Handicap fleets.
-    :returns: 
-
-    """
-    return [get_column_spec_DEPRECATED(col, fleet=fleet) for col in cols]

@@ -1,7 +1,11 @@
 """Usage:
 cd to Sail_Racing/
 poetry env activate
-python -m sail_racing.cli"""
+python -m sail_racing.cli
+OR
+Emacs, realgud:pdb  poetry run python -m pdb -m sail_racing.cli calc-series z1Race_Series-Template.xlsx
+And compilation minor mode in realgud buffer.
+"""
 import logging
 import os
 import sys

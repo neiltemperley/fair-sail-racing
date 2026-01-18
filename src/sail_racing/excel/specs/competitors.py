@@ -75,6 +75,7 @@ COMPETITORS = SheetSpec(
             column_width=10,
             dtype=
             "string",
+            is_required=True,
             help=
             "Confidence level in \"Pre-Series Handicap\" of (which might be an estimate).\n\n"
             "Permitted Values:\nHigh\nMedium\nLow\nZero\n\n"
@@ -90,6 +91,7 @@ COMPETITORS = SheetSpec(
             pattern=re.compile(r"^(Include).*", re.I),
             column_width=10,
             dtype="string",
+            is_required=True,
             help=
             "Whether to include this competitor in the series.\nYes OR No.",
             examples=["Yes", "No", "Yes", "Yes", "Yes"],
@@ -100,10 +102,10 @@ COMPETITORS = SheetSpec(
             pattern=re.compile(r"^(Member).*", re.I),
             column_width=10,
             dtype="string",
+            is_required=False,
             help=
             "Whether this boat is a member of the organising body instead of a visitor.\nYes OR No.",
             examples=["Yes", "Yes", "Yes", "No", "Yes"],
-            is_required=False,
             normalise_data_fn=Normalise.yes_no_value,
         ),
         ColumnSpec(

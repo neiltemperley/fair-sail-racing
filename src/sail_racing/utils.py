@@ -142,7 +142,7 @@ class WorkBookError(Exception):
         super().__init__(message)
 
     def __str__(self):
-        return f'❌ {self.message}\n See workbook \'{self.workbook_name}\'.'
+        return f'❌ {self.message}\n  See workbook \'{self.workbook_name}\'.'
 
 
 class WorkBookWarning(UserWarning):
@@ -158,7 +158,7 @@ class WorkBookWarning(UserWarning):
         super().__init__(message)
 
     def __str__(self):
-        return f'⚠️ {self.message}\n See workbook \'{self.workbook_name}\'.'
+        return f'⚠️ {self.message}\n  See workbook \'{self.workbook_name}\'.'
 
 
 class SheetError(Exception):
@@ -179,7 +179,7 @@ class SheetError(Exception):
         super().__init__(message)
 
     def __str__(self):
-        return f'❌ {self.message}\n See sheet \'{self.sheet_name}\' of workbook \'{self.workbook_name}\'.'
+        return f'❌ {self.message}\n  See sheet \'{self.sheet_name}\' of workbook \'{self.workbook_name}\'.'
 
 
 class SheetWarning(UserWarning):
@@ -200,7 +200,7 @@ class SheetWarning(UserWarning):
         super().__init__(message)
 
     def __str__(self):
-        return f'⚠️ {self.message}\n See sheet \'{self.sheet_name}\' of workbook \'{self.workbook_name}\'.'
+        return f'⚠️ {self.message}\n  See sheet \'{self.sheet_name}\' of workbook \'{self.workbook_name}\'.'
 
 
 def simple_showwarning(message,
@@ -241,36 +241,36 @@ def is_time_format(hms_str: str) -> bool:
     return bool(re.fullmatch(r"\d{1,2}:\d{2}:\d{2}", hms_str))
 
 
-def write_spreadsheet(df: pd.DataFrame,
-                      filename: str,
-                      sheet_name="Sheet1",
-                      index=False):
-    """
-    Write a DataFrame to .xlsx or .ods automatically based on file extension.
-    
-    Args:
-        df: pandas DataFrame to write
-        filename: output file path
-        sheet_name: name of the sheet (default "Sheet1")
-        index: whether to write the DataFrame index (default False)
-    """
-    ext = os.path.splitext(filename)[1].lower()
+# def write_spreadsheet(df: pd.DataFrame,
+#                       filename: str,
+#                       sheet_name="Sheet1",
+#                       index=False):
+#     """
+#     Write a DataFrame to .xlsx or .ods automatically based on file extension.
 
-    # if ext == ".xls":
-    #     engine = "xlwt"
-    if ext == ".xlsx":
-        engine = "openpyxl"
-    elif ext == ".ods":
-        engine = "odf"
-    else:
-        raise ValueError(
-            f"Unsupported spreadsheet extension: {ext}. Use .xlsx or .ods")
+#     Args:
+#         df: pandas DataFrame to write
+#         filename: output file path
+#         sheet_name: name of the sheet (default "Sheet1")
+#         index: whether to write the DataFrame index (default False)
+#     """
+#     ext = os.path.splitext(filename)[1].lower()
 
-    # Write the DataFrame
-    with pd.ExcelWriter(filename, engine=engine) as writer:
-        df.to_excel(writer, sheet_name=sheet_name, index=index)
-        logger.info(
-            f"✅ DataFrame written to {filename} using engine '{engine}'")
+#     # if ext == ".xls":
+#     #     engine = "xlwt"
+#     if ext == ".xlsx":
+#         engine = "openpyxl"
+#     elif ext == ".ods":
+#         engine = "odf"
+#     else:
+#         raise ValueError(
+#             f"Unsupported spreadsheet extension: {ext}. Use .xlsx or .ods")
+
+#     # Write the DataFrame
+#     with pd.ExcelWriter(filename, engine=engine) as writer:
+#         df.to_excel(writer, sheet_name=sheet_name, index=index)
+#         logger.info(
+#             f"✅ DataFrame written to {filename} using engine '{engine}'")
 
 
 def normalise_member(x):
@@ -354,91 +354,88 @@ def to_capitalized_with_spaces(s):
     return s.title()
 
 
-def race_label(race_no: int) -> str:
-    """Create a column label for presentation.
+# def race_label(race_no: int) -> str:
+#     """Create a column label for presentation.
 
-    :param race_no: from Race_No index.
-    :returns: short hand name "R1", "R2" etc.
+#     :param race_no: from Race_No index.
+#     :returns: short hand name "R1", "R2" etc.
 
-    """
-    if race_no < 1:
-        raise ValueError(f"Invalid race number: {race_no}")
-    return f"R{race_no}"
+#     """
+#     if race_no < 1:
+#         raise ValueError(f"Invalid race number: {race_no}")
+#     return f"R{race_no}"
 
+# def normalise_competitor_headers(df: pd.DataFrame, regex_map: dict):
+#     """Normalise headers to standard names.
+#     A partial match is sufficient.
 
-def normalise_competitor_headers(df: pd.DataFrame, regex_map: dict):
-    """Normalise headers to standard names.
-    A partial match is sufficient.
-    
+#     :param df: input dataframe.
+#     :param regex_map: map acceptable names to internal preferred names.
+#         e.g. competitor_headers_map = {
+#           r"helm|skipper|helms?": "Skipper",
+#           r"crew": "Crew",
+#           r"sail[\\s_]*no|sail[\\s_]*number|sail": "Sail Number",
+#           r"boat[\\s_]*name|name": "Boat Name",
+#           r"sailing[\\s_]*club|club": "Club",
+#           r"tansw[\\s_]*member|member": "Member",
+#           r"include": "Include",
+#           r"sailing[\\s_]*club|c|club": "Club",
+#         }
+#     :returns: modified dataframe.
 
-    :param df: input dataframe.
-    :param regex_map: map acceptable names to internal preferred names.
-        e.g. competitor_headers_map = {
-          r"helm|skipper|helms?": "Skipper",
-          r"crew": "Crew",
-          r"sail[\\s_]*no|sail[\\s_]*number|sail": "Sail Number",
-          r"boat[\\s_]*name|name": "Boat Name",
-          r"sailing[\\s_]*club|club": "Club",
-          r"tansw[\\s_]*member|member": "Member",
-          r"include": "Include",
-          r"sailing[\\s_]*club|c|club": "Club",
-        }   
-    :returns: modified dataframe.
+#     """
+#     new_cols = []
+#     for col in df.columns:
+#         col_clean = col.strip().lower()
+#         replaced = None
 
-    """
-    new_cols = []
-    for col in df.columns:
-        col_clean = col.strip().lower()
-        replaced = None
+#         for pattern, preferred in regex_map.items():
+#             if re.fullmatch(pattern, col_clean) or re.search(
+#                     pattern, col_clean):
+#                 replaced = preferred
+#                 break
 
-        for pattern, preferred in regex_map.items():
-            if re.fullmatch(pattern, col_clean) or re.search(
-                    pattern, col_clean):
-                replaced = preferred
-                break
+#         new_cols.append(replaced if replaced else col)
+#     df.columns = new_cols
+#     return df
 
-        new_cols.append(replaced if replaced else col)
-    df.columns = new_cols
-    return df
+# def check_headers(df: pd.DataFrame,
+#                   valid_headers: list[str],
+#                   filename: Path,
+#                   sheetname: str = "",
+#                   is_report_unexpected: bool = False):
+#     """Check expected headers are valid
 
-
-def check_headers(df: pd.DataFrame,
-                  valid_headers: list[str],
-                  filename: Path,
-                  sheetname: str = "",
-                  is_report_unexpected: bool = False):
-    """Check expected headers are valid
-
-    :param df: 
-    :param valid_headers: valid headers
-    :returns: True if all OK, else False.
-    """
-    # Compute issues
-    missing_headers = [h for h in valid_headers if h not in df.columns]
-    unexpected_headers = [h for h in df.columns if h not in valid_headers]
-    # Report
-    source = ""
-    if filename:
-        source += f" in file \"{filename}\""
-    if sheetname:
-        source += f", in sheet \"{sheetname}\""
-    if missing_headers or (unexpected_headers and is_report_unexpected):
-        s = "⚠️ Header name issues found"
-        logger.error(f'\n{s}{source}:', stacklevel=2)
-        if missing_headers:
-            print("  Missing expected headers:", missing_headers)
-        if unexpected_headers:
-            print("  Unexpected or misspelt headers:", unexpected_headers)
-        print("\
-  NOTE: Make sure the first row (only) has the correct header names!\n\
-        The second row and following should be data!")
-        logger.debug(f'I read this: \n{df.to_string(index=False)}',
-                     stacklevel=2)
-        # raise ValueError(f'Bad or missing header!')
-        exit(1)
-    else:
-        print(f"✅ All headers are valid{source}!")
-    return bool(missing_headers)
+#     :param df:
+#     :param valid_headers: valid headers
+#     :returns: True if all OK, else False.
+#     """
+#     # Compute issues
+#     missing_headers = [h for h in valid_headers if h not in df.columns]
+#     unexpected_headers = [h for h in df.columns if h not in valid_headers]
+#     # Report
+#     source = ""
+#     if filename:
+#         source += f" in file \"{filename}\""
+#     if sheetname:
+#         source += f", in sheet \"{sheetname}\""
+#     if missing_headers or (unexpected_headers and is_report_unexpected):
+#         s = "⚠️ Header name issues found"
+#         logger.error(f'\n{s}{source}:', stacklevel=2)
+#         if missing_headers:
+#             print("  Missing expected headers:", missing_headers)
+#         if unexpected_headers:
+#             print("  Unexpected or misspelt headers:", unexpected_headers)
+#         print("\
+#   NOTE: Make sure the first row (only) has the correct header names!\n\
+#         The second row and following should be data!")
+#         logger.debug(f'I read this: \n{df.to_string(index=False)}',
+#                      stacklevel=2)
+#         # raise ValueError(f'Bad or missing header!')
+#         exit(1)
+#     else:
+#         print(f"✅ All headers are valid{source}!")
+#     return bool(missing_headers)
 
 
 def df_races_to_csv(df, basename="debug"):
@@ -462,51 +459,50 @@ def df_races_to_csv(df, basename="debug"):
 #     print(f"→ {filename}")
 #     return df_scores
 
+# def format_and_export_OLD(df: pd.DataFrame,
+#                           preferred_order: list[str],
+#                           filename: str | Path | None = None,
+#                           sheet_name: str = "Sheet1",
+#                           show: bool = True,
+#                           justify: str = "center") -> pd.DataFrame:
+#     """
+#     Reorders DataFrame columns, prints a neat preview, and optionally exports to Excel.
 
-def format_and_export_OLD(df: pd.DataFrame,
-                          preferred_order: list[str],
-                          filename: str | Path | None = None,
-                          sheet_name: str = "Sheet1",
-                          show: bool = True,
-                          justify: str = "center") -> pd.DataFrame:
-    """
-    Reorders DataFrame columns, prints a neat preview, and optionally exports to Excel.
+#     Parameters
+#     ----------
+#     df : pd.DataFrame
+#         The DataFrame to process.
+#     preferred_order : list[str]
+#         List of column names in desired order.
+#         Missing columns are ignored; extras appear at the end.
+#     filename : str | Path | None
+#         Path to Excel file to save (if None, no export is done).
+#     sheet_name : str
+#         Excel sheet name (default: 'Sheet1').
+#     show : bool
+#         Whether to print a pretty version in the console.
+#     justify : str
+#         Text justification for console display ('left', 'center', 'right').
 
-    Parameters
-    ----------
-    df : pd.DataFrame
-        The DataFrame to process.
-    preferred_order : list[str]
-        List of column names in desired order.
-        Missing columns are ignored; extras appear at the end.
-    filename : str | Path | None
-        Path to Excel file to save (if None, no export is done).
-    sheet_name : str
-        Excel sheet name (default: 'Sheet1').
-    show : bool
-        Whether to print a pretty version in the console.
-    justify : str
-        Text justification for console display ('left', 'center', 'right').
+#     Returns
+#     -------
+#     pd.DataFrame
+#         The reordered DataFrame.
+#     """
 
-    Returns
-    -------
-    pd.DataFrame
-        The reordered DataFrame.
-    """
+#     # Reorder columns (keeping only those that exist)
+#     cols = [c for c in preferred_order if c in df.columns]
+#     extras = [c for c in df.columns if c not in cols]
+#     df = pd.DataFrame(df[cols + extras])
 
-    # Reorder columns (keeping only those that exist)
-    cols = [c for c in preferred_order if c in df.columns]
-    extras = [c for c in df.columns if c not in cols]
-    df = pd.DataFrame(df[cols + extras])
+#     if show:
+#         logger.warning('FIXME: tabulate')
+#         # print("\n" + tabulate(df, headers="keys", tablefmt="psql", showindex=False, numalign=justify))
 
-    if show:
-        logger.warning('FIXME: tabulate')
-        # print("\n" + tabulate(df, headers="keys", tablefmt="psql", showindex=False, numalign=justify))
+#     if filename:
+#         filename = Path(filename)
+#         with pd.ExcelWriter(filename, engine="openpyxl") as writer:
+#             df.to_excel(writer, index=False, sheet_name=sheet_name)
+#         print(f"\n✅ Saved to {filename.resolve()}")
 
-    if filename:
-        filename = Path(filename)
-        with pd.ExcelWriter(filename, engine="openpyxl") as writer:
-            df.to_excel(writer, index=False, sheet_name=sheet_name)
-        print(f"\n✅ Saved to {filename.resolve()}")
-
-    return df
+#     return df

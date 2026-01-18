@@ -3,15 +3,13 @@ from __future__ import annotations
 import logging
 import sys
 from dataclasses import dataclass
-from enum import Enum, auto
-from typing import Callable, Literal
 
 import pandas as pd
 
-from ..utils import FleetType
 from ..columns.canonical import Col  # , ColumnKey, ColumnKind, canonical
-from ..columns.html import HTML_COLUMN_SPECS, ColumnSpec, fmt_timedelta, ColumnSpecDEPRECATED
+from ..columns.html import ColumnSpec
 from ..columns.semantic import SemanticCol, resolve_col
+from ..utils import FleetType
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -63,93 +61,6 @@ def apply_column_kinds(df_display: pd.DataFrame, specs: list[ColumnSpec]):
 
         elif spec.kind == "string":
             df_display[cols] = df_display[cols].astype("string")
-
-COLUMN_SPECS_DEPRECATED: dict[Col, dict[FleetType, ColumnSpecDEPRECATED]] = {
-    Col.BLEND_FACTOR: {
-        FleetType.SCRATCH:  ColumnSpecDEPRECATED(canonical="Blend Factor", display=("Race", "Blend Factor"), kind="float", fmt="{:.2f}"),
-        FleetType.HANDICAP: ColumnSpecDEPRECATED(canonical="Blend Factor", display=("Race", "Blend Factor"), kind="float", fmt="{:.2f}"),
-    },
-    Col.CORRECTED_ELAPSED: {
-        FleetType.SCRATCH:  ColumnSpecDEPRECATED("Corrected Elapsed", ("Race", "Corrected Elapsed"), kind="timedelta", fmt=fmt_timedelta),
-        FleetType.HANDICAP: ColumnSpecDEPRECATED("Corrected Elapsed", ("Race", "Corrected Elapsed"), kind="timedelta", fmt=fmt_timedelta),
-    },
-    Col.RACE_DISCARD: {
-        FleetType.SCRATCH:  ColumnSpecDEPRECATED(canonical="Discard",          display=("Race", "Discard"),     kind="bool", is_visible=False),
-        FleetType.HANDICAP: ColumnSpecDEPRECATED(canonical="Handicap Discard", display=("Race", "Hcp Discard"), kind="bool", is_visible=False),
-    },
-    Col.ELAPSED: {
-        FleetType.SCRATCH:  ColumnSpecDEPRECATED("Elapsed", ("Race", "Elapsed [s]"), kind="float", fmt="{:.1f}"),
-        FleetType.HANDICAP: ColumnSpecDEPRECATED("Elapsed", ("Race", "Elapsed [s]"), kind="float", fmt="{:.1f}"),
-    },
-    Col.ELAPSED_TIME: {
-        FleetType.SCRATCH:  ColumnSpecDEPRECATED("Elapsed Time", ("Race", "Elapsed Time"), kind="timedelta", fmt=fmt_timedelta),
-        FleetType.HANDICAP: ColumnSpecDEPRECATED("Elapsed Time", ("Race", "Elapsed Time"), kind="timedelta", fmt=fmt_timedelta),
-    },
-    Col.NET_POINTS: {
-        FleetType.SCRATCH:  ColumnSpecDEPRECATED(canonical="Net Points", display=("Series", "Points"),     kind="float", fmt="{:.1f}", css_class="highlight"),
-        FleetType.HANDICAP: ColumnSpecDEPRECATED(canonical="Net Points", display=("Series", "Hcp Points"), kind="float", fmt="{:.1f}", css_class="highlight"),
-    },
-    Col.RACE_PERFORMANCE: {
-        FleetType.SCRATCH:  ColumnSpecDEPRECATED("Race Performance", ("Race", "Race Performance"), kind="float", fmt="{:.3f}"),
-        FleetType.HANDICAP: ColumnSpecDEPRECATED("Race Performance", ("Race", "Race Performance"), kind="float", fmt="{:.3f}"),
-    },
-    Col.HANDICAP_RACE_PERFORMANCE: {
-        FleetType.SCRATCH:  ColumnSpecDEPRECATED("Handicap Performance", ("Race", "Hcp Performance"), kind="float", fmt="{:.3f}"),
-        FleetType.HANDICAP: ColumnSpecDEPRECATED("Handicap Performance", ("Race", "Hcp Performance"), kind="float", fmt="{:.3f}"),
-    },
-    Col.RACE_PLACE: {
-        FleetType.SCRATCH:  ColumnSpecDEPRECATED( canonical="Place",          display=("Race", "Place"),     kind="string", fmt="{}"), # place is a string e.g. DNF
-        FleetType.HANDICAP: ColumnSpecDEPRECATED( canonical="Handicap Place", display=("Race", "Hcp Place"), kind="string", fmt="{}"),
-    },
-    Col.RACE_POINTS: {
-        FleetType.SCRATCH:  ColumnSpecDEPRECATED(canonical="Points",          display=("Race", "Points"),     kind="float", fmt="{:.1f}"),
-        FleetType.HANDICAP: ColumnSpecDEPRECATED(canonical="Handicap Points", display=("Race", "Hcp Points"), kind="float", fmt="{:.1f}", css_class="highlight"), # FIXME
-    },
-    Col.POST_RACE_HANDICAP: {
-        FleetType.SCRATCH:  ColumnSpecDEPRECATED(canonical="Post-Race Handicap", display=("Race", "Post-Race Handicap"), kind="float", fmt="{:.3f}"),
-        FleetType.HANDICAP: ColumnSpecDEPRECATED(canonical="Post-Race Handicap", display=("Race", "Post-Race Hcp"),      kind="float", fmt="{:.3f}"),
-    },
-    Col.POST_SERIES_HANDICAP: {
-        FleetType.SCRATCH:  ColumnSpecDEPRECATED(canonical="Post-Series Handicap", display=("Race", "Post-Series Handicap"), kind="float", fmt="{:.3f}"),
-        FleetType.HANDICAP: ColumnSpecDEPRECATED(canonical="Post-Series Handicap", display=("Race", "Post-Series Hcp"),      kind="float", fmt="{:.3f}"),
-    },
-    Col.PRE_RACE_HANDICAP: {
-        FleetType.SCRATCH:  ColumnSpecDEPRECATED(canonical="Pre-Race Handicap", display=("Race", "Pre-Race Handicap"), kind="float", fmt="{:.3f}"),
-        FleetType.HANDICAP: ColumnSpecDEPRECATED(canonical="Pre-Race Handicap", display=("Race", "Pre-Race Hcp"),      kind="float", fmt="{:.3f}"),
-    },
-    Col.PROGRESSIVE_POINTS: {
-        FleetType.SCRATCH:  ColumnSpecDEPRECATED( canonical="Progressive Points",          display=("Race", "Prog. Pts"),     kind="float", fmt="{:.1f}"),
-        FleetType.HANDICAP: ColumnSpecDEPRECATED( canonical="Handicap Progressive Points", display=("Race", "Hcp Prog. Pts"), kind="float", fmt="{:.1f}"),
-    },
-    Col.SAIL_NO: {
-        FleetType.SCRATCH:  ColumnSpecDEPRECATED("Sail No", ("Competitor", "Sail No"), kind="string"),
-        FleetType.HANDICAP: ColumnSpecDEPRECATED("Sail No", ("Competitor", "Sail No"), kind="string"),
-    },
-    Col.BOAT_NAME: {
-        FleetType.SCRATCH:  ColumnSpecDEPRECATED("Boat Name", ("Competitor", "Boat Name"), kind="string", css_class="left-align"),
-        FleetType.HANDICAP: ColumnSpecDEPRECATED("Boat Name", ("Competitor", "Boat Name"), kind="string", css_class="left-align"),
-    },
-    Col.HELM: {
-        FleetType.SCRATCH:  ColumnSpecDEPRECATED("Skipper", ("Competitor", "Helm"), kind="string", css_class="left-align"),
-        FleetType.HANDICAP: ColumnSpecDEPRECATED("Skipper", ("Competitor", "Helm"), kind="string", css_class="left-align"),
-    },
-    Col.RANK: {
-        FleetType.SCRATCH:  ColumnSpecDEPRECATED("Rank", ("Series", "Rank"), kind="int", css_class="highlight"),
-        FleetType.HANDICAP: ColumnSpecDEPRECATED("Rank", ("Series", "Rank"), kind="int", css_class="highlight"),
-    },
-   Col.EVENT_TITLE: {
-        FleetType.SCRATCH:  ColumnSpecDEPRECATED("Event Title", ("Event", "Event")),
-        FleetType.HANDICAP: ColumnSpecDEPRECATED("Event Title", ("Event", "Event")),
-    },
-   Col.EVENT_SUBTITLE: {
-        FleetType.SCRATCH:  ColumnSpecDEPRECATED("Subtitle", ("Event", "Subtitle")),
-        FleetType.HANDICAP: ColumnSpecDEPRECATED("Subtitle", ("Event", "Subtitle")),
-    },
-   Col.EVENT_VENUE: {
-        FleetType.SCRATCH:  ColumnSpecDEPRECATED("Location", ("Event", "Location")),
-        FleetType.HANDICAP: ColumnSpecDEPRECATED("Location", ("Event", "Location")),
-    },
-}                               # yapf: disable
 
 
 # These define the permitted values of css_class.

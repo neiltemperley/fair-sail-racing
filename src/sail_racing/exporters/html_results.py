@@ -491,7 +491,8 @@ class HTMLResultsExporter(Exporter):
             fleet="Scratch" if fleet == FleetType.SCRATCH else "Handicap",
             table=html_table,
             footnote="* Discarded results are shown in brackets.\n"
-            + "* HER means Handicap Establishment Race. Race(s) used to calculate a valid handicap; awarded maximum points and typically discarded." if fleet is FleetType.HANDICAP else "",
+            + ("* HER means Handicap Establishment Race. Race(s) used to calculate a valid handicap; awarded maximum points and typically discarded.\n" if fleet is FleetType.HANDICAP else "")
+            + "* NC means Not Counted and is treated like DNC.  Raced but not included in this series calculation."
         )
         path: Path = self._path(f"{series.name}-{self.filename}")
         path.write_text(html, encoding="utf-8")

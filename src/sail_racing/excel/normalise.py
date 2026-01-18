@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+from pandas.core.dtypes.common import is_timedelta64_ns_dtype
 
 from ..utils import SheetWarning
 from .specs.base import ColumnSpec
@@ -45,18 +46,29 @@ class Normalise:
         rename_map = {}
 
         for col_spec in specs:
-            for raw_col in df.columns:
-                raw_clean = raw_col.strip()
-                # Check if any pattern matches
-                if col_spec.pattern.fullmatch(raw_clean):
-                    rename_map[raw_col] = col_spec.name
-                    if raw_col != col_spec.name:
-                        warnings.warn(SheetWarning(
-                            f"Assuming '{col_spec.name}' is meant by column name '{raw_col}'.",
-                            workbook_name=workbook_name,
-                            sheet_name=sheet_name),
-                                      stacklevel=2)
-                    break
+            try:
+                for raw_col in df.columns:
+                    # In case column header is not a string!
+                    if not isinstance(raw_col, str):
+                        continue
+                    raw_clean = raw_col.strip()
+                    # Check if any pattern matches
+                    if col_spec.pattern.fullmatch(raw_clean):
+                        rename_map[raw_col] = col_spec.name
+                        if raw_col != col_spec.name:
+                            warnings.warn(SheetWarning(
+                                f"Assuming '{col_spec.name}' is meant by column name '{raw_col}'.",
+                                workbook_name=workbook_name,
+                                sheet_name=sheet_name),
+                                          stacklevel=2)
+                        break
+            except Exception as exc:
+                raise TypeError(f"Failed to normalise column name:\n"
+                                f"  col_spec\t= {col_spec}\n"
+                                f"  value   \t= {raw_col!r}\n"
+                                f"  type    \t= {type(raw_col).__name__}\n"
+                                f"  columns \t= {list(df.columns)!r}") from exc
+
         return df.rename(columns=rename_map)
 
     @staticmethod
