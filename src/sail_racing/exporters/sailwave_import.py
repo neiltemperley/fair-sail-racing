@@ -6,7 +6,7 @@ import pandas as pd
 
 from ..series import Series
 from .base import Exporter
-
+from ..utils import non_finish_codes
 # ##############################################################
 logger = logging.getLogger(__name__)
 handler = logging.StreamHandler(sys.stdout)
@@ -68,7 +68,9 @@ class SailWaveImportExporter(Exporter):
             "Finish",
         ]
         df = pd.DataFrame(df[sailwave_cols])
-        path = self._path(f"{series.name}-{self.filename}")
+        df["FinishWithCodes"] = df["Finish"].copy()
+        df["Finish"] = df["Finish"].replace(non_finish_codes, pd.NA)
+        path = self._path(f"{self.filename}")
         df.to_csv(path, index=False)
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3,
         #                        "display.expand_frame_repr", False):

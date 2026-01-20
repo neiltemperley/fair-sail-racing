@@ -58,6 +58,8 @@ class SeriesScorer:
     def compute_progressive_scores(
             self, df_races_slice: pd.DataFrame) -> ScoreResult:
         """Calcs scores after n_races of a series factoring in discards.
+        Since Handicap Establishment Races (HER) are given maximum points,
+        they get dicarded naturally without special treatment.
         Then does a count back score to break overall ties.
         Complies with RRS: A2.1, A8.1 and A8.2
         """
@@ -65,7 +67,7 @@ class SeriesScorer:
         logger.debug(f'n_races \t= {n_races}')
         # self.fleet_prefix = "Handicap " if self.fleet == FleetType.HANDICAP else ""
         if self.fleet is FleetType.HANDICAP:
-            n_discards = self.series.handicap_settings.get_discards_allowed(
+            n_discards, _ = self.series.handicap_settings.get_discards_allowed(
                 race_count=n_races)
         else:
             n_discards = self.series.scratch_settings.get_discards_allowed(

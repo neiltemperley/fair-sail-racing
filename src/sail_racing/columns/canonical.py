@@ -6,8 +6,8 @@ from typing import Literal
 
 
 class Col(StrEnum):
-    """Unique identifiers for all column types
-    NOTE: Col.BLEND_FACTOR.value to get the canonical name."""
+    """Unique identifiers for all DataFrame column types
+    NOTE: canonical(Col.BLEND_FACTOR) to get the canonical name."""
     #
     BLEND_FACTOR = "Blend Factor"
     BOAT_NAME = "Boat Name"
@@ -44,9 +44,17 @@ class Col(StrEnum):
     SAIL_NO = "Sail No"
     STATUS = "Status"
     TOTAL_POINTS = "Total Points"
+    NOMINAL_HER = "HER"  # "Progressive Blending"  # True when blend factor is a progressive blend factor.
+    NOMINAL_BLEND_FACTOR = "Nominal Blend Factor"  # Nominal value is same for increasing and decreasing performance.
+    VALID = "Valid"
+    # --------------------------------------------------------------
+    # These are input only columns (and canonical names):
     INCLUDE = "Include"
     START_TIME = "Start Time"
     START_DATE = "Start Date"
+    UP_TO_INCLUDING_RACE = "Up to and including Race"
+    HANDICAP_ESTABLISHMENT_RACES = "Handicap Establishment Races"
+    DISCARDS = "Discards"
 
 
 # Type alias:

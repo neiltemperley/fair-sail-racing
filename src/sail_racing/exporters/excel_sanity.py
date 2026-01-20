@@ -37,7 +37,7 @@ class ExcelSanityExporter(Exporter):
         :returns: none
         """
 
-        path = self._path(f"{series.name}-{self.filename}")
+        path = self._path(f"{self.filename}")
         scratch_scores, handicap_scores, df_races_annotated = series.score_series() # yapf: disable
         # --------------------------------------------------------------
         ext = os.path.splitext(self.filename)[1].lower()

@@ -9,7 +9,9 @@ import pandas as pd
 from ..specs.settings import HANDICAP_SETTINGS
 from ..workbook import ExcelWorkbook
 from .base import Sheet
-from ...utils import SheetError
+from ...utils import SheetError, SheetWarning
+from ...columns.canonical import Col
+from ...columns.semantic import canonical
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -68,33 +70,44 @@ class HandicapSettingsSheet(Sheet):
         return self.df
 
 
+
     def get_discards_allowed(self, race_count: int,
                            #is_handicap: bool = False
-                             )-> int:
+                             )-> tuple[int, int]:
 
         """Lookup number of discards permitted matching race_count.
 
         :param race_count: Number of races
         :param is_handicap: True if looking for handicap data
-        :returns: int no of discards
+        :returns: tuple: total_discards, handicap establishment race discards
 
         """
-        result_prefix = "Handicap " # if is_handicap else ""
-        df_sorted = self.df.sort_values("Up to and including Race")
-        mask = df_sorted["Up to and including Race"] >= race_count
-        logger.debug(f'race_count \t= {race_count} [-]')
-        logger.debug(f'df_sorted \t= \n{df_sorted}')
-        logger.debug(f'mask \t=\n{mask}')
-        if not mask.any():
-            raise SheetError(
-                f"Problem looking up matching number of discards in column \"Discards\"\n"
-                f"when number of races is {race_count} in column \"Up to and including Race\".",
-                workbook_name=self.workbook_name,
-                sheet_name=self.sheet_name,
-            )
-        discard = df_sorted.loc[mask, f"{result_prefix}Discards"].iloc[0] # first on list
-        #logger.debug(f'Handicap: race_count = {race_count}, discards = {discard}.')
-        return discard
+        # logger.debug(f'race_count \t= {race_count}')
+        up_to = canonical(Col.UP_TO_INCLUDING_RACE)
+        df_sorted = self.df.sort_values(up_to)
+        if not df_sorted.empty and race_count > df_sorted[up_to].iloc[-1]:
+            logger.warning(f"Requested number of races = {race_count}. This exceeds values in column \"Discards\".")
+            non_her_discards = df_sorted[canonical(Col.DISCARDS)].iloc[-1]
+            her_discards = df_sorted[canonical(Col.HANDICAP_ESTABLISHMENT_RACES)].iloc[-1]
+        else:
+            mask = df_sorted[up_to] >= race_count # only those >= race_count
+            # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            #     logger.debug(f'race_count \t= {race_count} [-]')
+            #     logger.debug(f'df_sorted \t= \n{df_sorted}')
+            #     logger.debug(f'mask \t=\n{mask}')
+            if not mask.any():
+                raise SheetError(
+                    f"Problem looking up matching number of discards in column \"Discards\"\n"
+                    f"when number of races is {race_count} in column \"Up to and including Race\".",
+                    workbook_name=self.workbook_name,
+                    sheet_name=self.sheet_name,
+                )
+            non_her_discards = df_sorted.loc[mask, canonical(Col.DISCARDS)].iloc[0] # first on list
+            her_discards = df_sorted.loc[mask, canonical(Col.HANDICAP_ESTABLISHMENT_RACES)].iloc[0] # first on list
+
+        total_discards = non_her_discards + her_discards
+        logger.debug(f'Handicap: race_count = {race_count}, her_discards = {her_discards}; discards = {non_her_discards}.')
+        return total_discards, her_discards
 
     def print_discards(self):
         """Print the discards as a simple table for checking.
@@ -105,10 +118,10 @@ class HandicapSettingsSheet(Sheet):
         """
         #
         lines: list[str] = []
-        lines.append(f'{"N Races":>7}\t{"N Discards":>10}')
+        lines.append(f'{"N Races":>12}\t{"N HERs":>10}\t{"N Total Discards":>16}')
         for n in range(1,10+1):
-            n_discards = self.get_discards_allowed(n)
-            line = f'{n:12d}\t{n_discards:10d}'
+            n_total_discards, n_her_required = self.get_discards_allowed(n)
+            line = f'{n:12d}\t{n_her_required:10d}\t{n_total_discards:16d}'
             lines.append(line)
         s = "\n".join(lines)
-        logger.debug(f'\nHandicap Races\tDiscards\n{s}')
+        logger.debug(f'\nHandicap Races: HER and Discard Pattern\n{s}')

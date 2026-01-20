@@ -104,79 +104,10 @@ TABLE_STYLES: list[dict] = [
     },
 ]
 
-# def resolve_column(col: Col,
-#                    fleet: FleetType,
-#                    is_no_display: bool = False) -> ColumnSpecDEPRECATED:
-#     """Get canonical (lookup) and display column names.
-#     In some cases no display is required because the title gives the column data,
-#     and the headings are R1, R2, etc.
-#     Usage:
-#      specs = [resolve_column(c, table_spec.fleet) for c in table_spec.columns]
-#      df = df[[spec.canonical for spec in specs]]
-#      df.columns = [spec.display for spec in specs]
-#     :param col: enum generic name
-#     :param fleet: Scratch or Handicap
-#     :param is_no_display: blank colum if True, i.e. column name might be R1 and title might give other details.
-#     :returns: ColumnSpecDEPRECATED
-
-#     """
-#     logger.warning('FIXME: DEPRECATED!')
-#     try:
-#         spec = COLUMN_SPECS_DEPRECATED[col][fleet]
-#         if is_no_display:
-#             spec = ColumnSpecDEPRECATED(spec.canonical, ("", ""))
-#         return spec  # COLUMN_SPECS[col][fleet]
-#     except KeyError:
-#         raise KeyError(f"No column spec for {col} / {fleet}")
-
-# def get_col_specs(cols: tuple[Col, ...],
-#                   fleet: FleetType) -> list[ColumnSpecDEPRECATED]:
-#     """Get ColumnSpecs matching cols.
-#     :param cols:
-#     :param fleet: Scratch or Handicap fleets.
-#     :returns:
-
-#     """
-#     return [COLUMN_SPECS[col][fleet] for col in cols]
-
-# def get_formats(cols: tuple[Col, ...],
-#                 fleet: FleetType) -> list[tuple[str, str | None]]:
-#     """Get formats matching canonical names.
-#     :param column_specs:
-#     :param fleet: Scratch or Handicap fleets.
-#     :returns:
-
-#     """
-#     fmts = []
-#     for col in cols:
-#         spec = COLUMN_SPECS[col][fleet]
-#         fmts.append((spec.canonical, spec.fmt))
-#     return fmts
-
-# # def apply_formats(df: pd.DataFrame, formats: dict[str, str]) -> None:
-# #     """Apply to Multi-Index df_races
-
-# #     :param df:
-# #     :param formats:
-# #     :returns:
-
-# #     """
-# #     for (race, canonical) in df.columns:
-# #         if canonical in formats:
-# #             df[(race, canonical)] = df[(
-# #                 race, canonical)].map(lambda v: format(v, formats[canonical]))
-
-# def colcanonical(col: Col, fleet: FleetType):
-#     """Helper lookup."""
-#     return COLUMN_SPECS_DEPRECATED[col][fleet].canonical
-
-# def coldisplay(col: Col, fleet: FleetType):
-#     """Helper lookup."""
-#     return COLUMN_SPECS[col][fleet].display
-
 
 @dataclass(frozen=True)
 class HtmlTableSpec:
+    """Define an HTML Table contents."""
     fleet: FleetType
     race_cols: tuple[Col, ...]
     competitor_cols: tuple[Col, ...]
@@ -188,22 +119,25 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
     "scratch_points":
     HtmlTableSpec(fleet=FleetType.SCRATCH,
                   competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME),
-                  race_cols=(resolve_col(SemanticCol.RACE_PLACE, fleet=FleetType.SCRATCH),
-                                resolve_col(SemanticCol.RACE_POINTS, fleet=FleetType.SCRATCH),
-                                Col.ELAPSED_TIME,
-                                resolve_col(SemanticCol.RACE_DISCARD, fleet=FleetType.SCRATCH),
-                                ),
+                  race_cols=(#
+                      Col.ELAPSED_TIME,
+                      resolve_col(SemanticCol.RACE_PLACE, fleet=FleetType.SCRATCH),
+                      resolve_col(SemanticCol.RACE_POINTS, fleet=FleetType.SCRATCH),
+                      resolve_col(SemanticCol.RACE_DISCARD, fleet=FleetType.SCRATCH),
+                  ),
                   caption="Scratch",
     ),
     "handicap_points":
     HtmlTableSpec(
         fleet=FleetType.HANDICAP,
-        competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME, Col.HELM),
-        race_cols=(resolve_col(SemanticCol.RACE_PLACE, fleet=FleetType.HANDICAP),
-                      resolve_col(SemanticCol.RACE_POINTS, fleet=FleetType.HANDICAP),
-                      Col.BLEND_FACTOR,
-                      Col.PRE_RACE_HANDICAP, Col.POST_RACE_HANDICAP,
-                      resolve_col(SemanticCol.RACE_DISCARD, fleet=FleetType.HANDICAP)),
+        competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME, Col.PRE_SERIES_HANDICAP, Col.PRE_SERIES_HANDICAP_CONFIDENCE),
+        race_cols=(#
+            Col.BLEND_FACTOR,
+            Col.RACE_PERFORMANCE, Col.POST_RACE_HANDICAP,
+            resolve_col(SemanticCol.RACE_DISCARD, fleet=FleetType.HANDICAP),
+            resolve_col(SemanticCol.RACE_PLACE, fleet=FleetType.HANDICAP),
+            resolve_col(SemanticCol.RACE_POINTS, fleet=FleetType.HANDICAP),
+        ),
         caption="Handicap",
     ),
 }                               # yapf: disable

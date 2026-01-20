@@ -1,13 +1,15 @@
 import logging
 import sys
-from typing import ClassVar
 from dataclasses import dataclass, field
-from pathlib import Path
+from typing import ClassVar
 
 import numpy as np
 import pandas as pd
 # from pandas.io.pytables import performance_doc
 from scipy.stats import hmean
+
+from .columns.canonical import Col
+from .columns.semantic import canonical
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -31,6 +33,45 @@ class HandicapModel:
                            df_races: pd.DataFrame):
         raise NotImplementedError(
             f'Subclasses must implement "calc_handicap_data()"')
+
+    def calculate_her(self, df_races: pd.DataFrame, n_her_required: int):
+        """
+        Calculate which races will be Handicap Establishment Races.
+        For each boat, these are the first n_her_required races that have valid finishes.
+        Updates df_races with extra columns indicating HER status.
+        _, n_her_required = self.series.handicap_settings.get_discards_allowed(race_count=len(self.series.df_races))
+     
+        :param df_races: 
+        :param n_her_required: 
+        :returns: modified df_races with HERs marked.
+
+        """
+        # if self.fleet is not FleetType.HANDICAP:
+        #     logger.warning(f'Call to calculate_her() without handicap.')
+        #     return
+        # _, n_her_required = self.series.handicap_settings.get_discards_allowed(race_count=len(self.series.df_races))
+        # logger.debug(f'n_her_required \t= {n_her_required}')
+
+        df_work = df_races.copy()
+        df_work["HER_Count"] = (df_work.groupby(level="ID")[canonical(
+            Col.VALID)].cumsum())
+        df_work[canonical(
+            Col.NOMINAL_HER)] = (df_work[canonical(Col.VALID)] &
+                                 (df_work["HER_Count"] <= n_her_required))
+
+        her_counts: pd.Series = pd.Series(
+            df_work.groupby(level="ID")[canonical(Col.NOMINAL_HER)].sum())
+        assert her_counts.le(
+            n_her_required).all(), "A boat has more HERs scored than allowed"
+
+        # df_placings = pd.DataFrame(index=df_work.index)
+        # df_placings[canonical(Col.NOMINAL_HER)] = df_work[canonical(Col.NOMINAL_HER)]
+
+        # self.df_placings = self.df_placings.assign(xHER=df_work[canonical(Col.NOMINAL_HER)]) # write back
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_work \t= \n{df_work}')
+        #     logger.debug(f'df_placings \t= \n{df_placings}')
+        return df_work
 
     def race_statistics(self, df_races, race_n, ids_valid, read_name: str,
                         write_name: str):
@@ -138,7 +179,7 @@ class HandicapModel:
 
 
 @dataclass
-class ProgressiveEMAHandicapA(HandicapModel):
+class ProgressiveEMAHandicap(HandicapModel):
     competitors: pd.DataFrame
     blend_factor_adjustment_choice: str  # e.g. "Recommended"
     blend_factor_adjustment: dict = field(init=False)
@@ -146,8 +187,8 @@ class ProgressiveEMAHandicapA(HandicapModel):
     BLEND_FACTOR_CONFIDENCES: ClassVar[dict] = {
         "zero": {
             "pattern": [1.0, 0.5, 0.3333, 0.3],
-            "min_HERs": 2,
-            "max_HERs": 3,
+            "min_HERs": 2,      # FIXME DEPRECATED!! 2026-01-19 08:05
+            "max_HERs": 3, # FIXME DEPRECATED!!2026-01-19 08:05
             "help":
             "Can't count first race.  Depending on series length, try not to count race two either.  Ideally shouldn't count third too.",
         },
@@ -201,24 +242,28 @@ class ProgressiveEMAHandicapA(HandicapModel):
     ) -> np.ndarray:
         """
         Vectorised version of blend_adjustment_factor.
+        If it's a Handicap Establishment Race we enforce symmetrical blend
+        factors, i.e. up = down blend factor
 
         :param new_performance: array of latest race performances
         :param old_performance: array of previous race performances
         :param is_handicap_establishment_race: array of booleans or single bool
         :returns: array of blend adjustment factors
         """
+        logger.warning('FIXME: THIS LOOKS SUSPECT!!')
         # Ensure inputs are arrays
         new_perf = np.asarray(new_performance)
         old_perf = np.asarray(old_performance)
         # Set default if is_handicap_establishment_race is a scalar:
         if isinstance(is_handicap_establishment_race, bool):
+            # Make an is_her array matching new_perf shape:
             is_her = np.full_like(new_perf,
                                   is_handicap_establishment_race,
                                   dtype=bool)
         else:
             is_her = np.asarray(is_handicap_establishment_race, dtype=bool)
 
-        # Start with default: increasing factor
+        # Start blend adjustment factor with the default: increasing factor
         baf = np.full_like(new_perf,
                            self.blend_factor_adjustment["Increasing"],
                            dtype=float)
@@ -227,38 +272,11 @@ class ProgressiveEMAHandicapA(HandicapModel):
         mask_decreasing = new_perf < old_perf
         baf[mask_decreasing] = self.blend_factor_adjustment["Declining"]
 
-        # Set factor to 1.0 where handicap establishment race
-        baf[is_her] = 1.0
+        # logger.warning(f'FIXME: This looks wrong. is_her = \n{is_her}')
+        # baf[is_her] = 1.0
 
         # logger.debug(f'baf \t= \n{baf}')
         return baf
-
-    def blend_adjustment_factor_OLD(
-            self,
-            new_performance: float,
-            old_performance: float,
-            is_handicap_establishment_race: bool = False) -> float:
-        """
-        Lookup the factor to apply to the blend_factor which may be asymetric based on
-        blend_factor_adjustment dictionary.
-        This enables asymmetric adjustment of blend factors where a bad result is more likely
-        than a good result.
-        
-        :param new_performance: # latest race performance
-        :param old_performance:
-        :param is_handicap_establishment_race: if True don't adjust returns 1.0
-        :returns: adjusted blend factor = blend_factor * blend_adjustment_factor(...)
-        """
-        if is_handicap_establishment_race:
-            return 1.0  # don't alter blend factor
-        if new_performance >= old_performance:
-            bf = self.blend_factor_adjustment["increasing"]
-        else:
-            bf = self.blend_factor_adjustment["decreasing"]
-        logger.debug(f'new_performance \t= {new_performance:6.3f} [-]')
-        logger.debug(f'old_performance \t= {old_performance:6.3f} [-]')
-        logger.debug(f'blend_factor    \t= {bf:6.3f} [-]')
-        return bf
 
     def confidence_help_UNUSED(self, indent: str = "    "):
         s = f"\
@@ -272,56 +290,6 @@ class ProgressiveEMAHandicapA(HandicapModel):
         "
 
         return s
-
-    def check_confidence_OLD(self,
-                             df: pd.DataFrame,
-                             filename: Path,
-                             sheetname: str = ""):
-        """Check expected headers are valid
-        FIXME: Values already get parsed by reader and converted.
-
-        :param df: 
-        :param valid_headers: valid headers
-        :returns: True if all OK, else False.
-        """
-        expected_values = self.BLEND_FACTOR_CONFIDENCES.keys()
-        # Compute issues
-        logger.warning(
-            'FIXME: Values already get parsed by reader and converted.  Check if needed!!!!'
-        )
-        logger.debug(f'expected_values \t= \n{expected_values}')
-        logger.debug(
-            f'df["Pre-Series Handicap Confidence"] \t= \n{df["Pre-Series Handicap Confidence"]}'
-        )
-        missing_values = [
-            h for h in expected_values
-            if h not in df["Pre-Series Handicap Confidence"]
-        ]
-        unexpected_values = [
-            h for h in df["Pre-Series Handicap Confidence"]
-            if h not in expected_values
-        ]
-        # Report
-        source = ""
-        if filename:
-            source += f" in file \"{filename}\""
-        if sheetname:
-            source += f", in sheet \"{sheetname}\""
-        if missing_values or unexpected_values:
-            s = "⚠️ Pre-Series Handicap Confidence issues found"
-            logger.error(f'\n{s}{source}:')
-            if missing_values:
-                print("  Missing expected confidence values:", missing_values)
-            if unexpected_values:
-                print("  Unexpected or misspelt confidence values:",
-                      unexpected_values)
-            print("Note:\n" + self.confidence_help())
-            logger.debug(f'I read this: \n{df.to_string(index=False)}')
-            # raise ValueError(f'Bad or missing header!')
-            exit(1)
-        else:
-            print(f"✅ All headers are valid{source}!")
-        return bool(missing_values)
 
     def assign_blend_factors(self, df_races: pd.DataFrame):
         """
@@ -349,9 +317,12 @@ class ProgressiveEMAHandicapA(HandicapModel):
             # df_boat is all races for one boat
             boat_id = df_boat.name  # this is the ID when using groupby(level="ID")
             # self.check_confidence(df_boat, Path("~"), sheetname = "xxx")
+            sail_no = self.competitors.loc[boat_id, "Sail No"]
 
-            confidence = self.competitors.loc[boat_id,
-                                              "Pre-Series Handicap Confidence"]
+            # confidence = self.competitors.loc[boat_id, "Pre-Series Handicap Confidence"]
+            confidence = self.competitors.loc[
+                boat_id,
+                canonical(Col.PRE_SERIES_HANDICAP_CONFIDENCE)]
 
             # Collapse Series → scalar
             if isinstance(confidence, pd.Series):
@@ -366,12 +337,11 @@ class ProgressiveEMAHandicapA(HandicapModel):
                 confidence = str(confidence).strip().lower()
 
             if confidence == "" or confidence == "unknown":
-                sail_no = self.competitors.loc[boat_id, "Sail No"]
                 if isinstance(sail_no, pd.Series):
                     sail_no = sail_no.iloc[0]
 
                 logger.error(
-                    f'\n⚠️ Missing or unknown confidence for Sail No "{sail_no}"'
+                    f'\n⚠️ Missing or unknown confidence for Sail No "{sail_no}".'
                 )
                 confidence = "zero"
 
@@ -380,29 +350,14 @@ class ProgressiveEMAHandicapA(HandicapModel):
                 blend_factors = self.BLEND_FACTOR_CONFIDENCES[confidence][
                     "pattern"]
             except KeyError as exc:
-                raise KeyError(f"Invalid confidence level {confidence!r} "
-                               f"for boat_id={boat_id}") from exc
-
-            # confidence = self.competitors.loc[boat_id,
-            #                                   "Pre-Series Handicap Confidence"]
-            # if isinstance(confidence, pd.Series):
-            #     confidence = confidence.iloc[0]
-            # logger.debug(f'confidence  \t= "{confidence }"')
-            # confidence = confidence.strip().lower()
-            # if confidence == "unknown":
-            #     sail_no = self.competitors.loc[boat_id, "Sail No"]
-            #     if isinstance(sail_no, pd.Series):
-            #         sail_no = sail_no.iloc[0]
-            #     logger.error(
-            #         f'\n⚠️ Missing confidence for Sail No "{sail_no}"')
-            #     confidence = "zero"
-            # # Get dictionary of blend factors matching confidence:
-            # blend_factors = self.BLEND_FACTOR_CONFIDENCES[confidence][
-            #     "pattern"]
+                raise KeyError(
+                    f"Invalid confidence level {confidence!r} "
+                    f"for Sail No \"{sail_no}\", boat_id=\"{boat_id}\""
+                ) from exc
 
             factor_idx = 0
             used_factors: list[float] = []
-            her_flags = []
+            nominal_her_flags = []
             # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False):
             #     logger.debug(f'df_boat \t= \n{df_boat}')
             #     df_boat.info()
@@ -410,18 +365,19 @@ class ProgressiveEMAHandicapA(HandicapModel):
                 if row.get("Valid") == True:
                     if factor_idx < len(blend_factors):
                         used_factors.append(blend_factors[factor_idx])
-                        her_flags.append(True)
+                        nominal_her_flags.append(True)
                         factor_idx += 1
                     else:
                         used_factors.append(blend_factors[-1])
-                        her_flags.append(False)
+                        nominal_her_flags.append(False)
                 else:  # not a valid race
                     used_factors.append(np.nan)  # must be nan not pd.NA
-                    her_flags.append(False)
+                    nominal_her_flags.append(False)
                     # her_flags.append(factor_idx < len(blend_factors))
+            # --------------------------------------------------------------
             # Update
-            df_boat["Nominal Blend Factor"] = used_factors
-            df_boat["HER"] = her_flags
+            df_boat[canonical(Col.NOMINAL_BLEND_FACTOR)] = used_factors
+            df_boat[canonical(Col.NOMINAL_HER)] = nominal_her_flags
             # logger.debug(f'df_boat \t= \n{df_boat}')
             return df_boat
 
@@ -430,7 +386,7 @@ class ProgressiveEMAHandicapA(HandicapModel):
         # Sort in place
         df_races.sort_values("Race No", inplace=True)
         # Add these columns for updating by assign_boat_factors()
-        df_races["HER"] = False  # initialise all to False
+        # df_races["HER"] = False  # initialise all to False
         df_races["Nominal Blend Factor"] = np.nan
         df_races["Blend Factor"] = np.nan  # actual one used
         df_races.update(
@@ -505,11 +461,13 @@ class ProgressiveEMAHandicapA(HandicapModel):
 
             # Blend update
             blend_factor = df_races.loc[(race_n, ids_valid),
-                                        "Nominal Blend Factor"]
+                                        canonical(Col.NOMINAL_BLEND_FACTOR)]
+
             blend_adjustment_factor = self.blend_adjustment_factor_vector(
                 df_races.loc[(race_n, ids_valid), "Race Performance"],
                 df_races.loc[(race_n, ids_valid), "Pre-Race Handicap"],
-                df_races.loc[(race_n, ids_valid), "HER"])
+                df_races.loc[(race_n, ids_valid),
+                             canonical(Col.NOMINAL_HER)])
             adjusted_blend_factor = blend_adjustment_factor * blend_factor
             df_races.loc[(race_n, ids_valid),
                          "Blend Factor"] = adjusted_blend_factor
@@ -563,48 +521,6 @@ class ProgressiveEMAHandicapA(HandicapModel):
                                          race_to=race_next,
                                          src_col="Post-Race Handicap",
                                          dst_col="Pre-Race Handicap")
-
-        #         # Select the rows for the two races
-        #         idx = pd.IndexSlice
-        #         df_next_idx = df_races.loc[idx[race_next, :]].index
-        #         df_prev_vals = df_races.loc[idx[race_n, :],
-        #                                     "Post-Race Handicap"]
-        #         # df_next_idx = df_races.loc[(race_next, slice(None))].index
-        #         # df_prev_vals = df_races.loc[(race_n, slice(None)),
-        #         #                            "Post-Race Handicap"]
-        #         with pd.option_context("display.max_rows", 40, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #             logger.debug(f'df_races \t= \n{df_races}')
-        #             logger.debug(f'df_next_idx \t= \n{df_next_idx}')
-        #             logger.debug(f'df_races.columns \t= {df_races.columns}')
-        #             logger.debug(f'df_races.index \t= {df_races.index}')
-        #             logger.debug(
-        #                 f'df_races.index.name \t= \n{df_races.index.name}')
-        #             logger.debug(
-        #                 f'df_races.index.dtype\t= \n{df_races.index.dtype}')
-        #             # print(df_races.index)        # shows current index values
-        #             # print(df_races.index.name)   # None means unnamed
-        #             # print(df_races.columns)      # see if 'ID' is still a column
-
-        #         logger.warning('FIXME: It\'s multindex so this is wrong')
-        #         # df_next_idx = df_races.loc[idx[race_next, :]].index
-        #         df_races.loc[df_next_idx,
-        #                      "Pre-Race Handicap"] = np.nan  # initialise
-
-        #         # Check if lengths match
-        #         if len(df_next_idx) != len(df_prev_vals):
-        #             logger.warning(
-        #                 "\nSkipping Pre-Race Handicap copy:\n"
-        #                 "  Number of boats differs between Race %s (%d) and Race %s (%d).",
-        #                 race_n, len(df_prev_vals), race_next, len(df_next_idx))
-        #         else:
-        #             # Safe to assign
-        #             df_races.loc[df_next_idx,
-        #                          "Pre-Race Handicap"] = df_prev_vals.values
-        #         # df_races.loc[(race_next, slice(None)), "Pre-Race Handicap"] = \
-        #         #     df_races.loc[(race_n, slice(None)), "Post-Race Handicap"].values
-        # # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 2,
-        # #                        "display.expand_frame_repr", False):
-        # #     logger.debug(f'df_races \t= \n{df_races}')
 
         #
         # --------------------------------------------------------------

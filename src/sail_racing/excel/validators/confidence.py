@@ -41,7 +41,7 @@ def handicap_confidence(
             return canonical
     raise ValueError(
         f"Invalid 'Confidence Level' value {value!r}.\n"
-        f"See sheet '{sheet_name}' in workbook '{workbook_name}'.")
+        f"  See sheet '{sheet_name}' in workbook '{workbook_name}'.")
 
 
 def normalize_preseries_handicap_quality_OLD(value: str) -> str:
@@ -97,6 +97,6 @@ def handicap_confidence_series(
         #raise ValueError(f"Invalid level value: {value!r}")
         raise ValueError(
             f"Invalid 'Confidence Level' value {value!r}.\n"
-            f"See sheet '{sheet_name}' in workbook '{workbook_name}'.")
+            f"  See sheet '{sheet_name}' in workbook '{workbook_name}'.")
 
     return series.map(_map)

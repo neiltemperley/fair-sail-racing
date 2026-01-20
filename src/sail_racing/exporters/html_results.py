@@ -3,6 +3,7 @@ import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
+from datetime import datetime
 
 import pandas as pd
 from jinja2 import Environment, FileSystemLoader, Template
@@ -217,6 +218,11 @@ def build_styler(df: DataFrame, table_spec: HtmlTableSpec) -> Styler:
 
     for spec in specs:
         cols = match_columns(df.columns, spec)
+        # if spec.label == "Pre-Series Hcp":
+        #     logger.warning('FIXME: Remove PDB!')
+        #     import pdb; pdb.set_trace()  #### FIXME PDB ##
+        ## yapf: disable
+
         if not cols.any():
             continue
         if spec.css_class:
@@ -464,6 +470,7 @@ class HTMLResultsExporter(Exporter):
         table_spec = HTML_TABLES[table_key]
         fleet: FleetType = HTML_TABLES[table_key].fleet
         df_display = self.build_display_frame(series, table_spec)
+        ts = datetime.now().astimezone()
         # --------------------------------------------------------------
         styler = build_styler(df_display, table_spec)
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
@@ -488,13 +495,16 @@ class HTMLResultsExporter(Exporter):
             event_venue=event_row0_display[canonical(Col.EVENT_VENUE)],
             # event_date="Start",
             # status="Preliminary Results",
+            processed_date = ts.isoformat(),
+            generator = "SailRacing",
+            created_date = ts.strftime("Generated on %d %b %Y at %H:%M (%Z)."),
             fleet="Scratch" if fleet == FleetType.SCRATCH else "Handicap",
             table=html_table,
             footnote="* Discarded results are shown in brackets.\n"
             + ("* HER means Handicap Establishment Race. Race(s) used to calculate a valid handicap; awarded maximum points and typically discarded.\n" if fleet is FleetType.HANDICAP else "")
             + "* NC means Not Counted and is treated like DNC.  Raced but not included in this series calculation."
         )
-        path: Path = self._path(f"{series.name}-{self.filename}")
+        path: Path = self._path(f"{self.filename}")
         path.write_text(html, encoding="utf-8")
         # ==============================================================
         return path

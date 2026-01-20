@@ -37,15 +37,15 @@ preferred_order = [
 
 non_finish_codes = ["BFD", "DNC", "DNF", "DNS", "DSQ", "OCS", "RET", "UFD"]
 
-race_cols_order_OLD = [
-    "Race No", "ID", "Sail No", "Start Date", "Start Time", "Finish Time",
-    "Elapsed Time", "Elapsed", "Valid", "Status", "Placing", "Points",
-    "Corrected Elapsed", "Handicap Placing", "Handicap Points",
-    "Pre-Race Handicap", "Race Performance", "Blend Factor",
-    "Post-Race Handicap", "Start", "Finish", "HER",
-    "Corrected Elapsed Harmonic Mean", "Handicap Performance",
-    "Performance Increase", "Mean Perf. Devn", "Discard"
-]
+# race_cols_order_OLD = [
+#     "Race No", "ID", "Sail No", "Start Date", "Start Time", "Finish Time",
+#     "Elapsed Time", "Elapsed", "Valid", "Status", "Placing", "Points",
+#     "Corrected Elapsed", "Handicap Placing", "Handicap Points",
+#     "Pre-Race Handicap", "Race Performance", "Blend Factor",
+#     "Post-Race Handicap", "Start", "Finish", "HER",
+#     "Corrected Elapsed Harmonic Mean", "Handicap Performance",
+#     "Performance Increase", "Mean Perf. Devn", "Discard"
+# ]
 race_cols_order = [
     "Race No", "Sheet", "ID", "Sail No", "Boat Name", "Start Date",
     "Start Time", "Finish Time", "Elapsed Time", "Elapsed", "Valid", "Status",

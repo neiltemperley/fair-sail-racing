@@ -10,6 +10,8 @@ from ..specs.discards import DISCARDS
 from ..workbook import ExcelWorkbook
 from .base import Sheet
 from ...utils import SheetError
+from ...columns.canonical import Col
+from ...columns.semantic import canonical
 
 # ##############################################################
 logger = logging.getLogger(__name__)

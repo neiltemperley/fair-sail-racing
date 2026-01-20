@@ -47,8 +47,7 @@ class Series:
     Note: Series focusses on managing drops and proper scoring using RRS A8.
     """
 
-    def __init__(self, name: str, race_series_workbook: str,
-                 run_context: RunContext):
+    def __init__(self, race_series_workbook: str, run_context: RunContext):
         """
         To get one race: race1 = self.df_races.loc[2] # Race 2
         # To look at all races:
@@ -60,7 +59,7 @@ class Series:
         :param run_context: overrides etc.
 
         """
-        self.name = name
+        # self.name = name
         self.race_series_workbook = Path(race_series_workbook)
         self.run_context = run_context
         # --------------------------------------------------------------
@@ -130,6 +129,8 @@ class Series:
 
         """
         df = self.df_races_raw.copy()
+        _, n_her_required = self.handicap_settings.get_discards_allowed(race_count=len(df))
+        df = handicap_model.calculate_her(df, n_her_required)
         handicap_model.assign_blend_factors(df)
         handicap_model.calc_handicap_data(self.df_competitors, df)
         self.df_races = df
@@ -150,10 +151,17 @@ class Series:
         # with pd.option_context("display.min_rows", 10, "display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'self.df_races \t= \n{self.df_races}')
         if self._df_races_placings is None:
-            df_scratch_placings = (self._placer(
-                fleet=FleetType.SCRATCH).compute_race_placings())
-            df_handicap_placings = (self._placer(
-                fleet=FleetType.HANDICAP).compute_race_placings())
+            df_scratch_placings = self._placer(fleet=FleetType.SCRATCH).compute_race_placings()
+
+            # hcp_placer = self._placer(fleet=FleetType.HANDICAP)
+            df_handicap_placings = self._placer(fleet=FleetType.HANDICAP).compute_race_placings()
+
+            # Join all placings:
+            self._df_races_placings = (self.df_races.join(
+                df_scratch_placings).join(df_handicap_placings))
+
+            self._df_races_placings = order_columns(self._df_races_placings,
+                                                    race_cols_order)  # tidy
 
             # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
             #     logger.debug(
@@ -161,10 +169,6 @@ class Series:
             #     logger.debug(
             #         f'df_handicap_placings \t= \n{df_handicap_placings}')
 
-            self._df_races_placings = (self.df_races.join(
-                df_scratch_placings).join(df_handicap_placings))
-            self._df_races_placings = order_columns(self._df_races_placings,
-                                                    race_cols_order)  # tidy
         return self._df_races_placings.copy()
 
     def score_series(self) -> tuple[ScoreResult, ScoreResult, pd.DataFrame]:
@@ -251,7 +255,7 @@ class Series:
             invalid_pts = len(self.df_competitors) + 1
 
             # Subset of racers to score:
-            her_mask = df_race["HER"]  #
+            her_mask = df_race[canonical(Col.NOMINAL_HER)]  #
             valid_mask = df_race["Valid"]
 
             if fleet is FleetType.HANDICAP:
@@ -273,7 +277,7 @@ class Series:
 
             if fleet is FleetType.HANDICAP:
                 # Initialise with HER values:
-                df_non_places[placing_col] = "HER"
+                df_non_places[placing_col] = canonical(Col.NOMINAL_HER)
                 df_non_places[pts_col] = her_points  # N competitors
             # Override with invalid races:
             invalid_mask = ~df_non_places["Valid"]

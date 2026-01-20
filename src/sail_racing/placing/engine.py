@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 import pandas as pd
+from pandas.io.stata import _pad_bytes
 
 from ..columns.semantic import SemanticCol, canonical
 from ..exporters.html_tables import Col
@@ -61,6 +62,7 @@ class RacePlacings:
         df[placing_col] = self.series.df_races[canonical(Col.STATUS)]  # e.g. OK, DNC yapf: disable
         df[pts_col] = len(self.series.df_competitors) + 1  # penalty value
 
+
         df = df.astype({
             placing_col: str,
             pts_col: float,
@@ -85,15 +87,15 @@ class RacePlacings:
             # logger.debug(f'valid_mask \t= \n{valid_mask}')
 
             if fleet is FleetType.HANDICAP:
-                if "HER" not in df_race.columns:
-                    raise KeyError('"HER" column missing from df_race (HANDICAP fleet)')
-                her_mask = (df_race["HER"].fillna(False).astype(bool))
+                if canonical(Col.NOMINAL_HER) not in df_race.columns:
+                    raise KeyError(f'{canonical(Col.NOMINAL_HER)} column missing from df_race (HANDICAP fleet).')
+                her_mask = (df_race[canonical(Col.NOMINAL_HER)].fillna(False).astype(bool))
             else:
                 her_mask = None  # not used
 
             # --- Subset racers ---
             if fleet is FleetType.HANDICAP:
-                place_mask = valid_mask & ~her_mask
+                place_mask = valid_mask & ~her_mask # type: ignore
             else:
                 place_mask = valid_mask
 
@@ -119,7 +121,7 @@ class RacePlacings:
 
             # Initialise values for Non-placing boats:
             if fleet is FleetType.HANDICAP:
-                df_non_places[placing_col] = "HER"
+                df_non_places[placing_col] = canonical(Col.NOMINAL_HER)
                 df_non_places[pts_col] = her_points
 
             # logger.debug(f'df_non_places \t= \n{df_non_places}')
@@ -138,6 +140,7 @@ class RacePlacings:
                     if "Status" not in df_non_places.columns:
                         raise KeyError('"Status" column missing from df_race')
                     # logger.debug(f'invalid_mask \t= \n{invalid_mask}')
+                    # Overwrite placing with non-finish code:
                     df_non_places.loc[invalid_mask, placing_col] = (df_non_places.loc[invalid_mask, "Status"].astype(str))
                     # df_non_places.loc[invalid_mask, pts_col] = invalid_pts
 
@@ -181,6 +184,8 @@ class RacePlacings:
             # logger.debug(f'invalid_mask \t= \n{invalid_mask}')
             # logger.debug(f'pts_col \t= \n{pts_col}')
             # df_non_places.loc[invalid_mask, pts_col] = invalid_pts
+
+
 
             # Reconstruct race results:
             #upd = pd.concat([non_empty(df_places), non_empty(df_non_places)])
@@ -227,6 +232,31 @@ class RacePlacings:
         #     logger.debug(f'fleet = {fleet}; self.df \t= \n{df}')
         # logger.debug(f'df.types \t= \n{df.dtypes}')
         # --------------------------------------------------------------
+
+        # # --------------------------------------------------------------
+        # if self.fleet is FleetType.HANDICAP:
+        #     n_discards, n_her_required = self.series.handicap_settings.get_discards_allowed(
+        #         race_count=len(self.series.df_races))
+        # else:
+        #     n_her_required= 0
+        # logger.debug(f'n_her_required \t= {n_her_required}')
+
+        # df_work = self.series.df_races.copy()
+        # df_work["_HER_seq"] = (df_work.groupby(level="ID")[canonical(Col.VALID)].cumsum())
+        # df_work[canonical(Col.NOMINAL_HER)] = (df_work[canonical(Col.VALID)] & (df_work["_HER_seq"] <= n_her_required))
+
+        # her_counts: pd.Series = pd.Series(df_work.groupby(level="ID")[canonical(Col.NOMINAL_HER)].sum())
+        # assert her_counts.le(n_her_required).all(), "A boat has more HERs scored than allowed"
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_work \t= \n{df_work}')
+
+        # df = df.assign(her_scored=df_work[canonical(Col.NOMINAL_HER)]) # write back
+
+
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df \t= \n{df}')
+        # --------------------------------------------------------------
+
         self.df_placings = df
         return self.df_placings
 

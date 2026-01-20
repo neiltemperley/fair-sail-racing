@@ -196,11 +196,11 @@ class RaceSheet(Sheet):
 
         # logger.debug(f'missing_ids \t= \n{missing_ids}')
         # ==============================================================
-        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'self.competitors.df \t= \n{self.competitors.df}')
-            logger.debug(f'extra_ids \t= {new_unknown_ids}')
-            logger.debug(f'self.df \t= \n{self.df}')
-            logger.debug(f'missing_ids \t= \n{missing_ids}')
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'self.competitors.df \t= \n{self.competitors.df}')
+        #     logger.debug(f'extra_ids \t= {new_unknown_ids}')
+        #     logger.debug(f'self.df \t= \n{self.df}')
+        #     logger.debug(f'missing_ids \t= \n{missing_ids}')
         return
 
     def process(self):
