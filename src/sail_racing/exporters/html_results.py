@@ -18,7 +18,9 @@ from ..series import Series
 from ..utils import FleetType
 from .base import Exporter
 from .html_tables import (HTML_TABLES, TABLE_STYLES, Col, HtmlTableSpec,
-                          apply_column_kinds)
+                          apply_column_kinds, html_provenance)
+
+from sail_racing import __distribution_name__
 
 # from sail_racing.excel.specs.discards import DISCARDS
 
@@ -287,161 +289,6 @@ def build_styler(df: DataFrame, table_spec: HtmlTableSpec) -> Styler:
     return styler
 
 
-# def build_styler_OLD(df: DataFrame, table_spec: HtmlTableSpec) -> Styler:
-#     """
-#     Build a Pandas Styler for a display DataFrame.
-#     Automatically detects race columns using regex.
-#     """
-#     specs: list[ColumnSpecDEPRECATED] = (
-#         [COLUMN_SPECS[Col.RANK][table_spec.fleet]]
-#         + get_col_specs(table_spec.competitor_columns, table_spec.fleet)
-#         + get_col_specs(table_spec.race_columns, table_spec.fleet)
-#         + [COLUMN_SPECS[Col.NET_POINTS][table_spec.fleet]]
-#     )
-
-#     # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-#     #     logger.debug(f'df \t= \n{df}')
-#     # logger.debug(f'df.types \t= \n{df.dtypes}') # or df.dtypes["A"]
-#     # logger.debug(f'df.index.names \t= \n{df.index.names}')
-#     # logger.debug(f'df.columns \t= \n{df.columns}')
-#     # logger.debug(f'df.columns.names \t= \n{df.columns.names}')
-
-#     discard_col: str = COLUMN_SPECS[Col.DISCARD][table_spec.fleet].display
-
-#     race_cols_to_style: list[str] = [COLUMN_SPECS[Col.POINTS][table_spec.fleet].display]
-
-#     styler: Styler = df.style
-#     hidden_cols: list[tuple[str, str]] = []
-
-#     # --------------------------------------------------------------
-#     # IMPORTANT: collect ALL formatters first (Styler.format is NOT additive)
-#     formatters: dict[tuple[str, str], str] = {}
-
-#     # Holder for cell (table data) css class strings.
-#     td_classes = pd.DataFrame("", index=df.index, columns=df.columns)
-
-#     # logger.debug(f'specs \t= \n{specs}')
-#     for spec in specs:
-#         group, label = spec.display
-
-#         # --- column matching ---
-#         if group == "Race":
-#             cols = (
-#                 df.columns.get_level_values(0).astype(str).str.match(RACE_PATTERN)
-#                 & (df.columns.get_level_values(1) == label)
-#             )
-#         else:
-#             cols = (
-#                 (df.columns.get_level_values(0) == group)
-#                 & (df.columns.get_level_values(1) == label)
-#             )
-#         if not cols.any():
-#             continue
-#         # --- CSS classes ---
-#         if spec.css_class:
-#             td_classes.loc[:, cols] = (
-#                 td_classes.loc[:, cols].astype(str) + f" {spec.css_class}"
-#             )
-
-#         # # --- formatting ---
-#         # if spec.fmt:
-#         #     formatters[key] = spec.fmt # type: ignore # build dict
-
-#         #     styler = styler.format(
-#         #         spec.fmt,
-#         #         subset=pd.IndexSlice[:, df.columns[cols]],
-#         #     )
-
-#     for spec in specs:
-#         group, label = spec.display
-#         # logger.debug(f'spec \t= {spec}')
-#         # Loop over all columns in the DataFrame
-#         # Apply generic column styling to all columns:
-#         for col in df.columns:
-#             race_no, metric = col  # get level name tuples.
-#             # logger.debug(f'spec = {spec}col \t= {col}')
-#             # Determine if this column is a race column
-#             is_race_col = bool(re.match(RACE_PATTERN, str(race_no))) and spec.display[0] == "Race"
-
-
-#             # Non-race columns
-#             if not is_race_col and not spec.display[0] == "Race":
-#                 key = spec.display_key()
-#                 if key != col:
-#                     # logger.debug(f'col and key \t= {col} and {key}')
-#                     continue
-#                 # if spec.css_class:
-#                 #     td_classes.loc[:, key] += f" {spec.css_class}" # all rows in column "key"
-#             else:
-#                 # Race column: match metric name
-#                 if metric != spec.display:
-#                     # logger.debug(f'metric = {metric}; \tspec.display = {spec.display}')
-#                     continue
-#                 # ==============================================================
-#                 # Legit race column:
-#                 key = col
-#                 #logger.debug(f'MATCH! metric = {metric}; \tspec.display = {spec.display}')
-#                 #logger.debug(f'key \t= {key}')
-#                 # --------------------------------------------------------------
-#                 # APPLY DISCARD STYLING (row-wise)
-#                 race_no, _ = key
-#                 discard_key = (race_no, discard_col)
-
-#                 if key[1] in race_cols_to_style:
-#                     if discard_key in df.columns:
-#                         mask = df[discard_key] == True
-#                         # logger.debug(f"Discard mask for {key}:\n{mask}")
-#                         # Append "discard" class string for cells of matching rows in this column
-#                         td_classes.loc[mask, key] += " discard"
-#                     else:
-#                         logger.warning(
-#                             f"Discard column {discard_key} not found; skipping CSS for {key}"
-#                         )
-#                 else:
-#                     # logger.debug(
-#                     #     f"Skipping discard styling for column {key} (not in allowed list)."
-#                     # )
-#                     pass
-
-#             # --------------------------------------------------------------
-#             # Apply formatting (COLLECT, do NOT apply yet)
-#             if spec.fmt is not None:
-#                 # logger.debug(f'STYLING! key = {key}; \tspec.fmt = {spec.fmt}')
-#                 # logger.debug(f'df[key].dtype \t= {df[key].dtype}')
-#                 # Coerce dtype for presentation (required for Styler.format)
-#                 # df[key] = df[key].astype(float)
-#                 formatters[key] = spec.fmt # type: ignore # build dict
-
-#             # Track hidden columns
-#             if not spec.is_visible:
-#                 hidden_cols.append(key)
-
-#     # --------------------------------------------------------------
-#     # Apply Formatters ONCE for whole dataframe (critical fix)
-#     if formatters:
-#         #logger.debug(f'APPLYING FORMATTERS \t= \n{formatters}')
-#         styler.format(formatters, na_rep="") # type: ignore
-
-#     # Apply classes:
-#     styler.set_td_classes(td_classes)
-#     # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-#     #     logger.debug(f'td_classes \t= \n{td_classes}')
-
-#     if hidden_cols:
-#         #logger.debug(f'HIDING! hidden_cols\t= \n{hidden_cols}')
-#         # styler.hide(columns=hidden_cols)
-#         styler.hide(subset=hidden_cols, axis=1)
-
-#     # Hide the index column in rendered output
-#     styler.hide(axis="index")
-
-#     # styler.set_properties(subset=[("Competitor","Boat Name") **{"text-align": "left"})
-
-#     styler.set_table_styles(TABLE_STYLES) # type: ignore
-
-#     # logger.debug(f'styler.to_html() \t= {styler.to_html()}')
-#     return styler
-
 
 @dataclass
 class HTMLResultsExporter(Exporter):
@@ -467,6 +314,7 @@ class HTMLResultsExporter(Exporter):
         :param competitor_columns: ("Sail No", "Boat Name", "Skipper", "Crew")
         :returns: path to output file
         """
+        template: Template = self.env.get_template("series_results-template.html")
         table_spec = HTML_TABLES[table_key]
         fleet: FleetType = HTML_TABLES[table_key].fleet
         df_display = self.build_display_frame(series, table_spec)
@@ -477,7 +325,6 @@ class HTMLResultsExporter(Exporter):
         #     logger.debug(f'styler \t= \n{styler}')
         html_table = styler.to_html()
         # ==============================================================
-        template: Template = self.env.get_template("series_results.html")
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'series.event.df \t= \n{series.event.df}')
         #     logger.debug(f'colcanonical(Col.EVENT_VENUE, fleet) \t= {colcanonical(Col.EVENT_VENUE, fleet)}')
@@ -488,22 +335,24 @@ class HTMLResultsExporter(Exporter):
             col: (None if pd.isna(event_row0[col]) else event_row0[col])
             for col in series.event.df.columns
         }
+        html_head_extra = html_provenance(__distribution_name__)
+        # logger.debug(f'html_head_extra  \t= \n{html_head_extra }')
+        # --------------------------------------------------------------
         html: str = template.render(
             # series=series,
             event_title=event_row0_display[canonical(Col.EVENT_TITLE)],
             event_subtitle=event_row0_display[canonical(Col.EVENT_SUBTITLE)],
             event_venue=event_row0_display[canonical(Col.EVENT_VENUE)],
-            # event_date="Start",
-            # status="Preliminary Results",
             processed_date = ts.isoformat(),
-            generator = "SailRacing",
             created_date = ts.strftime("Generated on %d %b %Y at %H:%M (%Z)."),
+            html_head_extra = html_head_extra,
             fleet="Scratch" if fleet == FleetType.SCRATCH else "Handicap",
             table=html_table,
             footnote="* Discarded results are shown in brackets.\n"
             + ("* HER means Handicap Establishment Race. Race(s) used to calculate a valid handicap; awarded maximum points and typically discarded.\n" if fleet is FleetType.HANDICAP else "")
             + "* NC means Not Counted and is treated like DNC.  Raced but not included in this series calculation."
         )
+        # --------------------------------------------------------------
         path: Path = self._path(f"{self.filename}")
         path.write_text(html, encoding="utf-8")
         # ==============================================================

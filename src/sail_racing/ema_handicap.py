@@ -187,29 +187,29 @@ class ProgressiveEMAHandicap(HandicapModel):
     BLEND_FACTOR_CONFIDENCES: ClassVar[dict] = {
         "zero": {
             "pattern": [1.0, 0.5, 0.3333, 0.3],
-            "min_HERs": 2,      # FIXME DEPRECATED!! 2026-01-19 08:05
-            "max_HERs": 3, # FIXME DEPRECATED!!2026-01-19 08:05
+            # "min_HERs": 2,      # FIXME DEPRECATED!! 2026-01-19 08:05
+            # "max_HERs": 3, # FIXME DEPRECATED!!2026-01-19 08:05
             "help":
             "Can't count first race.  Depending on series length, try not to count race two either.  Ideally shouldn't count third too.",
         },
         "low": {
             "pattern": [0.5, 0.3333, 0.3],
-            "min_HERs": 1,
-            "max_HERs": 2,
+            # "min_HERs": 1,
+            # "max_HERs": 2,
             "help":
             "Can't count first completed race; shouldn't count second either; handicaps are valid from 3rd completed race onward.",
         },
         "medium": {
             "pattern": [0.3333, 0.3],
-            "min_HERs": 1,
-            "max_HERs": 1,
+            # "min_HERs": 1,
+            # "max_HERs": 1,
             "help":
             "Can't count first completed race; handicaps are valid from 2nd completed race onward.",
         },
         "high": {
             "pattern": [0.3],
-            "min_HERs": 0,
-            "max_HERs": 0,
+            # "min_HERs": 0,
+            # "max_HERs": 0,
             "help":
             "No Handicap Establishment Races; handicaps are valid from 1st completed race onward.",
         },
@@ -241,19 +241,23 @@ class ProgressiveEMAHandicap(HandicapModel):
         is_handicap_establishment_race: np.ndarray | bool = False
     ) -> np.ndarray:
         """
+        We alter the nominal blend factor by this adjustment factor
+        except during Handicap Establishment Races.
+        The adjustment will differ by this factor if performance has decreased
+        vs increasing performance.
+        
+        If it's a Handicap Establishment Race we enforce this value = 1.0
         Vectorised version of blend_adjustment_factor.
-        If it's a Handicap Establishment Race we enforce symmetrical blend
-        factors, i.e. up = down blend factor
 
         :param new_performance: array of latest race performances
         :param old_performance: array of previous race performances
         :param is_handicap_establishment_race: array of booleans or single bool
         :returns: array of blend adjustment factors
         """
-        logger.warning('FIXME: THIS LOOKS SUSPECT!!')
         # Ensure inputs are arrays
         new_perf = np.asarray(new_performance)
         old_perf = np.asarray(old_performance)
+
         # Set default if is_handicap_establishment_race is a scalar:
         if isinstance(is_handicap_establishment_race, bool):
             # Make an is_her array matching new_perf shape:
@@ -272,24 +276,28 @@ class ProgressiveEMAHandicap(HandicapModel):
         mask_decreasing = new_perf < old_perf
         baf[mask_decreasing] = self.blend_factor_adjustment["Declining"]
 
-        # logger.warning(f'FIXME: This looks wrong. is_her = \n{is_her}')
-        # baf[is_her] = 1.0
+        # If it is a handicap establishment race we don't alter the nominal
+        # Blend Factor by multiplying by baf < 1.0.
+        baf[is_her] = 1.0  # Overwrite values above.
 
         # logger.debug(f'baf \t= \n{baf}')
         return baf
 
-    def confidence_help_UNUSED(self, indent: str = "    "):
-        s = f"\
-{indent}These values indicate your confidence in the Pre-Series Handicap for each boat.\n\
-{indent}The higher the confidence the fewer 'Handicap Establishment Races' (HERs) required for a given competitor.\n\
-{indent}Confidence: No of HERs\n\
-{indent}High:       {self.BLEND_FACTOR_CONFIDENCES['high']['min_HERs']}..{self.BLEND_FACTOR_CONFIDENCES['high']['max_HERs']} {self.BLEND_FACTOR_CONFIDENCES['high']['help']}\n\
-{indent}Medium:     {self.BLEND_FACTOR_CONFIDENCES['medium']['min_HERs']}..{self.BLEND_FACTOR_CONFIDENCES['medium']['max_HERs']} {self.BLEND_FACTOR_CONFIDENCES['medium']['help']}\n\
-{indent}Low:        {self.BLEND_FACTOR_CONFIDENCES['low']['min_HERs']}..{self.BLEND_FACTOR_CONFIDENCES['low']['max_HERs']}    {self.BLEND_FACTOR_CONFIDENCES['high']['help']}\n\
-{indent}Zero:       {self.BLEND_FACTOR_CONFIDENCES['zero']['min_HERs']}..{self.BLEND_FACTOR_CONFIDENCES['zero']['max_HERs']}    {self.BLEND_FACTOR_CONFIDENCES['high']['help']}\n\
-        "
 
-        return s
+#     def confidence_help_UNUSED(self, indent: str = "    "):
+#         s = (
+#             f"\
+# {indent}These values indicate your confidence in the Pre-Series Handicap for each boat.\n\
+# {indent}The higher the confidence the fewer 'Handicap Establishment Races' (HERs) required for a given competitor.\n\
+# {indent}Confidence: No of HERs\n\
+# {indent}High:       {self.BLEND_FACTOR_CONFIDENCES['high']['min_HERs']}..{self.BLEND_FACTOR_CONFIDENCES['high']['max_HERs']} {self.BLEND_FACTOR_CONFIDENCES['high']['help']}\n\
+# {indent}Medium:     {self.BLEND_FACTOR_CONFIDENCES['medium']['min_HERs']}..{self.BLEND_FACTOR_CONFIDENCES['medium']['max_HERs']} {self.BLEND_FACTOR_CONFIDENCES['medium']['help']}\n\
+# {indent}Low:        {self.BLEND_FACTOR_CONFIDENCES['low']['min_HERs']}..{self.BLEND_FACTOR_CONFIDENCES['low']['max_HERs']}    {self.BLEND_FACTOR_CONFIDENCES['high']['help']}\n\
+# {indent}Zero:       {self.BLEND_FACTOR_CONFIDENCES['zero']['min_HERs']}..{self.BLEND_FACTOR_CONFIDENCES['zero']['max_HERs']}    {self.BLEND_FACTOR_CONFIDENCES['high']['help']}\n\
+#         "
+#         )
+
+#         return s
 
     def assign_blend_factors(self, df_races: pd.DataFrame):
         """

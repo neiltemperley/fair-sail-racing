@@ -6,7 +6,6 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 import pandas as pd
-from pandas.io.stata import _pad_bytes
 
 from ..columns.semantic import SemanticCol, canonical
 from ..exporters.html_tables import Col
@@ -145,46 +144,6 @@ class RacePlacings:
                     # df_non_places.loc[invalid_mask, pts_col] = invalid_pts
 
             # logger.debug(f'df_non_places \t= \n{df_non_places}')
-
-            # ##############################################################
-
-            # # her_points = len(self.series.df_competitors)
-            # # invalid_pts = len(self.series.df_competitors) + 1
-
-            # # Subset of racers to score:
-            # her_mask = df_race["HER"]  #
-            # valid_mask = df_race["Valid"]
-
-            # # if fleet is FleetType.HANDICAP:
-            # #     df_places = df_race.loc[(valid_mask & ~her_mask)].sort_values(time_col).copy() # yapf: disable
-            # #     df_non_places = df_race.loc[~(valid_mask & ~her_mask)].copy()
-            # # else:
-            # #     df_places = df_race.loc[valid_mask].sort_values(time_col).copy() # yapf: disable
-            # #     df_non_places = df_race.loc[~valid_mask].copy()
-
-            # # Assign positions with ties handled (average position)
-            # if not df_places.empty:
-            #     # logger.debug(f'df_places \t= \n{df_places}')
-            #     df_places[placing_col] = df_places[time_col].rank(
-            #         method="min").astype(
-            #             "Int64").astype(str) # position numbers (ties share same rank) Int64 is nullable. Rank returns floats.
-            #     # Points with tie averaging (low-point)
-            #     df_places[pts_col] = (df_places[time_col].rank(
-            #         method="average").astype(
-            #             float))
-
-            # if fleet is FleetType.HANDICAP:
-            #     # Initialise with HER values:
-            #     df_non_places[placing_col] = "HER"
-            #     df_non_places[pts_col] = her_points  # N competitors
-            # # Override with invalid races:
-            # invalid_mask = ~df_non_places["Valid"]
-            # df_non_places.loc[invalid_mask, placing_col] = df_non_places.loc[invalid_mask, "Status"] # yapf: disable
-            # logger.debug(f'df_race["Valid"] \t= \n{df_race["Valid"]}')
-            # logger.debug(f'invalid_mask \t= \n{invalid_mask}')
-            # logger.debug(f'pts_col \t= \n{pts_col}')
-            # df_non_places.loc[invalid_mask, pts_col] = invalid_pts
-
 
 
             # Reconstruct race results:

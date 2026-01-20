@@ -9,11 +9,12 @@ from typing import TYPE_CHECKING
 # import numpy as np
 import pandas as pd
 
+from ..columns.canonical import Col
+from ..columns.semantic import SemanticCol, canonical
 #from .discards import Discards
 from ..utils import FleetType
 from .result import ScoreResult
-from ..columns.semantic import SemanticCol, canonical
-from ..columns.canonical import Col
+
 if TYPE_CHECKING:
     from ..series import Series
 
@@ -240,43 +241,6 @@ class SeriesScorer:
         # A8.3 — still tied → remain tied
         return 0
 
-    # def races_with_drops_marked_DEPRECATED(
-    #         self, df_races_slice: pd.DataFrame,
-    #         df_scores: pd.DataFrame) -> pd.DataFrame:
-    #     """For each boat tags race colums with dropped races.
-    #     Use this prior to printing points to put dropped points in brackets.
-    #     :returns: df_races with extra columns that tag the dropped races in the series.
-    #     """
-    #     logger.warning('FIXME: Just have a special column in slice.')
-    #     df = df_races_slice  #.copy()
-    #     for boat_id, df_boat in df.groupby(level="ID"):
-    #         dropped_idxs = df_scores.loc[
-    #             boat_id, "Dropped Races"]  # list of race numbers
-    #         mask = df_boat.index.get_level_values("Race No").isin(dropped_idxs)
-    #         df.loc[df_boat.index, f"{self.fleet_prefix}Discard"] = mask
-    #     # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3,
-    #     #                        "display.expand_frame_repr", False):
-    #     #     logger.debug(f'df \t= \n{df}')
-    #     return df
-
-    # def format_placings(self, df_races_slice: pd.DataFrame) -> pd.Series:
-    #     """Ties can have half marks so one decimal place is required.
-    #     :param df_races:
-    #     :returns: formated string with () around discards.
-    #     """
-    #     logger.warning('FIXME: This relies on a column')
-    #     df = df_races_slice.copy()
-    #     # df = pd.Series(df_races.apply(lambda row: f"({int(row['Points'])})" if row["Discard"] else f"{int(row['Points'])}", axis=1))
-    #     # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3,
-    #     #                        "display.expand_frame_repr", False):
-    #     #     logger.debug(f'df \t= \n{df}')
-    #     # logger.warning('FIXME: Remove PDB!')
-    #     # import pdb
-    #     # pdb.set_trace()  #### FIXME PDB ####
-    #     return pd.Series(
-    #         df.apply(lambda row: f"({row['Points']:.1f})" if row[
-    #             f"{self.fleet_prefix}Discard"] else f"{row['Points']:.1f}",
-    #                  axis=1))
 
 
 @dataclass

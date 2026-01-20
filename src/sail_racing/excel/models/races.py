@@ -164,29 +164,20 @@ class RaceSheet(Sheet):
             sail_nos = self.df.loc[idx, canonical(Col.SAIL_NO)]
             df_new = pd.DataFrame(
                 {
-                    canonical(Col.SAIL_NO):
-                    sail_nos,
-                    canonical(Col.BOAT_NAME):
-                    "[Unknown CHECK YOUR DATA!]",
-                    canonical(Col.HELM):
-                    "[Unknown CHECK YOUR DATA!]",
-                    canonical(Col.CREW):
-                    "[Unknown CHECK YOUR DATA!]",
-                    canonical(Col.CLUB):
-                    "[Unknown CHECK YOUR DATA!]",
-                    canonical(Col.PRE_SERIES_HANDICAP):
-                    1.0,
-                    canonical(Col.PRE_SERIES_HANDICAP_CONFIDENCE):
-                    "Zero",
-                    canonical(Col.INCLUDE):
-                    False,
-                    canonical(Col.MEMBER):
-                    False,
+                    canonical(Col.SAIL_NO): sail_nos,
+                    canonical(Col.BOAT_NAME): "[Unknown CHECK YOUR DATA!]",
+                    canonical(Col.HELM): "[Unknown CHECK YOUR DATA!]",
+                    canonical(Col.CREW): "[Unknown CHECK YOUR DATA!]",
+                    canonical(Col.CLUB): "[Unknown CHECK YOUR DATA!]",
+                    canonical(Col.PRE_SERIES_HANDICAP): 1.0,
+                    canonical(Col.PRE_SERIES_HANDICAP_CONFIDENCE): "Zero",
+                    canonical(Col.INCLUDE): False,
+                    canonical(Col.MEMBER): False,
                     canonical(Col.COMMENT):
                     f"Missing entry for this competitor added from sheet {self.sheet_name}!",
                 },
                 index=idx,  # type: ignore
-            )
+            )               # yapf: disable
             self.competitors.df = pd.concat([self.competitors.df, df_new])
 
             # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable

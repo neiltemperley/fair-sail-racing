@@ -1,3 +1,4 @@
+"""Define the different kinds of HTML tables possible."""
 from __future__ import annotations
 
 import logging
@@ -10,6 +11,13 @@ from ..columns.canonical import Col  # , ColumnKey, ColumnKind, canonical
 from ..columns.html import ColumnSpec
 from ..columns.semantic import SemanticCol, resolve_col
 from ..utils import FleetType
+import json
+import subprocess
+from datetime import datetime, timezone
+from importlib.metadata import PackageNotFoundError, metadata
+
+from collections.abc import Mapping
+from typing import cast
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -21,6 +29,53 @@ logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 # ##############################################################
+
+
+def html_provenance(package_name: str, *, include_git: bool = True) -> str:
+    """
+    Provenance to embedded in HTML table head.
+    Usage:
+    html_head_extra = html_provenance("sail-racing")
+    :param package_name: 
+    :param include_git: 
+    :returns: 
+    """
+
+    try:
+        meta = cast(Mapping[str, str], metadata(package_name))
+    except PackageNotFoundError:
+        meta = {}
+
+    author_raw = meta.get("Author", "")
+    author = author_raw.split("<")[0].strip() if author_raw else None
+
+    data = {
+        "name": meta.get("Name"),
+        "version": meta.get("Version"),
+        "author": author,
+        "generated": datetime.now(timezone.utc).isoformat(),
+    }
+
+    if include_git:
+        try:
+            data["git"] = subprocess.check_output(
+                ["git", "rev-parse", "--short", "HEAD"],
+                text=True,
+            ).strip()
+        except Exception:
+            pass
+
+    meta_tags = []
+    if author:
+        meta_tags.append(f'<meta name="author" content="{author}">')
+    if data.get("name") and data.get("version"):
+        meta_tags.append(
+            f'<meta name="generator" content="{data["name"]} {data["version"]}">'
+        )
+
+    return ("\n".join(meta_tags) + "\n" +
+            '<script type="application/json" id="report-metadata">\n' +
+            json.dumps(data, indent=2) + "\n</script>")
 
 
 def apply_column_kinds(df_display: pd.DataFrame, specs: list[ColumnSpec]):
@@ -132,11 +187,12 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
         fleet=FleetType.HANDICAP,
         competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME, Col.PRE_SERIES_HANDICAP, Col.PRE_SERIES_HANDICAP_CONFIDENCE),
         race_cols=(#
-            Col.BLEND_FACTOR,
-            Col.RACE_PERFORMANCE, Col.POST_RACE_HANDICAP,
-            resolve_col(SemanticCol.RACE_DISCARD, fleet=FleetType.HANDICAP),
             resolve_col(SemanticCol.RACE_PLACE, fleet=FleetType.HANDICAP),
             resolve_col(SemanticCol.RACE_POINTS, fleet=FleetType.HANDICAP),
+            Col.RACE_PERFORMANCE,
+            Col.BLEND_FACTOR,
+            Col.POST_RACE_HANDICAP,
+            resolve_col(SemanticCol.RACE_DISCARD, fleet=FleetType.HANDICAP),
         ),
         caption="Handicap",
     ),
