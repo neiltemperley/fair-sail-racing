@@ -118,7 +118,13 @@ def calc_series(
                  filename=f"{workbook_stem}-Scratch_Results.html").export(
                      series, table_key="scratch_points")
     get_exporter("html",
-                 filename=f"{workbook_stem}-Handicap_Results.html").export(
+                 filename=f"{workbook_stem}-Scratch_Results-Minimal.html").export(
+                     series, table_key="scratch_minimal")
+    get_exporter("html",
+                 filename=f"{workbook_stem}-Handicap_Results-Minimal.html").export(
+                     series, table_key="handicap_minimal")
+    get_exporter("html",
+                 filename=f"{workbook_stem}-Handicap_Results-Detailed.html").export(
                      series, table_key="handicap_points")
     get_exporter("sailwave",
                  filename=f"{workbook_stem}-SailWave.csv").export(series)
