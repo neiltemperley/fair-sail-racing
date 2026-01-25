@@ -186,7 +186,16 @@ class SeriesScorer:
         sorted_records = sorted(records,
                                 key=cmp_to_key(self.compare_series_rows))
         df_series_sorted = pd.DataFrame(sorted_records)
-        df_series_sorted["Rank"] = range(1, len(df_series_sorted) + 1)
+        df_series_sorted["RankSort"] = range(1, len(df_series_sorted) + 1)
+        # df_series_sorted["Rank"] = df_series[net_points].rank(
+        #     method="min").astype("Int64")
+
+        net_points = f"{canonical(SemanticCol.NET_POINTS, fleet=self.fleet)}"
+        df_series_sorted["Rank"] = df_series_sorted[net_points].rank(
+            method="min").astype("Int64")
+
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        # logger.debug(f'df_series_sorted \t= \n{df_series_sorted}')
 
         df_slice_scores = df_series_sorted.set_index(
             "ID")  # set index for new frame.

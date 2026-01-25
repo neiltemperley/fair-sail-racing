@@ -129,9 +129,13 @@ class Series:
 
         """
         df = self.df_races_raw.copy()
-        _, n_her_required = self.handicap_settings.get_discards_allowed(race_count=len(df))
+
+        n_races = df.index.get_level_values("Race No").nunique()
+        _, n_her_required = self.handicap_settings.get_discards_allowed(race_count=n_races)
         df = handicap_model.calculate_her(df, n_her_required)
+
         handicap_model.assign_blend_factors(df)
+
         handicap_model.calc_handicap_data(self.df_competitors, df)
         self.df_races = df
         return self.df_races

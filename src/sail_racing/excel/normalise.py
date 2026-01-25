@@ -25,6 +25,8 @@ logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
+TIME_RE = re.compile(r"^\d+:[0-5]\d:[0-5]\d$")
+
 
 @dataclass
 class Normalise:
@@ -75,6 +77,7 @@ class Normalise:
     def handicap_blending(
         value: object,
         *,  # means keyword only parameters follow.
+        column_name: str = "<unknown column>",
         workbook_name: str = "<unknown workbook>",
         sheet_name: str = "<unknown sheet>",
     ) -> str | None:
@@ -104,6 +107,7 @@ class Normalise:
     def yes_no_value(
         value: object,
         *,  # means keyword only parameters follow.
+        column_name: str = "<unknown column>",
         workbook_name: str = "<unknown workbook>",
         sheet_name: str = "<unknown sheet>",
     ) -> bool:
@@ -139,6 +143,7 @@ class Normalise:
     def excel_date_value(
         value: object,
         *,
+        column_name: str = "<unknown column>",
         workbook_name: str = "<unknown workbook>",
         sheet_name: str = "<unknown sheet>",
     ):  # -> pd.Timestamp
@@ -183,6 +188,7 @@ class Normalise:
     def finish_or_elapsed_time_value(
         value: object,
         *,  # means keyword only parameters follow.
+        column_name: str = "<unknown column>",
         workbook_name: str = "<unknown workbook>",
         sheet_name: str = "<unknown sheet>",
     ):
@@ -195,6 +201,12 @@ class Normalise:
         # Empty value:
         if pd.isna(value):  # pyright: ignore
             return np.nan
+        if isinstance(value, str) and TIME_RE.match(value):
+            # logger.debug(f'String time value! \t= {value!r}')
+            # logger.debug(
+            #     f'Normalise.excel_time_value(value) \t= {Normalise.excel_time_value(value)}'
+            # )
+            return Normalise.excel_time_value(value)
         if isinstance(value, str):
             return str(value).strip().upper()  # normalise code
         return Normalise.excel_time_value(value)
@@ -203,6 +215,7 @@ class Normalise:
     def excel_time_value(
         value: object,
         *,  # means keyword only parameters follow.
+        column_name: str = "<unknown column>",
         workbook_name: str = "<unknown workbook>",
         sheet_name: str = "<unknown sheet>",
     ):
@@ -246,6 +259,7 @@ class Normalise:
     def sail_no(
         value: object,
         *,
+        column_name: str = "<unknown column>",
         workbook_name: str = "<unknown workbook>",
         sheet_name: str = "<unknown sheet>",
     ) -> str | None:

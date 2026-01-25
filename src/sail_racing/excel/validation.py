@@ -5,6 +5,7 @@ Invalid values
 Structural errors
 """
 import logging
+import re
 import sys
 import warnings
 from dataclasses import dataclass
@@ -24,6 +25,13 @@ logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 # ##############################################################
+
+FINISH_ELAPSED_TIME_RE = re.compile(
+    # r"^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$"
+    r"^\d+:[0-5]\d:[0-5]\d$"  # HHHH:MM:SS
+)
+
+help_str: str = "Note: Running the program with the option --help will show how to create a working template with correct sheet and column names."
 
 
 @dataclass
@@ -54,10 +62,13 @@ class Validator:
             if not matches and specification.is_required:
                 with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
                     logger.debug(f'df \t= \n{df}')
+                    logger.debug(
+                        f"Missing column name matching /{specification.pattern.pattern}/.  See exception for details."
+                    )
                 raise SheetError(
-                    f"Missing column name matching /{specification.pattern.pattern}/.\n"
-                    f"Note: Preferred column name is \"{specification.name}\".\n"
-                    f"Note: Column names must be in first row of the spreadsheet.",
+                    f"Missing column name \"{specification.name}\"!\n"
+                    f"  Note: Column names must be in first (top) row of the spreadsheet.\n"
+                    f'  {help_str}',
                     workbook_name=workbook_name,
                     sheet_name=sheet_name,
                 )
@@ -126,12 +137,18 @@ class Validator:
         :param sheet_name: source
         :returns: string or timedelta
          """
-        if isinstance(value, str):
+        # Ignore empty or " " blank string cells:
+        if isinstance(value, str) and value.strip():
+            if bool(FINISH_ELAPSED_TIME_RE.match(value)):
+                logger.debug(f'String value \t= "{value}"')
+                return value
+            # if not pd.isna(value) and isinstance(value, str):
             #if pd.notna(elapsed_str) and elapsed_str not in {"", "NAN"}:
             if value not in non_finish_codes:
+                logger.debug(f'String value \t= "{value}"')
                 raise SheetError(
-                    f'Unknown finish code in "{column_name}"!'
-                    f"Acceptable codes are: {non_finish_codes}.",
+                    f'Unrecognised time or unknown finish code {value!r} in "{column_name}"!\n'
+                    f"  Note: Acceptable finish codes are: {non_finish_codes}.",
                     workbook_name=workbook_name,
                     sheet_name=sheet_name,
                 )

@@ -5,6 +5,8 @@ from functools import partial
 
 import pandas as pd
 
+from sail_racing.utils import SheetError
+
 from ..normalise import Normalise
 from ..specs.base import SheetSpec
 from ..validation import Validator
@@ -41,18 +43,18 @@ class Sheet:
                           workbook_name=self.workbook_name,
                           sheet_name=self.sheet_name)
         # Apply data level normalisers:
-        expected = {spec.name: spec for spec in self.SPEC.columns}
-        actual = set(self.df.columns)
-        unexpected = actual - expected.keys()
-        if unexpected:
+        expected_columns = {spec.name: spec for spec in self.SPEC.columns}
+        actual_columns = set(self.df.columns)
+        unexpected_columns = actual_columns - expected_columns.keys()
+        if unexpected_columns:
             logger.debug(
-                f'\n⚠️ Extra columns found \t= \n  {unexpected}.\n'
+                f'\n⚠️ Extra columns found \t= \n  {unexpected_columns}.\n'
                 f'  See sheet {self.sheet_name!r} in workbook {self.workbook_name!r}.'
             )
         # missing = { name for name, spec in expected.items()
         #     if not spec.optional and name not in actual}
 
-        for name, spec in expected.items():
+        for name, spec in expected_columns.items():
             if name not in self.df.columns:
                 continue  # optional + missing already handled
 
@@ -63,13 +65,15 @@ class Sheet:
                 self.df[spec.name] = self.df[spec.name].map(
                     partial(
                         spec.normalise_data_fn,
+                        column_name=name,                 # pyright: ignore 
                         workbook_name=self.workbook_name,  # pyright: ignore 
                         sheet_name=self.sheet_name))  # pyright: ignore yapf: disable
             except Exception as exc:
                 raise TypeError(
-                    f"Failed to normalise column name:\n"
-                    f"  spec\t= {spec}\n"
-                    f"  self.df[spec.name]\t= {self.df.columns!r}\n") from exc
+                    f"\n❌ Failed to normalise column {spec.name!r}!\n"
+                    # f"  spec\t= {spec}\n"
+                    # f"  self.df.columns\t= \n{self.df.columns!r}\n"
+                ) from exc
         # logger.debug(f'self.df \t= \n{self.df}')
         return
 
@@ -92,8 +96,14 @@ class Sheet:
                         workbook_name=self.workbook_name,  # pyright: ignore
                         sheet_name=self.sheet_name))  # pyright: ignore
             except Exception as exc:
+                with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+                    logger.error(f'self.df \t= \n{self.df}. Exception: {exc}')
+                # raise SheetError(
+                #     f"Failed to validate column"
+                #     f"Columns \t = \n{self.df.columns}",
+                #     workbook_name=self.workbook_name,
+                #     sheet_name=self.sheet_name)
                 raise TypeError(f"Failed to validate column name:\n"
                                 f"  Spec   \t= {spec}\n"
                                 f"  Columns\t= {self.df.columns!r}\n") from exc
-
         return

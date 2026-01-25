@@ -86,7 +86,7 @@ class HandicapSettingsSheet(Sheet):
         up_to = canonical(Col.UP_TO_INCLUDING_RACE)
         df_sorted = self.df.sort_values(up_to)
         if not df_sorted.empty and race_count > df_sorted[up_to].iloc[-1]:
-            logger.warning(f"Requested number of races = {race_count}. This exceeds values in column \"Discards\".")
+            logger.debug(f"Requested number of races = {race_count}. This exceeds values in column \"Discards\".", stack_info=True)
             non_her_discards = df_sorted[canonical(Col.DISCARDS)].iloc[-1]
             her_discards = df_sorted[canonical(Col.HANDICAP_ESTABLISHMENT_RACES)].iloc[-1]
         else:

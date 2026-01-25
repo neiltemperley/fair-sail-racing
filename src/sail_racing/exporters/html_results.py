@@ -1,3 +1,4 @@
+from inspect import formatannotationrelativeto
 import logging
 import re
 import sys
@@ -348,9 +349,10 @@ class HTMLResultsExporter(Exporter):
             html_head_extra = html_head_extra,
             fleet="Scratch" if fleet == FleetType.SCRATCH else "Handicap",
             table=html_table,
-            footnote="* Discarded results are shown in brackets.\n"
+            footnote=(table_spec.footnote if table_spec.footnote else "")
+            + "* Discarded results are shown in brackets.\n"
             + ("* HER means Handicap Establishment Race. Race(s) used to calculate a valid handicap; awarded maximum points and typically discarded.\n" if fleet is FleetType.HANDICAP else "")
-            + "* NC means Not Counted and is treated like DNC.  Raced but not included in this series calculation."
+            # + "* NC means Not Counted and is treated like DNC.  Raced but not included in this series calculation."
         )
         # --------------------------------------------------------------
         path: Path = self._path(f"{self.filename}")
@@ -408,13 +410,16 @@ class HTMLResultsExporter(Exporter):
         # ]
         competitor_renamer = rename_canonical_to_display(table_spec.competitor_cols)
         df_competitors = df_competitors.rename(columns=competitor_renamer)
+        df_included = df_competitors.loc[df_competitors["Include"]].copy()
+
         # all_competitor_cols = [spec.display[1] for spec in competitor_col_specs]
         # competitor_cols = [c for c in all_competitor_cols if c in df_competitors.columns] # yapf: disable
         competitor_colspecs = [HTML_COLUMN_SPECS[c] for c in table_spec.competitor_cols
                                if HTML_COLUMN_SPECS[c].label in df_competitors.columns]
         # --------------------------------------------------------------
         df_display = pivot_and_merge_competitors(df_races,
-                                                 df_competitors,
+                                                 # df_competitors,
+                                                 df_included,
                                                  race_colspecs,
                                                  competitor_colspecs)
         # ==============================================================

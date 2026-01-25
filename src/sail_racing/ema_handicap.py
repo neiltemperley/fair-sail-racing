@@ -53,8 +53,9 @@ class HandicapModel:
         # logger.debug(f'n_her_required \t= {n_her_required}')
 
         df_work = df_races.copy()
-        df_work["HER_Count"] = (df_work.groupby(level="ID")[canonical(
-            Col.VALID)].cumsum())
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_work \t= \n{df_work}')
+        df_work["HER_Count"] = df_work.groupby(level="ID")[canonical(Col.VALID)].cumsum() # yapf: disable
         df_work[canonical(
             Col.NOMINAL_HER)] = (df_work[canonical(Col.VALID)] &
                                  (df_work["HER_Count"] <= n_her_required))
@@ -373,11 +374,13 @@ class ProgressiveEMAHandicap(HandicapModel):
                 if row.get("Valid") == True:
                     if factor_idx < len(blend_factors):
                         used_factors.append(blend_factors[factor_idx])
-                        nominal_her_flags.append(True)
+                        nominal_her_flags.append(
+                            True)  # Old technique this is DEPRECATED
                         factor_idx += 1
                     else:
                         used_factors.append(blend_factors[-1])
-                        nominal_her_flags.append(False)
+                        nominal_her_flags.append(
+                            False)  # Old technique this is DEPRECATED
                 else:  # not a valid race
                     used_factors.append(np.nan)  # must be nan not pd.NA
                     nominal_her_flags.append(False)
@@ -385,7 +388,8 @@ class ProgressiveEMAHandicap(HandicapModel):
             # --------------------------------------------------------------
             # Update
             df_boat[canonical(Col.NOMINAL_BLEND_FACTOR)] = used_factors
-            df_boat[canonical(Col.NOMINAL_HER)] = nominal_her_flags
+            # Old technique this is DEPRECATED
+            # df_boat[canonical(Col.NOMINAL_HER)] = nominal_her_flags
             # logger.debug(f'df_boat \t= \n{df_boat}')
             return df_boat
 

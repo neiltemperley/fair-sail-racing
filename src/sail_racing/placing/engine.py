@@ -58,9 +58,9 @@ class RacePlacings:
         pts_col = canonical(SemanticCol.RACE_POINTS, fleet)  # = f"{result_prefix}Points"
 
         # Initialise:
+        n_competitors = self.series.df_competitors[canonical(Col.INCLUDE)].sum() # Number competing and counted. len(self.series.df_competitors)
         df[placing_col] = self.series.df_races[canonical(Col.STATUS)]  # e.g. OK, DNC yapf: disable
-        df[pts_col] = len(self.series.df_competitors) + 1  # penalty value
-
+        df[pts_col] = n_competitors + 1  # penalty value
 
         df = df.astype({
             placing_col: str,
@@ -75,7 +75,6 @@ class RacePlacings:
         for race_no, df_race in self.series.df_races.groupby(level="Race No",
                                                              sort=False):
 
-            n_competitors = len(self.series.df_competitors)
             her_points = n_competitors
             invalid_pts = n_competitors + 1
 

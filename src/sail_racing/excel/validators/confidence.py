@@ -18,6 +18,7 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 def handicap_confidence(
     value: object,
     *,  # means keyword only parameters follow.
+    column_name: str = "<unknown column>",
     workbook_name: str = "<unknown workbook>",
     sheet_name: str = "<unknown sheet>",
 ) -> str | None:
@@ -40,7 +41,7 @@ def handicap_confidence(
         if regex.match(text):
             return canonical
     raise ValueError(
-        f"Invalid 'Confidence Level' value {value!r}.\n"
+        f"\n❌ Invalid value {value!r} in column \"{column_name}\"!\n"
         f"  See sheet '{sheet_name}' in workbook '{workbook_name}'.")
 
 

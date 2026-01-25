@@ -32,11 +32,13 @@ class ExcelWorkbook:
     race_sheet_names: list[str] = field(
         init=False
     )  # These are actual names sort in order by the integer part of the name.  There is no attempt to correct them.
+    help_str: str = field(init=False)
 
     def __post_init__(self):
         self._xls = pd.ExcelFile(self.path)
         self.actual_sheet_names = self._xls.sheet_names
         self.name = str(self.path)
+        self.help_str: str = "Note: Running the program with the option --help will show how to create a working template with correct sheet names."
 
     def get_sheet(self, sheet_name: str) -> pd.DataFrame:
         if not self.resolved_sheets:
@@ -75,20 +77,23 @@ class ExcelWorkbook:
                             workbook_name=self.name),
                                       stacklevel=2)
             if not matches:  # no match!
-                logger.debug("Can't find sheet!  See exception message.")
+                logger.debug(
+                    f"Missing sheet matching /{sheet_spec.pattern.pattern}/!  See exception message."
+                )
                 raise WorkBookError(
-                    f"Missing sheet matching /{sheet_spec.pattern.pattern}/.\n"
-                    f'Note: The preferred sheet name is \'{sheet_spec.name}\'.\n'
-                    f'Note: Running program --help will show how to create a working template.\n'
-                    f'Only found these sheets: {self.actual_sheet_names}',
+                    f"Missing sheet '{sheet_spec.name}'!\n"
+                    #f'  Note: The preferred sheet name is \'{sheet_spec.name}\'.\n'
+                    f'  {self.help_str}\n'
+                    f'  Only found these sheets: {self.actual_sheet_names}',
                     workbook_name=self.name)
             if len(matches) > 1:  # too many matches!
                 logger.debug(
-                    "Too many sheet name matches!  See exception message.")
+                    f"Ambiguous sheet names {matches} all match /{sheet_spec.pattern.pattern}/.  See exception message."
+                )
                 raise WorkBookError(
-                    f"Ambiguous sheet names {matches} all match /{sheet_spec.pattern.pattern}/.\n"
-                    f'Note: The preferred sheet name is \'{sheet_spec.name}\'.\n'
-                    f'Note: Running program --help will show how to create a working template.\n',
+                    f"Ambiguous or very similar sheet names {matches}.\n"
+                    f'  Note: The preferred sheet name is \'{sheet_spec.name}\'.\n'
+                    f'  {self.help_str}\n',
                     workbook_name=self.name)
 
         self.resolved_sheets = resolve
@@ -104,12 +109,14 @@ class ExcelWorkbook:
             if race_spec.pattern.fullmatch(actual.strip()):
                 matches.append(actual)
         if not matches:  # no match!
-            logger.debug("Can't match sheet!")
+            logger.debug(
+                f"Missing sheet matching /{race_spec.pattern.pattern}/!  See exception message."
+            )
             raise WorkBookError(
-                f"Missing sheets matching /{race_spec.pattern.pattern}/.\n"
-                f'Note: The preferred sheet name is \'{race_spec.name}\'.\n'
-                f'Note: Running program --help will show how to create a working template.\n'
-                f'Only found these sheets: {self.actual_sheet_names}',
+                f"Missing race sheets matching /{race_spec.pattern.pattern}/.\n"
+                f'  Note: The preferred race sheet names are: \'{race_spec.name} 1\', \'{race_spec.name} 2\' etc.\n'
+                f'  {self.help_str}\n'
+                f'  Only found these sheets: {self.actual_sheet_names}',
                 workbook_name=self.name)
         # Sort on number portion of text.
         self.race_sheet_names = sorted(

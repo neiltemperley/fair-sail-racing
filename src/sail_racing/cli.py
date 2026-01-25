@@ -47,9 +47,10 @@ pd.set_option("mode.chained_assignment",
               "raise")  # pandas special warnings raise an error
 # ##############################################################
 # permissive (default):
-# warnings.simplefilter("default", SheetWarning)  # warning message only.
+warnings.simplefilter("default", SheetWarning)  # warning message only.
 # strict:
-# warnings.simplefilter("error", SheetWarning)  # throw error with full stack trace
+# warnings.simplefilter("error", SheetWarning)  # throw error with full stack trace yapf: disable
+# warnings.simplefilter("error", SheetError)  # throw error with full stack trace yapf: disable
 warnings.showwarning = simple_showwarning
 warnings.simplefilter("error", FutureWarning)  #force traceback
 
@@ -101,32 +102,32 @@ def calc_series(
     # if run_context.is_override_active:
     #     print(f"⚠ Running with superuser overrides: {run_context}")
 
-    try:
-        series = Series(race_series_workbook=input, run_context=run_context)
-        series.calc_races_with_handicap(
-            ProgressiveEMAHandicap(
-                series.df_competitors, series.handicap_settings.
-                df["Handicap Blending Balance"].iloc[0]))
-        series.score_series()
-        # --------------------------------------------------------------
-        # Basic exports
-        get_exporter(
-            "sanity",
-            filename=f"{workbook_stem}--Internals_Check.xlsx").export(series)
-        get_exporter("html",
-                     filename=f"{workbook_stem}-Scratch_Results.html").export(
-                         series, table_key="scratch_points")
-        get_exporter("html",
-                     filename=f"{workbook_stem}-Handicap_Results.html").export(
-                         series, table_key="handicap_points")
-        get_exporter("sailwave",
-                     filename=f"{workbook_stem}-SailWave.csv").export(series)
-        CompetitorsSheet.update_workbook(series, write_back=write_back)
+    # try:
+    series = Series(race_series_workbook=input, run_context=run_context)
+    series.calc_races_with_handicap(
+        ProgressiveEMAHandicap(
+            series.df_competitors, series.handicap_settings.
+            df["Handicap Blending Balance"].iloc[0]))
+    series.score_series()
+    # --------------------------------------------------------------
+    # Basic exports
+    get_exporter(
+        "sanity",
+        filename=f"{workbook_stem}--Internals_Check.xlsx").export(series)
+    get_exporter("html",
+                 filename=f"{workbook_stem}-Scratch_Results.html").export(
+                     series, table_key="scratch_points")
+    get_exporter("html",
+                 filename=f"{workbook_stem}-Handicap_Results.html").export(
+                     series, table_key="handicap_points")
+    get_exporter("sailwave",
+                 filename=f"{workbook_stem}-SailWave.csv").export(series)
+    CompetitorsSheet.update_workbook(series, write_back=write_back)
 
-    except SheetError as e:
-        # print(e)
-        # traceback.print_exc()
-        sys.exit(1)
+    # except SheetError as e:
+    #     print(e)
+    # traceback.print_exc()
+    # sys.exit(1)
     return True
 
 

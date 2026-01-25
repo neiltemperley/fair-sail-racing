@@ -35,7 +35,9 @@ preferred_order = [
     "Post-Race Handicap", "Handicap Discard"
 ]
 
-non_finish_codes = ["BFD", "DNC", "DNF", "DNS", "DSQ", "OCS", "RET", "UFD"]
+non_finish_codes = [
+    "BFD", "DNC", "DNF", "DNS", "DSQ", "OCS", "RET", "UFD", "NC"
+]  # FIXME: Does NC belong here?
 
 race_cols_order = [
     "Race No", "Sheet", "ID", "Sail No", "Boat Name", "Start Date",
@@ -133,7 +135,7 @@ class WorkBookError(Exception):
         super().__init__(message)
 
     def __str__(self):
-        return f'❌ {self.message}\n  See workbook \'{self.workbook_name}\'.'
+        return f'\n❌ {self.message}\n  See workbook \'{self.workbook_name}\'.'
 
 
 class WorkBookWarning(UserWarning):
@@ -149,7 +151,7 @@ class WorkBookWarning(UserWarning):
         super().__init__(message)
 
     def __str__(self):
-        return f'⚠️ {self.message}\n  See workbook \'{self.workbook_name}\'.'
+        return f'\n⚠️ {self.message}\n  See workbook \'{self.workbook_name}\'.'
 
 
 class SheetError(Exception):
@@ -170,7 +172,7 @@ class SheetError(Exception):
         super().__init__(message)
 
     def __str__(self):
-        return f'❌ {self.message}\n  See sheet \'{self.sheet_name}\' of workbook \'{self.workbook_name}\'.'
+        return f'\n❌ {self.message}\n  See sheet \'{self.sheet_name}\' of workbook \'{self.workbook_name}\'.'
 
 
 class SheetWarning(UserWarning):
@@ -191,7 +193,7 @@ class SheetWarning(UserWarning):
         super().__init__(message)
 
     def __str__(self):
-        return f'⚠️ {self.message}\n  See sheet \'{self.sheet_name}\' of workbook \'{self.workbook_name}\'.'
+        return f'\n⚠️ {self.message}\n  See sheet \'{self.sheet_name}\' of workbook \'{self.workbook_name}\'.'
 
 
 def simple_showwarning(message,
@@ -230,38 +232,6 @@ def seconds_to_hms(seconds) -> str:
 def is_time_format(hms_str: str) -> bool:
     """HH:MM:SS or H:MM:SS"""
     return bool(re.fullmatch(r"\d{1,2}:\d{2}:\d{2}", hms_str))
-
-
-# def write_spreadsheet(df: pd.DataFrame,
-#                       filename: str,
-#                       sheet_name="Sheet1",
-#                       index=False):
-#     """
-#     Write a DataFrame to .xlsx or .ods automatically based on file extension.
-
-#     Args:
-#         df: pandas DataFrame to write
-#         filename: output file path
-#         sheet_name: name of the sheet (default "Sheet1")
-#         index: whether to write the DataFrame index (default False)
-#     """
-#     ext = os.path.splitext(filename)[1].lower()
-
-#     # if ext == ".xls":
-#     #     engine = "xlwt"
-#     if ext == ".xlsx":
-#         engine = "openpyxl"
-#     elif ext == ".ods":
-#         engine = "odf"
-#     else:
-#         raise ValueError(
-#             f"Unsupported spreadsheet extension: {ext}. Use .xlsx or .ods")
-
-#     # Write the DataFrame
-#     with pd.ExcelWriter(filename, engine=engine) as writer:
-#         df.to_excel(writer, sheet_name=sheet_name, index=index)
-#         logger.info(
-#             f"✅ DataFrame written to {filename} using engine '{engine}'")
 
 
 def normalise_member(x):

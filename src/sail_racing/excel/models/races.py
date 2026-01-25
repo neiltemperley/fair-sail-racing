@@ -93,8 +93,10 @@ class RaceSheet(Sheet):
         # ==============================================================
         if non_counted_ids:
             # Score as Not Counted.
+            # self.df.loc[list(non_counted_ids),
+            #             canonical(Col.ELAPSED_TIME)] = "NC"  # Not Counted
             self.df.loc[list(non_counted_ids),
-                        canonical(Col.ELAPSED_TIME)] = "NC"  # Not Counted
+                        canonical(Col.STATUS)] = "NC"  # Not Counted
 
         # ==============================================================
         if missing_ids:
@@ -216,13 +218,13 @@ class RaceSheet(Sheet):
             }
             # --------------------------------------------------------------
             # If elapsed time data is provided it has priority.  Otherwise we use "Finish Time":
-            if row["Elapsed Time"] is not None:
+            if not bool(pd.isna(row["Elapsed Time"])): # row["Elapsed Time"] is not None:
                 if isinstance(row["Elapsed Time"], str):
                     #if pd.notna(elapsed_str) and elapsed_str not in {"", "NAN"}:
                     #if row["Elapsed Time"] in non_finish_codes:
                     result.update({
-                        "Status": row["Elapsed Time"],
                         "Valid": False,
+                        "Status": row["Elapsed Time"],
                         "Finish Time": pd.NaT,
                         "Elapsed Time": pd.NaT,
                         "Elapsed": np.nan
@@ -241,29 +243,32 @@ class RaceSheet(Sheet):
                         "Elapsed Time": row["Elapsed Time"],
                         "Elapsed": row["Elapsed Time"].total_seconds()  # type: ignore
                     }) # yapf: disable
-            elif row["Finish Time"] is not None:
+            elif not bool(pd.isna(row["Finish Time"])):
                 if isinstance(row["Finish Time"], str):
                     result.update({
-                        "Status": row["Finish Time"],
                         "Valid": False,
+                        "Status": row["Finish Time"],
                         "Finish Time": pd.NaT,
                         "Elapsed Time": pd.NaT,
                         "Elapsed": np.nan
                     })
                 else:
-                    with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0,
-                                           "display.max_colwidth", None, "display.precision", 3,
-                                           "display.expand_frame_repr", False): # yapf: disable
-                        logger.debug(f'df_race_raw \t= \n{self.df}')
                     elapsed_time = row["Finish Time"] - start_time
+                    elapsed_s = elapsed_time.total_seconds()
                     result.update({
+                        "Valid": True,
+                        "Status": "OK",
                         "Finish Time": row["Finish Time"],  #
                         "Elapsed Time": elapsed_time,
-                        "Elapsed": elapsed_time.total_seconds()
+                        "Elapsed": elapsed_s
                     })
-                    if elapsed_s == 0:
+                    if elapsed_s <= 0:
+                        logger.debug(f'row["Finish Time"] \t= {row["Finish Time"]}')
+                        logger.debug(f'start_time   \t= {start_time}')
+                        logger.debug(f'elapsed_time \t= {elapsed_time}')
                         raise SheetError(
-                            f'Elapsed time is zero.  Check your Start and Finish Times.',
+                            f'Elapsed time is negative or zero.  Check your Start and Finish Times.\n'
+                            f'Start time: {start_time}.  Finish time {row["Finish Time"]}.',
                             workbook_name=self.workbook_name,
                             sheet_name=self.sheet_name,
                         )
@@ -277,8 +282,13 @@ class RaceSheet(Sheet):
             # yardstick = competitor.get("Yardstick", None)
             # corrected = elapsed * 1000.0 / yardstick if yardstick else elapsed
             rows.append(result)
+            #
+            # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            #     logger.debug(f'rows \t= \n{rows}')
         # ==============================================================
         self.df = pd.DataFrame(rows)
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'self.df \t= \n{self.df}')
         self.df = create_unique_id_index(self.df,
                                          workbook_name=self.workbook_name,
                                          sheet_name=self.sheet_name)

@@ -167,6 +167,7 @@ class HtmlTableSpec:
     race_cols: tuple[Col, ...]
     competitor_cols: tuple[Col, ...]
     caption: str | None = None
+    footnote: str | None = None
     is_no_display_cols: bool = False
 
 
