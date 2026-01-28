@@ -19,6 +19,25 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 
 @dataclass(frozen=True)
+class CodeSpec:
+    """
+    RRS 2025-28 A10 Scoring Abbreviations
+    Also my own codes, e.g. HER, NR
+    Usage:
+    CodeSpec(
+        name="OCS",
+        full_name="On Course Side",
+        description="Over the line at start.",
+    )
+    """
+    code: str  # canonical abbreviation
+    full_name: str
+    description: Optional[str] = None
+    help: Optional[str] = None
+    is_RRS: bool = True  # Standard Racing Rules of Sailing code
+
+
+@dataclass(frozen=True)
 class ColumnSpec:
     """Usage:
     ColumnSpec(

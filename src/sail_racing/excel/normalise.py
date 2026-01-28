@@ -191,7 +191,7 @@ class Normalise:
         column_name: str = "<unknown column>",
         workbook_name: str = "<unknown workbook>",
         sheet_name: str = "<unknown sheet>",
-    ):
+    ) -> pd.Timedelta | None:
         """Finish or Elapsed Time values may be a timedelta or a Finish Code string.
         :param value: raw value read by pandas from Excel sheet.
         :param workbook_name: source
@@ -200,7 +200,7 @@ class Normalise:
         """
         # Empty value:
         if pd.isna(value):  # pyright: ignore
-            return np.nan
+            return None
         if isinstance(value, str) and TIME_RE.match(value):
             # logger.debug(f'String time value! \t= {value!r}')
             # logger.debug(
@@ -208,7 +208,12 @@ class Normalise:
             # )
             return Normalise.excel_time_value(value)
         if isinstance(value, str):
-            return str(value).strip().upper()  # normalise code
+            logger.error(
+                f'DEPRECATED: Finish Code in Time value \t= {value!r}')
+            raise ValueError(
+                f'DEPRECATED: Finish Code in Time value = {value!r}')
+            #return str(value).strip().upper()  # normalise code
+            #return None
         return Normalise.excel_time_value(value)
 
     @staticmethod
@@ -225,7 +230,7 @@ class Normalise:
         return new
 
     @staticmethod
-    def excel_time_to_timedelta(value):
+    def excel_time_to_timedelta(value) -> pd.Timedelta | None:
         """
         Deal with all the different ways a time might arrive from Excel.
         
@@ -233,13 +238,13 @@ class Normalise:
         :returns: a pd.Timedelta (this is not really a type??)
         """
         if pd.isna(value):
-            return np.nan
+            return None
         # Case 1 — direct pandas Timedelta
         if isinstance(value, pd.Timedelta):
             return value
         # Case 2 — Excel float (fraction of 1 day)
         if isinstance(value, (float, int)):
-            return pd.Timedelta(days=float(value))
+            return pd.Timedelta(days=float(value))  # type: ignore
         # Ensure string
         s = str(value).strip()
         # Remove weird uppercase / text like "AM", "PM"

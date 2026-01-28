@@ -24,6 +24,21 @@ logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
+
+class EventTag(StrEnum):
+    REGISTERED = "Registered"
+    UNREGISTERED = "Unregistered"
+
+    # INFERRED_STARTED = "Inferred Started"
+    # INFERRED_FINISHED = "Inferred Finished"
+
+    UNREGISTERED_START = "Unregistered Start"
+    UNSIGNED_START = "Unsigned Start"
+
+    POSSIBLE_DNS = "Possible DNS"
+    POSSIBLE_DNC = "Possible DNC"
+
+
 # Usage: df_races = df_races[preferred_order]  # reorder
 # df_races = df_races.reindex(columns=[c for c in preferred_order if c in df.columns]) # handles extra columns
 preferred_order = [
@@ -35,9 +50,14 @@ preferred_order = [
     "Post-Race Handicap", "Handicap Discard"
 ]
 
+CODE = {
+    "HANDICAP_ESTABLISHMENT_RACE": "HER",
+    "NOT_REGISTERED": "NR",
+}
 non_finish_codes = [
-    "BFD", "DNC", "DNF", "DNS", "DSQ", "OCS", "RET", "UFD", "NC"
-]  # FIXME: Does NC belong here?
+    "BFD", "DNC", "DNF", "DNS", "DSQ", "OCS", "RET", "UFD",
+    CODE["NOT_REGISTERED"]
+]  # FIXME: Does NOS = No Score belong here?
 
 race_cols_order = [
     "Race No", "Sheet", "ID", "Sail No", "Boat Name", "Start Date",

@@ -6,7 +6,8 @@ import pandas as pd
 
 from ..series import Series
 from .base import Exporter
-from ..utils import non_finish_codes
+from ..code_specs import scoring_codes
+
 # ##############################################################
 logger = logging.getLogger(__name__)
 handler = logging.StreamHandler(sys.stdout)
@@ -20,7 +21,7 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 @dataclass
 class SailWaveImportExporter(Exporter):
-    """Exports simplified Excel file for import into another system."""
+    """Exports CSV for import into SailWave."""
     filename: str = "sailwave_import_ready.csv"
 
     def export(self, series: Series):
@@ -69,7 +70,7 @@ class SailWaveImportExporter(Exporter):
         ]
         df = pd.DataFrame(df[sailwave_cols])
         df["FinishWithCodes"] = df["Finish"].copy()
-        df["Finish"] = df["Finish"].replace(non_finish_codes, pd.NA)
+        df["Finish"] = df["Finish"].replace(scoring_codes(is_RRS_only=True), pd.NA)
         path = self._path(f"{self.filename}")
         df.to_csv(path, index=False)
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3,

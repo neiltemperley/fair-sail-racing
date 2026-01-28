@@ -46,10 +46,6 @@ class RacePlacings:
         df = pd.DataFrame(index=self.series.df_races.index
                           )  # empty frame with self.series.df_races structure
 
-        if non_finish_codes is None:
-            raise ValueError(
-                f'Bad or missing non_finish_codes = {non_finish_codes}')
-
         # Placing are based on this column:
         time_col = canonical(
             Col.CORRECTED_ELAPSED) if fleet is FleetType.HANDICAP else canonical(

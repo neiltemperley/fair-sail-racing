@@ -2,8 +2,7 @@
 import re
 
 from sail_racing.excel.validation import Validator
-
-from ...utils import non_finish_codes
+from ...code_specs import scoring_codes
 from ..normalise import Normalise
 from .base import ColumnSpec, SheetSpec
 
@@ -11,7 +10,7 @@ td = Normalise.excel_time_to_timedelta  # method alias
 edv = Normalise.excel_date_value  # method alias
 # ##############################################################
 
-nfc = "\n".join(non_finish_codes)
+nfc = "\n".join(scoring_codes(is_RRS_only=False))
 
 RACE = SheetSpec(
     name="Race",  # Note in reality "Race 1", "Race 2" etc.
@@ -60,7 +59,7 @@ RACE = SheetSpec(
         ),
         ColumnSpec(
             name="Finish Time",
-            pattern=re.compile(r"^(Finish).*", re.I),
+            pattern=re.compile(r"^(Fin|Finish)\s*(T|Time).*", re.I),
             dtype=object,
             normalise_data_fn=Normalise.finish_or_elapsed_time_value,
             validate_data_fn=Validator.finish_or_elapsed_time_value,
@@ -68,9 +67,8 @@ RACE = SheetSpec(
             cell_number_format="hh:mm:ss",
             column_width=12,
             help=
-            ("Finish time in any accepted Excel Time format, e.g. HH:MM:SS OR a Finish Code DNF, DNC etc.\n\n"
-             "Have an entry in this column OR in \"Elapsed Time\" but not in both!\n\n"
-             f'Finish Codes are:\n{nfc}'
+            ("Finish time in any accepted Excel Time format, e.g. HH:MM:SS\n\n"
+             "Have an entry in this column OR in \"Elapsed Time\" but not in both!\n"
              ),
             examples=[
                 [None, None, None, None, None,],
@@ -87,13 +85,32 @@ RACE = SheetSpec(
             cell_number_format="hh:mm:ss",
             column_width=12,
             help=
-            ("Elapsed time in any accepted Excel Time format, e.g. HH:MM:SS OR a Finish Code DNF, DNC etc.\n\n"
-             "Have an entry in this column OR in \"Finish Time\" but not in both!\n\n"
+            ("Elapsed time in any accepted Excel Time format, e.g. HH:MM:SS\n\n"
+             "Have an entry in this column OR in \"Finish Time\" but not in both!\n"
+             ),
+            examples=[
+                [td("00:45:00"), td("00:45:30"), td("00:46:00"), "", td("00:46:30"),],
+                [td("00:40:00"), td("00:40:00"), td("00:41:00"), td("00:41:30"), "",],
+            ],
+        ),
+        ColumnSpec(
+            name="Finish Code",
+            pattern=re.compile(r"^(Fin|Finish)\s*(C).*", re.I),
+            dtype="string",
+            #normalise_data_fn=Normalise.finish_or_elapsed_time_value,
+            #validate_data_fn=Validator.finish_or_elapsed_time_value,
+            is_required=False,
+            column_width=12,
+            help=
+            (
+            "Finish Code DNF, DNC etc.\n\n"
+            "If relevant include \"Unsigned\" to indicate Missing Sign On or Sign Off\n"
+            "e.g. \"Unsigned, RET\"\n\n"
              f'Finish Codes are:\n{nfc}'
              ),
             examples=[
-                [td("00:45:00"), td("00:45:30"), td("00:46:00"), "DSQ", td("00:46:30"),],
-                [td("00:40:00"), td("00:40:00"), td("00:41:00"), td("00:41:30"), "DSQ",],
+                ["",         "", "", "DSQ", "",],
+                ["Unsigned", "", "", "",    "DSQ",],
             ],
         ),
         ColumnSpec(

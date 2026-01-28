@@ -17,6 +17,9 @@ class Col(StrEnum):
     CLUB = "Club"
     ELAPSED = "Elapsed"
     ELAPSED_TIME = "Elapsed Time"
+    FINISH_TIME = "Finish Time"
+    FINISH_CODE = "Finish Code"
+    UNSIGNED = "Unsigned"  # True if missing sign on or off
     EVENT_SUBTITLE = "Subtitle"
     EVENT_TITLE = "Event Title"
     EVENT_VENUE = "Location"

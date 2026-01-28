@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from ..utils import SheetError, SheetWarning, non_finish_codes
+from ..utils import SheetError, SheetWarning
 from .specs.base import ColumnSpec
 
 # ##############################################################
@@ -91,12 +91,7 @@ class Validator:
             if matches:
                 src = matches[0]
                 if src in used_columns:
-                    with pd.option_context("display.max_rows", None,
-                                           "display.max_columns", None,
-                                           "display.width", 0,
-                                           "display.max_colwidth", None,
-                                           "display.precision", 3,
-                                           "display.expand_frame_repr", False):
+                    with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
                         logger.debug(f'df \t= \n{df}')
 
                     raise SheetError(
@@ -144,11 +139,11 @@ class Validator:
                 return value
             # if not pd.isna(value) and isinstance(value, str):
             #if pd.notna(elapsed_str) and elapsed_str not in {"", "NAN"}:
-            if value not in non_finish_codes:
+            if value not in scoring_codes(is_RRS_only=True):
                 logger.debug(f'String value \t= "{value}"')
                 raise SheetError(
                     f'Unrecognised time or unknown finish code {value!r} in "{column_name}"!\n'
-                    f"  Note: Acceptable finish codes are: {non_finish_codes}.",
+                    f"  Note: Acceptable finish codes are: {scoring_codes(is_RRS_only=True)}.",
                     workbook_name=workbook_name,
                     sheet_name=sheet_name,
                 )

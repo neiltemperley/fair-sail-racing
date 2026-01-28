@@ -218,8 +218,6 @@ class Series:
 
         :param time_col: Name of the column containing race times (e.g. "Elapsed" or "Corrected Elapsed").
         :param result_prefix: Prefix for output column names (e.g. "Scratch" or "Handicap").
-        :param non_finish_codes: Optional list of result codes indicating non-finishers.  Defaults to ["DNS", "DNF",
-            "OCS", "RET", "DSQ"].
         :param discard_count: Number of worst results to discard per competitor.  Default is 0 (no discards).
 
         :return: None.  Updates self.df_races in place with calculated positions, points, and optional discard flags.
@@ -230,10 +228,6 @@ class Series:
             FleetType.HANDICAP) if fleet is FleetType.HANDICAP else canonical(
                 Col.ELAPSED, FleetType.SCRATCH)
         # result_prefix = "Handicap " if is_handicap else ""
-
-        if non_finish_codes is None:
-            raise ValueError(
-                f'Bad or missing non_finish_codes = {non_finish_codes}')
 
         df = self.df_races.copy()
         if not isinstance(df.index,
