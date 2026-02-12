@@ -15,7 +15,7 @@ CODE_SPECS: dict[str, CodeSpec] = {
                    description="Boat raced but is was registered for this series, e.g. visitor. Scored like DNC.",
                    is_RRS=False),
     # ==============================================================
-    # Race Rules of Sailing Codes
+    # Racing Rules Sailing Codes RRS 2025-28
     "DNC": CodeSpec("DNC",
                     full_name="Did Not Compete",
                     description="Did not start; did not come to the starting area."),

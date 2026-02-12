@@ -93,7 +93,7 @@ class Series:
         return
 
     def _join_races(self) -> pd.DataFrame:
-        COMPETITOR_COLS = ["Boat Name", "Skipper", "Club"]
+        # COMPETITOR_COLS = [Col.BOAT_NAME, Col.HELM, Col.CLUB]
         dfs_races = [
             race.df
             # .join(self.competitors.df[COMPETITOR_COLS], on="ID")

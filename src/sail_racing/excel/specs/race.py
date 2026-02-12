@@ -5,6 +5,7 @@ from sail_racing.excel.validation import Validator
 from ...code_specs import scoring_codes
 from ..normalise import Normalise
 from .base import ColumnSpec, SheetSpec
+from ...columns.canonical import Col
 
 td = Normalise.excel_time_to_timedelta  # method alias
 edv = Normalise.excel_date_value  # method alias
@@ -20,7 +21,7 @@ RACE = SheetSpec(
     generate_samples_from_columns=True,
     columns=[
         ColumnSpec(
-            name="Sail No",
+            name=Col.SAIL_NO.value, # "Sail No",
             pattern=re.compile(r"^(Sail\s*No|Sail\s*Number|Number).*", re.I),
             dtype=str,
             normalise_data_fn=Normalise.sail_no,
@@ -31,7 +32,7 @@ RACE = SheetSpec(
                       ],
         ),
         ColumnSpec(
-            name="Start Date",
+            name=Col.START_DATE.value, # "Start Date",
             pattern=re.compile(r"^(Start\s+Date).*", re.I),
             dtype=object,
             normalise_data_fn=Normalise.excel_date_value,
@@ -44,7 +45,7 @@ RACE = SheetSpec(
             ],
         ),
         ColumnSpec(
-            name="Start Time",
+            name=Col.START_TIME.value, # "Start Time",
             pattern=re.compile(r"^(Start\s+Time).*", re.I),
             dtype=object,
             normalise_data_fn=Normalise.excel_time_value,
@@ -58,7 +59,7 @@ RACE = SheetSpec(
             ],
         ),
         ColumnSpec(
-            name="Finish Time",
+            name=Col.FINISH_TIME.value, # "Finish Time",
             pattern=re.compile(r"^(Fin|Finish)\s*(T|Time).*", re.I),
             dtype=object,
             normalise_data_fn=Normalise.finish_or_elapsed_time_value,
@@ -76,7 +77,7 @@ RACE = SheetSpec(
             ],
         ),
         ColumnSpec(
-            name="Elapsed Time",
+            name=Col.ELAPSED_TIME.value, # "Elapsed Time",
             pattern=re.compile(r"^(Elapsed).*", re.I),
             dtype=object,  # "Float64",
             normalise_data_fn=Normalise.finish_or_elapsed_time_value,
@@ -94,19 +95,19 @@ RACE = SheetSpec(
             ],
         ),
         ColumnSpec(
-            name="Finish Code",
+            name=Col.FINISH_CODE.value, # "Finish Code",
             pattern=re.compile(r"^(Fin|Finish)\s*(C).*", re.I),
             dtype="string",
-            #normalise_data_fn=Normalise.finish_or_elapsed_time_value,
-            #validate_data_fn=Validator.finish_or_elapsed_time_value,
-            is_required=False,
+            normalise_data_fn=Normalise.scoring_code,
+            validate_data_fn=Validator.scoring_code,
+            is_required=True,
             column_width=12,
             help=
             (
-            "Finish Code DNF, DNC etc.\n\n"
+            "Scoring (finish) Code DNF, DNC etc.\n\n"
             "If relevant include \"Unsigned\" to indicate Missing Sign On or Sign Off\n"
             "e.g. \"Unsigned, RET\"\n\n"
-             f'Finish Codes are:\n{nfc}'
+             f'Scoring Codes are:\n{nfc}'
              ),
             examples=[
                 ["",         "", "", "DSQ", "",],
@@ -114,7 +115,7 @@ RACE = SheetSpec(
             ],
         ),
         ColumnSpec(
-            name="Comment",
+            name=Col.COMMENT.value, # "Comment",
             pattern=re.compile(r"^(Comment|Note).*", re.I),
             column_width=70,
             dtype="string",

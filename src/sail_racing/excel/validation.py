@@ -14,6 +14,8 @@ import pandas as pd
 
 from ..utils import SheetError, SheetWarning
 from .specs.base import ColumnSpec
+from ..code_specs import scoring_codes
+from ..columns.canonical import Col
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -44,12 +46,20 @@ class Validator:
     """
 
     @staticmethod
-    def validate_columns(
+    def validate_column_names(
         df: pd.DataFrame,
         specs: list[ColumnSpec],
         workbook_name: str,
         sheet_name: str,
     ):
+        """Validate column name.
+        :param df: 
+        :param specs: 
+        :param workbook_name: 
+        :param sheet_name: 
+        :returns: 
+
+        """
         rename_map = {}
         used_columns = set()
 
@@ -139,12 +149,47 @@ class Validator:
                 return value
             # if not pd.isna(value) and isinstance(value, str):
             #if pd.notna(elapsed_str) and elapsed_str not in {"", "NAN"}:
-            if value not in scoring_codes(is_RRS_only=True):
+            if value in scoring_codes(is_RRS_only=True):
                 logger.debug(f'String value \t= "{value}"')
                 raise SheetError(
-                    f'Unrecognised time or unknown finish code {value!r} in "{column_name}"!\n'
-                    f"  Note: Acceptable finish codes are: {scoring_codes(is_RRS_only=True)}.",
+                    f'Scoring (finish) code {value!r} found in "{column_name}"!\n'
+                    f'  Please create a special column "{Col.FINISH_CODE.value}".\n'
+                    f'  Or better create a template input file for reference.\n',
                     workbook_name=workbook_name,
                     sheet_name=sheet_name,
                 )
+            else:
+                raise SheetError(
+                    f'Unexpected entry {value!r} found in "{column_name}"!\n'
+                    f'  This should be a time value in the form HH:MM:SS, e.g. 1:02:03 or blank.\n',
+                    workbook_name=workbook_name,
+                    sheet_name=sheet_name,
+                )
+        return value
+
+    @staticmethod
+    def scoring_code(
+        value: object,
+        *,  # means keyword only parameters follow.
+        column_name: str = "<unknown column>",
+        workbook_name: str = "<unknown workbook>",
+        sheet_name: str = "<unknown sheet>",
+    ):
+        """Check if scoring code is valid.
+        Assume values are normalised: i.e. capitalised or None
+        :param value: normalised value read by pandas from Excel sheet.
+        :param workbook_name: source
+        :param sheet_name: source
+        :returns: string or timedelta
+         """
+        # Ignore empty or " " blank string cells:
+        if value is not pd.NA and value not in scoring_codes(
+                is_RRS_only=False):
+            logger.debug(f'String value \t= "{value}"')
+            raise SheetError(
+                f'Unknown scoring (finish) code {value!r} in "{column_name}"!\n'
+                f"  Note: Acceptable scoring codes are: {scoring_codes(is_RRS_only=False)}.",
+                workbook_name=workbook_name,
+                sheet_name=sheet_name,
+            )
         return value

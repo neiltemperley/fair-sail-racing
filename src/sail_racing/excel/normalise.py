@@ -1,6 +1,5 @@
 """Normalisation to make names canonical."""
 from __future__ import annotations
-
 import datetime as dt
 import logging
 import re
@@ -10,6 +9,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+from pandas import NA
 from pandas.core.dtypes.common import is_timedelta64_ns_dtype
 
 from ..utils import SheetWarning
@@ -92,7 +92,7 @@ class Normalise:
         ]
         # logger.debug(f'value \t= \n{value} in {sheet_name}')
         # Is empty cell?
-        if pd.isna(value):  # pyright: ignore
+        if pd.isna(value):  # type: ignore
             return None
         text = str(value).strip()
         for regex, canonical in patterns:
@@ -125,7 +125,7 @@ class Normalise:
         ]
         # logger.debug(f'value \t= \n{value} in {sheet_name}')
         # Is empty cell?
-        if pd.isna(value):  # pyright: ignore
+        if pd.isna(value):  # type: ignore
             return False
         if isinstance(value, (bool, np.bool_)):
             return bool(value)
@@ -162,7 +162,7 @@ class Normalise:
         """
 
         # 1. Missing values
-        if value is None or value is pd.NaT:
+        if value is None or pd.isna(value) or value is pd.NaT:  # type: ignore
             return pd.NaT
         # 2. Already a datetime-like object
         if isinstance(value, (pd.Timestamp, dt.datetime, dt.date)):
@@ -199,7 +199,7 @@ class Normalise:
         :returns: datetime value
         """
         # Empty value:
-        if pd.isna(value):  # pyright: ignore
+        if pd.isna(value):  # type: ignore
             return None
         if isinstance(value, str) and TIME_RE.match(value):
             # logger.debug(f'String time value! \t= {value!r}')
@@ -277,7 +277,7 @@ class Normalise:
         :returns: Sail number as a string
          """
         # missing values
-        if value is None or (isinstance(value, float) and np.isnan(value)):
+        if pd.isna(value) or (isinstance(value, float) and np.isnan(value)):
             return None  # np.nan  # ""
         # floats like 2890.0 -> "2890"
         if isinstance(value, float) and value.is_integer():
@@ -286,4 +286,26 @@ class Normalise:
         if isinstance(value, int):
             return str(value)
         # everything else -> str
-        return str(value).strip().upper()
+        return str(
+            value).strip().upper() or None  # or None replaces "" with None
+
+    @staticmethod
+    def scoring_code(
+        value: object,
+        *,
+        column_name: str = "<unknown column>",
+        workbook_name: str = "<unknown workbook>",
+        sheet_name: str = "<unknown sheet>",
+    ) -> str | type(NA):
+        """Ensure scoring codes are stings and make uppercase
+        :param value: raw value read by pandas from Excel sheet.
+        :param workbook_name: source
+        :param sheet_name: source
+        :returns: Sail number as a string
+         """
+        # Missing value
+        if pd.isna(value):  # type: ignore
+            return pd.NA
+        # everything else -> str
+        return str(
+            value).strip().upper() or pd.NA  # or None replaces "" with None

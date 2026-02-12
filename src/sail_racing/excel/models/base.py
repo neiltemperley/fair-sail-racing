@@ -81,10 +81,10 @@ class Sheet:
         """Validate column names then valid column data if a
         function is provided in the specification.
         """
-        Validator.validate_columns(self.df,
-                                   specs=self.SPEC.columns,
-                                   workbook_name=self.workbook_name,
-                                   sheet_name=self.sheet_name)
+        Validator.validate_column_names(self.df,
+                                        specs=self.SPEC.columns,
+                                        workbook_name=self.workbook_name,
+                                        sheet_name=self.sheet_name)
         for spec in self.SPEC.columns:
             if not spec.validate_data_fn:
                 continue
@@ -93,17 +93,19 @@ class Sheet:
                 self.df[spec.name] = self.df[spec.name].map(
                     partial(
                         spec.validate_data_fn,
+                        column_name=spec.name,  # pyright: ignore
                         workbook_name=self.workbook_name,  # pyright: ignore
                         sheet_name=self.sheet_name))  # pyright: ignore
             except Exception as exc:
                 with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-                    logger.error(f'self.df \t= \n{self.df}. Exception: {exc}')
+                    logger.error(f'self.df \t= \n{self.df}.\nException: {exc}')
                 # raise SheetError(
                 #     f"Failed to validate column"
                 #     f"Columns \t = \n{self.df.columns}",
                 #     workbook_name=self.workbook_name,
                 #     sheet_name=self.sheet_name)
-                raise TypeError(f"Failed to validate column name:\n"
+                raise TypeError(f"Failed to validate data in column:\n"
                                 f"  Spec   \t= {spec}\n"
+                                f"  Note:\n"
                                 f"  Columns\t= {self.df.columns!r}\n") from exc
         return
