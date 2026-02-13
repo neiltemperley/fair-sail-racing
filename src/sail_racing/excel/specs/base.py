@@ -1,11 +1,13 @@
-"""Schema
-Doesn't know about render, e.g. openpyxl"""
+"""Schema"""
 from __future__ import annotations
 
 import logging
 import sys
 from dataclasses import dataclass
-from typing import Callable, Optional, Pattern, Sequence, Union
+from typing import TYPE_CHECKING, Callable, Optional, Pattern, Sequence, Union
+
+if TYPE_CHECKING:  # prevent circular reference
+    from ...columns.canonical import Col
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -66,10 +68,9 @@ class ColumnSpec:
 
 @dataclass(frozen=True)
 class SheetSpec:
-    """Usage:
-    """
+    """Composition of an spreadsheet in a workbook."""
     name: str  # canonical name
-    columns: list[ColumnSpec]
+    columns: dict[Col, ColumnSpec]
     pattern: Pattern  # regexp matches
     normalise_fn: Callable[[str, str, str], str] | None = None
     freeze_panes_corner: str | None = None  # For Excel template.  Typical is ws.freeze_panes = "A2"
@@ -82,7 +83,7 @@ class SheetSpec:
 
     def generate_sample_rows_from_columns(
             self,
-            columns: Sequence[ColumnSpec],
+            columns: dict[Col, ColumnSpec],
             race_no: int | None = None) -> list[list[object]]:
         """Use for creating examples.
         Fill SheetSpec.sample_rows with examples from ColumnSpecs
@@ -94,7 +95,7 @@ class SheetSpec:
         """
         example_lists: object | list[object] | list[list[object]] = []
 
-        for col in columns:
+        for col in columns.values():
             if race_no and col.examples and isinstance(col.examples[0], list):
                 examples = col.examples[race_no -
                                         1]  # get examples for given race_no

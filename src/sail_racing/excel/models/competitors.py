@@ -13,7 +13,7 @@ from openpyxl.utils import get_column_letter
 
 from ...columns.semantic import canonical
 from ...columns.canonical import Col
-from ...utils import create_unique_id_index
+from ...utils import create_unique_id_index, SheetError
 from ..specs.competitors import COMPETITORS
 from ..workbook import ExcelWorkbook
 from .base import Sheet
@@ -43,35 +43,45 @@ class CompetitorsSheet(Sheet):
     @classmethod
     def from_workbook(cls, wb: ExcelWorkbook) -> CompetitorsSheet:
         df = wb.get_sheet(COMPETITORS.name)  # resolved canonical name
-        # We'll use this to write back Post-Series Handicap to each competitor:
-        df["_excel_row"] = range(2, 2 + len(df))
         return cls(df, wb.name, sheet_name=COMPETITORS.name, SPEC=COMPETITORS)
 
     def validate(self):
         super().validate()
-        include_mask = self.df[canonical(Col.INCLUDE)] == True
+        include_mask = self.df[Col.REGISTERED] == True
         if not include_mask.any():
             logger.error(
                 f'No Competitors included!  Competitors = \n{self.df}')
+            raise SheetError(
+                f'No Competitors indicated as registered for this event in column "{Col.REGISTERED.value}"!'
+                f'  Put a "Yes" in column "{Col.REGISTERED.value}" for every boat competing in this event.',
+                workbook_name=self.workbook_name,
+                sheet_name=self.sheet_name,
+            )
 
     def process(self) -> pd.DataFrame:
         """Create index ready for matching to Race Sheets
             """
+        # We'll use this to write back Post-Series Handicap to each competitor:
+        self.df["_excel_row"] = range(2, 2 + len(self.df))
         # Remove rows with missing Sail No
-        self.df = self.df.dropna(subset=[canonical(Col.SAIL_NO)])
+        self.df = self.df.dropna(subset=[Col.SAIL_NO])
         self.df = create_unique_id_index(self.df,
                                          workbook_name=self.workbook_name,
                                          sheet_name=self.sheet_name)
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None,
+        #                        "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'Competitor self.df \t= \n{self.df}')
+        # logger.debug(f'self.df.types \t= {self.df.dtypes}')
         logger.warning('FIXME: Kludge')
-        if "Comment" in self.df.columns:
+        # Ensure pandas is not fooled by contents:
+        if Col.COMMENT in self.df.columns:
             self.df = self.df.astype({
-                "Comment": str,  # coerce type
-                #     "Pre-Series Handicap": "Float64",
+                Col.COMMENT: str,  # coerce type
             })
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None,
         #                        "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'Competitor self.df \t= \n{self.df}')
-        #     logger.debug(f'self.df.types \t= {self.df.dtypes}')
+        # logger.debug(f'self.df.types \t= {self.df.dtypes}')
         return self.df
 
     @staticmethod

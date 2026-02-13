@@ -287,7 +287,7 @@ def normalize_sail_no(x):
 
 
 def sail_no_to_ID(sail_no):
-    """Conver Sail No to an ID."""
+    """Convert Sail No to an ID."""
     return sail_no.strip().upper()
 
 

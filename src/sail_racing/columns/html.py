@@ -98,11 +98,11 @@ class ColumnSpec:
 # ==============================================================
 # Note: _Race gets replaced by "R1", "R2" etc.
 HTML_COLUMN_SPECS: dict[Col, ColumnSpec] = {
-    Col.EVENT_SUBTITLE: ColumnSpec("Event", "Subtitle"),
+    Col.EVENT_SUBTITLE: ColumnSpec("Event", Col.EVENT_SUBTITLE),
     Col.EVENT_TITLE:    ColumnSpec("Event", "Event"),
-    Col.EVENT_VENUE:    ColumnSpec("Event", "Location"),
+    Col.EVENT_VENUE:    ColumnSpec("Event", Col.EVENT_VENUE),
     # --------------------------------------------------------------
-    Col.BLEND_FACTOR :      ColumnSpec("_Race", "Blend Factor",      kind="float", fmt="{:.2f}"),
+    Col.BLEND_FACTOR:       ColumnSpec("_Race", Col.BLEND_FACTOR,      kind="float", fmt="{:.2f}"),
     Col.CORRECTED_ELAPSED:  ColumnSpec("_Race", "Corrected Elapsed", kind="timedelta", fmt=fmt_timedelta),
     Col.RACE_DISCARD:       ColumnSpec("_Race", "Discard",       kind="bool", is_visible=False),
     Col.ELAPSED:            ColumnSpec("_Race", "Elapsed [s]",   kind="float", fmt="{:.1f}"),
@@ -120,11 +120,11 @@ HTML_COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.PROGRESSIVE_POINTS:   ColumnSpec("_Race",  "Prog. Pts",            kind="float", fmt="{:.1f}"),
     Col.RACE_PERFORMANCE:     ColumnSpec("_Race",  "Race Performance", kind="float", fmt="{:.3f}"),
     # --------------------------------------------------------------
-    Col.SAIL_NO:              ColumnSpec("Competitor", "Sail No",   kind="string"),
-    Col.BOAT_NAME:            ColumnSpec("Competitor", "Boat Name", kind="string", css_class="left-align"),
-    Col.HELM:                 ColumnSpec("Competitor", "Helm",      kind="string", css_class="left-align"),
-    Col.CREW:                 ColumnSpec("Competitor", "Crew",      kind="string", css_class="left-align"),
-    Col.CLUB:                 ColumnSpec("Competitor", "Club",      kind="string", css_class="left-align"),
+    Col.SAIL_NO:              ColumnSpec("Competitor", Col.SAIL_NO,   kind="string"),
+    Col.BOAT_NAME:            ColumnSpec("Competitor", Col.BOAT_NAME, kind="string", css_class="left-align"),
+    Col.HELM:                 ColumnSpec("Competitor", Col.HELM,      kind="string", css_class="left-align"),
+    Col.CREW:                 ColumnSpec("Competitor", Col.CREW,      kind="string", css_class="left-align"),
+    Col.CLUB:                 ColumnSpec("Competitor", Col.CLUB,      kind="string", css_class="left-align"),
     Col.PRE_SERIES_HANDICAP:  ColumnSpec("Competitor", "Pre-Series Hcp",  kind="float", fmt="{:.3f}"),
     # --------------------------------------------------------------
     Col.PRE_SERIES_HANDICAP_CONFIDENCE: ColumnSpec("Competitor", "Pre-Series Hcp Confidence",  kind="string", fmt="{}"),

@@ -5,6 +5,7 @@ import sys
 
 from .base import ColumnSpec, SheetSpec
 from ..normalise import Normalise
+from ...columns.canonical import Col
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -17,59 +18,60 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
-def order_columns(columns: list[ColumnSpec],
-                  order: list[str]) -> list[ColumnSpec]:
-    by_name = {c.name: c for c in columns}
-
-    missing = set(order) - by_name.keys()
+def order_columns(
+    columns: dict[Col, ColumnSpec],
+    order: list[Col],
+) -> dict[Col, ColumnSpec]:
+    """Return a new dict reordered according to `order`."""
+    missing = set(order) - set(columns)
     if missing:
-        logger.error(f'columns \t= \n{columns}')
-        logger.error(f'order \t= \n{order}')
+        logger.error("columns = %s", columns)
+        logger.error("order   = %s", order)
         raise ValueError(f"Unknown columns in order: {missing}")
 
-    return [by_name[name] for name in order]
+    return {name: columns[name] for name in order}
 
 
 # ==============================================================
 # Column Order in Setting sheets
 SCRATCH_SETTING_ORDER = [
-    "Up to and including Race",
-    "Discards",
-    "Comment",
+    Col.UP_TO_INCLUDING_RACE,
+    Col.DISCARDS,
+    Col.COMMENT,
 ]
 
 HANDICAP_SETTING_ORDER = [
-    "Up to and including Race",
-    "Handicap Establishment Races",
-    "Discards",
-    "Comment - Discards",
-    "Handicap Blending Balance",
-    "Comment",
+    Col.UP_TO_INCLUDING_RACE,
+    Col.HANDICAP_ESTABLISHMENT_RACES,
+    Col.DISCARDS,
+    Col.COMMENT_DISCARDS,
+    Col.HANDICAP_BLENDING_BALANCE,
+    Col.COMMENT,
 ]
 # ==============================================================
 
 
-COMMON_SETTING_COLUMNS = [
-    ColumnSpec(
-        name="Up to and including Race",
+COMMON_SETTING_COLUMNS = {
+    Col.UP_TO_INCLUDING_RACE: ColumnSpec(
+        name=Col.UP_TO_INCLUDING_RACE,
         pattern=re.compile(r"^(Up to and including).*", re.I),
         column_width=10,
         dtype="Int64",
         help="From previous Race Number up to and including this Race Number.",
         examples=[6, 99],
     ),
-    ColumnSpec(
-        name="Discards",
+    Col.DISCARDS: ColumnSpec(
+        name=Col.DISCARDS,
         pattern=re.compile(r"^(Discard).*", re.I),
         dtype="Int64",
         help="Number of discards to apply.",
         examples=[1, 2],
     ),
-]                               # yapf: disable
+} # yapf: disable
 
-SCRATCH_EXTRA_COLUMNS = [
-    ColumnSpec(
-        name="Comment",
+SCRATCH_EXTRA_COLUMNS = {
+    Col.COMMENT: ColumnSpec(
+        name=Col.COMMENT,
         pattern=re.compile(r"^(Comment|Note|Help)\s*.*", re.I),
         column_width=35,
         dtype=str,
@@ -77,11 +79,11 @@ SCRATCH_EXTRA_COLUMNS = [
         examples=["", ""],
         is_required=False,
     ),
-]                              # yapf: disable
+} # yapf: disable
 
-HANDICAP_EXTRA_COLUMNS = [
-        ColumnSpec(
-            name="Handicap Establishment Races",
+HANDICAP_EXTRA_COLUMNS = {
+        Col.HANDICAP_ESTABLISHMENT_RACES: ColumnSpec(
+            name=Col.HANDICAP_ESTABLISHMENT_RACES,
             pattern=re.compile(r"^Handicap\s*Establish.*", re.I),
             column_width=14,
             dtype="Int64",
@@ -89,8 +91,8 @@ HANDICAP_EXTRA_COLUMNS = [
             "No. of additional handicap races to discard or drop when establishing a valid handicap.  Usually 1-3 extra discards. One is a minimum.",
             examples=[1, 2],
         ),
-        ColumnSpec(
-            name="Comment - Discards",
+        Col.COMMENT_DISCARDS: ColumnSpec(
+            name=Col.COMMENT_DISCARDS,
             pattern=re.compile(r"^(Comment|Note|Help)\s*-\s*[D].*", re.I),
             column_width=35,
             dtype=str,
@@ -101,8 +103,8 @@ HANDICAP_EXTRA_COLUMNS = [
             ],
             is_required=False,
         ),
-        ColumnSpec(
-            name="Handicap Blending Balance",
+        Col.HANDICAP_BLENDING_BALANCE: ColumnSpec(
+            name=Col.HANDICAP_BLENDING_BALANCE,
             pattern=re.compile(r"^(Handicap\s+Blend).*", re.I),
             column_width=14,
             dtype="string",  # better understands Python None and pd.NA for empty cells.
@@ -116,8 +118,8 @@ HANDICAP_EXTRA_COLUMNS = [
             examples=["Recommended"],
             normalise_data_fn=Normalise.handicap_blending,
         ),
-        ColumnSpec(
-            name="Comment",
+        Col.COMMENT: ColumnSpec(
+            name=Col.COMMENT,
             pattern=re.compile(r"^(Comment|Note)$", re.I),
             column_width=60,
             dtype="string",
@@ -127,7 +129,7 @@ HANDICAP_EXTRA_COLUMNS = [
                       ,
                     ],
         ),
-]                               # yapf: disable
+} # yapf: disable
 
 # ==============================================================
 
@@ -137,7 +139,7 @@ SCRATCH_SETTINGS = SheetSpec(
     help="Contains settings and discard pattern for scratch races.",
     generate_samples_from_columns=True,
     columns=order_columns(
-        COMMON_SETTING_COLUMNS + SCRATCH_EXTRA_COLUMNS,
+        COMMON_SETTING_COLUMNS | SCRATCH_EXTRA_COLUMNS,
         SCRATCH_SETTING_ORDER,
     ),
 )
@@ -148,7 +150,7 @@ HANDICAP_SETTINGS = SheetSpec(
     help="Contains settings and discard pattern for handicap races.",
     generate_samples_from_columns=True,
     columns=order_columns(
-        COMMON_SETTING_COLUMNS + HANDICAP_EXTRA_COLUMNS,
+        COMMON_SETTING_COLUMNS | HANDICAP_EXTRA_COLUMNS,
         HANDICAP_SETTING_ORDER,
     ),
 )

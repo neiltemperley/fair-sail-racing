@@ -1,16 +1,16 @@
 """Normalisation to make names canonical."""
 from __future__ import annotations
+
 import datetime as dt
 import logging
 import re
 import sys
 import warnings
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 import pandas as pd
-from pandas import NA
-from pandas.core.dtypes.common import is_timedelta64_ns_dtype
 
 from ..utils import SheetWarning
 from .specs.base import ColumnSpec
@@ -34,7 +34,7 @@ class Normalise:
     @staticmethod
     def columns(
         df: pd.DataFrame,
-        specs: list[ColumnSpec],
+        specs: dict[str, ColumnSpec],
         workbook_name: str = "<unknown workbook>",
         sheet_name: str = "<unknown sheet>",
     ) -> pd.DataFrame:
@@ -47,7 +47,7 @@ class Normalise:
         df = df.copy()
         rename_map = {}
 
-        for col_spec in specs:
+        for col_spec in specs.values():
             try:
                 for raw_col in df.columns:
                     # In case column header is not a string!
@@ -274,7 +274,7 @@ class Normalise:
         :param value: raw value read by pandas from Excel sheet.
         :param workbook_name: source
         :param sheet_name: source
-        :returns: Sail number as a string
+        :returns: Sail number as a string OR None (Not pd.NA)
          """
         # missing values
         if pd.isna(value) or (isinstance(value, float) and np.isnan(value)):
@@ -296,7 +296,7 @@ class Normalise:
         column_name: str = "<unknown column>",
         workbook_name: str = "<unknown workbook>",
         sheet_name: str = "<unknown sheet>",
-    ) -> str | type(NA):
+    ) -> str | Any:  # type(NA):
         """Ensure scoring codes are stings and make uppercase
         :param value: raw value read by pandas from Excel sheet.
         :param workbook_name: source
@@ -308,4 +308,4 @@ class Normalise:
             return pd.NA
         # everything else -> str
         return str(
-            value).strip().upper() or pd.NA  # or None replaces "" with None
+            value).strip().upper() or pd.NA  # or pd.NA replaces "" with pd.NA

@@ -55,8 +55,8 @@ class HandicapModel:
         df_work = df_races.copy()
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_work \t= \n{df_work}')
-        logger.debug(f'df_work[Col.VALID).dtype    \t= \n{df_work[canonical(Col.VALID)].dtype}')
-        logger.debug(f'df_work[Col.VALID].head(10) \t= \n{df_work[Col.VALID].head(10)}')
+        # logger.debug(f'df_work[Col.VALID).dtype    \t= \n{df_work[canonical(Col.VALID)].dtype}')
+        # logger.debug(f'df_work[Col.VALID].head(10) \t= \n{df_work[Col.VALID].head(10)}')
         # Numpy sum won't work on pandas dtype:
         df_work[canonical(Col.VALID)] = df_work[canonical(Col.VALID)].astype(bool)
         df_work["HER_Count"] = df_work.groupby(level="ID")[canonical(Col.VALID)].cumsum() # yapf: disable

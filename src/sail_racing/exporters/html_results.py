@@ -410,7 +410,7 @@ class HTMLResultsExporter(Exporter):
         # ]
         competitor_renamer = rename_canonical_to_display(table_spec.competitor_cols)
         df_competitors = df_competitors.rename(columns=competitor_renamer)
-        df_included = df_competitors.loc[df_competitors["Include"]].copy()
+        df_included = df_competitors.loc[df_competitors[Col.REGISTERED]].copy()
 
         # all_competitor_cols = [spec.display[1] for spec in competitor_col_specs]
         # competitor_cols = [c for c in all_competitor_cols if c in df_competitors.columns] # yapf: disable

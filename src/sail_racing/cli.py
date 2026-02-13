@@ -29,6 +29,8 @@ from .excel.writers.template import WorkbookTemplateWriter
 from .runcontext import RunContext  # config info
 from .series import Series
 from .utils import SheetError, SheetWarning, simple_showwarning
+from .columns.canonical import Col
+from dataclasses import dataclass, FrozenInstanceError, replace
 
 #from rich.console import Console
 
@@ -51,8 +53,9 @@ warnings.simplefilter("default", SheetWarning)  # warning message only.
 # strict:
 # warnings.simplefilter("error", SheetWarning)  # throw error with full stack trace yapf: disable
 # warnings.simplefilter("error", SheetError)  # throw error with full stack trace yapf: disable
-warnings.showwarning = simple_showwarning
-warnings.simplefilter("error", FutureWarning)  #force traceback
+warnings.showwarning = simple_showwarning # my function.
+#
+warnings.simplefilter("error", FutureWarning)  # force exit with traceback
 
 # ==============================================================
 app = App(
@@ -106,8 +109,8 @@ def calc_series(
     series = Series(race_series_workbook=input, run_context=run_context)
     series.calc_races_with_handicap(
         ProgressiveEMAHandicap(
-            series.df_competitors, series.handicap_settings.
-            df["Handicap Blending Balance"].iloc[0]))
+            series.df_competitors,
+            series.handicap_settings.df["Handicap Blending Balance"].iloc[0]))
     series.score_series()
     # --------------------------------------------------------------
     # Basic exports
@@ -117,15 +120,18 @@ def calc_series(
     get_exporter("html",
                  filename=f"{workbook_stem}-Scratch_Results.html").export(
                      series, table_key="scratch_points")
-    get_exporter("html",
-                 filename=f"{workbook_stem}-Scratch_Results-Minimal.html").export(
-                     series, table_key="scratch_minimal")
-    get_exporter("html",
-                 filename=f"{workbook_stem}-Handicap_Results-Minimal.html").export(
-                     series, table_key="handicap_minimal")
-    get_exporter("html",
-                 filename=f"{workbook_stem}-Handicap_Results-Detailed.html").export(
-                     series, table_key="handicap_points")
+    get_exporter(
+        "html",
+        filename=f"{workbook_stem}-Scratch_Results-Minimal.html").export(
+            series, table_key="scratch_minimal")
+    get_exporter(
+        "html",
+        filename=f"{workbook_stem}-Handicap_Results-Minimal.html").export(
+            series, table_key="handicap_minimal")
+    get_exporter(
+        "html",
+        filename=f"{workbook_stem}-Handicap_Results-Detailed.html").export(
+            series, table_key="handicap_points")
     get_exporter("sailwave",
                  filename=f"{workbook_stem}-SailWave.csv").export(series)
     CompetitorsSheet.update_workbook(series, write_back=write_back)
@@ -161,13 +167,16 @@ def make_template(test_raw: bool = False,
     
     :param output: "Race_Series-Template.xlsx"
     """
-    # Move Sail No before Finish Time:
-    race = deepcopy(RACE)
-    race.columns.insert(2, race.columns.pop(0))
+    # Move Sail No before Finish Time on Race sheets:
+    race_sheet = deepcopy(RACE)
+    value = race_sheet.columns.pop(Col.SAIL_NO)
+    items = list(race_sheet.columns.items())
+    items.insert(2, (Col.SAIL_NO, value))
+    new_race_sheet = replace(race_sheet, columns=dict(items))
 
     WorkbookTemplateWriter.write_workbook(
         Path(output),
-        [EVENT, SCRATCH_SETTINGS, HANDICAP_SETTINGS, COMPETITORS, race],
+        [EVENT, SCRATCH_SETTINGS, HANDICAP_SETTINGS, COMPETITORS, new_race_sheet],
     )
     # logging.info(f"✅ Wrote template '{output}'.")
     print(f"✅ Wrote template '{output}'.")

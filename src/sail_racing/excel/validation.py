@@ -63,7 +63,7 @@ class Validator:
         rename_map = {}
         used_columns = set()
 
-        for specification in specs:
+        for specification in specs.values():
             matches = [
                 col for col in df.columns if isinstance(col, str)
                 and specification.pattern.fullmatch(col)
@@ -153,7 +153,7 @@ class Validator:
                 logger.debug(f'String value \t= "{value}"')
                 raise SheetError(
                     f'Scoring (finish) code {value!r} found in "{column_name}"!\n'
-                    f'  Please create a special column "{Col.FINISH_CODE.value}".\n'
+                    f'  Please create a special column "{Col.SCORING_CODE.value}".\n'
                     f'  Or better create a template input file for reference.\n',
                     workbook_name=workbook_name,
                     sheet_name=sheet_name,

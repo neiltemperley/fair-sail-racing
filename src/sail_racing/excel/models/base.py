@@ -1,12 +1,13 @@
 import logging
 import sys
+import warnings
 from dataclasses import dataclass
 from functools import partial
+from pprint import pformat
 
 import pandas as pd
 
-from sail_racing.utils import SheetError
-
+from ...utils import SheetWarning
 from ..normalise import Normalise
 from ..specs.base import SheetSpec
 from ..validation import Validator
@@ -43,14 +44,21 @@ class Sheet:
                           workbook_name=self.workbook_name,
                           sheet_name=self.sheet_name)
         # Apply data level normalisers:
-        expected_columns = {spec.name: spec for spec in self.SPEC.columns}
-        actual_columns = set(self.df.columns)
-        unexpected_columns = actual_columns - expected_columns.keys()
+        expected_columns = {
+            spec.name: spec
+            for spec in self.SPEC.columns.values()
+        }
+        actual_columns = set(str(c) for c in self.df.columns)
+        # actual_columns = set(self.df.columns)
+        unexpected_columns = actual_columns - set(expected_columns.keys())
         if unexpected_columns:
-            logger.debug(
-                f'\n⚠️ Extra columns found \t= \n  {unexpected_columns}.\n'
-                f'  See sheet {self.sheet_name!r} in workbook {self.workbook_name!r}.'
-            )
+            logger.debug('Extra columns found!')
+            warnings.warn(
+                SheetWarning(
+                    f'Note: Extra columns found!  These columns will be ignored:\n  {pformat(list(unexpected_columns), indent=2)}.',
+                    workbook_name=self.workbook_name,
+                    sheet_name=self.sheet_name,
+                ))
         # missing = { name for name, spec in expected.items()
         #     if not spec.optional and name not in actual}
 
@@ -85,7 +93,7 @@ class Sheet:
                                         specs=self.SPEC.columns,
                                         workbook_name=self.workbook_name,
                                         sheet_name=self.sheet_name)
-        for spec in self.SPEC.columns:
+        for spec in self.SPEC.columns.values():
             if not spec.validate_data_fn:
                 continue
 
@@ -104,7 +112,7 @@ class Sheet:
                 #     f"Columns \t = \n{self.df.columns}",
                 #     workbook_name=self.workbook_name,
                 #     sheet_name=self.sheet_name)
-                raise TypeError(f"Failed to validate data in column:\n"
+                raise TypeError(f"\n❌ Failed to validate data in column:\n"
                                 f"  Spec   \t= {spec}\n"
                                 f"  Note:\n"
                                 f"  Columns\t= {self.df.columns!r}\n") from exc

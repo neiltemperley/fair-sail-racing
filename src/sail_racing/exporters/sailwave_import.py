@@ -4,9 +4,10 @@ from dataclasses import dataclass
 
 import pandas as pd
 
+from ..columns.canonical import Col
+from ..code_specs import scoring_codes
 from ..series import Series
 from .base import Exporter
-from ..code_specs import scoring_codes
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -33,20 +34,20 @@ class SailWaveImportExporter(Exporter):
                                     right_index=True)
         df = df.reset_index()  # flatten multiindex
         # Clean up times to just HH:MM:SS:
-        for col in ["Start Time", "Finish Time", "Elapsed Time"]:
-            df[col] = df[col].where(df[col].notna(), df["Status"])
+        for col in [Col.START_TIME, Col.FINISH_TIME, Col.ELAPSED_TIME]:
+            df[col] = df[col].where(df[col].notna(), df[Col.STATUS])
             df[col] = df[col].apply(lambda x: str(x).split()[-1]
                                     if pd.notna(x) else "")
         df = df.rename(
             columns={
                 "Race No": "RaceNo",
-                "Sail No": "SailNo",
-                "Start Date": "RaceDate",
-                "Start Time": "Start",
-                "Finish Time": "Finish",
-                "Boat Name": "Boat",
-                "Skipper": "HelmName",
-                "Crew": "CrewName",
+                Col.SAIL_NO: "SailNo",
+                Col.START_DATE: "RaceDate",
+                Col.START_TIME: "Start",
+                Col.FINISH_TIME: "Finish",
+                Col.BOAT_NAME: "Boat",
+                Col.HELM: "HelmName",
+                Col.CREW: "CrewName",
             })
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df \t= \n{df}')

@@ -57,7 +57,7 @@ class WorkbookTemplateWriter:
         ws.title = sheet_name  # sheet_spec.name
 
         # headers
-        for wb_col_idx, col in enumerate(sheet_spec.columns, start=1):
+        for wb_col_idx, col in enumerate(sheet_spec.columns.values(), start=1):
             cell = ws.cell(row=1, column=wb_col_idx, value=col.name)
             cell.font = Font(name="Arial", size=11, bold=True)
             cell.alignment = Alignment(wrap_text=True)
@@ -92,7 +92,8 @@ class WorkbookTemplateWriter:
                     cell = ws.cell(row=wb_row_idx, column=wb_col_idx)
                     # logger.debug(f'value \t= \n{value}')
                     cell.value = value  # type: ignore
-                    sheet_col = sheet_spec.columns[wb_col_idx - 1]
+                    sheet_col = list(sheet_spec.columns.values())[wb_col_idx -
+                                                                  1]
                     if sheet_col.cell_number_format:
                         cell.number_format = sheet_col.cell_number_format
         return

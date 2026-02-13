@@ -1,11 +1,13 @@
 """Schema Only for one a Race sheet of "Race 1", "Race 2" etc."""
 import re
 
-from sail_racing.excel.validation import Validator
-from ...code_specs import scoring_codes
-from ..normalise import Normalise
-from .base import ColumnSpec, SheetSpec
+from ...code_specs import (RRS_CODE_SPECS, USER_CODE_SPECS,
+                           SCORING_PENALTY_CODES, scoring_codes,
+                           scoring_codes_short_help)
 from ...columns.canonical import Col
+from ..normalise import Normalise
+from ..validation import Validator
+from .base import ColumnSpec, SheetSpec
 
 td = Normalise.excel_time_to_timedelta  # method alias
 edv = Normalise.excel_date_value  # method alias
@@ -13,15 +15,24 @@ edv = Normalise.excel_date_value  # method alias
 
 nfc = "\n".join(scoring_codes(is_RRS_only=False))
 
+
+def sailing_codes_short_help_str():
+    """Returns a complete help string.
+    :returns: 
+    """
+    s1 = "\n".join(scoring_codes_short_help(USER_CODE_SPECS))
+    s2 = "\n".join(scoring_codes_short_help(RRS_CODE_SPECS))
+    return f'\n{"-"*20}\nExtras:\n{s1}\n{"-"*20}\nStandard RRS:\n{s2}'
+
 RACE = SheetSpec(
     name="Race",  # Note in reality "Race 1", "Race 2" etc.
     pattern=re.compile(r"^(Race\s+)[0-9]+$", re.I),
     freeze_panes_corner="A2",    # For template.  Typical is ws.freeze_panes = "A2"
     n_sample_sheet_repeats=2,   # Create sheets "Race 1", "Race 2" etc. Must match len(examples) below.
     generate_samples_from_columns=True,
-    columns=[
-        ColumnSpec(
-            name=Col.SAIL_NO.value, # "Sail No",
+    columns={
+        Col.SAIL_NO: ColumnSpec(
+            name=Col.SAIL_NO,
             pattern=re.compile(r"^(Sail\s*No|Sail\s*Number|Number).*", re.I),
             dtype=str,
             normalise_data_fn=Normalise.sail_no,
@@ -31,8 +42,8 @@ RACE = SheetSpec(
                       ["AUS 1885", "5678", "AUS 98765", "1234", "2872",],
                       ],
         ),
-        ColumnSpec(
-            name=Col.START_DATE.value, # "Start Date",
+        Col.START_DATE: ColumnSpec(
+            name=Col.START_DATE, # "Start Date",
             pattern=re.compile(r"^(Start\s+Date).*", re.I),
             dtype=object,
             normalise_data_fn=Normalise.excel_date_value,
@@ -44,22 +55,22 @@ RACE = SheetSpec(
                 [edv("31/01/2027"), None, None, None, None,],
             ],
         ),
-        ColumnSpec(
-            name=Col.START_TIME.value, # "Start Time",
+        Col.START_TIME: ColumnSpec(
+            name=Col.START_TIME, # "Start Time",
             pattern=re.compile(r"^(Start\s+Time).*", re.I),
             dtype=object,
             normalise_data_fn=Normalise.excel_time_value,
             cell_number_format="hh:mm:ss",
             column_width=12,
             help=
-            "Time in any accepted Excel Time format, e.g. hh:mm:ss (or fraction of a day).",
+            "Time in any accepted Excel Time format, e.g. HH:MM:SS (or fraction of a day).",
             examples=[
                 [td("13:10:00"), "", "", "", "",],
                 [td("12:15:00"), None, None, None, None,],
             ],
         ),
-        ColumnSpec(
-            name=Col.FINISH_TIME.value, # "Finish Time",
+        Col.FINISH_TIME: ColumnSpec(
+        name=Col.FINISH_TIME, # "Finish Time",
             pattern=re.compile(r"^(Fin|Finish)\s*(T|Time).*", re.I),
             dtype=object,
             normalise_data_fn=Normalise.finish_or_elapsed_time_value,
@@ -76,8 +87,8 @@ RACE = SheetSpec(
                 [None, None, None, None, None,],
             ],
         ),
-        ColumnSpec(
-            name=Col.ELAPSED_TIME.value, # "Elapsed Time",
+        Col.ELAPSED_TIME: ColumnSpec(
+            name=Col.ELAPSED_TIME, # "Elapsed Time",
             pattern=re.compile(r"^(Elapsed).*", re.I),
             dtype=object,  # "Float64",
             normalise_data_fn=Normalise.finish_or_elapsed_time_value,
@@ -90,13 +101,13 @@ RACE = SheetSpec(
              "Have an entry in this column OR in \"Finish Time\" but not in both!\n"
              ),
             examples=[
-                [td("00:45:00"), td("00:45:30"), td("00:46:00"), "", td("00:46:30"),],
+                [td("00:45:00"), td("00:45:30"), td("00:46:00"), td("00:46:25"), td("00:46:30"),],
                 [td("00:40:00"), td("00:40:00"), td("00:41:00"), td("00:41:30"), "",],
             ],
         ),
-        ColumnSpec(
-            name=Col.FINISH_CODE.value, # "Finish Code",
-            pattern=re.compile(r"^(Fin|Finish)\s*(C).*", re.I),
+        Col.SCORING_CODE: ColumnSpec(
+            name=Col.SCORING_CODE,
+            pattern=re.compile(r"^(Scoring|Fin|Finish)\s*(C).*", re.I),
             dtype="string",
             normalise_data_fn=Normalise.scoring_code,
             validate_data_fn=Validator.scoring_code,
@@ -105,17 +116,38 @@ RACE = SheetSpec(
             help=
             (
             "Scoring (finish) Code DNF, DNC etc.\n\n"
-            "If relevant include \"Unsigned\" to indicate Missing Sign On or Sign Off\n"
-            "e.g. \"Unsigned, RET\"\n\n"
-             f'Scoring Codes are:\n{nfc}'
+             f'Scoring Codes are:\n{sailing_codes_short_help_str()}.\n'
+             f"\nNote: Codes {SCORING_PENALTY_CODES} require an entry in \"{Col.SCORING_PENALTY_REDRESS.value}\"."
              ),
             examples=[
-                ["",         "", "", "DSQ", "",],
-                ["Unsigned", "", "", "",    "DSQ",],
+                ["", "", "DSQ", "RDG", "",],
+                ["SCP", "", "", "", "DSQ",],
             ],
         ),
-        ColumnSpec(
-            name=Col.COMMENT.value, # "Comment",
+        Col.SCORING_PENALTY_REDRESS: ColumnSpec(
+            name=Col.SCORING_PENALTY_REDRESS,
+            pattern=re.compile(r"^(Scoring)\s*(P).*", re.I),
+            dtype="Float64",
+            #normalise_data_fn=Normalise.scoring_code,
+            #validate_data_fn=Validator.scoring_code,
+            #is_required=True,
+            column_width=12,
+            help=
+            (
+            f"Additional Scoring Penalty or Redress added to a competitor's score when \"{Col.SCORING_CODE.value}\" is one of {SCORING_PENALTY_CODES}.\n"
+            "e.g. ZFP = Z Flag Penalty of 20% of DNF score (RRS 44.3c).\n"
+            "e.g. SCP for failing to Sign On or Off according to Sailing Instructions.\n"
+            "e.g. RDG: For redress set appropriate correction here (e.g. -4.5 to achieve average points).\n"
+            "\nPermitted Values:\n"
+            "Leave Blank for no scoring penalty OR a penalty value (e.g. 5.2) OR appropriate redress value (e.g. -3.5).\n"
+             ),
+            examples=[
+                ["", "", "", "-2.5", "",],
+                ["3", "", "", "",    "",],
+            ],
+        ),
+        Col.COMMENT: ColumnSpec(
+            name=Col.COMMENT,
             pattern=re.compile(r"^(Comment|Note).*", re.I),
             column_width=70,
             dtype="string",
@@ -123,17 +155,17 @@ RACE = SheetSpec(
             help="Optional comment can be added here.",
             examples=[
                 ["",
-                 "e.g. This boat ran aground and finished well behind.",
-                 "",
-                 "",
+                 "e.g. This boat ran aground for 5 minutes.",
+                 "e.g. Broke rule 42.",
+                 "e.g. Rescue boat accidentally interfered.  Redress given.",
                  "See next Race sheet for instructions on quickly creating more races.",
                  ],
-                ["To create a new Race sheet copy an existing one: ",
+                ["Failed to sign off. Three point penalty in accordance with SIs.",
+                 "To create a new Race sheet copy an existing one: ",
                  " Right click on the sheet name and select \"Move or Copy Sheet\". ",
                  " Double click on the sheet name to rename it to the next race number, e.g. \"Race 3\".",
                  " Click and hold the sheet name to drag the sheet into the right race order.",
-                 "",
                  ],
             ],
         ),
-    ])   # yapf: disable
+    })   # yapf: disable
