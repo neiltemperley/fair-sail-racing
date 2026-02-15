@@ -192,7 +192,7 @@ class SheetError(Exception):
         super().__init__(message)
 
     def __str__(self):
-        return f'\n❌ {self.message}\n  See sheet \'{self.sheet_name}\' of workbook \'{self.workbook_name}\'.'
+        return f'\n❌ {self.message}\n  See sheet \'{self.sheet_name}\' in workbook \'{self.workbook_name}\'.'
 
 
 class SheetWarning(UserWarning):
@@ -213,7 +213,7 @@ class SheetWarning(UserWarning):
         super().__init__(message)
 
     def __str__(self):
-        return f'\n⚠️ {self.message}\n  See sheet \'{self.sheet_name}\' of workbook \'{self.workbook_name}\'.'
+        return f'\n⚠️ {self.message}\n  See sheet \'{self.sheet_name}\' in workbook \'{self.workbook_name}\'.'
 
 
 def simple_showwarning(message,

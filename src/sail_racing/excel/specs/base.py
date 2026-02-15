@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import sys
 from dataclasses import dataclass
+from enum import Enum, auto
 from typing import TYPE_CHECKING, Callable, Optional, Pattern, Sequence, Union
 
 if TYPE_CHECKING:  # prevent circular reference
@@ -17,7 +18,23 @@ formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+
 # ##############################################################
+
+
+# Scoring Code requires valid start and finish OR elapsed time.
+class ValidTimeRequirement(Enum):
+    REQUIRED = auto()
+    FORBIDDEN = auto()  # must be blank/NA.
+    OPTIONAL = auto()  # don't care.
+
+
+# Scoring Code requires valid SCORING_PENALTY_OR_REDRESS value.
+class ScoringPenaltyRequirement(Enum):
+    NONE_ALLOWED = auto()  # must be NA "Blank"
+    POSITIVE_REQUIRED = auto()
+    NEGATIVE_REQUIRED = auto()
+    OPTIONAL = auto()  # don't care.
 
 
 @dataclass(frozen=True)
@@ -34,9 +51,13 @@ class CodeSpec:
     """
     code: str  # canonical abbreviation
     full_name: str
+    times_req: ValidTimeRequirement
+    scoring_penalty_req: ScoringPenaltyRequirement
+    score_code_placer_fn: Callable | None = None  # function to correct placing according to SCORE_CODE.
     description: Optional[str] = None
     help: Optional[str] = None
     is_RRS: bool = True  # Standard Racing Rules of Sailing code
+    is_placing_penalty: bool = False  # placing change after initial placing/ranking.
 
 
 @dataclass(frozen=True)

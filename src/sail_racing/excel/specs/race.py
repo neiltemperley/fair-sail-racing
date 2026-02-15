@@ -110,22 +110,22 @@ RACE = SheetSpec(
             pattern=re.compile(r"^(Scoring|Fin|Finish)\s*(C).*", re.I),
             dtype="string",
             normalise_data_fn=Normalise.scoring_code,
-            validate_data_fn=Validator.scoring_code,
+            #validate_data_fn=Validator.scoring_code, # Validate done elsewhere!
             is_required=True,
             column_width=12,
             help=
             (
             "Scoring (finish) Code DNF, DNC etc.\n\n"
              f'Scoring Codes are:\n{sailing_codes_short_help_str()}.\n'
-             f"\nNote: Codes {SCORING_PENALTY_CODES} require an entry in \"{Col.SCORING_PENALTY_REDRESS.value}\"."
+             f"\nNote: Codes {SCORING_PENALTY_CODES} require an entry in \"{Col.SCORING_PENALTY_OR_REDRESS.value}\"."
              ),
             examples=[
                 ["", "", "DSQ", "RDG", "",],
                 ["SCP", "", "", "", "DSQ",],
             ],
         ),
-        Col.SCORING_PENALTY_REDRESS: ColumnSpec(
-            name=Col.SCORING_PENALTY_REDRESS,
+        Col.SCORING_PENALTY_OR_REDRESS: ColumnSpec(
+            name=Col.SCORING_PENALTY_OR_REDRESS,
             pattern=re.compile(r"^(Scoring)\s*(P).*", re.I),
             dtype="Float64",
             #normalise_data_fn=Normalise.scoring_code,

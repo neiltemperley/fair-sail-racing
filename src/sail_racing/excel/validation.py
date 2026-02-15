@@ -48,7 +48,7 @@ class Validator:
     @staticmethod
     def validate_column_names(
         df: pd.DataFrame,
-        specs: list[ColumnSpec],
+        specs: dict[str, ColumnSpec],
         workbook_name: str,
         sheet_name: str,
     ):
@@ -84,12 +84,7 @@ class Validator:
                 )
 
             if len(matches) > 1:
-                with pd.option_context("display.max_rows", None,
-                                       "display.max_columns", None,
-                                       "display.width", 0,
-                                       "display.max_colwidth", None,
-                                       "display.precision", 3,
-                                       "display.expand_frame_repr", False):
+                with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
                     logger.debug(f'df \t= \n{df}')
                 raise SheetError(
                     f"Ambiguous column names {matches} match "
@@ -149,12 +144,12 @@ class Validator:
                 return value
             # if not pd.isna(value) and isinstance(value, str):
             #if pd.notna(elapsed_str) and elapsed_str not in {"", "NAN"}:
-            if value in scoring_codes(is_RRS_only=True):
+            if value in scoring_codes(is_RRS_only=False):
                 logger.debug(f'String value \t= "{value}"')
                 raise SheetError(
                     f'Scoring (finish) code {value!r} found in "{column_name}"!\n'
                     f'  Please create a special column "{Col.SCORING_CODE.value}".\n'
-                    f'  Or better create a template input file for reference.\n',
+                    f'  Or better create a template input file to use as an example for correct columns.\n',
                     workbook_name=workbook_name,
                     sheet_name=sheet_name,
                 )

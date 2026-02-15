@@ -132,8 +132,8 @@ def calc_series(
         "html",
         filename=f"{workbook_stem}-Handicap_Results-Detailed.html").export(
             series, table_key="handicap_points")
-    get_exporter("sailwave",
-                 filename=f"{workbook_stem}-SailWave.csv").export(series)
+    # get_exporter("sailwave",
+    #              filename=f"{workbook_stem}-SailWave.csv").export(series)
     CompetitorsSheet.update_workbook(series, write_back=write_back)
 
     # except SheetError as e:

@@ -50,8 +50,8 @@ class RacePlacings:
         time_col = canonical(
             Col.CORRECTED_ELAPSED) if fleet is FleetType.HANDICAP else canonical(
                 Col.ELAPSED)
-        placing_col = canonical(SemanticCol.RACE_PLACE, fleet)  # f"{result_prefix}Placing"
-        pts_col = canonical(SemanticCol.RACE_POINTS, fleet)  # = f"{result_prefix}Points"
+        placing_col = canonical(SemanticCol.RACE_PLACE, fleet)
+        pts_col = canonical(SemanticCol.RACE_POINTS, fleet)
 
         # Initialise:
         n_competitors = self.series.df_competitors[canonical(Col.REGISTERED)].sum() # Number competing and counted. len(self.series.df_competitors)
@@ -214,6 +214,40 @@ class RacePlacings:
         self.df_placings = df
         return self.df_placings
 
+
+
+    # def score_code_correction(self):
+    #     """FIXME:
+    #     TODO: Apply score code function
+    #     """
+    #     # Validator.validate_column_names(self.df,
+    #     #                                 specs=self.SPEC.columns,
+    #     #                                 workbook_name=self.workbook_name,
+    #     #                                 sheet_name=self.sheet_name)
+
+    #     for spec in self.SPEC.columns.values():
+    #          if not spec.validate_data_fn:
+    #              continue
+    #          try:
+    #             self.df[spec.name] = self.df[spec.name].map(
+    #                 partial(
+    #                     spec.score_code_placer_fn,
+    #                     column_name=spec.name,  # pyright: ignore
+    #                     workbook_name=self.workbook_name,  # pyright: ignore
+    #                     sheet_name=self.sheet_name))  # pyright: ignore
+    #         except Exception as exc:
+    #             with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+    #                 logger.error(f'self.df \t= \n{self.df}.\nException: {exc}')
+    #             # raise SheetError(
+    #             #     f"Failed to validate column"
+    #             #     f"Columns \t = \n{self.df.columns}",
+    #             #     workbook_name=self.workbook_name,
+    #             #     sheet_name=self.sheet_name)
+    #             raise TypeError(f"\n❌ Failed to validate data in column:\n"
+    #                             f"  Spec   \t= {spec}\n"
+    #                             f"  Note:\n"
+    #                             f"  Columns\t= {self.df.columns!r}\n") from exc
+    #     return
 
 
 @dataclass
