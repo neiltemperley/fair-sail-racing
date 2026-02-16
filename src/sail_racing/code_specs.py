@@ -21,8 +21,8 @@ EXTRA_CODE_SPECS: dict[str, CodeSpec] = {
 
 # User input specs in addition to RRS_CODE_SPECS:
 USER_CODE_SPECS: dict[str, CodeSpec] = {
-    "NR": CodeSpec("NR",
-                   full_name="Not Registered",
+    "DNR": CodeSpec("DNR",
+                   full_name="Did Not Register",
                    times_req=ValidTimeRequirement.OPTIONAL,
                    scoring_penalty_req=ScoringPenaltyRequirement.NONE_ALLOWED,
                    score_code_placer_fn=score_not_registered,

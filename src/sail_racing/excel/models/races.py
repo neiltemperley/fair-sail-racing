@@ -299,7 +299,7 @@ class RaceSheet(Sheet):
         self.df[Col.ELAPSED_TIME] = pd.to_timedelta(self.df[Col.ELAPSED_TIME], errors="coerce") # pyright: ignore
         self.df[Col.SCORING_CODE] = self.df[Col.SCORING_CODE].str.upper()
         self.df[Col.VALID] = False
-        self.df[Col.STATUS] = "Unknown"
+        # self.df[Col.STATUS] = "Unknown"
         self.df[Col.ELAPSED] = np.nan # 0.0
         # logger.debug(f'self.df.types \t= \n{self.df.dtypes}')
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
@@ -318,10 +318,10 @@ class RaceSheet(Sheet):
 
         self.df.loc[mask_finish, Col.ELAPSED_TIME] = (self.df.loc[mask_finish, Col.FINISH_TIME]
                                                       - self.df.loc[mask_finish, Col.START_TIME])
-        self.df.loc[mask_finish, [Col.VALID, Col.STATUS]] = [True, "OK"]
+        # self.df.loc[mask_finish, [Col.VALID, Col.STATUS]] = [True, "OK"]
         # --------------------------------------------------------------
-        mask_elapsed = self.df[Col.ELAPSED_TIME].notna() & ~self.df[Col.SCORING_CODE].isin(scoring_codes_selection(is_placing_penalty=False))
-        self.df.loc[mask_elapsed, [Col.VALID, Col.STATUS]] = [True, "OK"]
+        mask_elapsed_valid = self.df[Col.ELAPSED_TIME].notna() & ~self.df[Col.SCORING_CODE].isin(scoring_codes_selection(is_placing_penalty=False))
+        self.df.loc[mask_elapsed_valid, Col.VALID] = True
         # logger.debug(f'mask_elapsed \t= \n{mask_elapsed}')
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'self.df \t= \n{self.df}')
@@ -331,81 +331,13 @@ class RaceSheet(Sheet):
         self.df.loc[mask_elapsed_and_start, Col.FINISH_TIME] = (self.df.loc[mask_elapsed_and_start, Col.START_TIME]
                                                       + self.df.loc[mask_elapsed_and_start, Col.ELAPSED_TIME])
         # --------------------------------------------------------------
-        mask_not_registered = (self.df[Col.SCORING_CODE] == "NR")
-        self.df.loc[mask_not_registered, [Col.VALID, Col.STATUS]] = [False, "NR"]
-        # --------------------------------------------------------------
-
-        # for code, spec in ALL_CODE_SPECS.items():
-        #     if not spec.score_code_placer_fn:
-        #         continue
-
-        #     mask = self.df[Col.SCORING_CODE] == spec.code
-        #     if mask.any():
-        #         self.df.loc[mask] = (
-        #             self.df.loc[mask]
-        #             .apply(spec.score_code_placer_fn, axis=1)
-        #         )
-
-
-
-        # for spec in ALL_CODE_SPECS.values():
-        #     if not spec.score_code_placer_fn:
-        #         continue
-        #     try:
-        #         mask_scoring_code = self.df[Col.SCORING_CODE] == spec.code
-        #         self.df.loc[mask_scoring_code] = self.df.loc[mask_scoring_code].map(
-        #             partial(
-        #                 spec.score_code_placer_fn,))  # pyright: ignore
-        #     except Exception as exc:
-        #         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #         logger.error(f'self.df \t= \n{self.df}.\nException: {exc}')
-        # raise SheetError(
-        #     f"Failed to validate column"
-        #     f"Columns \t = \n{self.df.columns}",
-        #     workbook_name=self.workbook_name,
-        #     sheet_name=self.sheet_name)
-        # raise TypeError(f"\n❌ Failed to validate data in column:\n"
-        #                 f"  Spec   \t= {spec}\n"
-        #                 f"  Note:\n"
-        #                 f"  Columns\t= {self.df.columns!r}\n") from exc
-
-
-
-
-
-
-        # mask_invalid = (self.df[Col.ELAPSED_TIME].isna() &
-        #                 self.df[Col.SCORING_CODE].isna())
-        # if mask_invalid.any():
-        #     table_str, n_rows = issue_table_OLD(self.df, mask_invalid, [Col.SAIL_NO, Col.ELAPSED_TIME, Col.SCORING_CODE],
-        #                                      f"Missing \"{Col.FINISH_TIME}\", \"{Col.ELAPSED_TIME}\" OR \"{Col.SCORING_CODE}\"!")
-        #     raise SheetError(
-        #         f"No valid times provided AND no \"{Col.SCORING_CODE}\" in {n_rows} row(s):\n" + table_str,
-        #         workbook_name=self.workbook_name, sheet_name=self.sheet_name)
-        # --------------------------------------------------------------
         mask_elapsed_present = self.df[Col.ELAPSED_TIME].notna()
         self.df.loc[mask_elapsed_present, Col.ELAPSED] = (self.df.loc[mask_elapsed_present, Col.ELAPSED_TIME]
                                                           .dt.total_seconds())
         # --------------------------------------------------------------
-        # mask_invalid_code = (
-        #     self.df[Col.SCORING_CODE].notna() &
-        #     ~self.df[Col.SCORING_CODE].isin(scoring_codes(is_RRS_only=True))
-        # )
-        # if mask_invalid_code.any():
-        #     table_str, n_rows = issue_table_OLD(self.df, mask_invalid_code, [Col.SAIL_NO, Col.SCORING_CODE],
-        #                                      f"Unrecognised \"{Col.SCORING_CODE}\"!")
-        #     raise SheetError(
-        #         f"Invalid \"{Col.SCORING_CODE}\" in {n_rows} row(s):\n" + table_str,
-        #         workbook_name=self.workbook_name, sheet_name=self.sheet_name)
-        # --------------------------------------------------------------
-        logger.warning('FIXME: Not correct for RDG etc.')
-        mask_valid_code = (
-            self.df[Col.SCORING_CODE].notna() &
-            self.df[Col.SCORING_CODE].isin(scoring_codes(is_RRS_only=True))
-        )
-        # self.df.loc[mask_valid_code, [Col.VALID, Col.STATUS]] = [False, self.df.loc[mask_valid_code, Col.SCORING_CODE]]
-        self.df.loc[mask_valid_code, Col.STATUS] = self.df.loc[mask_valid_code, Col.SCORING_CODE]
-        self.df.loc[mask_valid_code, Col.VALID] = False
+        # Don't place score not registered boats:
+        mask_not_registered = (self.df[Col.SCORING_CODE] == USER_CODE_SPECS["DNR"].code)
+        self.df.loc[mask_not_registered, Col.VALID] = False
 
         # ==============================================================
         # Multi-Index DataFrame with Columns in order
@@ -413,17 +345,17 @@ class RaceSheet(Sheet):
                                          workbook_name=self.workbook_name,
                                          sheet_name=self.sheet_name)
         # Make an outer index of the race name:
-        self.df["Race No"] = self.race_no
-        self.df["Sheet"] = self.sheet_name  # keep a record of this in the frame. yapf: disable
+        self.df[Col.RACE_NO] = self.race_no
+        self.df[Col.SHEET] = self.sheet_name  # keep a record of this in the frame. yapf: disable
         # Fix column order...
-        NEW_COLS = ["Race No", "Sheet"]
+        NEW_COLS = [Col.RACE_NO, Col.SHEET]
         cols = (NEW_COLS + [c for c in self.df if c not in NEW_COLS])
         self.df = pd.DataFrame(self.df[cols])
         # Create multi-index:
         self.df = (
             self.df
             .reset_index()          # ID becomes a column again
-            .set_index(["Race No", "ID"]) # multi-index
+            .set_index([Col.RACE_NO, Col.ID]) # multi-index
             .sort_index() # sort does some kind of tidy.
         )
         self.df = order_columns(self.df, race_cols_order)  # tidy
@@ -447,7 +379,7 @@ class RaceSheet(Sheet):
             self.competitors.df.index[self.competitors.df[Col.REGISTERED]])
         all_known_ids = set(self.competitors.df.index)
         # present_ids = set(self.df.index)  # assuming ID is the index
-        present_ids = set(self.df.index.get_level_values("ID"))
+        present_ids = set(self.df.index.get_level_values(Col.ID))
         #
         missing_ids = expected_ids - present_ids  # should be counted but missing from race.
         new_unknown_ids = present_ids - all_known_ids  # seen for the first time in this race.  Perhaps an error!
@@ -470,12 +402,12 @@ class RaceSheet(Sheet):
         # ==============================================================
         if non_counted_ids:
             idx = pd.IndexSlice
-            race_no = self.df.index.get_level_values("Race No")[0]
-            self.df.loc[
-                idx[race_no, list(non_counted_ids)], Col.STATUS] = USER_CODE_SPECS["NR"].code
+            race_no = self.df.index.get_level_values(Col.RACE_NO)[0]
+            # self.df.loc[
+            #     idx[race_no, list(non_counted_ids)], Col.STATUS] = USER_CODE_SPECS["DNR"].code
             self.df.loc[
                 idx[race_no, list(non_counted_ids)], Col.VALID] = False
-            # race_no = self.df.index.get_level_values("Race No")[0]
+            # race_no = self.df.index.get_level_values(Col.RACE_NO)[0]
             # self.df.loc[list(non_counted_ids),
             #             (race_no, Col.STATUS)] = CODE_SPECS["NOT_REGISTERED"]  # Not Counted
 
@@ -512,27 +444,27 @@ class RaceSheet(Sheet):
             sail_nos = self.competitors.df.loc[idx, Col.SAIL_NO.value].to_numpy()      # string list
             # build rows for df_races
             multi_idx = pd.MultiIndex.from_product(
-                [[self.race_no], ids],  # Race No + competitor IDs
-                names=["Race No", "ID"]
+                [[self.race_no], ids],  # Col.RACE_NO + competitor IDs
+                names=[Col.RACE_NO, Col.ID]
             )
             # --------------------------------------------------------------
             # logger.debug(f'idx \t= \n{idx}')
             # logger.debug(f'multi_idx \t= \n{multi_idx}')
             # BEWARE!: WRONG TYPES HERE WILL CRASH THE CODE!
-            df_new = pd.DataFrame(
+            df_new_competitor = pd.DataFrame(
                 {
                     Col.SAIL_NO: sail_nos,
                     # For NaT to be right type do this trick:
                     Col.ELAPSED_TIME: pd.Series([pd.NaT]*len(ids), dtype="timedelta64[ns]"), # trick to get NaTs.
                     Col.ELAPSED: np.nan,
                     Col.SCORING_CODE: RRS_CODE_SPECS["DNC"].code,
-                    Col.STATUS: RRS_CODE_SPECS["DNC"].code,
+                    # Col.STATUS: RRS_CODE_SPECS["DNC"].code,
                     Col.VALID: False, # MUST BE SCALAR LIKE THIS TO BE CREATED CORRECTLY IN MULTI-INDEX.
                     Col.COMMENT: "Missing entry for this competitor added!",
                 },
                 index=multi_idx
             )
-            self.df = pd.concat([self.df, df_new])
+            self.df = pd.concat([self.df, df_new_competitor])
             # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
             #     logger.debug(f'df_new  \t= \n{df_new}')
             #     logger.debug(f'self.df \t= \n{self.df}')
@@ -560,7 +492,8 @@ class RaceSheet(Sheet):
                 stacklevel=2,
             )
             # Score as Not Counted.
-            self.df.loc[list(new_unknown_ids), Col.STATUS] = RRS_CODE_SPECS["NR"].code  # Not Registered so not counted
+            # self.df.loc[list(new_unknown_ids), Col.STATUS] = RRS_CODE_SPECS["DNR"].code  # Not Registered so not counted
+            self.df.loc[list(new_unknown_ids), Col.SCORING_CODE] = USER_CODE_SPECS["DNR"].code  # Not Registered so not counted
             self.df.loc[list(new_unknown_ids), Col.VALID] = False
             # self.df.loc[list(new_unknown_ids),
             #             canonical(Col.ELAPSED_TIME)] = CODE_SPECS["NOT_REGISTERED"]  # Not Registered so not counted
@@ -568,7 +501,7 @@ class RaceSheet(Sheet):
             # Create matching entry in self.competitors.df
             idx = list(new_unknown_ids)
             ids = self.df.loc[idx, canonical(Col.SAIL_NO)]
-            df_new = pd.DataFrame(
+            df_new_competitor = pd.DataFrame(
                 {
                     Col.SAIL_NO: pd.Series(ids, dtype=str),
                     Col.BOAT_NAME: pd.Series(["[Unknown CHECK YOUR DATA!]"]*len(ids), dtype=str),
@@ -599,7 +532,7 @@ class RaceSheet(Sheet):
             #     },
             #     index=idx,  # type: ignore
             # )               # yapf: disable
-            self.competitors.df = pd.concat([self.competitors.df, df_new])
+            self.competitors.df = pd.concat([self.competitors.df, df_new_competitor])
 
             # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
             #     logger.debug(f'self.df \t= \n{self.df}')

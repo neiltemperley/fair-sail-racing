@@ -134,7 +134,7 @@ def create_blank_workbook(
     wb.remove(wb.active)  # remove default sheet # type: ignore[arg-type]
 
     for sheet_cls in sheet_classes:
-        ws = wb.create_sheet(sheet_cls.__name__.replace("Sheet", ""))
+        ws = wb.create_sheet(sheet_cls.__name__.replace(Col.SHEET, ""))
 
         # Header row
         for wb_col_idx, spec in enumerate(sheet_cls.column_order(), start=1):

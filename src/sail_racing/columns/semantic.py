@@ -11,6 +11,7 @@ class SemanticCol(Enum):
     TOTAL_POINTS = auto()
     RACE_PLACE = auto()
     RACE_POINTS = auto()
+    CORRECTED_RACE_POINTS = auto()
     PROGRESSIVE_POINTS = auto()
 
 
@@ -34,6 +35,10 @@ SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
     SemanticCol.RACE_POINTS: {
         FleetType.SCRATCH: Col.RACE_POINTS,
         FleetType.HANDICAP: Col.HANDICAP_RACE_POINTS,
+    },
+    SemanticCol.CORRECTED_RACE_POINTS: {
+        FleetType.SCRATCH: Col.CORRECTED_RACE_POINTS,
+        FleetType.HANDICAP: Col.CORRECTED_HANDICAP_RACE_POINTS,
     },
     SemanticCol.PROGRESSIVE_POINTS: {
         FleetType.SCRATCH: Col.PROGRESSIVE_POINTS,

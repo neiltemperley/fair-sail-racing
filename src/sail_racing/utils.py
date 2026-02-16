@@ -9,6 +9,7 @@ from pathlib import Path
 import warnings
 import numpy as np
 import pandas as pd
+from .columns.canonical import Col
 
 #from sail_racing.seriesscorer import SeriesScorer
 
@@ -24,49 +25,18 @@ logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
-
-class EventTag(StrEnum):
-    REGISTERED = "Registered"
-    UNREGISTERED = "Unregistered"
-
-    # INFERRED_STARTED = "Inferred Started"
-    # INFERRED_FINISHED = "Inferred Finished"
-
-    UNREGISTERED_START = "Unregistered Start"
-    UNSIGNED_START = "Unsigned Start"
-
-    POSSIBLE_DNS = "Possible DNS"
-    POSSIBLE_DNC = "Possible DNC"
-
-
-# Usage: df_races = df_races[preferred_order]  # reorder
-# df_races = df_races.reindex(columns=[c for c in preferred_order if c in df.columns]) # handles extra columns
-preferred_order = [
-    "Sail No", "Boat Name", "Skipper", "Crew", "Club", "Start Date",
-    "Start Time", "Finish Time", "Elapsed Time", "Elapsed", "Valid", "Status",
-    "Placing", "Points", "Discard", "Corrected Elapsed", "Handicap Placing",
-    "Handicap Points", "HER", "Pre-Race Handicap", "Race Performance",
-    "Nominal Blend Factor", "Blend Factor", "Performance Increase",
-    "Post-Race Handicap", "Handicap Discard"
-]
-
-CODE = {
-    "HANDICAP_ESTABLISHMENT_RACE": "HER",
-    "NOT_REGISTERED": "NR",
-}
-non_finish_codes = [
-    "BFD", "DNC", "DNF", "DNS", "DSQ", "OCS", "RET", "UFD",
-    CODE["NOT_REGISTERED"]
-]  # FIXME: Does NOS = No Score belong here?
-
 race_cols_order = [
-    "Race No", "Sheet", "ID", "Sail No", "Boat Name", "Start Date",
-    "Start Time", "Finish Time", "Elapsed Time", "Elapsed", "Valid", "Status",
-    "Place", "Points", "Corrected Elapsed", "HER", "Handicap Place",
-    "Handicap Points", "Pre-Race Handicap", "Race Performance",
-    "Nominal Blend Factor", "Blend Factor", "Post-Race Handicap",
-    "Corrected Elapsed Harmonic Mean", "Handicap Performance",
-    "Performance Increase", "Mean Perf. Devn", "Discard", "Handicap Discard"
+    Col.RACE_NO, Col.SHEET, Col.ID, Col.SAIL_NO, Col.BOAT_NAME, Col.START_DATE,
+    Col.START_TIME, Col.FINISH_TIME, Col.ELAPSED_TIME, Col.ELAPSED,
+    Col.SCORING_CODE, Col.SCORING_PENALTY_OR_REDRESS, Col.VALID,
+    Col.RACE_PLACE, Col.RACE_POINTS, Col.CORRECTED_RACE_POINTS,
+    Col.CORRECTED_ELAPSED, Col.NOMINAL_HER, Col.HANDICAP_RACE_PLACE,
+    Col.HANDICAP_RACE_POINTS, Col.CORRECTED_HANDICAP_RACE_POINTS,
+    Col.PRE_RACE_HANDICAP, Col.RACE_PERFORMANCE, Col.NOMINAL_BLEND_FACTOR,
+    Col.BLEND_FACTOR, Col.POST_RACE_HANDICAP,
+    Col.CORRECTED_ELAPSED_HARMONIC_MEAN, Col.HANDICAP_RACE_PERFORMANCE,
+    Col.PERFORMANCE_INCREASE, "Mean Perf. Devn", Col.RACE_DISCARD,
+    Col.HANDICAP_RACE_DISCARD
 ]
 
 
@@ -297,9 +267,9 @@ def create_unique_id_index(df: pd.DataFrame,
     """Create unique IDs from Sail Numbers and ensure they are unique.
     Apply this to competitors sheet and to each race sheet."""
     df = df.copy()  # necessary!
-    df["ID"] = df["Sail No"].apply(sail_no_to_ID)
+    df[Col.ID] = df["Sail No"].apply(sail_no_to_ID)
     # Find missing Sail Numbers
-    missing_mask = df["Sail No"].isna() | (df["ID"] == "")
+    missing_mask = df["Sail No"].isna() | (df[Col.ID] == "")
     if missing_mask.any():
         warnings.warn(SheetWarning(
             f'Missing Sail Numbers!'
@@ -312,7 +282,7 @@ def create_unique_id_index(df: pd.DataFrame,
         # print(f"✅ No missing Sail Numbers{source}!")
 
     # Find duplicates:
-    duplicates = df[df["ID"].duplicated(keep=False)]
+    duplicates = df[df[Col.ID].duplicated(keep=False)]
     if not duplicates.empty:
         raise SheetError(
             f'Duplicate IDs based on Sail Numbers found!'
@@ -321,7 +291,7 @@ def create_unique_id_index(df: pd.DataFrame,
             sheet_name=sheet_name)
     else:
         logger.info(f'✅ All Sail Numbers are unique in "{sheet_name}"!')
-    df = df.set_index("ID")
+    df = df.set_index(Col.ID)
     return df
 
 

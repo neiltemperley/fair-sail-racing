@@ -76,10 +76,10 @@ def pivot_and_merge_competitors(
     df_reset = df_races.reset_index()
     # logger.debug(f'df_reset.types \t= \n{df_reset.dtypes}') # or df.dtypes["A"]
     df_pivot = df_reset.pivot(
-        index="ID",
-        columns="Race No",
+        index=Col.ID,
+        columns=Col.RACE_NO,
         values=race_cols,
-    )  # Now access by tuple (metric [e.g. Points], Race No)
+    )  # Now access by tuple (metric [e.g. Points], Col.RACE_NO)
 
     # WARNING: Some items will be coerced to object by pivot!! This may depend on column content!
     # Fix the typing of all columns after pivot:
@@ -94,12 +94,12 @@ def pivot_and_merge_competitors(
     # Note: Metric is the name for any per-race data like "Elapsed Time":
     df_pivot = (
         df_pivot  #
-        .swaplevel(0, 1, axis=1)  # Change to (Race No, metric)
+        .swaplevel(0, 1, axis=1)  # Change to (Col.RACE_NO, metric)
         .reindex(race_cols, axis=1,
                  level=1)  # Reindex without caring about order
         .sort_index(axis=1, level=0)  # Sort to physically group
         .reindex(race_cols, axis=1, level=1)  # Order the metrics inside each race
-        .rename_axis(["Race No", "Metric"], axis=1)  # Required by styler
+        .rename_axis([Col.RACE_NO, "Metric"], axis=1)  # Required by styler
     )
     # logger.debug(f'df_pivot.types \t= \n{df_pivot.dtypes}') # or df.dtypes["A"]
     # logger.debug(f'df_pivot.index.names \t= \n{df_pivot.index.names}')
@@ -110,7 +110,7 @@ def pivot_and_merge_competitors(
     # df_pivot.columns = df_pivot.columns.remove_unused_levels()
 
     # --------------------------------------------------------------
-    # Change Race No index to R1, R2 etc:
+    # Change Col.RACE_NO index to R1, R2 etc:
     df_pivot.columns = pd.MultiIndex.from_tuples(
         [(f"R{race}", metric) for race, metric in df_pivot.columns],
         names=df_pivot.columns.names)
@@ -121,7 +121,7 @@ def pivot_and_merge_competitors(
     df_meta.columns = pd.MultiIndex.from_tuples([("Competitor", col)
                                                  for col in df_meta.columns],
                                                 names=df_pivot.columns.names)
-    # df_meta.columns = df_meta.columns.set_names(["Race No", "Metric"])
+    # df_meta.columns = df_meta.columns.set_names([Col.RACE_NO, "Metric"])
     df_display = df_meta.join(df_pivot, how="left")
     # --------------------------------------------------------------
     # Safety not to get empty columns that confuses styler.
@@ -138,9 +138,9 @@ def pivot_and_merge_competitors(
 
 def get_race_nos(df: pd.DataFrame, pattern: str = r"^R\d+$") -> list[str]:
     """
-    Extract Race No values from the first level of a pivoted MultiIndex DataFrame.
+    Extract Col.RACE_NO values from the first level of a pivoted MultiIndex DataFrame.
 
-    :param df: Pivoted DataFrame with MultiIndex columns (Race No, Metric)
+    :param df: Pivoted DataFrame with MultiIndex columns (Col.RACE_NO, Metric)
     :param pattern: Regex pattern to match race column names
     :return: Sorted list of race numbers
     """

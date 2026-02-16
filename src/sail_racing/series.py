@@ -23,7 +23,7 @@ from .placing.engine import HandicapPlacings, RacePlacings, ScratchPlacings
 from .runcontext import RunContext
 from .scoring.engine import HandicapScorer, ScratchScorer, SeriesScorer
 from .scoring.result import ScoreResult
-from .utils import FleetType, non_finish_codes, order_columns, race_cols_order
+from .utils import FleetType, order_columns, race_cols_order
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -51,7 +51,7 @@ class Series:
         """
         To get one race: race1 = self.df_races.loc[2] # Race 2
         # To look at all races:
-        for race_no, df_race in df.groupby(level="Race No"):
+        for race_no, df_race in df.groupby(level=Col.RACE_NO):
           pass
         
         :param name: series name
@@ -66,7 +66,7 @@ class Series:
         self.df_competitors: pd.DataFrame
         self.df_races_raw: pd.DataFrame  # raw race input data.
         # All series race data (handicaps and placings) without scoring:
-        self.df_races: pd.DataFrame = None  # type: ignore multi-index ["Race No", "ID"] with handicap data.
+        self.df_races: pd.DataFrame = None  # type: ignore multi-index [Col.RACE_NO, Col.ID] with handicap data.
         # Cache for df_races with extra placings and scoring columns:
         self._df_races_placings: pd.DataFrame | None = None  # race placings
         self._df_races_scored: pd.DataFrame | None = None  # With discard columns added.
@@ -96,7 +96,7 @@ class Series:
         # COMPETITOR_COLS = [Col.BOAT_NAME, Col.HELM, Col.CLUB]
         dfs_races = [
             race.df
-            # .join(self.competitors.df[COMPETITOR_COLS], on="ID")
+            # .join(self.competitors.df[COMPETITOR_COLS], on=Col.ID)
             for race in self.races_raw.races
         ]
         self.df_races = pd.concat(dfs_races).sort_index()
@@ -130,7 +130,7 @@ class Series:
         """
         df = self.df_races_raw.copy()
 
-        n_races = df.index.get_level_values("Race No").nunique()
+        n_races = df.index.get_level_values(Col.RACE_NO).nunique()
         _, n_her_required = self.handicap_settings.get_discards_allowed(race_count=n_races)
         df = handicap_model.calculate_her(df, n_her_required)
 
@@ -206,7 +206,7 @@ class Series:
         """
         Assign positions and low-point scores for each race based on elapsed or corrected times.
 
-        Operates in-place on ``self.df_races``, which must have a MultiIndex with levels ("Race No", "ID").
+        Operates in-place on ``self.df_races``, which must have a MultiIndex with levels (Col.RACE_NO, Col.ID).
 
         Positions and points are stored in new columns named f"{result_prefix}Position" and f"{result_prefix}Points".
         If discard_count > 0, an additional column f"{result_prefix}Discard" is created.
@@ -231,9 +231,9 @@ class Series:
 
         df = self.df_races.copy()
         if not isinstance(df.index,
-                          pd.MultiIndex) or "Race No" not in df.index.names:
+                          pd.MultiIndex) or Col.RACE_NO not in df.index.names:
             raise ValueError(
-                "df_races must have MultiIndex with 'Race No' as one level")
+                f"df_races must have MultiIndex with '{Col.RACE_NO}' as one level")
 
         placing_col = canonical(Col.RACE_PLACE, fleet)  # f"{result_prefix}Placing"
         pts_col = canonical(Col.RACE_POINTS, fleet)  # = f"{result_prefix}Points"
@@ -246,7 +246,7 @@ class Series:
             return df.loc[:, df.notna().any()]
 
         # --- Assign positions within each race ---
-        for race_no, df_race in df.groupby(level="Race No", sort=False):
+        for race_no, df_race in df.groupby(level=Col.RACE_NO, sort=False):
             df_race = df_race.copy()
 
             her_points = len(self.df_competitors)
@@ -254,7 +254,7 @@ class Series:
 
             # Subset of racers to score:
             her_mask = df_race[canonical(Col.NOMINAL_HER)]  #
-            valid_mask = df_race["Valid"]
+            valid_mask = df_race[Col.VALID]
 
             if fleet is FleetType.HANDICAP:
                 df_places = df_race.loc[(valid_mask & ~her_mask)].sort_values(time_col).copy() # yapf: disable
@@ -278,7 +278,7 @@ class Series:
                 df_non_places[placing_col] = canonical(Col.NOMINAL_HER)
                 df_non_places[pts_col] = her_points  # N competitors
             # Override with invalid races:
-            invalid_mask = ~df_non_places["Valid"]
+            invalid_mask = ~df_non_places[Col.VALID]
             df_non_places.loc[invalid_mask, placing_col] = df_non_places.loc[invalid_mask, "Status"] # yapf: disable
             df_non_places.loc[invalid_mask, pts_col] = invalid_pts
 
@@ -307,7 +307,7 @@ class Series:
             #     logger.debug(f'fleet \t= {fleet}')
             #     logger.debug(f'df \t= \n{df}')
             #     logger.debug(f'df.columns \t= \n{df.columns}')
-            #     logger.debug(f'upd.index \t= \n{upd.index}') # (Race No, Sail No)
+            #     logger.debug(f'upd.index \t= \n{upd.index}') # (Col.RACE_NO, Sail No)
 
         # --------------------------------------------------------------
         # Update in place:

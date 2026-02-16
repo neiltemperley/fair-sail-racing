@@ -82,7 +82,8 @@ class SeriesScorer:
         df_slice_discards[discard_col] = False  # initialise all
         results = []
         # df_races_slice[f"{self.fleet_prefix}Discard"] = False  # initialise
-        for boat_id, df_boat in df_races_slice.groupby(level="ID", sort=False):
+        for boat_id, df_boat in df_races_slice.groupby(level=Col.ID,
+                                                       sort=False):
             total_points = df_boat[
                 f"{canonical(SemanticCol.RACE_POINTS, fleet=self.fleet)}"].sum(
                     min_count=1)  # without discards
@@ -90,10 +91,10 @@ class SeriesScorer:
             # Want highest points then earliest races at end of the list! to comply with A2.1
             # Then we discard from the end of the list.
             dfb_sorted = df_boat.sort_values(
-                # by=[f"{self.fleet_prefix}Points", "Race No"],
+                # by=[f"{self.fleet_prefix}Points", Col.RACE_NO],
                 by=[
                     f"{canonical(SemanticCol.RACE_POINTS, fleet=self.fleet)}",
-                    "Race No"
+                    Col.RACE_NO
                 ],
                 ascending=[True, False],
             )
@@ -123,9 +124,9 @@ class SeriesScorer:
             ]
             #
             discarded_races = dfb_sorted.index.get_level_values(
-                "Race No")[-n_discards:].tolist()  # only last items
+                Col.RACE_NO)[-n_discards:].tolist()  # only last items
             # logger.debug(f'discarded_races \t= \n{discarded_races}')
-            # mask = dfb_sorted.index.get_level_values("Race No").isin(
+            # mask = dfb_sorted.index.get_level_values(Col.RACE_NO).isin(
             #     discarded_races)
             # Create annotation column to indicate which columns are discards:
             # dfb_sorted[f"{self.fleet_prefix}Discard"] = False  # initialise
@@ -136,15 +137,15 @@ class SeriesScorer:
             #     f"{self.fleet_prefix}Discard",
             # ] = True
             # Capture discards:
-            mask = dfb_sorted.index.get_level_values("Race No").isin(
-                discarded_races)
+            mask = dfb_sorted.index.get_level_values(
+                Col.RACE_NO).isin(discarded_races)
             df_slice_discards.loc[dfb_sorted.index[mask], discard_col] = True
 
             race_points_col = f"{canonical(SemanticCol.RACE_POINTS, fleet=self.fleet)}"
             discarded_points = dfb_sorted[race_points_col].iloc[
                 -n_discards:].tolist()
             tie_break_races = dfb_sorted.index.get_level_values(
-                "Race No")[:-n_discards].tolist()  # only early items
+                Col.RACE_NO)[:-n_discards].tolist()  # only early items
             tie_break_points = dfb_sorted[
                 race_points_col].iloc[:-n_discards].tolist()
             df_kept = dfb_sorted.iloc[:-n_discards]  # only early items
@@ -153,7 +154,7 @@ class SeriesScorer:
             net_points = df_kept[race_points_col].sum(
                 min_count=1)  # score on early (non drops)
             results.append({
-                "ID":
+                Col.ID:
                 boat_id,
                 "All Race Points":
                 all_race_points,  # All races in order.  Same as A8.2 tie breaking.
@@ -198,7 +199,7 @@ class SeriesScorer:
         # logger.debug(f'df_series_sorted \t= \n{df_series_sorted}')
 
         df_slice_scores = df_series_sorted.set_index(
-            "ID")  # set index for new frame.
+            Col.ID)  # set index for new frame.
 
         # Since scores names may be fleet agnostic keep track!
         df_slice_scores.attrs["fleet"] = self.fleet

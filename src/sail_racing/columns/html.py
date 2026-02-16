@@ -63,37 +63,6 @@ class ColumnSpec:
     css_class: str | None = None  # CSS class in table for HTML CSS decoration
     is_visible: bool = True
 
-    # def display_key(self, race_label: str | None = None) -> ColumnKey:
-    #     """DataFrame column selection key for display
-    #     :param race_no: "R1", "R2"
-    #     :returns:
-    #     """
-    #     # if self.is_race_data and race_label is None:
-    #     #     raise ValueError("race_no required for race data column")
-    #     # if self.is_race_data and race_label is not None:
-    #     #     return (race_label, self.display)
-    #     # else:
-    #     logger.warning('FIXME: THINK THIS ONE THROUGH!')
-    #     return self.display
-
-
-# def materialise_display(
-#     display: tuple[str, str],
-#     *,
-#     race_no: int | None = None,
-# ) -> tuple[str, str]:
-#     """The display in ColumSpec can be ("Race", metric)
-#     where "Race" needs to the resolved to R1 etc.
-#     :param display: e.g. ("Series" "Points") or ("Race", "Points")
-#     :param race_no: 1, 2 etc.
-#     :returns:
-
-#     """
-#     group, label = display
-#     if group == "_Race":
-#         assert race_no is not None
-#         return (f"R{race_no}", label)
-#     return display
 
 # ==============================================================
 # Note: _Race gets replaced by "R1", "R2" etc.
@@ -103,10 +72,10 @@ HTML_COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.EVENT_VENUE:    ColumnSpec("Event", Col.EVENT_VENUE),
     # --------------------------------------------------------------
     Col.BLEND_FACTOR:       ColumnSpec("_Race", Col.BLEND_FACTOR,      kind="float", fmt="{:.2f}"),
-    Col.CORRECTED_ELAPSED:  ColumnSpec("_Race", "Corrected Elapsed", kind="timedelta", fmt=fmt_timedelta),
-    Col.RACE_DISCARD:       ColumnSpec("_Race", "Discard",       kind="bool", is_visible=False),
+    Col.CORRECTED_ELAPSED:  ColumnSpec("_Race", Col.CORRECTED_ELAPSED, kind="timedelta", fmt=fmt_timedelta),
+    Col.RACE_DISCARD:       ColumnSpec("_Race", Col.RACE_DISCARD,      kind="bool", is_visible=False),
     Col.ELAPSED:            ColumnSpec("_Race", "Elapsed [s]",   kind="float", fmt="{:.1f}"),
-    Col.ELAPSED_TIME:       ColumnSpec("_Race", "Elapsed Time",  kind="timedelta", fmt=fmt_timedelta),
+    Col.ELAPSED_TIME:       ColumnSpec("_Race", Col.ELAPSED_TIME, kind="timedelta", fmt=fmt_timedelta),
     Col.HANDICAP_RACE_DISCARD:       ColumnSpec("_Race", "Hcp Discard",   kind="bool", is_visible=False),
     Col.HANDICAP_RACE_PERFORMANCE:   ColumnSpec("_Race", "Hcp Performance",  kind="float", fmt="{:.3f}"),
     Col.HANDICAP_RACE_PLACE:         ColumnSpec("_Race", "Hcp Place",  kind="string", fmt="{}"),

@@ -2,16 +2,13 @@ import logging
 import os
 import sys
 from dataclasses import dataclass
-import datetime
-from openpyxl.utils import get_column_letter
-from openpyxl import Workbook
-from openpyxl.styles import Alignment, Font, PatternFill
-from openpyxl.formatting.rule import FormulaRule
 
 import pandas as pd
+from openpyxl.formatting.rule import FormulaRule
+from openpyxl.styles import Alignment, Font, PatternFill
 
+from ..columns.canonical import Col
 from ..series import Series
-from ..utils import FleetType
 from .base import Exporter
 
 # ##############################################################
@@ -59,7 +56,8 @@ class ExcelSanityExporter(Exporter):
                 days=1)  # convert to Excel fraction of a day.
         # wb = Workbook()
         # wb.excel_base_date = '1900'  #
-        df_races_annotated = df_races_annotated.astype({"Status": "string"})
+        df_races_annotated = df_races_annotated.astype(
+            {Col.SCORING_CODE: "string"})
         #logger.debug(f'df_scratch_races.types \t= {df_scratch_races.dtypes}') # or omit ["A"]
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_races_annotated \t= \n{df_races_annotated}')

@@ -34,13 +34,14 @@ class SailWaveImportExporter(Exporter):
                                     right_index=True)
         df = df.reset_index()  # flatten multiindex
         # Clean up times to just HH:MM:SS:
+        logger.warning('FIXME: Time printout.')
         for col in [Col.START_TIME, Col.FINISH_TIME, Col.ELAPSED_TIME]:
-            df[col] = df[col].where(df[col].notna(), df[Col.STATUS])
+            df[col] = df[col].where(df[col].notna())
             df[col] = df[col].apply(lambda x: str(x).split()[-1]
                                     if pd.notna(x) else "")
         df = df.rename(
             columns={
-                "Race No": "RaceNo",
+                Col.RACE_NO: "RaceNo",
                 Col.SAIL_NO: "SailNo",
                 Col.START_DATE: "RaceDate",
                 Col.START_TIME: "Start",

@@ -104,10 +104,11 @@ class CompetitorsSheet(Sheet):
 
         df_competitors = series.competitors.df.copy()
 
-        last_race_no = series.df_races.index.get_level_values("Race No").max()
+        last_race_no = series.df_races.index.get_level_values(
+            Col.RACE_NO).max()
 
         post_race_handicaps = (series.df_races.xs(
-            last_race_no, level="Race No")[post_race_handicap])
+            last_race_no, level=Col.RACE_NO)[post_race_handicap])
 
         post_series_handicap_with_date = f"{post_series_handicap} {date.today().isoformat()}"
         df_competitors[post_series_handicap_with_date] = (

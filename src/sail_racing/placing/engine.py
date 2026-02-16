@@ -7,10 +7,12 @@ from typing import TYPE_CHECKING
 
 import pandas as pd
 
+from ..code_specs import scoring_codes_selection
+from ..columns.canonical import Col
 from ..columns.semantic import SemanticCol, canonical
-from ..exporters.html_tables import Col
+# from ..exporters.html_tables import Col
 #from .discards import Discards
-from ..utils import FleetType, non_finish_codes
+from ..utils import FleetType
 
 if TYPE_CHECKING:
     from ..series import Series
@@ -32,6 +34,51 @@ class RacePlacings:
     fleet: FleetType = field(init=False)  # SCRATCH OR FleetType.HANDICAP
     df_placings: pd.DataFrame = field(init=False)
 
+    def compute_race_placing_correction(self, df: pd.DataFrame,
+                                        max_penalty: int) -> pd.DataFrame:
+        """Make place adjustments for scoring penalties or redress.
+        If a penaltiy is prevented from exceeding the max race penalty.
+        :param df: has same shape as self.series.df_races
+        """
+        pts_col = canonical(SemanticCol.RACE_POINTS, self.fleet)
+        corrected_pts_col = canonical(SemanticCol.CORRECTED_RACE_POINTS,
+                                      self.fleet)
+        scs = scoring_codes_selection(is_placing_penalty=True)
+
+        df[corrected_pts_col] = df[pts_col]  # initialise.
+        for code in scs:
+            mask = self.series.df_races[Col.SCORING_CODE] == code
+            df.loc[mask, corrected_pts_col] = (
+                df.loc[mask, pts_col] +
+                self.series.df_races.loc[mask, Col.SCORING_PENALTY_OR_REDRESS])
+
+        # Clamp per race
+        # max_penalty_per_race = df.groupby(level="Race")[Col.RACE_PLACE].transform("max") + 1
+        #
+        # Clamp same for all races:
+        max_penalty_per_race = max_penalty
+        df[corrected_pts_col] = df[corrected_pts_col].clip(
+            upper=max_penalty_per_race)
+
+        # with pd.option_context("display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df \t= \n{df}')
+        #     logger.debug(f'df.types \t= \n{df.dtypes}')  # or df.dtypes["A"]
+        return df
+
+    # def compute_race_placing_correction(self) -> pd.DataFrame:
+    #     """Make place adjustments for scoring penalties or redress.
+    #     """
+    #     # logger.warning('FIXME: TODO')
+    #     df_races = self.series.df_races
+    #     scs = scoring_codes_selection(is_placing_penalty=True)
+    #     for code in scs:
+    #         code_spec = ALL_CODE_SPECS[code]
+    #         mask = df_races[Col.SCORING_CODE] == code_spec.code
+    #         df_races.loc[mask, Col.CORRECTED_RACE_PLACE] = (
+    #             df_races.loc[mask, Col.RACE_PLACE] +
+    #             df_races.loc[mask, Col.SCORING_PENALTY_OR_REDRESS])
+    #     return df_races
+
     def compute_race_placings(self) -> pd.DataFrame:
         """
         Assign positions and low-point scores for each race based on elapsed or corrected times.
@@ -42,24 +89,29 @@ class RacePlacings:
         """
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'self.series.df_races \t= \n{self.series.df_races}')
-        fleet = self.fleet
-        df = pd.DataFrame(index=self.series.df_races.index
-                          )  # empty frame with self.series.df_races structure
+
+        # Empty frame for holding placings and points only.  Has self.series.df_races structure
+        df = pd.DataFrame(index=self.series.df_races.index)
 
         # Placing are based on this column:
         time_col = canonical(
-            Col.CORRECTED_ELAPSED) if fleet is FleetType.HANDICAP else canonical(
+            Col.CORRECTED_ELAPSED) if self.fleet is FleetType.HANDICAP else canonical(
                 Col.ELAPSED)
-        placing_col = canonical(SemanticCol.RACE_PLACE, fleet)
-        pts_col = canonical(SemanticCol.RACE_POINTS, fleet)
+        # Get the Scratch or Handicap column names:
+        placing_col = canonical(SemanticCol.RACE_PLACE, self.fleet)
+        pts_col = canonical(SemanticCol.RACE_POINTS, self.fleet)
 
         # Initialise:
         n_competitors = self.series.df_competitors[canonical(Col.REGISTERED)].sum() # Number competing and counted. len(self.series.df_competitors)
-        df[placing_col] = self.series.df_races[canonical(Col.STATUS)]  # e.g. OK, DNC yapf: disable
+        df[placing_col] = pd.NA # self.series.df_races[canonical(Col.STATUS)]  # e.g. OK, DNC yapf: disable
         df[pts_col] = n_competitors + 1  # penalty value
+        # df[Col.SCORING_CODE] = self.series.df_races[Col.SCORING_CODE]
+        # df[Col.SCORING_PENALTY_OR_REDRESS] = self.series.df_races[Col.SCORING_PENALTY_OR_REDRESS]
 
         df = df.astype({
             placing_col: str,
+            # Col.SCORING_CODE: str,
+            # Col.SCORING_PENALTY_OR_REDRESS: float,
             pts_col: float,
         })
 
@@ -67,20 +119,23 @@ class RacePlacings:
         #     """Only non-empty columns."""
         #     return df.loc[:, df.notna().any()]
 
+        her_points = n_competitors
+        max_penalty_pts = n_competitors + 1
+
         # --- Assign positions within each race ---
-        for race_no, df_race in self.series.df_races.groupby(level="Race No",
+        for race_no, df_race in self.series.df_races.groupby(level=Col.RACE_NO,
                                                              sort=False):
-
-            her_points = n_competitors
-            invalid_pts = n_competitors + 1
-
             # Subset of racers to score:
-            if "Valid" not in df_race.columns:
-                raise KeyError('"Valid" column missing from df_race')
-            valid_mask = (df_race["Valid"].fillna(False).astype(bool))
+            if Col.VALID not in df_race.columns:
+                raise KeyError(f'"{Col.VALID}" column missing from df_race')
+            valid_na_mask = df_race[Col.VALID].isna()
+            if bool(valid_na_mask.any()):
+                with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+                    logger.error(f'Programing error. Found NAs in {Col.VALID}. df_race \t= \n{df_race}')
+            valid_mask = (df_race[Col.VALID].fillna(False).astype(bool))
             # logger.debug(f'valid_mask \t= \n{valid_mask}')
 
-            if fleet is FleetType.HANDICAP:
+            if self.fleet is FleetType.HANDICAP:
                 if canonical(Col.NOMINAL_HER) not in df_race.columns:
                     raise KeyError(f'{canonical(Col.NOMINAL_HER)} column missing from df_race (HANDICAP fleet).')
                 her_mask = (df_race[canonical(Col.NOMINAL_HER)].fillna(False).astype(bool))
@@ -88,7 +143,7 @@ class RacePlacings:
                 her_mask = None  # not used
 
             # --- Subset racers ---
-            if fleet is FleetType.HANDICAP:
+            if self.fleet is FleetType.HANDICAP:
                 place_mask = valid_mask & ~her_mask # type: ignore
             else:
                 place_mask = valid_mask
@@ -114,7 +169,7 @@ class RacePlacings:
                 )
 
             # Initialise values for Non-placing boats:
-            if fleet is FleetType.HANDICAP:
+            if self.fleet is FleetType.HANDICAP:
                 df_non_places[placing_col] = canonical(Col.NOMINAL_HER)
                 df_non_places[pts_col] = her_points
 
@@ -125,17 +180,17 @@ class RacePlacings:
 
                 # Ensure column exists
                 if pts_col not in df_non_places.columns:
-                    df_non_places[pts_col] = invalid_pts
+                    df_non_places[pts_col] = max_penalty_pts
 
                 # Only assign if there is at least one invalid row
                 if invalid_mask.any():
-                    df_non_places.loc[invalid_mask, pts_col] = invalid_pts # overwrite any HERs
+                    df_non_places.loc[invalid_mask, pts_col] = max_penalty_pts # overwrite any HERs
 
-                    if "Status" not in df_non_places.columns:
-                        raise KeyError('"Status" column missing from df_race')
+                    # if "Status" not in df_non_places.columns:
+                    #     raise KeyError('"Status" column missing from df_race')
                     # logger.debug(f'invalid_mask \t= \n{invalid_mask}')
                     # Overwrite placing with non-finish code:
-                    df_non_places.loc[invalid_mask, placing_col] = (df_non_places.loc[invalid_mask, "Status"].astype(str))
+                    df_non_places.loc[invalid_mask, placing_col] = (df_non_places.loc[invalid_mask, Col.SCORING_CODE].astype(str))
                     # df_non_places.loc[invalid_mask, pts_col] = invalid_pts
 
             # logger.debug(f'df_non_places \t= \n{df_non_places}')
@@ -165,53 +220,14 @@ class RacePlacings:
             # logger.debug(f'df.columns\t= \n{df.columns}')
             # logger.debug(f'df.types \t= \n{df.dtypes}') # or df.dtypes["A"]
             #
+
+            # --------------------------------------------------------------
             # df.update(upd) # ..AVOID.  THIS HAS PROBLEMS.  Use this:...
             # Update one race in df:
             df.loc[upd.index, df.columns] = upd[df.columns]
 
-
-            # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            #     logger.debug(f'fleet \t= {fleet}')
-            #     logger.debug(f'df \t= \n{df}')
-            #     logger.debug(f'df.columns \t= \n{df.columns}')
-            #     logger.debug(f'upd.index \t= \n{upd.index}') # (Race No, Sail No)
-
-        # # --------------------------------------------------------------
-        # df = df.astype({
-        #     placing_col: str,
-        #     pts_col: float,
-        # })
-        # --------------------------------------------------------------
-        # with pd.option_context("display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'fleet = {fleet}; self.df \t= \n{df}')
-        # logger.debug(f'df.types \t= \n{df.dtypes}')
-        # --------------------------------------------------------------
-
-        # # --------------------------------------------------------------
-        # if self.fleet is FleetType.HANDICAP:
-        #     n_discards, n_her_required = self.series.handicap_settings.get_discards_allowed(
-        #         race_count=len(self.series.df_races))
-        # else:
-        #     n_her_required= 0
-        # logger.debug(f'n_her_required \t= {n_her_required}')
-
-        # df_work = self.series.df_races.copy()
-        # df_work["_HER_seq"] = (df_work.groupby(level="ID")[canonical(Col.VALID)].cumsum())
-        # df_work[canonical(Col.NOMINAL_HER)] = (df_work[canonical(Col.VALID)] & (df_work["_HER_seq"] <= n_her_required))
-
-        # her_counts: pd.Series = pd.Series(df_work.groupby(level="ID")[canonical(Col.NOMINAL_HER)].sum())
-        # assert her_counts.le(n_her_required).all(), "A boat has more HERs scored than allowed"
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_work \t= \n{df_work}')
-
-        # df = df.assign(her_scored=df_work[canonical(Col.NOMINAL_HER)]) # write back
-
-
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df \t= \n{df}')
-        # --------------------------------------------------------------
-
-        self.df_placings = df
+        # Finally apply any scoring penalties or redress:
+        self.df_placings = self.compute_race_placing_correction(df, max_penalty_pts)
         return self.df_placings
 
 
