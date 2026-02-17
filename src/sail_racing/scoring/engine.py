@@ -85,7 +85,7 @@ class SeriesScorer:
         for boat_id, df_boat in df_races_slice.groupby(level=Col.ID,
                                                        sort=False):
             total_points = df_boat[
-                f"{canonical(SemanticCol.RACE_POINTS, fleet=self.fleet)}"].sum(
+                f"{canonical(SemanticCol.CORRECTED_RACE_POINTS, fleet=self.fleet)}"].sum(
                     min_count=1)  # without discards
             #
             # Want highest points then earliest races at end of the list! to comply with A2.1
@@ -93,7 +93,7 @@ class SeriesScorer:
             dfb_sorted = df_boat.sort_values(
                 # by=[f"{self.fleet_prefix}Points", Col.RACE_NO],
                 by=[
-                    f"{canonical(SemanticCol.RACE_POINTS, fleet=self.fleet)}",
+                    f"{canonical(SemanticCol.CORRECTED_RACE_POINTS, fleet=self.fleet)}",
                     Col.RACE_NO
                 ],
                 ascending=[True, False],
@@ -101,7 +101,7 @@ class SeriesScorer:
 
             #all_race_points = df_boat[f"{self.fleet_prefix}Points"].tolist(
             all_race_points = df_boat[
-                f"{canonical(SemanticCol.RACE_POINTS, fleet=self.fleet)}"].tolist(
+                f"{canonical(SemanticCol.CORRECTED_RACE_POINTS, fleet=self.fleet)}"].tolist(
                 )  # points in race order.
             all_handicaps = df_boat[
                 f"{canonical(Col.PRE_RACE_HANDICAP)}"].tolist(
@@ -142,7 +142,7 @@ class SeriesScorer:
             df_slice_discards.loc[dfb_sorted.index[mask_discards],
                                   discard_col] = True
 
-            race_points_col = f"{canonical(SemanticCol.RACE_POINTS, fleet=self.fleet)}"
+            race_points_col = f"{canonical(SemanticCol.CORRECTED_RACE_POINTS, fleet=self.fleet)}"
             discarded_points = dfb_sorted[race_points_col].iloc[
                 -n_discards:].tolist()
             tie_break_races = dfb_sorted.index.get_level_values(
@@ -155,51 +155,35 @@ class SeriesScorer:
             net_points = df_kept[race_points_col].sum(
                 min_count=1)  # score on early (non drops)
             results.append({
-                Col.ID:
-                boat_id,
-                "All Race Points":
-                all_race_points,  # All races in order.  Same as A8.2 tie breaking.
+                Col.ID: boat_id,
+                "All Race Points": all_race_points,  # All races in order.  Same as A8.2 tie breaking.
                 f"{canonical(SemanticCol.TOTAL_POINTS, fleet=self.fleet)}": total_points,
                 # "Total Points": total_points,
                 f"{canonical(SemanticCol.NET_POINTS, fleet=self.fleet)}": net_points,
                  # "Net Points": net_points,  #
                 "Dropped Races": discarded_races,
                 "Dropped Points": discarded_points,  # used for checking
-                "A8.1 Tie Break Races":
-                tie_break_races,  # used for checking
-                "A8.1 Tie Break Points":
-                tie_break_points,
-                "A8.2 Tie Break Points":
-                all_race_points,  # used for A8.2 tie breaking
-                "EMA Handicaps":
-                all_handicaps,  # All pre-race and final post-race handicaps 
-                "All Handicap Performances":
-                all_handicap_performances,
-                "All Race Performances":
-                all_race_performances,
+                "A8.1 Tie Break Races": tie_break_races,  # used for checking
+                "A8.1 Tie Break Points": tie_break_points,
+                "A8.2 Tie Break Points": all_race_points,  # used for A8.2 tie breaking
+                "EMA Handicaps": all_handicaps,  # All pre-race and final post-race handicaps 
+                "All Handicap Performances": all_handicap_performances,
+                "All Race Performances": all_race_performances,
             })                  # yapf: disable
 
         df_series = pd.DataFrame(results)
-        # df_series_sorted = df_series.sort_values(f"Net Points")
-        # df_series_sorted["Rank"] = range(1, len(df_series_sorted) + 1)
 
         # Sort breaking any ties according to A8.1 and A8.2
         records = df_series.to_dict("records")
         sorted_records = sorted(records,
                                 key=cmp_to_key(self.compare_series_rows))
-        df_series_sorted = pd.DataFrame(sorted_records)
-        df_series_sorted["RankSort"] = range(1, len(df_series_sorted) + 1)
-        # df_series_sorted["Rank"] = df_series[net_points].rank(
-        #     method="min").astype("Int64")
-
-        net_points = f"{canonical(SemanticCol.NET_POINTS, fleet=self.fleet)}"
-        df_series_sorted["Rank"] = df_series_sorted[net_points].rank(
-            method="min").astype("Int64")
+        ranked_records = self.ranker(sorted_records)
+        df_series_ranked = pd.DataFrame(ranked_records)
 
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         # logger.debug(f'df_series_sorted \t= \n{df_series_sorted}')
 
-        df_slice_scores = df_series_sorted.set_index(
+        df_slice_scores = df_series_ranked.set_index(
             Col.ID)  # set index for new frame.
 
         # Since scores names may be fleet agnostic keep track!
@@ -251,6 +235,80 @@ class SeriesScorer:
 
         # A8.3 — still tied → remain tied
         return 0
+
+
+    def ranker(self, sorted_records: list[dict]) -> list[dict]:
+        """
+        Rank already-sorted records using competition ranking (e.g. 1,2,2,4).
+        Adds:
+            - Rank
+            - Tied (True only for true A8.3 ties)
+        """
+
+        prev = None
+        rank = 0
+        position = 0
+
+        ranked_rows: list[dict] = []
+
+        for rec in sorted_records:
+            position += 1
+
+            if prev is None:
+                rank = 1
+                tied = False
+            else:
+                cmp_result = self.compare_series_rows(prev, rec)
+
+                if cmp_result == 0:
+                    # True A8.3 tie
+                    tied = True
+                    # rank stays the same
+                else:
+                    rank = position  # competition ranking
+                    tied = False
+
+            # Create new dict (don’t mutate original)
+            row = {
+                **rec,
+                Col.RANK: rank,
+                "Tied": tied,
+            }
+
+            ranked_rows.append(row)
+            prev = rec
+
+        return ranked_rows
+
+    def ranker_OLD(self, sorted_records):
+        """This will rank sorted records correctly
+        :param sorted_records: 
+        :returns: 
+
+        """
+        ranked = []
+        prev = None
+        rank = 0
+        position = 0
+
+        for rec in sorted_records:
+            position += 1
+
+            if prev is None:
+                rank = 1
+                tied = False
+            else:
+                cmp_result = self.compare_series_rows(prev, rec)
+                if cmp_result == 0:
+                    # True A8.3 tie
+                    tied = True
+                    # rank = previous position.
+                else:
+                    rank = position  # competition ranking (1,2,2,4)
+                    tied = False
+            ranked.append((rank, tied, rec))
+            prev = rec
+        return ranked
 
 
 
