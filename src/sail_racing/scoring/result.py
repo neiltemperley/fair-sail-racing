@@ -39,21 +39,21 @@ class ScoreResult:
     # def fleet_prefix(self):
     #     return "Handicap " if self.fleet == FleetType.HANDICAP else ""
 
-    def format_placings(self, df_races_slice: pd.DataFrame, points_col: str,
-                        discard_col: str) -> pd.Series:
-        """Format points for display, wrapping discards in parentheses.
+    # def format_placings(self, df_races_slice: pd.DataFrame, points_col: str,
+    #                     discard_col: str) -> pd.Series:
+    #     """Format points for display, wrapping discards in parentheses.
 
-        Ties can have half marks so one decimal place is required.
-        :returns : A column result with no name NOT a full dataframe
-        """
-        # discard_col = f"{self.fleet_prefix}Discard"
+    #     Ties can have half marks so one decimal place is required.
+    #     :returns : A column result with no name NOT a full dataframe
+    #     """
+    #     # discard_col = f"{self.fleet_prefix}Discard"
 
-        logger.warning('FIXME: Deprecate!')
-        result = pd.Series(
-            df_races_slice.apply(
-                lambda row:
-                (f"({row[points_col]:.1f})"
-                 if row[discard_col] else f"{row[points_col]:.1f}"),
-                axis=1,
-            ))
-        return result
+    #     logger.warning('FIXME: Deprecate!')
+    #     result = pd.Series(
+    #         df_races_slice.apply(
+    #             lambda row:
+    #             (f"({row[points_col]:.1f})"
+    #              if row[discard_col] else f"{row[points_col]:.1f}"),
+    #             axis=1,
+    #         ))
+    #     return result

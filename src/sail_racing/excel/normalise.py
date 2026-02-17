@@ -12,6 +12,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from ..columns.canonical import Col
 from ..utils import SheetWarning
 from .specs.base import ColumnSpec
 
@@ -34,7 +35,7 @@ class Normalise:
     @staticmethod
     def columns(
         df: pd.DataFrame,
-        specs: dict[str, ColumnSpec],
+        specs: dict[Col, ColumnSpec],
         workbook_name: str = "<unknown workbook>",
         sheet_name: str = "<unknown sheet>",
     ) -> pd.DataFrame:
@@ -65,11 +66,12 @@ class Normalise:
                                           stacklevel=2)
                         break
             except Exception as exc:
-                raise TypeError(f"Failed to normalise column name:\n"
-                                f"  col_spec\t= {col_spec}\n"
-                                f"  value   \t= {raw_col!r}\n"
-                                f"  type    \t= {type(raw_col).__name__}\n"
-                                f"  columns \t= {list(df.columns)!r}") from exc
+                raise TypeError(
+                    f"Failed to normalise column name:\n"
+                    f"  col_spec\t= {col_spec}\n"
+                    f"  value   \t= {raw_col!r}\n"  # pyright: ignore
+                    f"  type    \t= {type(raw_col).__name__}\n"  # pyright: ignore
+                    f"  columns \t= {list(df.columns)!r}") from exc
 
         return df.rename(columns=rename_map)
 
@@ -277,7 +279,8 @@ class Normalise:
         :returns: Sail number as a string OR None (Not pd.NA)
          """
         # missing values
-        if pd.isna(value) or (isinstance(value, float) and np.isnan(value)):
+        if bool(pd.isna(value)) or (isinstance(value, float)
+                                    and np.isnan(value)):
             return None  # np.nan  # ""
         # floats like 2890.0 -> "2890"
         if isinstance(value, float) and value.is_integer():

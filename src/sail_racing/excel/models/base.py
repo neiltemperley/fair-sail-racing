@@ -44,24 +44,23 @@ class Sheet:
                           workbook_name=self.workbook_name,
                           sheet_name=self.sheet_name)
         # Apply data level normalisers:
+        #
+        # actual_columns = set(str(c) for c in self.df.columns)
+        # # actual_columns = set(self.df.columns)
+        # unexpected_columns = actual_columns - set(expected_columns.keys())
+        # if unexpected_columns:
+        #     logger.debug('Extra columns found!')
+        #     warnings.warn(
+        #         SheetWarning(
+        #             f'Note: Extra columns found!  These columns will be ignored:\n  {pformat(list(unexpected_columns), indent=2)}.',
+        #             workbook_name=self.workbook_name, sheet_name=self.sheet_name,))
+        # # missing = { name for name, spec in expected.items()
+        # #     if not spec.optional and name not in actual}
+
         expected_columns = {
             spec.name: spec
             for spec in self.SPEC.columns.values()
         }
-        actual_columns = set(str(c) for c in self.df.columns)
-        # actual_columns = set(self.df.columns)
-        unexpected_columns = actual_columns - set(expected_columns.keys())
-        if unexpected_columns:
-            logger.debug('Extra columns found!')
-            warnings.warn(
-                SheetWarning(
-                    f'Note: Extra columns found!  These columns will be ignored:\n  {pformat(list(unexpected_columns), indent=2)}.',
-                    workbook_name=self.workbook_name,
-                    sheet_name=self.sheet_name,
-                ))
-        # missing = { name for name, spec in expected.items()
-        #     if not spec.optional and name not in actual}
-
         for name, spec in expected_columns.items():
             if name not in self.df.columns:
                 continue  # optional + missing already handled

@@ -13,8 +13,8 @@ from .canonical import Col, ColumnKind
 
 def fmt_timedelta(x):
     """Format pandas timedelta64 type.
-    e.g. "Elapsed Time"
-    Usage: styler.format(fmt_td, subset=["Elapsed Time"])
+    e.g. Col.ELAPSED_TIME
+    Usage: styler.format(fmt_td, subset=[Col.ELAPSED_TIME])
     :param x: 
     :returns: "HH:MM:SS" where hours can be >24.
 
@@ -66,6 +66,8 @@ class ColumnSpec:
 
 # ==============================================================
 # Note: _Race gets replaced by "R1", "R2" etc.
+# Column names for HTML tables with formats for style DataFrame.
+# The names MUST BE UNIQUE for the table pivot to work on these names!
 HTML_COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.EVENT_SUBTITLE: ColumnSpec("Event", Col.EVENT_SUBTITLE),
     Col.EVENT_TITLE:    ColumnSpec("Event", "Event"),
@@ -73,21 +75,27 @@ HTML_COLUMN_SPECS: dict[Col, ColumnSpec] = {
     # --------------------------------------------------------------
     Col.BLEND_FACTOR:       ColumnSpec("_Race", Col.BLEND_FACTOR,      kind="float", fmt="{:.2f}"),
     Col.CORRECTED_ELAPSED:  ColumnSpec("_Race", Col.CORRECTED_ELAPSED, kind="timedelta", fmt=fmt_timedelta),
-    Col.RACE_DISCARD:       ColumnSpec("_Race", Col.RACE_DISCARD,      kind="bool", is_visible=False),
+    Col.RACE_DISCARD:       ColumnSpec("_Race", "Discard",       kind="bool", is_visible=False), # REQUIRED BUT NEVER DISPLAYED.
     Col.ELAPSED:            ColumnSpec("_Race", "Elapsed [s]",   kind="float", fmt="{:.1f}"),
     Col.ELAPSED_TIME:       ColumnSpec("_Race", Col.ELAPSED_TIME, kind="timedelta", fmt=fmt_timedelta),
-    Col.HANDICAP_RACE_DISCARD:       ColumnSpec("_Race", "Hcp Discard",   kind="bool", is_visible=False),
+    Col.HANDICAP_RACE_DISCARD:       ColumnSpec("_Race", "Hcp Discard",   kind="bool", is_visible=False), # REQUIRED BUT NEVER DISPLAYED.
     Col.HANDICAP_RACE_PERFORMANCE:   ColumnSpec("_Race", "Hcp Performance",  kind="float", fmt="{:.3f}"),
-    Col.HANDICAP_RACE_PLACE:         ColumnSpec("_Race", "Hcp Place",  kind="string", fmt="{}"),
-    Col.HANDICAP_RACE_POINTS:        ColumnSpec("_Race", "Hcp Points", kind="float", fmt="{:.1f}", css_class="highlight"),
-    Col.HANDICAP_PROGRESSIVE_POINTS: ColumnSpec("_Race", "Hcp Prog. Pts", kind="float", fmt="{:.1f}"),
-    Col.RACE_PLACE:           ColumnSpec("_Race",  "Place",      kind="string", fmt="{}"), # place is a string e.g. DNF
-    Col.RACE_POINTS:          ColumnSpec("_Race",  "Points",     kind="float", fmt="{:.1f}"),
+    Col.HANDICAP_RACE_PLACE:            ColumnSpec("_Race", "Hcp Place",      kind="string", fmt="{}"),
+    Col.HANDICAP_RACE_POINTS:           ColumnSpec("_Race", "Hcp Raw Points",  kind="float",  fmt="{:.1f}", css_class="highlight"),
+    Col.HANDICAP_CORRECTED_RACE_POINTS: ColumnSpec("_Race", "Hcp Cor. Points", kind="float",  fmt="{:.1f}", css_class="highlight"),
+    Col.HANDICAP_COMPACT_RACE_POINTS:   ColumnSpec("_Race", "Hcp Points",      kind="string", fmt="{}"),
+    Col.HANDICAP_PROGRESSIVE_POINTS:    ColumnSpec("_Race", "Hcp Prog. Pts",  kind="float", fmt="{:.1f}"),
+    Col.RACE_PLACE:              ColumnSpec("_Race", "Place",       kind="string", fmt="{}"), # place is a string e.g. DNF
+    Col.RACE_POINTS:             ColumnSpec("_Race", "Raw Points",  kind="float",  fmt="{:.1f}"),
+    Col.CORRECTED_RACE_POINTS:   ColumnSpec("_Race", "Cor. Points", kind="float",  fmt="{:.1f}"),
+    Col.COMPACT_RACE_POINTS:     ColumnSpec("_Race", "Points",      kind="string", fmt="{}"),
+    Col.RACE_PROGRESSIVE_POINTS: ColumnSpec("_Race", "Prog. Pts",   kind="float",  fmt="{:.1f}"),
     Col.POST_RACE_HANDICAP:   ColumnSpec("_Race",  "Post-Race Hcp",   kind="float", fmt="{:.3f}"),
     Col.POST_SERIES_HANDICAP: ColumnSpec("_Race",  "Post-Series Hcp", kind="float", fmt="{:.3f}"),
     Col.PRE_RACE_HANDICAP:    ColumnSpec("_Race",  "Pre-Race Hcp",    kind="float", fmt="{:.3f}"),
-    Col.PROGRESSIVE_POINTS:   ColumnSpec("_Race",  "Prog. Pts",            kind="float", fmt="{:.1f}"),
     Col.RACE_PERFORMANCE:     ColumnSpec("_Race",  "Race Performance", kind="float", fmt="{:.3f}"),
+    Col.SCORING_CODE:         ColumnSpec("_Race",  "Scoring Code",     kind="string", fmt="{}"),
+    Col.SCORING_PENALTY_OR_REDRESS: ColumnSpec("_Race",  "Penalty (or Redress)", kind="float", fmt="{:.1f}"),
     # --------------------------------------------------------------
     Col.SAIL_NO:              ColumnSpec("Competitor", Col.SAIL_NO,   kind="string"),
     Col.BOAT_NAME:            ColumnSpec("Competitor", Col.BOAT_NAME, kind="string", css_class="left-align"),

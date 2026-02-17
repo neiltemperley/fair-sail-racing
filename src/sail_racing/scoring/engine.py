@@ -137,9 +137,10 @@ class SeriesScorer:
             #     f"{self.fleet_prefix}Discard",
             # ] = True
             # Capture discards:
-            mask = dfb_sorted.index.get_level_values(
+            mask_discards = dfb_sorted.index.get_level_values(
                 Col.RACE_NO).isin(discarded_races)
-            df_slice_discards.loc[dfb_sorted.index[mask], discard_col] = True
+            df_slice_discards.loc[dfb_sorted.index[mask_discards],
+                                  discard_col] = True
 
             race_points_col = f"{canonical(SemanticCol.RACE_POINTS, fleet=self.fleet)}"
             discarded_points = dfb_sorted[race_points_col].iloc[

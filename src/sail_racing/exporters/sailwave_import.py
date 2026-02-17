@@ -27,7 +27,7 @@ class SailWaveImportExporter(Exporter):
 
     def export(self, series: Series):
         df_races: pd.DataFrame = series.df_races.copy()
-        df_races = df_races.drop(columns=["Sail No"])
+        df_races = df_races.drop(columns=[Col.SAIL_NO])
         df: pd.DataFrame = pd.merge(series.df_competitors,
                                     df_races,
                                     left_index=True,
@@ -41,14 +41,15 @@ class SailWaveImportExporter(Exporter):
                                     if pd.notna(x) else "")
         df = df.rename(
             columns={
+                Col.BOAT_NAME: "Boat",
+                Col.CLUB: "Club",
+                Col.CREW: "CrewName",
+                Col.FINISH_TIME: "Finish",
+                Col.HELM: "HelmName",
                 Col.RACE_NO: "RaceNo",
                 Col.SAIL_NO: "SailNo",
                 Col.START_DATE: "RaceDate",
                 Col.START_TIME: "Start",
-                Col.FINISH_TIME: "Finish",
-                Col.BOAT_NAME: "Boat",
-                Col.HELM: "HelmName",
-                Col.CREW: "CrewName",
             })
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df \t= \n{df}')
@@ -57,22 +58,23 @@ class SailWaveImportExporter(Exporter):
         df["RaceRating"] = 1000
 
         sailwave_cols = [
-            "Fleet",
-            "Class",
             "Boat",
-            "SailNo",
+            "Class",
             "Club",
-            "HelmName",
             "CrewName",
-            # "RaceRating",
-            "RaceNo",
-            "RaceDate",
-            "Start",
             "Finish",
+            "Fleet",
+            "HelmName",
+            "RaceDate",
+            "RaceNo",
+            "SailNo",
+            "Start",
+            # "RaceRating",
         ]
         df = pd.DataFrame(df[sailwave_cols])
         df["FinishWithCodes"] = df["Finish"].copy()
-        df["Finish"] = df["Finish"].replace(scoring_codes(is_RRS_only=True), pd.NA)
+        df["Finish"] = df["Finish"].replace(scoring_codes(is_RRS_only=True),
+                                            pd.NA)
         path = self._path(f"{self.filename}")
         df.to_csv(path, index=False)
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3,

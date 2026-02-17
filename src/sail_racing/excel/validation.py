@@ -9,13 +9,15 @@ import re
 import sys
 import warnings
 from dataclasses import dataclass
+from datetime import datetime
+from pprint import pformat
 
 import pandas as pd
 
-from ..utils import SheetError, SheetWarning
-from .specs.base import ColumnSpec
 from ..code_specs import scoring_codes
 from ..columns.canonical import Col
+from ..utils import SheetError, SheetWarning, format_time
+from .specs.base import ColumnSpec
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -80,8 +82,7 @@ class Validator:
                     f"  Note: Column names must be in first (top) row of the spreadsheet.\n"
                     f'  {help_str}',
                     workbook_name=workbook_name,
-                    sheet_name=sheet_name,
-                )
+                    sheet_name=sheet_name)
 
             if len(matches) > 1:
                 with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
@@ -90,8 +91,7 @@ class Validator:
                     f"Ambiguous column names {matches} match "
                     f"/{specification.pattern.pattern}/ for '{specification.name}'",
                     workbook_name=workbook_name,
-                    sheet_name=sheet_name,
-                )
+                    sheet_name=sheet_name)
 
             if matches:
                 src = matches[0]
@@ -108,14 +108,17 @@ class Validator:
                 used_columns.add(src)
 
         df = df.rename(columns=rename_map)
+
+        # --------------------------------------------------------------
         # Columns that exist but didn't match any spec
         unmatched_columns = [
-            col for col in df.columns if col not in used_columns
+            format_time(col) for col in df.columns if col not in used_columns
         ]
         if unmatched_columns:
+            logger.debug(f'Extra column(s) found that are ignored.')
             warnings.warn(
                 SheetWarning(
-                    f'Extra column(s) found that are ignored are: {unmatched_columns}',
+                    f'Extra column(s) found that are ignored are: {pformat(list(unmatched_columns))}',
                     workbook_name=workbook_name,
                     sheet_name=sheet_name,
                 ),

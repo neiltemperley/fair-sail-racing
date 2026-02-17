@@ -47,12 +47,12 @@ class ExcelSanityExporter(Exporter):
             raise ValueError(
                 f"Unsupported spreadsheet extension: {ext}. Use .xlsx")
         # --------------------------------------------------------------
-        # df_races["Elapsed Time"] = df_races["Elapsed Time"].apply(lambda x: str(x).split()[-1] if pd.notna(x) else "")
+        # df_races[Col.ELAPSED_TIME] = df_races[Col.ELAPSED_TIME].apply(lambda x: str(x).split()[-1] if pd.notna(x) else "")
         # df_races["Finish Time"] = df_races["Finish Time"] / pd.Timedelta(days=1)  # convert to Excel fraction of a day.
         #
         logger.warning('FIXME: Maybe does nothing!')
-        df_races_annotated["Elapsed Time"] = df_races_annotated[
-            "Elapsed Time"] / pd.Timedelta(
+        df_races_annotated[Col.ELAPSED_TIME] = df_races_annotated[
+            Col.ELAPSED_TIME] / pd.Timedelta(
                 days=1)  # convert to Excel fraction of a day.
         # wb = Workbook()
         # wb.excel_base_date = '1900'  #
@@ -90,9 +90,10 @@ class ExcelSanityExporter(Exporter):
             ws.row_dimensions[1].height = 40
             # --------------------------------------------------------------
             # Fix float formats:
-            dp4_cols = ("R", "S", "T", "U", "V", "X", "Y", "Z", "AA", "AB",
-                        "AC", "AD", "AE", "AF", "AG", "AH")  # 4 decimal places
-            dp1_cols = ("I", "M", "N", "Q", "W")  # one decimal place
+            dp4_cols = ("R", "S", "T", "U", "V", "W", "X", "Y", "AA", "AB",
+                        "AC", "AE", "AF", "AG", "AH", "AI", "AJ", "AK", "AL",
+                        "AM")  # 4 decimal places
+            dp1_cols = ("I", "N", "O", "P", "S", "T", "Z")  # one decimal place
             for col in dp4_cols:
                 for row in range(2, ws.max_row + 1):
                     cell = ws[f"{col}{row}"]
@@ -108,7 +109,7 @@ class ExcelSanityExporter(Exporter):
             # if isinstance(cell.value, int):
             #     cell.number_format = "0."   # 2 decimal places
             # Fix time formats:
-            # min_col_number = 5     # Column E (F,G) = "Start Time", ("Finish Time", "Elapsed Time")
+            # min_col_number = 5     # Column E (F,G) = "Start Time", ("Finish Time", Col.ELAPSED_TIME)
             # for row in ws.iter_rows(min_row=2, min_col=min_col_number, max_col=min_col_number+2, max_row=ws.max_row):
             #     for cell in row:
             time_cols = ("F", "G", "H")
@@ -140,7 +141,7 @@ class ExcelSanityExporter(Exporter):
                                      color=colour)
             # --------------------------------------------------------------
             # Colour the boolean columns:
-            boolean_cols = ("J", "O", "AI", "AJ")
+            boolean_cols = ("L", "Q", "AN", "AO")
             green_fill = PatternFill(fill_type="solid",
                                      fgColor="C6EFCE")  # pale red
             red_fill = PatternFill(fill_type="solid",

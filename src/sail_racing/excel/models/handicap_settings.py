@@ -44,9 +44,9 @@ class HandicapSettingsSheet(Sheet):
 
     def validate_extra(self):
         required_numeric = [
-            "Up to and including Race",
-            "Discards",
-            "Handicap Establishment Races",
+            Col.UP_TO_INCLUDING_RACE,
+            Col.DISCARDS,
+            Col.HANDICAP_ESTABLISHMENT_RACES,
         ]
         # Drop rows missing required numeric data
         self.df = self.df.dropna(subset=required_numeric)
@@ -61,8 +61,8 @@ class HandicapSettingsSheet(Sheet):
         """After validation create extra data column.
             """
         # New column:
-        self.df["Handicap Discards"] = self.df["Discards"] + self.df[
-            "Handicap Establishment Races"]
+        self.df[Col.HANDICAP_RACE_DISCARD] = self.df[Col.DISCARDS] + self.df[
+            Col.HANDICAP_ESTABLISHMENT_RACES]
 
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'self.df \t= \n{self.df}')
@@ -83,7 +83,7 @@ class HandicapSettingsSheet(Sheet):
 
         """
         # logger.debug(f'race_count \t= {race_count}')
-        up_to = canonical(Col.UP_TO_INCLUDING_RACE)
+        up_to = Col.UP_TO_INCLUDING_RACE
         df_sorted = self.df.sort_values(up_to)
         if not df_sorted.empty and race_count > df_sorted[up_to].iloc[-1]:
             logger.debug(f"Requested number of races = {race_count}. This exceeds values in column \"Discards\".", stack_info=True)

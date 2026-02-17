@@ -16,7 +16,8 @@ from ...code_specs import (ALL_INPUT_CODE_SPECS, RRS_CODE_SPECS,
 from ...columns.canonical import Col
 from ...columns.semantic import canonical
 from ...utils import (SheetError, SheetWarning, create_unique_id_index,
-                      order_columns, race_cols_order, sail_no_to_ID)
+                      order_columns, race_cols_order, sail_no_to_ID,
+                      format_time)
 from ..specs.base import ScoringPenaltyRequirement, ValidTimeRequirement
 from ..specs.race import RACE
 from ..workbook import ExcelWorkbook
@@ -39,11 +40,13 @@ def issue_table(df_errors: pd.DataFrame) -> tuple[str, int]:
     :param df_errors: All errors in neat dataframe
     :returns: ascii table as string
     """
-    # Get rid of NaNs NaTs for printing
-    df_errors = df_errors.astype(object).fillna("")
     df_display = df_errors.copy()
+    # Get rid of NaNs NaTs for printing
+    df_display = df_display.astype(object).fillna("")
+    # Tidy ALL times prior to display:
+    df_display = df_display.map(format_time)
     df_display.columns = [
-        textwrap.fill(str(col), width=10) for col in df_display.columns
+        textwrap.fill(str(col), width=9) for col in df_display.columns
     ]
     table_str = tabulate(
         df_display,
@@ -52,27 +55,6 @@ def issue_table(df_errors: pd.DataFrame) -> tuple[str, int]:
         showindex=False)  # include row index
     table_str = "\n".join("  " + line for line in table_str.splitlines())
     return table_str, len(df_errors)
-
-
-def issue_table_OLD(df: pd.DataFrame, mask, error_cols: list[Col],
-                    issue: str) -> tuple[str, int]:
-    """Create a nice ascii table to show errors from a DataFrame.
-    :param df: dataframe
-    :param mask: 
-    :param error_cols: cols in df to include in error table
-    :param issue: issue to report
-    :returns: ascii table as string
-    """
-    df_bad = df.loc[mask, :].assign(Issue=issue)
-    error_strcols = [col.value for col in error_cols] + ["Issue"]
-    df_bad = df_bad[error_strcols]
-    table_str = tabulate(
-        df_bad,
-        headers="keys",  # use column names
-        tablefmt="grid",  # grid style with lines
-        showindex=False)  # include row index
-    table_str = "\n".join("  " + line for line in table_str.splitlines())
-    return table_str, len(df_bad)
 
 
 @dataclass
@@ -213,7 +195,7 @@ class RaceSheet(Sheet):
                 continue  # skip rules with no violations
             df_invalids = self.df.loc[mask, rule["report_cols"]].copy()
             df_invalids["error_id"] = rule_key
-            df_invalids["Issue"] = rule["issue"]
+            df_invalids[Col.ISSUE] = rule["issue"]
             error_dfs.append(df_invalids)
 
         if error_dfs:
@@ -222,59 +204,19 @@ class RaceSheet(Sheet):
                 col for col in self.df.columns
                 if col in df_errors.columns
             ]
-            if "Issue" in df_errors.columns:
-                ordered_cols.append("Issue")
+            if Col.ISSUE in df_errors.columns:
+                ordered_cols.append(Col.ISSUE)
             df_errors = pd.DataFrame(df_errors[ordered_cols])
-        else:
-            df_errors = pd.DataFrame() # no errors
-            # ==============================================================
-        if len(df_errors):
             logger.debug("Probable incorrect entries:\n")
             table_str, _ = issue_table(df_errors)
             raise SheetError(
                 "Probable incorrect or conflicting race entry data:\n"
                 "  Please fix and try again.\n"+ table_str,
                 workbook_name=self.workbook_name, sheet_name=self.sheet_name)
+        else:
+            df_errors = pd.DataFrame() # no errors
         return
 
-    # def validate_scoring_code_and_penalty_OLD(self):
-    #     """Ensure the SCORING_CODE and SCORING_PENALTY_OR_REDRESS are a valid match.
-    #     Assumes codes are valid.
-    #     """
-    #     codes = self.df[Col.SCORING_CODE]
-    #     penalties  = self.df[Col.SCORING_PENALTY_OR_REDRESS]
-    #     # ==============================================================
-    #     # Col.SCORING_PENALTY_REDRESS should be blank if code is not one of SCORING_PENALTY_CODES
-    #     # At this point code should be valid.
-    #     mask_invalid = codes.notna() & ~codes.isin(SCORING_PENALTY_CODES)
-    #     if mask_invalid.any():
-    #         logger.debug("Rows where penalty should be blank:")
-    #         logger.debug(self.df.loc[mask_invalid,
-    #                      [Col.SCORING_CODE, Col.SCORING_PENALTY_OR_REDRESS]])
-    #         table_str, _ = issue_table_OLD(self.df, mask_invalid, [Col.SAIL_NO, Col.SCORING_CODE, Col.SCORING_PENALTY_OR_REDRESS],
-    #                                 f"\"{Col.SCORING_PENALTY_OR_REDRESS}\" should be empty/blank for this be \"{Col.SCORING_CODE}\"!")
-    #         raise SheetError(
-    #             f"Possible incorrect \"{Col.SCORING_CODE}\" AND/OR incorrect \"{Col.SCORING_PENALTY_OR_REDRESS}\":\n" + table_str,
-    #             workbook_name=self.workbook_name, sheet_name=self.sheet_name)
-    #     # ==============================================================
-    #     # RDG requires a negative scoring code.
-    #     rule1_violation = (codes.isin(NEGATIVE_SCORING_PENALTY_CODES) & (penalties.isna() | (penalties >= 0)))
-    #     if rule1_violation.any():
-    #         logger.debug(f"Incorrect \"{Col.SCORING_CODE}\" AND/OR incorrect/missing \"{Col.SCORING_PENALTY_OR_REDRESS}\":")
-    #         table_str, _ = issue_table_OLD(self.df, rule1_violation, [Col.SAIL_NO, Col.SCORING_CODE, Col.SCORING_PENALTY_OR_REDRESS],
-    #                                 f"\"{Col.SCORING_CODE}\" requires a negative \"{Col.SCORING_PENALTY_OR_REDRESS}\" value!")
-    #         raise SheetError(
-    #             f"Incorrect \"{Col.SCORING_CODE}\" AND/OR incorrect/missing \"{Col.SCORING_PENALTY_OR_REDRESS}\":\n" + table_str,
-    #             workbook_name=self.workbook_name, sheet_name=self.sheet_name)
-    #     # ==============================================================
-    #     rule2_violation = (codes.isin(POSITIVE_SCORING_PENALTY_CODES) & (penalties.isna() | (penalties <= 0)))
-    #     if rule2_violation.any():
-    #         table_str, _ = issue_table_OLD(self.df, rule2_violation, [Col.SAIL_NO, Col.SCORING_CODE, Col.SCORING_PENALTY_OR_REDRESS],
-    #                                    f"\"{Col.SCORING_CODE}\" requires a positive \"{Col.SCORING_PENALTY_OR_REDRESS}\" value!")
-    #         raise SheetError(
-    #             f"Incorrect \"{Col.SCORING_CODE}\" AND/OR incorrect/missing \"{Col.SCORING_PENALTY_OR_REDRESS}\":\n" + table_str,
-    #             workbook_name=self.workbook_name, sheet_name=self.sheet_name)
-    #     return
 
     def validate_race(self):
         """Try to do minimal validate and fast fail on error.
@@ -414,24 +356,17 @@ class RaceSheet(Sheet):
         # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
         if missing_ids:
             df_missing = (self.competitors.df.loc[list(missing_ids), :].assign(Issue="Missing from this race sheet!"))
-            ERROR_COLS = [Col.SAIL_NO, Col.BOAT_NAME, "Issue"]
-            df_missing = df_missing[ERROR_COLS]
-            table_str = tabulate(
-                df_missing,
-                headers="keys",    # use column names
-                tablefmt="grid", showindex=False)
-            table_str = "\n".join("  " + line for line in table_str.splitlines())
+            ERROR_COLS = [Col.SAIL_NO, Col.BOAT_NAME, Col.ISSUE]
+            table_str, _ = issue_table(pd.DataFrame(df_missing[ERROR_COLS].sort_values(by=Col.SAIL_NO)))
             logger.warning(
                 "Race %s: %d expected competitors missing:",
                 self.race_no, len(df_missing))
             warnings.warn(
                 SheetWarning(
-                    f'Expected competitors are missing from Race {self.race_no}.\n'
+                    f'Note: Expected competitors are missing from Race {self.race_no}.\n'
                     f'  The {len(missing_ids)} missing competitor(s) are:\n{table_str}\n'
                     f'  They will be awarded "DNC" for this race.',
-                    workbook_name=self.workbook_name,
-                    sheet_name=self.sheet_name,
-                ),
+                    workbook_name=self.workbook_name, sheet_name=self.sheet_name),
                 stacklevel=2,
             )
             # ==============================================================
@@ -458,7 +393,6 @@ class RaceSheet(Sheet):
                     Col.ELAPSED_TIME: pd.Series([pd.NaT]*len(ids), dtype="timedelta64[ns]"), # trick to get NaTs.
                     Col.ELAPSED: np.nan,
                     Col.SCORING_CODE: RRS_CODE_SPECS["DNC"].code,
-                    # Col.STATUS: RRS_CODE_SPECS["DNC"].code,
                     Col.VALID: False, # MUST BE SCALAR LIKE THIS TO BE CREATED CORRECTLY IN MULTI-INDEX.
                     Col.COMMENT: "Missing entry for this competitor added!",
                 },
@@ -473,22 +407,20 @@ class RaceSheet(Sheet):
         # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
         # Extra boats or not included boats are in this race.
         if new_unknown_ids:
-            extra_sailnos = list(self.df.loc[list(new_unknown_ids),
-                                             canonical(Col.SAIL_NO)])
+            # extra_sailnos = list(self.df.loc[list(new_unknown_ids),
+            #                                  canonical(Col.SAIL_NO)])
+            df_extras = self.df.loc[list(new_unknown_ids) :].assign(Issue="Unknown boat in this race sheet!")
+            ERROR_COLS = [Col.SAIL_NO, Col.ISSUE]
+            table_str, _ = issue_table(pd.DataFrame(df_extras[ERROR_COLS].sort_values(by=Col.SAIL_NO)))
             logger.warning(
-                "Race %s: %d unrecognised competitors present: %s",
-                self.race_no,
-                len(new_unknown_ids),
-                sorted(new_unknown_ids),
-            )
+                "Race %s: %d unrecognised competitors present", self.race_no, len(new_unknown_ids))
             warnings.warn(
                 SheetWarning(
-                    f'Extra unrecognised competitors participated in Race {self.race_no}.\n'
-                    # f'  The {len(extra_ids)} extra competitor(s) IDs are: {sorted(extra_ids)}.\n'
-                    f'  The {len(new_unknown_ids)} extra competitor(s) Sail Nos are: {extra_sailnos}.',
-                    workbook_name=self.workbook_name,
-                    sheet_name=self.sheet_name,
-                ),
+                    f'Note: Extra unrecognised competitors participated in Race {self.race_no}.\n'
+                    f'  The {len(new_unknown_ids)} extra competitor(s) are:\n{table_str}\n'
+                    f'  Since they are unregisterd for this series they will be ignored for this race!'
+                    ,
+                    workbook_name=self.workbook_name, sheet_name=self.sheet_name),
                 stacklevel=2,
             )
             # Score as Not Counted.
@@ -508,7 +440,8 @@ class RaceSheet(Sheet):
                     Col.HELM: pd.Series(["[Unknown CHECK YOUR DATA!]"]*len(ids), dtype=str),
                     Col.CREW: pd.Series(["[Unknown CHECK YOUR DATA!]"]*len(ids), dtype=str),
                     Col.CLUB: pd.Series(["[Unknown CHECK YOUR DATA!]"]*len(ids), dtype=str),
-                    Col.PRE_SERIES_HANDICAP: pd.Series([1.0]*len(ids), dtype=float),
+                    # Col.PRE_SERIES_HANDICAP: pd.Series([1.0]*len(ids), dtype=float),
+                    Col.PRE_SERIES_HANDICAP: pd.Series(""*len(ids), dtype=float),
                     Col.PRE_SERIES_HANDICAP_CONFIDENCE: pd.Series(["Zero"]*len(ids), dtype=str),
                     Col.REGISTERED: pd.Series([False]*len(ids), dtype=bool),
                     # Col.MEMBER: pd.Series([False]*len(ids), dtype=bool),
@@ -516,22 +449,7 @@ class RaceSheet(Sheet):
                 },
                 index=idx,  # type: ignore
             )               # yapf: disable
-            # df_new = pd.DataFrame(
-            #     {
-            #         Col.SAIL_NO: sail_nos,
-            #         Col.BOAT_NAME: "[Unknown CHECK YOUR DATA!]",
-            #         Col.HELM: "[Unknown CHECK YOUR DATA!]",
-            #         Col.CREW: "[Unknown CHECK YOUR DATA!]",
-            #         Col.CLUB: "[Unknown CHECK YOUR DATA!]",
-            #         Col.PRE_SERIES_HANDICAP: 1.0,
-            #         Col.PRE_SERIES_HANDICAP_CONFIDENCE: "Zero",
-            #         Col.INCLUDE: False,
-            #         Col.MEMBER: False,
-            #         Col.COMMENT:
-            #         f"Missing entry for this competitor added from sheet {self.sheet_name}!",
-            #     },
-            #     index=idx,  # type: ignore
-            # )               # yapf: disable
+
             self.competitors.df = pd.concat([self.competitors.df, df_new_competitor])
 
             # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable

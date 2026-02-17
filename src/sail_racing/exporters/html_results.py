@@ -1,27 +1,24 @@
-from inspect import formatannotationrelativeto
 import logging
 import re
 import sys
 from dataclasses import dataclass, field
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
 
 import pandas as pd
 from jinja2 import Environment, FileSystemLoader, Template
 from pandas import DataFrame
 from pandas.io.formats.style import Styler
+from sail_racing import __distribution_name__
 
 from ..columns.html import (HTML_COLUMN_SPECS, ColumnSpec, html_colspec,
-                            html_colspecs, rename_canonical_to_display,
-                            html_header)
+                            html_colspecs, rename_canonical_to_display)
 from ..columns.semantic import SemanticCol, canonical, resolve_col
 from ..series import Series
 from ..utils import FleetType
 from .base import Exporter
 from .html_tables import (HTML_TABLES, TABLE_STYLES, Col, HtmlTableSpec,
                           apply_column_kinds, html_provenance)
-
-from sail_racing import __distribution_name__
 
 # from sail_racing.excel.specs.discards import DISCARDS
 
@@ -52,6 +49,7 @@ def pivot_and_merge_competitors(
     Usage:
         for race_num in df_pivot.columns.levels[0]:
            col_tuples = [col for col in df_pivot.columns if col[0] == race_num]
+    NOTE: PIVOT REQUIRES UNIQUE DISPLAY NAMES!!
     :param df_races: 
     :param df_competitors: 
     :param race_cols: Col enums to display
@@ -74,11 +72,16 @@ def pivot_and_merge_competitors(
     race_cols = [c for c in race_cols if c and c.strip()]
     # --------------------------------------------------------------
     df_reset = df_races.reset_index()
+    # dupes = df_reset.duplicated(subset=[Col.ID, Col.RACE_NO], keep=False)
+    # logger.debug(f'Duplicates kill a pivot \t= \n{df_reset[dupes]}')
+
     # logger.debug(f'df_reset.types \t= \n{df_reset.dtypes}') # or df.dtypes["A"]
-    df_pivot = df_reset.pivot(
+    #df_pivot = df_reset.pivot(
+    df_pivot = df_reset.pivot_table(
         index=Col.ID,
         columns=Col.RACE_NO,
         values=race_cols,
+        aggfunc="first"
     )  # Now access by tuple (metric [e.g. Points], Col.RACE_NO)
 
     # WARNING: Some items will be coerced to object by pivot!! This may depend on column content!
@@ -91,7 +94,7 @@ def pivot_and_merge_competitors(
     # logger.debug(f'df_pivot.types \t= \n{df_pivot.dtypes}') # or df.dtypes["A"]
 
 
-    # Note: Metric is the name for any per-race data like "Elapsed Time":
+    # Note: Metric is the name for any per-race data like Col.ELAPSED_TIME:
     df_pivot = (
         df_pivot  #
         .swaplevel(0, 1, axis=1)  # Change to (Col.RACE_NO, metric)
@@ -175,13 +178,11 @@ def build_styler(df: DataFrame, table_spec: HtmlTableSpec) -> Styler:
     #     + get_col_specs(table_spec.race_columns, table_spec.fleet)
     #     + [COLUMN_SPECS[Col.NET_POINTS][table_spec.fleet]]
     # )
-    specs: list[ColumnSpec] = (
+    col_specs: list[ColumnSpec] = (
         [html_colspec(Col.RANK, fleet=table_spec.fleet)]
-        # [get_column_spec_DEPRECATED(Col.RANK, fleet=table_spec.fleet)]
         + html_colspecs(table_spec.competitor_cols, table_spec.fleet)
         + html_colspecs(table_spec.race_cols, table_spec.fleet)
         + [html_colspec(SemanticCol.NET_POINTS,fleet=table_spec.fleet)]
-        # + [get_column_spec_DEPRECATED(Col.NET_POINTS,fleet=table_spec.fleet)]
     )
     # logger.debug(f'specs \t= \n{[c.label for c in specs]}')
 
@@ -193,19 +194,15 @@ def build_styler(df: DataFrame, table_spec: HtmlTableSpec) -> Styler:
     # logger.debug(f'df.columns.names \t= \n{df.columns.names}')
 
     discard_col: str = html_colspec(SemanticCol.RACE_DISCARD, fleet=table_spec.fleet).label
+    #logger.debug(f'discard_col \t= {discard_col!r}')
 
-    # )HTML_COLUMN_SPECS[discard_c].label # display name
-
-    # logger.debug(f'discard_col \t= {discard_col}')
-    # logger.debug(f'resolve_col(SemanticCol.POINTS, fleet=table_spec.fleet) \t= {resolve_col(SemanticCol.RACE_POINTS, fleet=table_spec.fleet)}')
-
-    logger.debug('FIXME: Maybe extend this list')
+    # These columns get the discard style applied:
     race_cols_to_discard_style: list[str] = [
         HTML_COLUMN_SPECS[resolve_col(SemanticCol.RACE_POINTS, fleet=table_spec.fleet)].label,
+        HTML_COLUMN_SPECS[resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=table_spec.fleet)].label,
+        HTML_COLUMN_SPECS[resolve_col(SemanticCol.COMPACT_RACE_POINTS, fleet=table_spec.fleet)].label,
     ]
-
-
-    # logger.debug(f'race_cols_to_style \t= {race_cols_to_style}')
+    # logger.debug(f'race_cols_to_discard_style \t= {race_cols_to_discard_style}')
 
     styler: Styler = df.style
     hidden_cols: list[tuple[str, str]] = []
@@ -215,12 +212,12 @@ def build_styler(df: DataFrame, table_spec: HtmlTableSpec) -> Styler:
     formatters: dict[tuple[str, str], str] = {}
 
     # Holder for cell (table data) css class strings.
-    td_classes = pd.DataFrame("", index=df.index, columns=df.columns)
+    df_td_classes = pd.DataFrame("", index=df.index, columns=df.columns)
 
     # logger.debug(f'specs \t= \n{specs}')
 
-    for spec in specs:
-        cols = match_columns(df.columns, spec)
+    for col_spec in col_specs:
+        cols = match_columns(df.columns, col_spec)
         # if spec.label == "Pre-Series Hcp":
         #     logger.warning('FIXME: Remove PDB!')
         #     import pdb; pdb.set_trace()  #### FIXME PDB ##
@@ -228,15 +225,16 @@ def build_styler(df: DataFrame, table_spec: HtmlTableSpec) -> Styler:
 
         if not cols.any():
             continue
-        if spec.css_class:
-            td_classes.loc[:, cols] = (
-                td_classes.loc[:, cols].astype(str) + f" {spec.css_class}"
+        if col_spec.css_class:
+            df_td_classes.loc[:, cols] = (
+                df_td_classes.loc[:, cols].astype(str) + f" {col_spec.css_class}"
             )
-        if spec.fmt:
+        # Apply a format:
+        if col_spec.fmt:
             for col in df.columns[cols]:
-                formatters[col] = spec.fmt # type: ignore
+                formatters[col] = col_spec.fmt # type: ignore
 
-        if not spec.is_visible:
+        if not col_spec.is_visible:
             hidden_cols.extend(df.columns[cols])
 
     # Style discarded columns:
@@ -246,19 +244,20 @@ def build_styler(df: DataFrame, table_spec: HtmlTableSpec) -> Styler:
 
         key = (race_no, metric)
         discard_key = (race_no, discard_col)
-        # discard_key = html_header(html_colspec(SemanticCol.DISCARD, fleet=table_spec.fleet), ra)
 
         if key[1] not in race_cols_to_discard_style:
+            # logger.debug(f'key[1] \t= \n{key[1]} not in {race_cols_to_discard_style}')
             continue
 
         if discard_key not in df.columns:
-            logger.warning(
-                f"Discard column {discard_key} not found; skipping CSS for {key}"
+            raise ValueError(
+                f"Discard column {discard_key} not found in:\n{df.columns}\n"
+                f"  Add a Discard column to HTML_TABLES HtmlTableSpec(... race_cols=)!"
             )
-            continue
 
         mask = df[discard_key] == True
-        td_classes.loc[mask, key] += " discard"
+        df_td_classes.loc[mask, key] += " discard"
+        # logger.debug(f'### Found discard! mask \t= \n{mask}')
 
     # --------------------------------------------------------------
     # logger.debug("Formatter keys:\n%s", list(formatters.keys()))
@@ -270,7 +269,7 @@ def build_styler(df: DataFrame, table_spec: HtmlTableSpec) -> Styler:
         styler.format(formatters, na_rep="") # type: ignore
 
     # Apply classes:
-    styler.set_td_classes(td_classes)
+    styler.set_td_classes(df_td_classes)
     # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
     #     logger.debug(f'td_classes \t= \n{td_classes}')
 
@@ -312,7 +311,7 @@ class HTMLResultsExporter(Exporter):
         :param fleet: FleetType.SCRATCH OR FleetType.HANDICAP
         :param display_cols: ("Elapsed", "Discard", "Points", "Place")
         OR ("Elapsed", "Discard", "Handicap Points", "Handicap Place")
-        :param competitor_columns: ("Sail No", "Boat Name", "Skipper", "Crew")
+        :param competitor_columns: (Col.SAIL_NO, "Boat Name", "Skipper", "Crew")
         :returns: path to output file
         """
         template: Template = self.env.get_template("series_results-template.html")
@@ -341,9 +340,9 @@ class HTMLResultsExporter(Exporter):
         # --------------------------------------------------------------
         html: str = template.render(
             # series=series,
-            event_title=event_row0_display[canonical(Col.EVENT_TITLE)],
-            event_subtitle=event_row0_display[canonical(Col.EVENT_SUBTITLE)],
-            event_venue=event_row0_display[canonical(Col.EVENT_VENUE)],
+            event_title=event_row0_display[Col.EVENT_TITLE],
+            event_subtitle=event_row0_display[Col.EVENT_SUBTITLE],
+            event_venue=event_row0_display[Col.EVENT_VENUE],
             processed_date = ts.isoformat(),
             created_date = ts.strftime("Generated on %d %b %Y at %H:%M (%Z)."),
             html_head_extra = html_head_extra,
@@ -375,8 +374,13 @@ class HTMLResultsExporter(Exporter):
         fleet = table_spec.fleet
         df_scores, df_races = self.score(series, table_spec)
 
-        # with pd.option_context("display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        # Create compact scoring column
+        # df_races[Col.COMPACT_RACE_POINTS] = df_races[Col.CORRECTED_RACE_POINTS].astype(str)
+        # mask = df_races[Col.SCORING_CODE].notna()
+        # df_races.loc[mask, Col.COMPACT_RACE_POINTS] = df_races.loc[mask, Col.COMPACT_RACE_POINTS] + "\n" + df_races.loc[mask, Col.SCORING_CODE]
+        # with pd.option_context("display.max_rows", 60, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_races \t= \n{df_races}')
+
         # ==============================================================
         # RESHAPE
         # --------------------------------------------------------------
@@ -417,6 +421,7 @@ class HTMLResultsExporter(Exporter):
         competitor_colspecs = [HTML_COLUMN_SPECS[c] for c in table_spec.competitor_cols
                                if HTML_COLUMN_SPECS[c].label in df_competitors.columns]
         # --------------------------------------------------------------
+        # NOTE: PIVOT REQUIRES UNIQUE DISPLAY NAMES!!
         df_display = pivot_and_merge_competitors(df_races,
                                                  # df_competitors,
                                                  df_included,
@@ -470,7 +475,28 @@ class HTMLResultsExporter(Exporter):
             df_scores = handicap_scores.df_scores
         else:
             df_scores = scratch_scores.df_scores
+        df_races_annotated = self.add_compact_points_column(df_races_annotated, fleet=fleet)
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'Handicap? = {fleet is FleetType.HANDICAP}; df_races_annotated \t= \n{df_races_annotated}')
 
         return df_scores, df_races_annotated
+
+
+    def add_compact_points_column(self, df_races_annotated: pd.DataFrame, fleet: FleetType) -> pd.DataFrame:
+        """Add COMPACT_RACE_POINTS HTML scoring column to races for display
+        :param df_races_annotated: 
+        :param fleet: 
+        :returns: 
+
+        """
+        compact_points_col = canonical(SemanticCol.COMPACT_RACE_POINTS, fleet=fleet)
+        corrected_points_col = canonical(SemanticCol.CORRECTED_RACE_POINTS, fleet=fleet)
+        df_races_annotated[compact_points_col] = df_races_annotated[corrected_points_col].astype(str)
+        mask = df_races_annotated[Col.SCORING_CODE].notna()
+        df_races_annotated.loc[mask, compact_points_col] = (
+            df_races_annotated.loc[mask, compact_points_col] + "<br>" + # "\n" doesn't work.
+            df_races_annotated.loc[mask, Col.SCORING_CODE])
+        # logger.debug(f'df_races_annotated[Col.SCORING_CODE] \t= \n{df_races_annotated[Col.SCORING_CODE]}')
+        # logger.debug(f'df_races_annotated.loc[mask, compact_points_col] \t= \n{df_races_annotated.loc[mask, compact_points_col]}')
+        # logger.debug(f'mask \t= \n{mask}')
+        return df_races_annotated

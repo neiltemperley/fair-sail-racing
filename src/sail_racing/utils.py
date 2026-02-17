@@ -1,14 +1,13 @@
 import logging
-import os
 import re
 import sys
-from datetime import timedelta
-from enum import StrEnum
-# from datetime import datetime, timedelta, time
-from pathlib import Path
 import warnings
+from datetime import date, datetime, timedelta
+from enum import StrEnum
+
 import numpy as np
 import pandas as pd
+
 from .columns.canonical import Col
 
 #from sail_racing.seriesscorer import SeriesScorer
@@ -22,7 +21,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.ERROR)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 race_cols_order = [
@@ -31,7 +30,7 @@ race_cols_order = [
     Col.SCORING_CODE, Col.SCORING_PENALTY_OR_REDRESS, Col.VALID,
     Col.RACE_PLACE, Col.RACE_POINTS, Col.CORRECTED_RACE_POINTS,
     Col.CORRECTED_ELAPSED, Col.NOMINAL_HER, Col.HANDICAP_RACE_PLACE,
-    Col.HANDICAP_RACE_POINTS, Col.CORRECTED_HANDICAP_RACE_POINTS,
+    Col.HANDICAP_RACE_POINTS, Col.HANDICAP_CORRECTED_RACE_POINTS,
     Col.PRE_RACE_HANDICAP, Col.RACE_PERFORMANCE, Col.NOMINAL_BLEND_FACTOR,
     Col.BLEND_FACTOR, Col.POST_RACE_HANDICAP,
     Col.CORRECTED_ELAPSED_HARMONIC_MEAN, Col.HANDICAP_RACE_PERFORMANCE,
@@ -197,6 +196,31 @@ def simple_showwarning(message,
     print(message, file=file or sys.stderr)
 
 
+def format_time(col) -> str:
+    """Revert to readable formats for display because data may get converted to time formats.
+    It converts NA to blank.
+    Usage: df = df.map(format_time)
+    :param col: 
+    :returns: human readable strings
+    """
+
+    if pd.isna(col):
+        return ""
+
+    # datetime-like
+    if isinstance(col, (pd.Timestamp, datetime, date)):
+        return pd.to_datetime(col).strftime("%Y-%m-%d")
+
+    # timedelta-like
+    if isinstance(col, (pd.Timedelta, timedelta)):
+        total_seconds = int(pd.to_timedelta(col).total_seconds())
+        hours = total_seconds // 3600
+        minutes = (total_seconds % 3600) // 60
+        seconds = total_seconds % 60
+        return f"{hours:02}:{minutes:02}:{seconds:02}"
+    return str(col)
+
+
 def seconds_to_hms(seconds) -> str:
     """Convert seconds to HHMMSS format.
 
@@ -224,36 +248,24 @@ def is_time_format(hms_str: str) -> bool:
     return bool(re.fullmatch(r"\d{1,2}:\d{2}:\d{2}", hms_str))
 
 
-def normalise_member(x):
-    """Member is a string yes or no.
-    Usage: df['Sail No'] = df['Sail No'].apply(normalize_sail_no)
-    :param x:
-    :returns:
-    """
-    # missing values become ""
-    if x is None:
-        return "NO"
-    return str(x).strip().upper()
-
-
-def normalize_sail_no(x):
-    """Sail numbers can be strings or integers.  But pandas excel might read them as floats so fix them all to be
-    strings without decimals.
-    Usage: df['Sail No'] = df['Sail No'].apply(normalize_sail_no)
-    :param x:
-    :returns:
-    """
-    # missing values become ""
-    if x is None or (isinstance(x, float) and np.isnan(x)):
-        return np.nan  # ""
-    # floats like 2890.0 -> "2890"
-    if isinstance(x, float) and x.is_integer():
-        return str(int(x))
-    # int -> str
-    if isinstance(x, int):
-        return str(x)
-    # everything else -> str
-    return str(x).strip().upper()
+# def normalize_sail_no(x):
+#     """Sail numbers can be strings or integers.  But pandas excel might read them as floats so fix them all to be
+#     strings without decimals.
+#     Usage: df['Sail No'] = df['Sail No'].apply(normalize_sail_no)
+#     :param x:
+#     :returns:
+#     """
+#     # missing values become ""
+#     if x is None or (isinstance(x, float) and np.isnan(x)):
+#         return np.nan  # ""
+#     # floats like 2890.0 -> "2890"
+#     if isinstance(x, float) and x.is_integer():
+#         return str(int(x))
+#     # int -> str
+#     if isinstance(x, int):
+#         return str(x)
+#     # everything else -> str
+#     return str(x).strip().upper()
 
 
 def sail_no_to_ID(sail_no):
@@ -267,9 +279,9 @@ def create_unique_id_index(df: pd.DataFrame,
     """Create unique IDs from Sail Numbers and ensure they are unique.
     Apply this to competitors sheet and to each race sheet."""
     df = df.copy()  # necessary!
-    df[Col.ID] = df["Sail No"].apply(sail_no_to_ID)
+    df[Col.ID] = df[Col.SAIL_NO].apply(sail_no_to_ID)
     # Find missing Sail Numbers
-    missing_mask = df["Sail No"].isna() | (df[Col.ID] == "")
+    missing_mask = df[Col.SAIL_NO].isna() | (df[Col.ID] == "")
     if missing_mask.any():
         warnings.warn(SheetWarning(
             f'Missing Sail Numbers!'
@@ -279,7 +291,6 @@ def create_unique_id_index(df: pd.DataFrame,
                       stacklevel=2)
     else:
         logger.info(f'✅ No missing Sail Numbers in "{sheet_name}".')
-        # print(f"✅ No missing Sail Numbers{source}!")
 
     # Find duplicates:
     duplicates = df[df[Col.ID].duplicated(keep=False)]
@@ -295,14 +306,14 @@ def create_unique_id_index(df: pd.DataFrame,
     return df
 
 
-def to_capitalized_with_spaces(s):
-    # Add spaces before internal capitals (e.g. FinishTime → Finish Time)
-    s = str(s)  # convert to string for safety
-    s = re.sub(r'(?<=[a-z])([A-Z])', r' \1', s)
-    # Replace underscores with spaces
-    s = re.sub(r'[_\s]+', ' ', s.strip())
-    # Title Case
-    return s.title()
+# def to_capitalized_with_spaces(s):
+#     # Add spaces before internal capitals (e.g. FinishTime → Finish Time)
+#     s = str(s)  # convert to string for safety
+#     s = re.sub(r'(?<=[a-z])([A-Z])', r' \1', s)
+#     # Replace underscores with spaces
+#     s = re.sub(r'[_\s]+', ' ', s.strip())
+#     # Title Case
+#     return s.title()
 
 
 def df_races_to_csv(df, basename="debug"):
