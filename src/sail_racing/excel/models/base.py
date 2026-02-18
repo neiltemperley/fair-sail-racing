@@ -39,10 +39,10 @@ class Sheet:
         """Normalise column names to canonical names then normalise column data
         if a function is provided in the specification.
         """
-        Normalise.columns(self.df,
-                          specs=self.SPEC.columns,
-                          workbook_name=self.workbook_name,
-                          sheet_name=self.sheet_name)
+        self.df = Normalise.columns(self.df,
+                                    specs=self.SPEC.columns,
+                                    workbook_name=self.workbook_name,
+                                    sheet_name=self.sheet_name)
         # Apply data level normalisers:
         #
         # actual_columns = set(str(c) for c in self.df.columns)

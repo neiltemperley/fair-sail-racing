@@ -48,7 +48,7 @@ class Normalise:
         df = df.copy()
         rename_map = {}
 
-        for col_spec in specs.values():
+        for col, col_spec in specs.items():
             try:
                 for raw_col in df.columns:
                     # In case column header is not a string!
@@ -57,8 +57,9 @@ class Normalise:
                     raw_clean = raw_col.strip()
                     # Check if any pattern matches
                     if col_spec.pattern.fullmatch(raw_clean):
-                        rename_map[raw_col] = col_spec.name
-                        if raw_col != col_spec.name:
+                        rename_map[raw_col] = col  # canonical name
+                        if raw_col != col:
+                            logger.debug(f'Column name issue!')
                             warnings.warn(SheetWarning(
                                 f"Assuming '{col_spec.name}' is meant by column name '{raw_col}'.",
                                 workbook_name=workbook_name,
@@ -72,7 +73,6 @@ class Normalise:
                     f"  value   \t= {raw_col!r}\n"  # pyright: ignore
                     f"  type    \t= {type(raw_col).__name__}\n"  # pyright: ignore
                     f"  columns \t= {list(df.columns)!r}") from exc
-
         return df.rename(columns=rename_map)
 
     @staticmethod

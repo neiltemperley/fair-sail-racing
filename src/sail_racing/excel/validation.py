@@ -74,9 +74,9 @@ class Validator:
             if not matches and specification.is_required:
                 with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
                     logger.debug(f'df \t= \n{df}')
-                    logger.debug(
-                        f"Missing column name matching /{specification.pattern.pattern}/.  See exception for details."
-                    )
+                logger.debug(
+                    f"Missing column name matching /{specification.pattern.pattern}/.  See exception for details."
+                )
                 raise SheetError(
                     f"Missing column name \"{specification.name}\"!\n"
                     f"  Note: Column names must be in first (top) row of the spreadsheet.\n"

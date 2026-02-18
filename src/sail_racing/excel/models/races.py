@@ -315,7 +315,6 @@ class RaceSheet(Sheet):
         :returns: 
 
         """
-        include_mask = self.competitors.df[Col.REGISTERED] == True
         # ==============================================================
         expected_ids = set(
             self.competitors.df.index[self.competitors.df[Col.REGISTERED]])
@@ -375,11 +374,11 @@ class RaceSheet(Sheet):
             # Must be MultiIndex!!
             idx = self.competitors.df.index.intersection(missing_ids)
             # logger.debug(f'idx \t= \n{idx}')
-            ids = self.competitors.df.loc[idx, Col.SAIL_NO.value].apply(sail_no_to_ID) # Series()
+            sail_nos = self.competitors.df.loc[idx, Col.SAIL_NO.value].apply(sail_no_to_ID) # Series()
             sail_nos = self.competitors.df.loc[idx, Col.SAIL_NO.value].to_numpy()      # string list
             # build rows for df_races
             multi_idx = pd.MultiIndex.from_product(
-                [[self.race_no], ids],  # Col.RACE_NO + competitor IDs
+                [[self.race_no], sail_nos],  # Col.RACE_NO + competitor IDs
                 names=[Col.RACE_NO, Col.ID]
             )
             # --------------------------------------------------------------
@@ -390,7 +389,7 @@ class RaceSheet(Sheet):
                 {
                     Col.SAIL_NO: sail_nos,
                     # For NaT to be right type do this trick:
-                    Col.ELAPSED_TIME: pd.Series([pd.NaT]*len(ids), dtype="timedelta64[ns]"), # trick to get NaTs.
+                    Col.ELAPSED_TIME: pd.Series([pd.NaT]*len(sail_nos), dtype="timedelta64[ns]"), # trick to get NaTs.
                     Col.ELAPSED: np.nan,
                     Col.SCORING_CODE: RRS_CODE_SPECS["DNC"].code,
                     Col.VALID: False, # MUST BE SCALAR LIKE THIS TO BE CREATED CORRECTLY IN MULTI-INDEX.
@@ -407,11 +406,17 @@ class RaceSheet(Sheet):
         # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
         # Extra boats or not included boats are in this race.
         if new_unknown_ids:
-            # extra_sailnos = list(self.df.loc[list(new_unknown_ids),
-            #                                  canonical(Col.SAIL_NO)])
-            df_extras = self.df.loc[list(new_unknown_ids) :].assign(Issue="Unknown boat in this race sheet!")
+            logger.debug(f'new_unknown_ids \t= \n{new_unknown_ids}')
+            mask_unknown_ids = self.df.index.get_level_values(Col.ID).isin(new_unknown_ids)
+            df_extras = (self.df.loc[mask_unknown_ids].assign(Issue="Unknown boat in this race sheet!"))
+
+            # logger.debug(f'mask \t= \n{mask}')
+            # df_extras = pd.DataFrame({
+            #     Col.SAIL_NO: list(new_unknown_ids),
+            #     Col.ISSUE: "Unknown boat in this race sheet!",
+            # })
             ERROR_COLS = [Col.SAIL_NO, Col.ISSUE]
-            table_str, _ = issue_table(pd.DataFrame(df_extras[ERROR_COLS].sort_values(by=Col.SAIL_NO)))
+            table_str, _ = issue_table(pd.DataFrame(df_extras[ERROR_COLS].sort_values(by=Col.SAIL_NO))) # pyright: ignore
             logger.warning(
                 "Race %s: %d unrecognised competitors present", self.race_no, len(new_unknown_ids))
             warnings.warn(
@@ -423,45 +428,38 @@ class RaceSheet(Sheet):
                     workbook_name=self.workbook_name, sheet_name=self.sheet_name),
                 stacklevel=2,
             )
+
             # Score as Not Counted.
-            # self.df.loc[list(new_unknown_ids), Col.STATUS] = RRS_CODE_SPECS["DNR"].code  # Not Registered so not counted
-            self.df.loc[list(new_unknown_ids), Col.SCORING_CODE] = USER_CODE_SPECS["DNR"].code  # Not Registered so not counted
-            self.df.loc[list(new_unknown_ids), Col.VALID] = False
-            # self.df.loc[list(new_unknown_ids),
-            #             canonical(Col.ELAPSED_TIME)] = CODE_SPECS["NOT_REGISTERED"]  # Not Registered so not counted
-            # self.df.loc[list(new_unknown_ids), Col.VALID] = False
+            self.df.loc[mask_unknown_ids, Col.SCORING_CODE] = USER_CODE_SPECS["DNR"].code  # Not Registered so not counted
+            self.df.loc[mask_unknown_ids, Col.VALID] = False
+            # --------------------------------------------------------------
             # Create matching entry in self.competitors.df
-            idx = list(new_unknown_ids)
-            ids = self.df.loc[idx, canonical(Col.SAIL_NO)]
+            sail_nos = self.df.loc[mask_unknown_ids, Col.SAIL_NO]
+            # Extract the IDs explicitly
+            ids = sail_nos.index.get_level_values(Col.ID)
             df_new_competitor = pd.DataFrame(
                 {
-                    Col.SAIL_NO: pd.Series(ids, dtype=str),
-                    Col.BOAT_NAME: pd.Series(["[Unknown CHECK YOUR DATA!]"]*len(ids), dtype=str),
-                    Col.HELM: pd.Series(["[Unknown CHECK YOUR DATA!]"]*len(ids), dtype=str),
-                    Col.CREW: pd.Series(["[Unknown CHECK YOUR DATA!]"]*len(ids), dtype=str),
-                    Col.CLUB: pd.Series(["[Unknown CHECK YOUR DATA!]"]*len(ids), dtype=str),
-                    # Col.PRE_SERIES_HANDICAP: pd.Series([1.0]*len(ids), dtype=float),
-                    Col.PRE_SERIES_HANDICAP: pd.Series(""*len(ids), dtype=float),
-                    Col.PRE_SERIES_HANDICAP_CONFIDENCE: pd.Series(["Zero"]*len(ids), dtype=str),
-                    Col.REGISTERED: pd.Series([False]*len(ids), dtype=bool),
-                    # Col.MEMBER: pd.Series([False]*len(ids), dtype=bool),
-                    Col.COMMENT: pd.Series([f"Missing entry for this competitor added from sheet {self.sheet_name}!"]*len(ids), dtype=str),
+                    Col.SAIL_NO: sail_nos.values.astype(str),
+                    Col.BOAT_NAME: "[Unknown CHECK YOUR DATA!]",
+                    Col.HELM: "[Unknown CHECK YOUR DATA!]",
+                    Col.CREW: "[Unknown CHECK YOUR DATA!]",
+                    Col.CLUB: "[Unknown CHECK YOUR DATA!]",
+                    Col.PRE_SERIES_HANDICAP: pd.Series([np.nan]*len(sail_nos), dtype=float),
+                    Col.PRE_SERIES_HANDICAP_CONFIDENCE: "Zero",
+                    Col.REGISTERED: False,
+                    Col.COMMENT: f"Missing entry added from sheet {self.sheet_name}!",
                 },
-                index=idx,  # type: ignore
-            )               # yapf: disable
-
+                index=ids,  # <--- THIS sets the correct ID for each new row
+            )
             self.competitors.df = pd.concat([self.competitors.df, df_new_competitor])
 
-            # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            #     logger.debug(f'self.df \t= \n{self.df}')
-            #     logger.debug(f'self.competitors.df \t= \n{self.competitors.df}')
-            #     logger.debug(f'extra_ids \t= {extra_ids}')
-
-        # logger.debug(f'missing_ids \t= \n{missing_ids}')
+            with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+                logger.debug(f'self.df \t= \n{self.df}')
+                logger.debug(f'self.competitors.df \t= \n{self.competitors.df}')
+            logger.debug(f'self.competitors.df.types \t= \n{self.competitors.df.dtypes}') # or df.dtypes["A"]
         # ==============================================================
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'self.competitors.df \t= \n{self.competitors.df}')
-        #     logger.debug(f'extra_ids \t= {new_unknown_ids}')
         #     logger.debug(f'self.df \t= \n{self.df}')
         #     logger.debug(f'missing_ids \t= \n{missing_ids}')
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
