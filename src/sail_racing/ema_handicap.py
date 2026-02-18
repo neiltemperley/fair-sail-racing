@@ -55,17 +55,14 @@ class HandicapModel:
         df_work = df_races.copy()
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_work \t= \n{df_work}')
-        # logger.debug(f'df_work[Col.VALID).dtype    \t= \n{df_work[canonical(Col.VALID)].dtype}')
+        # logger.debug(f'df_work[Col.VALID).dtype    \t= \n{df_work[Col.VALID].dtype}')
         # logger.debug(f'df_work[Col.VALID].head(10) \t= \n{df_work[Col.VALID].head(10)}')
         # Numpy sum won't work on pandas dtype:
-        df_work[canonical(Col.VALID)] = df_work[canonical(Col.VALID)].astype(bool)
-        df_work["HER_Count"] = df_work.groupby(level=Col.ID)[canonical(Col.VALID)].cumsum() # yapf: disable
-        df_work[canonical(
-            Col.NOMINAL_HER)] = (df_work[canonical(Col.VALID)] &
-                                 (df_work["HER_Count"] <= n_her_required))
+        df_work[Col.VALID] = df_work[Col.VALID].astype(bool)
+        df_work[Col.HER_COUNT] = df_work.groupby(level=Col.ID)[Col.VALID].cumsum() # yapf: disable
+        df_work[Col.NOMINAL_HER] = (df_work[Col.VALID] & (df_work[Col.HER_COUNT] <= n_her_required))
 
-        her_counts: pd.Series = pd.Series(
-            df_work.groupby(level=Col.ID)[canonical(Col.NOMINAL_HER)].sum())
+        her_counts: pd.Series = pd.Series(df_work.groupby(level=Col.ID)[Col.NOMINAL_HER].sum())
         assert her_counts.le(
             n_her_required).all(), "A boat has more HERs scored than allowed"
 

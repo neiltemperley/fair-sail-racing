@@ -42,7 +42,8 @@ class Col(StrEnum):
     STATUS = "Status"
     SHEET = "Sheet"
     TOTAL_POINTS = "Total Points"
-    NOMINAL_HER = "HER"  # "Progressive Blending"  # True when blend factor is a progressive blend factor.
+    NOMINAL_HER = "HER"  # True when blend factor is a progressive blend factor.
+    HER_COUNT = "HER_Count"
     NOMINAL_BLEND_FACTOR = "Nominal Blend Factor"  # Nominal value is same for increasing and decreasing performance.
     VALID = "Valid"
     # --------------------------------------------------------------

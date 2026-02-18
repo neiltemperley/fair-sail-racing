@@ -78,7 +78,7 @@ def html_provenance(package_name: str, *, include_git: bool = True) -> str:
             json.dumps(data, indent=2) + "\n</script>")
 
 
-def apply_column_kinds(df_display: pd.DataFrame, specs: list[ColumnSpec]):
+def apply_column_kinds(df_display: pd.DataFrame, specs: dict[Col, ColumnSpec]):
     """After a pivot a dataframe can lose track of dtypes.
     This can be data dependent, e.g. missing data.
     We use this to coerce them back.
@@ -87,11 +87,12 @@ def apply_column_kinds(df_display: pd.DataFrame, specs: list[ColumnSpec]):
     :returns: 
 
     """
-    for spec in specs:
+    for col, spec in specs.items():
         if spec.kind is None:
             continue
 
-        cols = [c for c in df_display.columns if c[0] == spec.label]
+        #cols = [c for c in df_display.columns if c[0] == spec.label]
+        cols = [c for c in df_display.columns if c[0] == col.value]
         # logger.debug(f'cols \t= \n{cols}')
 
         if not cols:
@@ -175,11 +176,11 @@ class HtmlTableSpec:
 HTML_TABLES: dict[str, HtmlTableSpec] = {
     "scratch_points":
     HtmlTableSpec(fleet=FleetType.SCRATCH,
-                  competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME),
+                  competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME, Col.HELM),
                   race_cols=(#
                       Col.ELAPSED_TIME,
                       resolve_col(SemanticCol.RACE_PLACE, fleet=FleetType.SCRATCH),
-                      resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=FleetType.SCRATCH),
+                      # resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=FleetType.SCRATCH),
                       resolve_col(SemanticCol.COMPACT_RACE_POINTS, fleet=FleetType.SCRATCH),
                       resolve_col(SemanticCol.RACE_DISCARD, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
                   ),
@@ -202,9 +203,11 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
     HtmlTableSpec(
         fleet=FleetType.HANDICAP,
         competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME, Col.PRE_SERIES_HANDICAP, Col.PRE_SERIES_HANDICAP_CONFIDENCE),
-        race_cols=(#
+        race_cols=(             #
+            Col.ELAPSED,
+            Col.CORRECTED_ELAPSED,
             resolve_col(SemanticCol.RACE_PLACE, fleet=FleetType.HANDICAP),
-            resolve_col(SemanticCol.RACE_POINTS, fleet=FleetType.HANDICAP),
+            # resolve_col(SemanticCol.RACE_POINTS, fleet=FleetType.HANDICAP),
             resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=FleetType.HANDICAP),
             Col.RACE_PERFORMANCE,
             Col.BLEND_FACTOR,

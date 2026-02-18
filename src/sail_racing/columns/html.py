@@ -27,32 +27,6 @@ def fmt_timedelta(x):
     return f"{h:02d}:{m:02d}:{s:02d}"
 
 
-# @dataclass(frozen=True)
-# class ColumnSpecDEPRECATED:
-#     """Column names for DataFrame and HTML display."""
-#     canonical: str  # DEPRECATE DataFrame column identifier
-#     display: tuple[str, str] #  DEPRECATE  (group, label) HTML column identifier e.g. ("Series", "Points") yapf: disable
-#     group: str | None = None  # placeholder, e.g. "Race" → "R1"
-#     label: str = ""
-#     kind: ColumnKind | None = None
-#     fmt: str | Callable | None = None  # for display in HTML
-#     css_class: str | None = None  # CSS class in table for HTML CSS decoration
-#     is_visible: bool = True
-
-# def display_key(self, race_label: str | None = None) -> ColumnKey:
-#     """DataFrame column selection key for display
-#     :param race_no: "R1", "R2"
-#     :returns:
-#     """
-#     # if self.is_race_data and race_label is None:
-#     #     raise ValueError("race_no required for race data column")
-#     # if self.is_race_data and race_label is not None:
-#     #     return (race_label, self.display)
-#     # else:
-#     logger.warning('FIXME: THINK THIS ONE THROUGH!')
-#     return self.display
-
-
 @dataclass(frozen=True)
 class ColumnSpec:
     """Column names for DataFrame and HTML display."""
@@ -73,38 +47,38 @@ HTML_COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.EVENT_TITLE:    ColumnSpec("Event", "Event"),
     Col.EVENT_VENUE:    ColumnSpec("Event", Col.EVENT_VENUE),
     # --------------------------------------------------------------
-    Col.BLEND_FACTOR:       ColumnSpec("_Race", Col.BLEND_FACTOR,      kind="float", fmt="{:.2f}"),
-    Col.CORRECTED_ELAPSED:  ColumnSpec("_Race", Col.CORRECTED_ELAPSED, kind="timedelta", fmt=fmt_timedelta),
-    Col.RACE_DISCARD:       ColumnSpec("_Race", "Discard",       kind="bool", is_visible=False), # REQUIRED BUT NEVER DISPLAYED.
-    Col.ELAPSED:            ColumnSpec("_Race", "Elapsed [s]",   kind="float", fmt="{:.1f}"),
-    Col.ELAPSED_TIME:       ColumnSpec("_Race", Col.ELAPSED_TIME, kind="timedelta", fmt=fmt_timedelta),
-    Col.HANDICAP_RACE_DISCARD:       ColumnSpec("_Race", "Hcp Discard",   kind="bool", is_visible=False), # REQUIRED BUT NEVER DISPLAYED.
-    Col.HANDICAP_RACE_PERFORMANCE:   ColumnSpec("_Race", "Hcp Performance",  kind="float", fmt="{:.3f}"),
-    Col.HANDICAP_RACE_PLACE:            ColumnSpec("_Race", "Hcp Place",      kind="string", fmt="{}"),
-    Col.HANDICAP_RACE_POINTS:           ColumnSpec("_Race", "Hcp Raw Points",  kind="float",  fmt="{:.1f}", css_class="highlight"),
-    Col.HANDICAP_CORRECTED_RACE_POINTS: ColumnSpec("_Race", "Hcp Cor. Points", kind="float",  fmt="{:.1f}", css_class="highlight"),
-    Col.HANDICAP_COMPACT_RACE_POINTS:   ColumnSpec("_Race", "Hcp Points",      kind="string", fmt="{}"),
-    Col.HANDICAP_PROGRESSIVE_POINTS:    ColumnSpec("_Race", "Hcp Prog. Pts",  kind="float", fmt="{:.1f}"),
-    Col.RACE_PLACE:              ColumnSpec("_Race", "Place",       kind="string", fmt="{}"), # place is a string e.g. DNF
-    Col.RACE_POINTS:             ColumnSpec("_Race", "Raw Points",  kind="float",  fmt="{:.1f}"),
-    Col.CORRECTED_RACE_POINTS:   ColumnSpec("_Race", "Cor. Points", kind="float",  fmt="{:.1f}"),
-    Col.COMPACT_RACE_POINTS:     ColumnSpec("_Race", "Points",      kind="string", fmt="{}"),
-    Col.RACE_PROGRESSIVE_POINTS: ColumnSpec("_Race", "Prog. Pts",   kind="float",  fmt="{:.1f}"),
-    Col.POST_RACE_HANDICAP:   ColumnSpec("_Race",  "Post-Race Hcp",   kind="float", fmt="{:.3f}"),
-    Col.POST_SERIES_HANDICAP: ColumnSpec("_Race",  "Post-Series Hcp", kind="float", fmt="{:.3f}"),
-    Col.PRE_RACE_HANDICAP:    ColumnSpec("_Race",  "Pre-Race Hcp",    kind="float", fmt="{:.3f}"),
-    Col.RACE_PERFORMANCE:     ColumnSpec("_Race",  "Race Performance", kind="float", fmt="{:.3f}"),
-    Col.SCORING_CODE:         ColumnSpec("_Race",  "Scoring Code",     kind="string", fmt="{}"),
-    Col.SCORING_PENALTY_OR_REDRESS: ColumnSpec("_Race",  "Penalty (or Redress)", kind="float", fmt="{:.1f}"),
+    Col.BLEND_FACTOR:       ColumnSpec("_Race", Col.BLEND_FACTOR,        kind="float", fmt="{:.2f}"),
+    Col.CORRECTED_ELAPSED:  ColumnSpec("_Race", "Corrected Elapsed [s]", kind="float", fmt="{:.1f}"),
+    Col.RACE_DISCARD:       ColumnSpec("_Race", "Discard",               kind="bool", is_visible=False), # REQUIRED BUT NEVER DISPLAYED.
+    Col.ELAPSED:            ColumnSpec("_Race", "Elapsed [s]",           kind="float", fmt="{:.1f}"),
+    Col.ELAPSED_TIME:       ColumnSpec("_Race", Col.ELAPSED_TIME,        kind="timedelta", fmt=fmt_timedelta),
+    Col.HANDICAP_RACE_DISCARD:          ColumnSpec("_Race", "Hcp Discard",        kind="bool", is_visible=False), # REQUIRED BUT NEVER DISPLAYED.
+    Col.HANDICAP_RACE_PERFORMANCE:      ColumnSpec("_Race", "Hcp Performance",    kind="float",  fmt="{:.3f}"),
+    Col.HANDICAP_RACE_PLACE:            ColumnSpec("_Race", "Hcp Place",          kind="string", fmt="{}"),
+    Col.HANDICAP_RACE_POINTS:           ColumnSpec("_Race", "Hcp Raw Points",     kind="float",  fmt="{:.1f}", css_class="highlight"),
+    Col.HANDICAP_CORRECTED_RACE_POINTS: ColumnSpec("_Race", "Hcp Cor. Points",    kind="float",  fmt="{:.1f}", css_class="highlight"),
+    Col.HANDICAP_COMPACT_RACE_POINTS:   ColumnSpec("_Race", "Hcp Points",         kind="string", fmt="{}"),
+    Col.HANDICAP_PROGRESSIVE_POINTS:    ColumnSpec("_Race", "Hcp Prog. Pts",      kind="float",  fmt="{:.1f}"),
+    Col.RACE_PLACE:                     ColumnSpec("_Race", "Place",              kind="string", fmt="{}"), # place is a string e.g. DNF
+    Col.RACE_POINTS:                    ColumnSpec("_Race", "Raw Points",         kind="float",  fmt="{:.1f}"),
+    Col.CORRECTED_RACE_POINTS:          ColumnSpec("_Race", "Cor. Points",        kind="float",  fmt="{:.1f}"),
+    Col.COMPACT_RACE_POINTS:            ColumnSpec("_Race", "Points",             kind="string", fmt="{}"),
+    Col.RACE_PROGRESSIVE_POINTS:        ColumnSpec("_Race", "Prog. Pts",          kind="float",  fmt="{:.1f}"),
+    Col.POST_RACE_HANDICAP:             ColumnSpec("_Race", "Post-Race Hcp",      kind="float",  fmt="{:.3f}"),
+    Col.POST_SERIES_HANDICAP:           ColumnSpec("_Race", "Post-Series Hcp",    kind="float",  fmt="{:.3f}"),
+    Col.PRE_RACE_HANDICAP:              ColumnSpec("_Race", "Pre-Race Hcp",       kind="float",  fmt="{:.3f}"),
+    Col.RACE_PERFORMANCE:               ColumnSpec("_Race", Col.RACE_PERFORMANCE, kind="float",  fmt="{:.3f}"),
+    Col.SCORING_CODE:                   ColumnSpec("_Race", Col.SCORING_CODE,     kind="string", fmt="{}"),
+    Col.SCORING_PENALTY_OR_REDRESS:     ColumnSpec("_Race", "Penalty (or Redress)", kind="float", fmt="{:.1f}"),
     # --------------------------------------------------------------
-    Col.SAIL_NO:              ColumnSpec("Competitor", Col.SAIL_NO,   kind="string"),
-    Col.BOAT_NAME:            ColumnSpec("Competitor", Col.BOAT_NAME, kind="string", css_class="left-align"),
-    Col.HELM:                 ColumnSpec("Competitor", Col.HELM,      kind="string", css_class="left-align"),
-    Col.CREW:                 ColumnSpec("Competitor", Col.CREW,      kind="string", css_class="left-align"),
-    Col.CLUB:                 ColumnSpec("Competitor", Col.CLUB,      kind="string", css_class="left-align"),
-    Col.PRE_SERIES_HANDICAP:  ColumnSpec("Competitor", "Pre-Series Hcp",  kind="float", fmt="{:.3f}"),
-    # --------------------------------------------------------------
+    Col.SAIL_NO:                        ColumnSpec("Competitor", Col.SAIL_NO,     kind="string"),
+    Col.BOAT_NAME:                      ColumnSpec("Competitor", Col.BOAT_NAME,   kind="string", css_class="left-align"),
+    Col.HELM:                           ColumnSpec("Competitor", Col.HELM,        kind="string", css_class="left-align"),
+    Col.CREW:                           ColumnSpec("Competitor", Col.CREW,        kind="string", css_class="left-align"),
+    Col.CLUB:                           ColumnSpec("Competitor", Col.CLUB,        kind="string", css_class="left-align"),
+    Col.PRE_SERIES_HANDICAP:            ColumnSpec("Competitor", "Pre-Series Hcp",  kind="float", fmt="{:.3f}"),
     Col.PRE_SERIES_HANDICAP_CONFIDENCE: ColumnSpec("Competitor", "Pre-Series Hcp Confidence",  kind="string", fmt="{}"),
+    # --------------------------------------------------------------
     Col.HANDICAP_NET_POINTS:  ColumnSpec("Series", "Hcp Points", kind="float", fmt="{:.1f}", css_class="highlight"),
     Col.NET_POINTS:           ColumnSpec("Series", "Points",     kind="float", fmt="{:.1f}", css_class="highlight"),
     Col.HANDICAP_NET_POINTS:  ColumnSpec("Series", "Hcp Points", kind="float", fmt="{:.1f}", css_class="highlight"), # FIXME
