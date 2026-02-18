@@ -137,8 +137,8 @@ class Normalise:
                 if regex.match(text):
                     return (canonical == "Yes")
         raise ValueError(
-            f"Unrecognised value {value!r}.\n"
-            f'Use "Yes" OR "No"'
+            f"Unrecognised value \"{value!r}\".\n"
+            f'Use "Yes" OR "No" instead.\n'
             f"See sheet '{sheet_name}' in workbook '{workbook_name}'.")
 
     @staticmethod

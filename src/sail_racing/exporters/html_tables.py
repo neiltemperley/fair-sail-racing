@@ -176,10 +176,10 @@ class HtmlTableSpec:
 HTML_TABLES: dict[str, HtmlTableSpec] = {
     "scratch_points":
     HtmlTableSpec(fleet=FleetType.SCRATCH,
-                  competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME, Col.HELM),
+                  competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW),
                   race_cols=(#
                       Col.ELAPSED_TIME,
-                      resolve_col(SemanticCol.RACE_PLACE, fleet=FleetType.SCRATCH),
+                      # resolve_col(SemanticCol.RACE_PLACE, fleet=FleetType.SCRATCH),
                       # resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=FleetType.SCRATCH),
                       resolve_col(SemanticCol.COMPACT_RACE_POINTS, fleet=FleetType.SCRATCH),
                       resolve_col(SemanticCol.RACE_DISCARD, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
@@ -188,7 +188,7 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
     ),
     "scratch_minimal":
     HtmlTableSpec(fleet=FleetType.SCRATCH,
-                  competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME),
+                  competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW),
                   race_cols=(#
                       #Col.ELAPSED_TIME,
                       #resolve_col(SemanticCol.RACE_PLACE, fleet=FleetType.SCRATCH),
