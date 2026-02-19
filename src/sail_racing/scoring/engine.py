@@ -6,12 +6,10 @@ from dataclasses import dataclass, field
 from functools import cmp_to_key
 from typing import TYPE_CHECKING
 
-# import numpy as np
 import pandas as pd
 
 from ..columns.canonical import Col
 from ..columns.semantic import SemanticCol, canonical
-#from .discards import Discards
 from ..utils import FleetType
 from .result import ScoreResult
 
@@ -65,7 +63,7 @@ class SeriesScorer:
         Complies with RRS: A2.1, A8.1 and A8.2
         """
         n_races = df_races_slice.index.get_level_values(0).nunique()
-        logger.debug(f'n_races \t= {n_races}')
+        # logger.debug(f'n_races \t= {n_races}')
         # self.fleet_prefix = "Handicap " if self.fleet == FleetType.HANDICAP else ""
         if self.fleet is FleetType.HANDICAP:
             n_discards, _ = self.series.handicap_settings.get_discards_allowed(
@@ -91,7 +89,6 @@ class SeriesScorer:
             # Want highest points then earliest races at end of the list! to comply with A2.1
             # Then we discard from the end of the list.
             dfb_sorted = df_boat.sort_values(
-                # by=[f"{self.fleet_prefix}Points", Col.RACE_NO],
                 by=[
                     f"{canonical(SemanticCol.CORRECTED_RACE_POINTS, fleet=self.fleet)}",
                     Col.RACE_NO
@@ -125,17 +122,6 @@ class SeriesScorer:
             #
             discarded_races = dfb_sorted.index.get_level_values(
                 Col.RACE_NO)[-n_discards:].tolist()  # only last items
-            # logger.debug(f'discarded_races \t= \n{discarded_races}')
-            # mask = dfb_sorted.index.get_level_values(Col.RACE_NO).isin(
-            #     discarded_races)
-            # Create annotation column to indicate which columns are discards:
-            # dfb_sorted[f"{self.fleet_prefix}Discard"] = False  # initialise
-            # dfb_sorted.loc[mask, f"{self.fleet_prefix}Discard"] = True
-            # Write back to the master DataFrame using the index
-            # df_races_slice.loc[
-            #     dfb_sorted.index[mask],
-            #     f"{self.fleet_prefix}Discard",
-            # ] = True
             # Capture discards:
             mask_discards = dfb_sorted.index.get_level_values(
                 Col.RACE_NO).isin(discarded_races)
@@ -158,9 +144,7 @@ class SeriesScorer:
                 Col.ID: boat_id,
                 "All Race Points": all_race_points,  # All races in order.  Same as A8.2 tie breaking.
                 f"{canonical(SemanticCol.TOTAL_POINTS, fleet=self.fleet)}": total_points,
-                # "Total Points": total_points,
                 f"{canonical(SemanticCol.NET_POINTS, fleet=self.fleet)}": net_points,
-                 # "Net Points": net_points,  #
                 "Dropped Races": discarded_races,
                 "Dropped Points": discarded_points,  # used for checking
                 "A8.1 Tie Break Races": tie_break_races,  # used for checking
@@ -279,38 +263,6 @@ class SeriesScorer:
             prev = rec
 
         return ranked_rows
-
-    def ranker_OLD(self, sorted_records):
-        """This will rank sorted records correctly
-        :param sorted_records: 
-        :returns: 
-
-        """
-        ranked = []
-        prev = None
-        rank = 0
-        position = 0
-
-        for rec in sorted_records:
-            position += 1
-
-            if prev is None:
-                rank = 1
-                tied = False
-            else:
-                cmp_result = self.compare_series_rows(prev, rec)
-                if cmp_result == 0:
-                    # True A8.3 tie
-                    tied = True
-                    # rank = previous position.
-                else:
-                    rank = position  # competition ranking (1,2,2,4)
-                    tied = False
-            ranked.append((rank, tied, rec))
-            prev = rec
-        return ranked
-
-
 
 @dataclass
 class HandicapScorer(SeriesScorer):

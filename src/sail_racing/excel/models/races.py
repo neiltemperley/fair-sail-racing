@@ -8,16 +8,15 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
-from tabulate import tabulate
 
-from ...code_specs import (ALL_INPUT_CODE_SPECS, RRS_CODE_SPECS,
-                           USER_CODE_SPECS, scoring_codes,
-                           scoring_codes_selection)
+from ...placing.code_specs import (ALL_INPUT_CODE_SPECS, RRS_CODE_SPECS,
+                                   USER_CODE_SPECS, scoring_codes,
+                                   scoring_codes_selection)
 from ...columns.canonical import Col
 from ...columns.semantic import canonical
 from ...utils import (SheetError, SheetWarning, create_unique_id_index,
                       order_columns, race_cols_order, sail_no_to_ID,
-                      format_time)
+                      format_time, issue_table)
 from ..specs.base import ScoringPenaltyRequirement, ValidTimeRequirement
 from ..specs.race import RACE
 from ..workbook import ExcelWorkbook
@@ -33,28 +32,6 @@ handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
-
-
-def issue_table(df_errors: pd.DataFrame) -> tuple[str, int]:
-    """Create a nice ascii table to show errors from a DataFrame.
-    :param df_errors: All errors in neat dataframe
-    :returns: ascii table as string
-    """
-    df_display = df_errors.copy()
-    # Get rid of NaNs NaTs for printing
-    df_display = df_display.astype(object).fillna("")
-    # Tidy ALL times prior to display:
-    df_display = df_display.map(format_time)
-    df_display.columns = [
-        textwrap.fill(str(col), width=9) for col in df_display.columns
-    ]
-    table_str = tabulate(
-        df_display,
-        headers="keys",  # use column names
-        tablefmt="grid",  # grid style with lines
-        showindex=False)  # include row index
-    table_str = "\n".join("  " + line for line in table_str.splitlines())
-    return table_str, len(df_errors)
 
 
 @dataclass

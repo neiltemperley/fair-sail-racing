@@ -1,18 +1,16 @@
 import logging
 import re
 import sys
+import textwrap
 import warnings
 from datetime import date, datetime, timedelta
 from enum import StrEnum
 
 import numpy as np
 import pandas as pd
+from tabulate import tabulate
 
 from .columns.canonical import Col
-
-#from sail_racing.seriesscorer import SeriesScorer
-
-# from tabulate import tabulate
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -21,7 +19,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.ERROR)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 race_cols_order = [
@@ -32,7 +30,7 @@ race_cols_order = [
     Col.CORRECTED_ELAPSED, Col.NOMINAL_HER, Col.HANDICAP_RACE_PLACE,
     Col.HANDICAP_RACE_POINTS, Col.HANDICAP_CORRECTED_RACE_POINTS,
     Col.PRE_RACE_HANDICAP, Col.RACE_PERFORMANCE, Col.NOMINAL_BLEND_FACTOR,
-    Col.BLEND_FACTOR, Col.POST_RACE_HANDICAP,
+    Col.AVERAGING, Col.BLEND_FACTOR, Col.POST_RACE_HANDICAP,
     Col.CORRECTED_ELAPSED_HARMONIC_MEAN, Col.HANDICAP_RACE_PERFORMANCE,
     Col.PERFORMANCE_INCREASE, "Mean Perf. Devn", Col.RACE_DISCARD,
     Col.HANDICAP_RACE_DISCARD
@@ -293,27 +291,27 @@ def create_unique_id_index(df: pd.DataFrame,
         logger.info(f'✅ No missing Sail Numbers in "{sheet_name}".')
 
     # Find duplicates:
-    duplicates = df[df[Col.ID].duplicated(keep=False)]
-    if not duplicates.empty:
-        raise SheetError(
-            f'Duplicate IDs based on Sail Numbers found!'
-            f'{df.loc[duplicates.index]}',
-            workbook_name=workbook_name,
-            sheet_name=sheet_name)
+    mask_duplicates = df[Col.ID].duplicated(keep=False)
+    if mask_duplicates.any():
+        # Generic list that can apply to different sheets:
+        columns = [
+            Col.SAIL_NO, Col.BOAT_NAME, Col.FINISH_TIME, Col.ELAPSED_TIME,
+            Col.SCORING_CODE
+        ]
+        error_columns = [c for c in columns if c in df.columns]
+        df_errors = pd.DataFrame(
+            df.loc[mask_duplicates,
+                   error_columns]).assign(Issue="Duplicate sail number!")
+        logger.debug("Probable incorrect entries:\n")
+        table_str, _ = issue_table(df_errors)
+        raise SheetError(f'Duplicate IDs based on Sail Numbers found!\n'
+                         "  Please fix and try again.\n" + table_str,
+                         workbook_name=workbook_name,
+                         sheet_name=sheet_name)
     else:
         logger.info(f'✅ All Sail Numbers are unique in "{sheet_name}"!')
     df = df.set_index(Col.ID)
     return df
-
-
-# def to_capitalized_with_spaces(s):
-#     # Add spaces before internal capitals (e.g. FinishTime → Finish Time)
-#     s = str(s)  # convert to string for safety
-#     s = re.sub(r'(?<=[a-z])([A-Z])', r' \1', s)
-#     # Replace underscores with spaces
-#     s = re.sub(r'[_\s]+', ' ', s.strip())
-#     # Title Case
-#     return s.title()
 
 
 def df_races_to_csv(df, basename="debug"):
@@ -325,3 +323,25 @@ def df_races_to_csv(df, basename="debug"):
     df.to_csv(filename, index=False)
     print(f"→ {filename}")
     return df
+
+
+def issue_table(df_errors: pd.DataFrame) -> tuple[str, int]:
+    """Create a nice ascii table to show errors from a DataFrame.
+    :param df_errors: All errors in neat dataframe
+    :returns: ascii table as string
+    """
+    df_display = df_errors.copy()
+    # Get rid of NaNs NaTs for printing
+    df_display = df_display.astype(object).fillna("")
+    # Tidy ALL times prior to display:
+    df_display = df_display.map(format_time)
+    df_display.columns = [
+        textwrap.fill(str(col), width=9) for col in df_display.columns
+    ]
+    table_str = tabulate(
+        df_display,
+        headers="keys",  # use column names
+        tablefmt="grid",  # grid style with lines
+        showindex=False)  # include row index
+    table_str = "\n".join("  " + line for line in table_str.splitlines())
+    return table_str, len(df_errors)

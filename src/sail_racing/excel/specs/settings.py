@@ -56,14 +56,12 @@ COMMON_SETTING_COLUMNS = {
         name=Col.UP_TO_INCLUDING_RACE,
         pattern=re.compile(r"^(Up to and including).*", re.I),
         column_width=10,
-        dtype="Int64",
         help="From previous Race Number up to and including this Race Number.",
         examples=[6, 99],
     ),
     Col.DISCARDS: ColumnSpec(
         name=Col.DISCARDS,
         pattern=re.compile(r"^(Discard).*", re.I),
-        dtype="Int64",
         help="Number of discards to apply.",
         examples=[1, 2],
     ),
@@ -74,7 +72,6 @@ SCRATCH_EXTRA_COLUMNS = {
         name=Col.COMMENT,
         pattern=re.compile(r"^(Comment|Note|Help)\s*.*", re.I),
         column_width=35,
-        dtype=str,
         help="Optional comment can be added here.",
         examples=["", ""],
         is_required=False,
@@ -86,7 +83,6 @@ HANDICAP_EXTRA_COLUMNS = {
             name=Col.HANDICAP_ESTABLISHMENT_RACES,
             pattern=re.compile(r"^Handicap\s*Establish.*", re.I),
             column_width=14,
-            dtype="Int64",
             help=
             "No. of additional handicap races to discard or drop when establishing a valid handicap.  Usually 1-3 extra discards. One is a minimum.",
             examples=[1, 2],
@@ -95,7 +91,6 @@ HANDICAP_EXTRA_COLUMNS = {
             name=Col.COMMENT_DISCARDS,
             pattern=re.compile(r"^(Comment|Note|Help)\s*-\s*[D].*", re.I),
             column_width=35,
-            dtype=str,
             help="Optional comment can be added here.",
             examples=[
                 "Unless confidence in \"Pre-Series Handicaps\" for ALL boats is High, we must have \"Handicap Establishment Races\" (HERs).",
@@ -107,7 +102,6 @@ HANDICAP_EXTRA_COLUMNS = {
             name=Col.HANDICAP_BLENDING_BALANCE,
             pattern=re.compile(r"^(Handicap\s+Blend).*", re.I),
             column_width=14,
-            dtype="string",  # better understands Python None and pd.NA for empty cells.
             value_range="Recommended, Identical",
             help=
             "Sets balance between Handicap Blend Factor applied for Improving vs Declining race performance.\n\n"
@@ -122,7 +116,6 @@ HANDICAP_EXTRA_COLUMNS = {
             name=Col.COMMENT,
             pattern=re.compile(r"^(Comment|Note)$", re.I),
             column_width=60,
-            dtype="string",
             is_required=False,
             help="Optional comment can be added here.",
             examples=["Recommend value assumes a worse-than-average performance is twice as likely as a better-than-average one."

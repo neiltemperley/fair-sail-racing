@@ -5,7 +5,6 @@ from typing import ClassVar
 
 import numpy as np
 import pandas as pd
-# from pandas.io.pytables import performance_doc
 from scipy.stats import hmean
 
 from .columns.canonical import Col
@@ -25,7 +24,8 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 @dataclass
 class HandicapModel:
 
-    def assign_blend_factors(self, df_races: pd.DataFrame):
+    def assign_blend_factors(self, df_races: pd.DataFrame,
+                             n_her_required: int) -> pd.DataFrame:
         raise NotImplementedError(
             f'Subclasses must implement "assign_blend_factors()"')
 
@@ -34,7 +34,8 @@ class HandicapModel:
         raise NotImplementedError(
             f'Subclasses must implement "calc_handicap_data()"')
 
-    def calculate_her(self, df_races: pd.DataFrame, n_her_required: int):
+    def calculate_her(self, df_races: pd.DataFrame,
+                      n_her_required: int) -> pd.DataFrame:
         """
         Calculate which races will be Handicap Establishment Races.
         For each boat, these are the first n_her_required races that have valid finishes.
@@ -43,7 +44,7 @@ class HandicapModel:
      
         :param df_races: 
         :param n_her_required: 
-        :returns: modified df_races with HERs marked.
+        :returns: modified df_races Col.VALID_COUNT and Col.NOMINAL_HER added.
 
         """
         # if self.fleet is not FleetType.HANDICAP:
@@ -59,8 +60,8 @@ class HandicapModel:
         # logger.debug(f'df_work[Col.VALID].head(10) \t= \n{df_work[Col.VALID].head(10)}')
         # Numpy sum won't work on pandas dtype:
         df_work[Col.VALID] = df_work[Col.VALID].astype(bool)
-        df_work[Col.HER_COUNT] = df_work.groupby(level=Col.ID)[Col.VALID].cumsum() # yapf: disable
-        df_work[Col.NOMINAL_HER] = (df_work[Col.VALID] & (df_work[Col.HER_COUNT] <= n_her_required))
+        df_work[Col.VALID_COUNT] = df_work.groupby(level=Col.ID)[Col.VALID].cumsum() # yapf: disable
+        df_work[Col.NOMINAL_HER] = (df_work[Col.VALID] & (df_work[Col.VALID_COUNT] <= n_her_required))
 
         her_counts: pd.Series = pd.Series(df_work.groupby(level=Col.ID)[Col.NOMINAL_HER].sum())
         assert her_counts.le(
@@ -184,40 +185,32 @@ class HandicapModel:
 class ProgressiveEMAHandicap(HandicapModel):
     competitors: pd.DataFrame
     blend_factor_adjustment_choice: str  # e.g. "Recommended"
-    blend_factor_adjustment: dict = field(init=False)
+    blend_factor_adjustment: dict = field(init=False) # Multiply blend factor by this factor before applying.
 
     BLEND_FACTOR_CONFIDENCES: ClassVar[dict] = {
         "zero": {
             "pattern": [1.0, 0.5, 0.3333, 0.3],
-            # "min_HERs": 2,      # FIXME DEPRECATED!! 2026-01-19 08:05
-            # "max_HERs": 3, # FIXME DEPRECATED!!2026-01-19 08:05
             "help":
             "Can't count first race.  Depending on series length, try not to count race two either.  Ideally shouldn't count third too.",
         },
         "low": {
             "pattern": [0.5, 0.3333, 0.3],
-            # "min_HERs": 1,
-            # "max_HERs": 2,
             "help":
             "Can't count first completed race; shouldn't count second either; handicaps are valid from 3rd completed race onward.",
         },
         "medium": {
             "pattern": [0.3333, 0.3],
-            # "min_HERs": 1,
-            # "max_HERs": 1,
             "help":
             "Can't count first completed race; handicaps are valid from 2nd completed race onward.",
         },
         "high": {
             "pattern": [0.3],
-            # "min_HERs": 0,
-            # "max_HERs": 0,
             "help":
             "No Handicap Establishment Races; handicaps are valid from 1st completed race onward.",
         },
     }                     # yapf: disable
     # --------------------------------------------------------------
-    # Multiply blend factor by this factor before applying.
+
     # We apply once HERs are complete.
     BLEND_FACTOR_ADJUSTMENTS: ClassVar[dict] = { #
         "Recommended": {"Increasing": 1.0, "Declining": 0.5}, # RYA 2025 values
@@ -240,7 +233,7 @@ class ProgressiveEMAHandicap(HandicapModel):
         self,
         new_performance: np.ndarray,
         old_performance: np.ndarray,
-        is_handicap_establishment_race: np.ndarray | bool = False
+        averaging_races: np.ndarray | bool = False
     ) -> np.ndarray:
         """
         We alter the nominal blend factor by this adjustment factor
@@ -253,7 +246,8 @@ class ProgressiveEMAHandicap(HandicapModel):
 
         :param new_performance: array of latest race performances
         :param old_performance: array of previous race performances
-        :param is_handicap_establishment_race: array of booleans or single bool
+        :param averaging_races: array of booleans or single bool indicating averaging in progress and
+        therefore don't apply blend factor adjustments.
         :returns: array of blend adjustment factors
         """
         # Ensure inputs are arrays
@@ -261,13 +255,13 @@ class ProgressiveEMAHandicap(HandicapModel):
         old_perf = np.asarray(old_performance)
 
         # Set default if is_handicap_establishment_race is a scalar:
-        if isinstance(is_handicap_establishment_race, bool):
+        if isinstance(averaging_races, bool):
             # Make an is_her array matching new_perf shape:
-            is_her = np.full_like(new_perf,
-                                  is_handicap_establishment_race,
+            is_averaging_races = np.full_like(new_perf,
+                                  averaging_races,
                                   dtype=bool)
         else:
-            is_her = np.asarray(is_handicap_establishment_race, dtype=bool)
+            is_averaging_races = np.asarray(averaging_races, dtype=bool)
 
         # Start blend adjustment factor with the default: increasing factor
         baf = np.full_like(new_perf,
@@ -280,28 +274,15 @@ class ProgressiveEMAHandicap(HandicapModel):
 
         # If it is a handicap establishment race we don't alter the nominal
         # Blend Factor by multiplying by baf < 1.0.
-        baf[is_her] = 1.0  # Overwrite values above.
+        baf[is_averaging_races] = 1.0  # Overwrite values above.
 
         # logger.debug(f'baf \t= \n{baf}')
         return baf
 
 
-#     def confidence_help_UNUSED(self, indent: str = "    "):
-#         s = (
-#             f"\
-# {indent}These values indicate your confidence in the Pre-Series Handicap for each boat.\n\
-# {indent}The higher the confidence the fewer 'Handicap Establishment Races' (HERs) required for a given competitor.\n\
-# {indent}Confidence: No of HERs\n\
-# {indent}High:       {self.BLEND_FACTOR_CONFIDENCES['high']['min_HERs']}..{self.BLEND_FACTOR_CONFIDENCES['high']['max_HERs']} {self.BLEND_FACTOR_CONFIDENCES['high']['help']}\n\
-# {indent}Medium:     {self.BLEND_FACTOR_CONFIDENCES['medium']['min_HERs']}..{self.BLEND_FACTOR_CONFIDENCES['medium']['max_HERs']} {self.BLEND_FACTOR_CONFIDENCES['medium']['help']}\n\
-# {indent}Low:        {self.BLEND_FACTOR_CONFIDENCES['low']['min_HERs']}..{self.BLEND_FACTOR_CONFIDENCES['low']['max_HERs']}    {self.BLEND_FACTOR_CONFIDENCES['high']['help']}\n\
-# {indent}Zero:       {self.BLEND_FACTOR_CONFIDENCES['zero']['min_HERs']}..{self.BLEND_FACTOR_CONFIDENCES['zero']['max_HERs']}    {self.BLEND_FACTOR_CONFIDENCES['high']['help']}\n\
-#         "
-#         )
 
-#         return s
-
-    def assign_blend_factors(self, df_races: pd.DataFrame):
+    def assign_blend_factors(self, df_races: pd.DataFrame,
+                      n_her_required: int) -> pd.DataFrame:
         """
         Assign blend factors and HER flags to all boats in a MultiIndex df_races.
         Assumes Col.ID is in the index and Col.RACE_NO is a column.
@@ -323,16 +304,10 @@ class ProgressiveEMAHandicap(HandicapModel):
             :param df_boat: all races for one boat
             :returns: df_boat with added HER and Blend Factor columns
             """
-
             # df_boat is all races for one boat
             boat_id = df_boat.name  # this is the ID when using groupby(level=Col.ID)
-            # self.check_confidence(df_boat, Path("~"), sheetname = "xxx")
             sail_no = self.competitors.loc[boat_id, Col.SAIL_NO]
-
-            # confidence = self.competitors.loc[boat_id, "Pre-Series Handicap Confidence"]
-            confidence = self.competitors.loc[
-                boat_id,
-                canonical(Col.PRE_SERIES_HANDICAP_CONFIDENCE)]
+            confidence = self.competitors.loc[boat_id, Col.PRE_SERIES_HANDICAP_CONFIDENCE]
 
             # Collapse Series → scalar
             if isinstance(confidence, pd.Series):
@@ -362,46 +337,31 @@ class ProgressiveEMAHandicap(HandicapModel):
             except KeyError as exc:
                 raise KeyError(
                     f"Invalid confidence level {confidence!r} "
-                    f"for Sail No \"{sail_no}\", boat_id=\"{boat_id}\""
+                    f"for \"{Col.SAIL_NO}\" \"{sail_no}\", boat_id=\"{boat_id}\""
                 ) from exc
 
-            factor_idx = 0
-            used_factors: list[float] = []
-            nominal_her_flags = []
-            # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False):
+            # Compute indices, capped at last list index:
+            blend_factor_indices = np.clip(df_boat[Col.VALID_COUNT] - 1, 0, len(blend_factors) - 1)
+            # Assign values from list:
+            # NOte: until Col.VALID_COUNT ==1, index = 0...
+            df_boat[Col.NOMINAL_BLEND_FACTOR] = np.array(blend_factors)[blend_factor_indices]
+            # True when applying a PROGRESSIVE_BLEND_FACTOR to create an average handicap.
+            df_boat[Col.AVERAGING] = ((df_boat[Col.VALID_COUNT] > 0) &
+                                      (df_boat[Col.VALID_COUNT] < len(blend_factors)))
+            # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
             #     logger.debug(f'df_boat \t= \n{df_boat}')
-            #     df_boat.info()
-            for _, row in df_boat.iterrows():
-                if row.get(Col.VALID) == True:
-                    if factor_idx < len(blend_factors):
-                        used_factors.append(blend_factors[factor_idx])
-                        nominal_her_flags.append(
-                            True)  # Old technique this is DEPRECATED
-                        factor_idx += 1
-                    else:
-                        used_factors.append(blend_factors[-1])
-                        nominal_her_flags.append(
-                            False)  # Old technique this is DEPRECATED
-                else:  # not a valid race
-                    used_factors.append(np.nan)  # must be nan not pd.NA
-                    nominal_her_flags.append(False)
-                    # her_flags.append(factor_idx < len(blend_factors))
-            # --------------------------------------------------------------
-            # Update
-            df_boat[canonical(Col.NOMINAL_BLEND_FACTOR)] = used_factors
-            # Old technique this is DEPRECATED
-            # df_boat[canonical(Col.NOMINAL_HER)] = nominal_her_flags
-            # logger.debug(f'df_boat \t= \n{df_boat}')
             return df_boat
 
         # ==============================================================
+        # Creates Col.VALID_COUNT and Col.NOMINAL_HER:
+        df_races = self.calculate_her(df_races, n_her_required=n_her_required)
         # Apply per boat (groupby the ID index level)
         # Sort in place
         df_races.sort_values(Col.RACE_NO, inplace=True)
         # Add these columns for updating by assign_boat_factors()
-        # df_races["HER"] = False  # initialise all to False
-        df_races["Nominal Blend Factor"] = np.nan
-        df_races["Blend Factor"] = np.nan  # actual one used
+        df_races[Col.NOMINAL_BLEND_FACTOR] = np.nan
+        df_races[Col.BLEND_FACTOR] = np.nan  # actual one used
+        df_races[Col.AVERAGING] = False
         df_races.update(
             df_races.groupby(level=Col.ID,
                              group_keys=False).apply(assign_boat_factors))
@@ -448,9 +408,7 @@ class ProgressiveEMAHandicap(HandicapModel):
             df_races.loc[(race_n, ids_valid), Col.CORRECTED_ELAPSED] = (
                 df_races.loc[(race_n, ids_valid), Col.ELAPSED] *
                 df_races.loc[(race_n, ids_valid), Col.PRE_RACE_HANDICAP])
-            df_races.loc[(
-                race_n, ids_invalid
-            ), Col.CORRECTED_ELAPSED] = np.nan  # df_races.loc[(race_n, ids_invalid), pd.NA]
+            df_races.loc[(race_n, ids_invalid), Col.CORRECTED_ELAPSED] = np.nan
 
             # Harmonic mean of corrected times
             corrected_elapsed = df_races.loc[(race_n, ids_valid),
@@ -473,17 +431,16 @@ class ProgressiveEMAHandicap(HandicapModel):
                 Col.HANDICAP_RACE_PERFORMANCE] = harmonic_mean / corrected_elapsed
 
             # Blend update
-            blend_factor = df_races.loc[(race_n, ids_valid),
-                                        canonical(Col.NOMINAL_BLEND_FACTOR)]
+            nominal_blend_factors = df_races.loc[(race_n, ids_valid),
+                                        Col.NOMINAL_BLEND_FACTOR]
 
-            blend_adjustment_factor = self.blend_adjustment_factor_vector(
+            blend_adjustment_factors = self.blend_adjustment_factor_vector(
                 df_races.loc[(race_n, ids_valid), Col.RACE_PERFORMANCE],
                 df_races.loc[(race_n, ids_valid), Col.PRE_RACE_HANDICAP],
-                df_races.loc[(race_n, ids_valid),
-                             canonical(Col.NOMINAL_HER)])
-            adjusted_blend_factor = blend_adjustment_factor * blend_factor
+                df_races.loc[(race_n, ids_valid), Col.AVERAGING])
+            adjusted_blend_factor = blend_adjustment_factors * nominal_blend_factors
             df_races.loc[(race_n, ids_valid),
-                         "Blend Factor"] = adjusted_blend_factor
+                         Col.BLEND_FACTOR] = adjusted_blend_factor
 
             df_races.loc[(race_n, ids_valid), Col.POST_RACE_HANDICAP] = (
                 df_races.loc[(race_n, ids_valid), Col.PRE_RACE_HANDICAP] *

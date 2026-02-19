@@ -13,7 +13,7 @@ from openpyxl.utils import get_column_letter
 
 from ...columns.semantic import canonical
 from ...columns.canonical import Col
-from ...utils import create_unique_id_index, SheetError
+from ...utils import create_unique_id_index, SheetError, issue_table
 from ..specs.competitors import COMPETITORS
 from ..workbook import ExcelWorkbook
 from .base import Sheet
@@ -47,6 +47,7 @@ class CompetitorsSheet(Sheet):
 
     def validate(self):
         super().validate()
+        self.validate_pre_series_handicap_confidences()
         include_mask = self.df[Col.REGISTERED] == True
         if not include_mask.any():
             logger.error(
@@ -58,30 +59,73 @@ class CompetitorsSheet(Sheet):
                 sheet_name=self.sheet_name,
             )
 
+    def validate_pre_series_handicap_confidences(self):
+        """Ensure the SCORING_CODE and SCORING_PENALTY_OR_REDRESS and
+        Col.FINISH_TIME OR `Col.ELAPSED_TIME` are a valid match.
+        Assumes codes are valid.
+        """
+        confidences = self.df[Col.PRE_SERIES_HANDICAP_CONFIDENCE]
+        pre_series_handicaps = self.df[Col.PRE_SERIES_HANDICAP]
+        ZERO_CONFIDENCE = "Zero"
+        # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+        invalids: dict[str, dict] = {}
+        # --------------------------------------------------------------
+        mask_zero = confidences == ZERO_CONFIDENCE
+        mask_invalid = mask_zero & (pre_series_handicaps.notna()
+                                    & (pre_series_handicaps != 1.0)
+                                    )  # brackets ensure precedence!
+        if mask_invalid.any():
+            key = ZERO_CONFIDENCE
+            invalids[key] = {
+                "issue": f'"{ZERO_CONFIDENCE}" requires blank "{Col.PRE_SERIES_HANDICAP}" or "{Col.PRE_SERIES_HANDICAP}" = 1.0!',
+                "mask": mask_invalid,  # error condition.
+                "report_cols": ([
+                    Col.SAIL_NO, Col.BOAT_NAME, Col.PRE_SERIES_HANDICAP,
+                    Col.PRE_SERIES_HANDICAP_CONFIDENCE
+                ])
+            }              # yapf: disable
+        # ==============================================================
+        # Build an error dataframe for each category of error found:
+        error_dfs = []
+
+        for rule_key, rule in invalids.items():
+            mask = rule["mask"]  # apply mask
+            if not mask.any():
+                continue  # skip rules with no violations
+            df_invalids = self.df.loc[mask, rule["report_cols"]].copy()
+            df_invalids["error_id"] = rule_key
+            df_invalids[Col.ISSUE] = rule["issue"]
+            error_dfs.append(df_invalids)
+
+        if error_dfs:
+            df_errors = pd.concat(error_dfs, ignore_index=True)
+            ordered_cols = [
+                col for col in self.df.columns if col in df_errors.columns
+            ]
+            if Col.ISSUE in df_errors.columns:
+                ordered_cols.append(Col.ISSUE)
+            df_errors = pd.DataFrame(df_errors[ordered_cols])
+            logger.debug("Probable incorrect entries:\n")
+            table_str, _ = issue_table(df_errors)
+            raise SheetError(
+                "Probable incorrect or conflicting competitor entry data:\n"
+                "  Please fix and try again.\n" + table_str,
+                workbook_name=self.workbook_name,
+                sheet_name=self.sheet_name)
+        else:
+            df_errors = pd.DataFrame()  # no errors
+        return
+
     def process(self) -> pd.DataFrame:
         """Create index ready for matching to Race Sheets
             """
         # We'll use this to write back Post-Series Handicap to each competitor:
-        self.df["_excel_row"] = range(2, 2 + len(self.df))
+        self.df[Col.EXCEL_ROW] = range(2, 2 + len(self.df))
         # Remove rows with missing Sail No
         self.df = self.df.dropna(subset=[Col.SAIL_NO])
         self.df = create_unique_id_index(self.df,
                                          workbook_name=self.workbook_name,
                                          sheet_name=self.sheet_name)
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None,
-        #                        "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'Competitor self.df \t= \n{self.df}')
-        # logger.debug(f'self.df.types \t= {self.df.dtypes}')
-        logger.warning('FIXME: Kludge')
-        # Ensure pandas is not fooled by contents:
-        if Col.COMMENT in self.df.columns:
-            self.df = self.df.astype({
-                Col.COMMENT: str,  # coerce type
-            })
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None,
-        #                        "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'Competitor self.df \t= \n{self.df}')
-        # logger.debug(f'self.df.types \t= {self.df.dtypes}')
         return self.df
 
     @staticmethod
@@ -131,14 +175,15 @@ class CompetitorsSheet(Sheet):
         # Write headers
         ws[f"{col_letter}1"].value = post_series_handicap_with_date
         ws[f"{col_letter}1"].comment = Comment(
+            f"Date: {date.today().isoformat()}\n"
             "Calculated value at end of this series.\n"
             "Use this as input for the next (future) series and consider setting "
-            "each corresponding \"Pre-Series Handicap Confidence\" = \"High\".",
+            f"each corresponding \"{Col.PRE_SERIES_HANDICAP_CONFIDENCE}\" = \"High\".",
             "sail_racing")
 
         # Write values (row index alignment assumed)
         for _, row in df_competitors.iterrows():
-            excel_row = int(row["_excel_row"])
+            excel_row = int(row[Col.EXCEL_ROW])
             value = row[post_series_handicap]
             cell = ws[f"{col_letter}{excel_row}"]
             cell.value = value

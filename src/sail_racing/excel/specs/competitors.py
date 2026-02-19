@@ -18,7 +18,6 @@ COMPETITORS = SheetSpec(
         Col.SAIL_NO: ColumnSpec(
             name=Col.SAIL_NO,
             pattern=re.compile(r"^(Sail\s*No|Sail\s*Number|Number|ID)", re.I),
-            dtype="string",
             help="Sail number.  Must be unique to this boat.",
             examples=["2872", "AUS 1885", "1234", "5678", "AUS 98765"],
             normalise_data_fn=Normalise.sail_no,
@@ -26,7 +25,6 @@ COMPETITORS = SheetSpec(
         Col.BOAT_NAME: ColumnSpec(
             name=Col.BOAT_NAME,
             pattern=re.compile(r"^(Boat|Name).*", re.I),
-            dtype=str,
             help="Name of the boat.",
             examples=[
                 "Victory", "Mars", "Conquerer", "Slowly Doesit", "Downside Up"
@@ -35,7 +33,6 @@ COMPETITORS = SheetSpec(
         Col.HELM: ColumnSpec(
             name=Col.HELM,
             pattern=re.compile(r"^(Helm|Skipper).*", re.I),
-            dtype=str,
             help="Skipper or helm's full name.",
             examples=[
                 "Horatio Nelson", "George Duff", "Israel Pellew", "Hedy Lamar", "Yahoo Serious"
@@ -44,7 +41,6 @@ COMPETITORS = SheetSpec(
         Col.CREW: ColumnSpec(
             name=Col.CREW,
             pattern=re.compile(r"^(Crew).*", re.I),
-            dtype=str,
             help="Crew's full name.",
             examples=[
                 "Tom Hardy", "William Hennah", "John Tancock", "Frank Lamar", "Charles Chaplin"
@@ -53,7 +49,6 @@ COMPETITORS = SheetSpec(
         Col.CLUB: ColumnSpec(
             name=Col.CLUB,
             pattern=re.compile(r"^(Club).*", re.I),
-            dtype=str,
             help="Boat's club's full name with Sailing Club abbreviated to SC.",
             examples=[
                 "Stormy Bay SC", "Quiet Bay SC", "Dumpy Waves SC", "Choppy Seas SC", "Balmy Waters SC"
@@ -62,7 +57,6 @@ COMPETITORS = SheetSpec(
         Col.PRE_SERIES_HANDICAP: ColumnSpec(
             name=Col.PRE_SERIES_HANDICAP,
             pattern=re.compile(r"^(Pre-Series\s+Handicap)", re.I),
-            dtype="Float64",
             column_width=10,  # Excel template
             cell_number_format="0.000",  # Excel template
             help="Performance handicap.\n\n"
@@ -74,8 +68,6 @@ COMPETITORS = SheetSpec(
             name=Col.PRE_SERIES_HANDICAP_CONFIDENCE,
             pattern=re.compile(r"^(Pre-Series\s+Handicap\s+Confidence)", re.I),
             column_width=10,
-            dtype=
-            "string",
             is_required=True,
             help=
             f"Confidence level in \"{Col.PRE_SERIES_HANDICAP}\" of (which might be an estimate).\n\n"
@@ -91,7 +83,6 @@ COMPETITORS = SheetSpec(
             name=Col.REGISTERED,
             pattern=re.compile(r"^(Register|Include).*", re.I),
             column_width=10,
-            dtype="string",
             is_required=True,
             help=
             "Whether this competitor was registered for this event.\n"
@@ -100,22 +91,10 @@ COMPETITORS = SheetSpec(
             examples=["Yes", "No", "Yes", "Yes", "Yes"],
             normalise_data_fn=Normalise.yes_no_value,
         ),
-        # "Member": ColumnSpec(
-        #     name="Member",
-        #     pattern=re.compile(r"^(Member).*", re.I),
-        #     column_width=10,
-        #     dtype="string",
-        #     is_required=False,
-        #     help=
-        #     "DEPRECATED! Whether this boat is a member of the organising body instead of a visitor.\nYes OR No.",
-        #     examples=["Yes", "Yes", "Yes", "No", "Yes"],
-        #     normalise_data_fn=Normalise.yes_no_value,
-        # ),
         Col.COMMENT: ColumnSpec(
             name=Col.COMMENT,
             pattern=re.compile(r"^(Comment).*", re.I),
             column_width=40,
-            dtype="string",
             is_required=False,
             help="Optional comment can be added here.",
             examples=[

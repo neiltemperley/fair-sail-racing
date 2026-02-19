@@ -14,7 +14,7 @@ from pprint import pformat
 
 import pandas as pd
 
-from ..code_specs import scoring_codes
+from ..placing.code_specs import scoring_codes
 from ..columns.canonical import Col
 from ..utils import SheetError, SheetWarning, format_time
 from .specs.base import ColumnSpec
@@ -50,7 +50,7 @@ class Validator:
     @staticmethod
     def validate_column_names(
         df: pd.DataFrame,
-        specs: dict[str, ColumnSpec],
+        specs: dict[Col, ColumnSpec],
         workbook_name: str,
         sheet_name: str,
     ):
@@ -111,8 +111,13 @@ class Validator:
 
         # --------------------------------------------------------------
         # Columns that exist but didn't match any spec
+        # If they consist of a datetime convert back to string.
         unmatched_columns = [
             format_time(col) for col in df.columns if col not in used_columns
+        ]
+        # Don't report those starting with '#'
+        unmatched_columns = [
+            c for c in unmatched_columns if not c.startswith("#")
         ]
         if unmatched_columns:
             logger.debug(f'Extra column(s) found that are ignored.')

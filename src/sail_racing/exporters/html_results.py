@@ -521,7 +521,7 @@ class HTMLResultsExporter(Exporter):
         #     logger.debug(f'styler \t= \n{styler}')
         html_table = styler.to_html()
         #
-        # --------------------------------------------------------------
+        # ==============================================================
         path_temp: Path = self._path(f"{self.filename}")
         tmp_path = path_temp.with_name(f"z{path_temp.stem}-tmp.xlsx")
         # df_display = df_display.astype(object).fillna("")
@@ -635,111 +635,6 @@ class HTMLResultsExporter(Exporter):
         # logger.debug(f'df_display .types \t= \n{df_display .dtypes}') # or df.dtypes["A"]
 
         return df_display
-
-    # def build_display_frame_OLD(self, series: Series,
-    #                         table_spec: HtmlTableSpec) -> pd.DataFrame:
-    #     """
-    #     Assemble full regatta-style DataFrame formatted table with metadata, race data,
-    #     and summary columns.
-    #     NOTE: Changes from canonical to display names for all columns!!!
-    #     No formatting.
-    #     :param series:
-    #     :param table_spec: Specification for this table.
-    #     :returns: display DataFrame with display column names.
-    #     """
-    #     fleet = table_spec.fleet
-    #     df_scores, df_races = self.score(series, table_spec)
-
-    #     # Create compact scoring column
-    #     # df_races[Col.COMPACT_RACE_POINTS] = df_races[Col.CORRECTED_RACE_POINTS].astype(str)
-    #     # mask = df_races[Col.SCORING_CODE].notna()
-    #     # df_races.loc[mask, Col.COMPACT_RACE_POINTS] = df_races.loc[mask, Col.COMPACT_RACE_POINTS] + "\n" + df_races.loc[mask, Col.SCORING_CODE]
-    #     # with pd.option_context("display.max_rows", 60, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #     #     logger.debug(f'df_races \t= \n{df_races}')
-
-    #     # ==============================================================
-    #     # RESHAPE
-    #     # --------------------------------------------------------------
-    #     # NOTE: Column order matches table_spec.XXXX_columns order!
-    #     # Identify per-race data columns (exclude index levels)
-    #     # --------------------------------------------------------------
-    #     # SWITCH FROM CANONICAL TO DISPLAY NAMES:
-    #     df_races = df_races.copy()
-    #     # logger.debug(f'table_spec.race_columns \t= \n{table_spec.race_cols}')
-
-    #     # race_col_specs = [
-    #     #     resolve_column(c, table_spec.fleet)
-    #     #     for c in table_spec.race_columns
-    #     # ]
-    #     race_cols = table_spec.race_cols
-
-    #     race_renamer = rename_canonical_to_display_OLD(race_cols)
-    #     df_races = df_races.rename(columns=race_renamer)
-    #     # all_race_cols = [spec.display[1] for spec in race_cols]
-    #     # race_cols = [c for c in all_race_cols if c in df_races.columns]
-    #     race_colspecs = [HTML_COLUMN_SPECS[c] for c in table_spec.race_cols
-    #                      if HTML_COLUMN_SPECS[c].label in df_races.columns]
-    #     # --------------------------------------------------------------
-    #     # SWITCH FROM CANONICAL TO DISPLAY NAMES:
-    #     df_competitors = series.df_competitors.copy()
-
-    #     # competitor_cols = table_spec.competitor_cols
-    #     # competitor_col_specs = [
-    #     #     resolve_column(c, table_spec.fleet)
-    #     #     for c in table_spec.competitor_cols
-    #     # ]
-    #     competitor_renamer = rename_canonical_to_display_OLD(table_spec.competitor_cols)
-    #     df_competitors = df_competitors.rename(columns=competitor_renamer)
-    #     df_registered = df_competitors.loc[df_competitors[Col.REGISTERED]].copy()
-
-    #     # all_competitor_cols = [spec.display[1] for spec in competitor_col_specs]
-    #     # competitor_cols = [c for c in all_competitor_cols if c in df_competitors.columns] # yapf: disable
-    #     competitor_colspecs = [HTML_COLUMN_SPECS[c] for c in table_spec.competitor_cols
-    #                            if HTML_COLUMN_SPECS[c].label in df_competitors.columns]
-    #     # --------------------------------------------------------------
-    #     # NOTE: PIVOT REQUIRES UNIQUE DISPLAY NAMES!!
-    #     df_display = pivot_and_merge_competitors_OLD(df_races,
-    #                                              # df_competitors,
-    #                                              df_registered,
-    #                                              race_colspecs,
-    #                                              competitor_colspecs)
-    #     with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #         logger.debug(f'df_display \t= \n{df_display}')
-    #     # ==============================================================
-    #     # Add series summary columns from df_scores
-    #     # NOTE: Take care to switch to display names!
-    #     # Add series summary columns from df_scores
-    #     # nk = COLUMN_SPECS[Col.RANK][fleet]
-    #     rank_colspec = html_colspec(Col.RANK)
-    #     rank_col = (rank_colspec.group, rank_colspec.label)
-
-    #     if Col.RANK.value in df_scores.columns:
-    #         df_display.insert(
-    #             0,
-    #             rank_col,
-    #             df_scores[Col.RANK],  # type: ignore
-    #         )
-    #     #  col_net_points = resolve_col(SemanticCol.NET_POINTS, fleet=fleet)
-    #     col_net_points = canonical(SemanticCol.NET_POINTS, fleet=fleet)
-    #     points_colspec = html_colspec(SemanticCol.NET_POINTS, fleet=fleet)
-    #     points_col = (points_colspec.group, points_colspec.label)
-    #     if col_net_points in df_scores.columns:
-    #         df_display.insert(
-    #             len(df_display.columns), # RHS.
-    #             points_col,
-    #             df_scores[col_net_points],  # type: ignore
-    #         )
-
-    #     # Sort by rank if available
-    #     if rank_col in df_display.columns:
-    #         df_display = df_display.sort_values(rank_col)
-
-    #     # --------------------------------------------------------------
-    #     # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #     #     logger.debug(f'df_display  \t= \n{df_display }')
-    #     # logger.debug(f'df_display .types \t= \n{df_display .dtypes}') # or df.dtypes["A"]
-
-    #     return df_display
 
     def score(
         self,

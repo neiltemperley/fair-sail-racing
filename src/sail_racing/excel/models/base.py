@@ -19,7 +19,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.ERROR)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -57,6 +57,10 @@ class Sheet:
         # # missing = { name for name, spec in expected.items()
         # #     if not spec.optional and name not in actual}
 
+        logger.warning('FIXME: Maybe check this later!')
+        # Normalise empty strings, "", " ", "\t", "\n" etc to pd.NA
+        self.df = self.df.replace(r'^\s*$', pd.NA, regex=True)
+
         expected_columns = {
             spec.name: spec
             for spec in self.SPEC.columns.values()
@@ -93,6 +97,7 @@ class Sheet:
                                         workbook_name=self.workbook_name,
                                         sheet_name=self.sheet_name)
         for spec in self.SPEC.columns.values():
+
             if not spec.validate_data_fn:
                 continue
 

@@ -73,7 +73,8 @@ class ColumnSpec:
     """
     name: str  # canonical name used by my code
     pattern: Pattern  # regexp matches
-    dtype: Union[str, type]  # Prefer: str, Int64, Float64 etc
+    # dtype_DEPRECATED: Union[
+    #     str, type] | None = None  # Prefer: str, Int64, Float64 etc
     # Convert to canonical dataframe values, e.g. datetime to timedelta
     normalise_data_fn: Callable[[object], object | None] | None = None
     validate_data_fn: Callable[[object], object

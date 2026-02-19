@@ -1,9 +1,9 @@
 """Schema Only for one a Race sheet of "Race 1", "Race 2" etc."""
 import re
 
-from ...code_specs import (RRS_CODE_SPECS, USER_CODE_SPECS,
-                           SCORING_PENALTY_CODES, scoring_codes,
-                           scoring_codes_short_help)
+from ...placing.code_specs import (RRS_CODE_SPECS, USER_CODE_SPECS,
+                                   SCORING_PENALTY_CODES, scoring_codes,
+                                   scoring_codes_short_help)
 from ...columns.canonical import Col
 from ..normalise import Normalise
 from ..validation import Validator
@@ -34,7 +34,6 @@ RACE = SheetSpec(
         Col.SAIL_NO: ColumnSpec(
             name=Col.SAIL_NO,
             pattern=re.compile(r"^(Sail\s*No|Sail\s*Number|Number).*", re.I),
-            dtype=str,
             normalise_data_fn=Normalise.sail_no,
             help=
             "Sail Number. Can be anything BUT...\nMust match Sail Number in Competitors sheet!",
@@ -45,7 +44,6 @@ RACE = SheetSpec(
         Col.START_DATE: ColumnSpec(
             name=Col.START_DATE, # "Start Date",
             pattern=re.compile(r"^(Start\s+Date).*", re.I),
-            dtype=object,
             normalise_data_fn=Normalise.excel_date_value,
             cell_number_format="YYYY-MM-DD",
             column_width=12,
@@ -58,7 +56,6 @@ RACE = SheetSpec(
         Col.START_TIME: ColumnSpec(
             name=Col.START_TIME, # "Start Time",
             pattern=re.compile(r"^(Start\s+Time).*", re.I),
-            dtype=object,
             normalise_data_fn=Normalise.excel_time_value,
             cell_number_format="hh:mm:ss",
             column_width=12,
@@ -72,7 +69,6 @@ RACE = SheetSpec(
         Col.FINISH_TIME: ColumnSpec(
         name=Col.FINISH_TIME, # "Finish Time",
             pattern=re.compile(r"^(Fin|Finish)\s*(T|Time).*", re.I),
-            dtype=object,
             normalise_data_fn=Normalise.finish_or_elapsed_time_value,
             validate_data_fn=Validator.finish_or_elapsed_time_value,
             is_required=False,
@@ -90,7 +86,6 @@ RACE = SheetSpec(
         Col.ELAPSED_TIME: ColumnSpec(
             name=Col.ELAPSED_TIME, # "Elapsed Time",
             pattern=re.compile(r"^(Elapsed).*", re.I),
-            dtype=object,  # "Float64",
             normalise_data_fn=Normalise.finish_or_elapsed_time_value,
             validate_data_fn=Validator.finish_or_elapsed_time_value,
             is_required=False,
@@ -108,7 +103,6 @@ RACE = SheetSpec(
         Col.SCORING_CODE: ColumnSpec(
             name=Col.SCORING_CODE,
             pattern=re.compile(r"^(Scoring|Fin|Finish)\s*(C).*", re.I),
-            dtype="string",
             normalise_data_fn=Normalise.scoring_code,
             #validate_data_fn=Validator.scoring_code, # Validate done elsewhere!
             is_required=True,
@@ -127,7 +121,6 @@ RACE = SheetSpec(
         Col.SCORING_PENALTY_OR_REDRESS: ColumnSpec(
             name=Col.SCORING_PENALTY_OR_REDRESS,
             pattern=re.compile(r"^(Scoring)\s*(P).*", re.I),
-            dtype="Float64",
             #normalise_data_fn=Normalise.scoring_code,
             #validate_data_fn=Validator.scoring_code,
             #is_required=True,
@@ -150,7 +143,6 @@ RACE = SheetSpec(
             name=Col.COMMENT,
             pattern=re.compile(r"^(Comment|Note).*", re.I),
             column_width=70,
-            dtype="string",
             is_required=False,
             help="Optional comment can be added here.",
             examples=[

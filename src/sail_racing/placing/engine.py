@@ -7,11 +7,9 @@ from typing import TYPE_CHECKING
 
 import pandas as pd
 
-from ..code_specs import scoring_codes_selection
+from ..placing.code_specs import scoring_codes_selection
 from ..columns.canonical import Col
 from ..columns.semantic import SemanticCol, canonical
-# from ..exporters.html_tables import Col
-#from .discards import Discards
 from ..utils import FleetType
 
 if TYPE_CHECKING:
@@ -200,26 +198,6 @@ class RacePlacings:
             #upd = pd.concat([non_empty(df_places), non_empty(df_non_places)])
             upd = pd.concat([df_places, df_non_places])
 
-            # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            #      logger.debug(f'upd \t= \n{upd}')
-            #      logger.debug(f'upd.types \t= \n{upd.dtypes}')
-            #      logger.debug(f'non_empty(df_places) \t= \n{non_empty(df_places)}') # yapf: disable
-            #      logger.debug(f'non_empty(df_places).types \t= \n{non_empty(df_places).dtypes}') # yapf: disable
-            #      logger.debug(f'non_empty(df_non_places) \t= \n{non_empty(df_non_places)}')      # yapf: disable
-            #      logger.debug(f'non_empty(df_non_places) \t= \n{non_empty(df_non_places).dtypes}') # yapf: disable
-
-            # for col in upd.columns.intersection(df.columns):
-            #     if upd[col].dtype != df[col].dtype:
-            #         logger.debug(f'col \t= \n{col}')
-            #         print(col, df[col].dtype, "←", upd[col].dtype)
-
-            # --------------------------------------------------------------
-            # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            #     logger.debug(f'upd[df.columns] \t= \n{upd[df.columns]}')
-            #     logger.debug(f'df.loc[upd.index, df.columns]\t= \n{df.loc[upd.index, df.columns]}')
-            # logger.debug(f'df.columns\t= \n{df.columns}')
-            # logger.debug(f'df.types \t= \n{df.dtypes}') # or df.dtypes["A"]
-            #
 
             # --------------------------------------------------------------
             # df.update(upd) # ..AVOID.  THIS HAS PROBLEMS.  Use this:...
@@ -231,39 +209,6 @@ class RacePlacings:
         return self.df_placings
 
 
-
-    # def score_code_correction(self):
-    #     """FIXME:
-    #     TODO: Apply score code function
-    #     """
-    #     # Validator.validate_column_names(self.df,
-    #     #                                 specs=self.SPEC.columns,
-    #     #                                 workbook_name=self.workbook_name,
-    #     #                                 sheet_name=self.sheet_name)
-
-    #     for spec in self.SPEC.columns.values():
-    #          if not spec.validate_data_fn:
-    #              continue
-    #          try:
-    #             self.df[spec.name] = self.df[spec.name].map(
-    #                 partial(
-    #                     spec.score_code_placer_fn,
-    #                     column_name=spec.name,  # pyright: ignore
-    #                     workbook_name=self.workbook_name,  # pyright: ignore
-    #                     sheet_name=self.sheet_name))  # pyright: ignore
-    #         except Exception as exc:
-    #             with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #                 logger.error(f'self.df \t= \n{self.df}.\nException: {exc}')
-    #             # raise SheetError(
-    #             #     f"Failed to validate column"
-    #             #     f"Columns \t = \n{self.df.columns}",
-    #             #     workbook_name=self.workbook_name,
-    #             #     sheet_name=self.sheet_name)
-    #             raise TypeError(f"\n❌ Failed to validate data in column:\n"
-    #                             f"  Spec   \t= {spec}\n"
-    #                             f"  Note:\n"
-    #                             f"  Columns\t= {self.df.columns!r}\n") from exc
-    #     return
 
 
 @dataclass

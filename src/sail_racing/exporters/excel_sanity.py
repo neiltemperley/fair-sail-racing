@@ -47,20 +47,15 @@ class ExcelSanityExporter(Exporter):
             raise ValueError(
                 f"Unsupported spreadsheet extension: {ext}. Use .xlsx")
         # --------------------------------------------------------------
-        # df_races[Col.ELAPSED_TIME] = df_races[Col.ELAPSED_TIME].apply(lambda x: str(x).split()[-1] if pd.notna(x) else "")
-        # df_races["Finish Time"] = df_races["Finish Time"] / pd.Timedelta(days=1)  # convert to Excel fraction of a day.
-        #
-        logger.warning('FIXME: Maybe does nothing!')
-        df_races_annotated[Col.ELAPSED_TIME] = df_races_annotated[
-            Col.ELAPSED_TIME] / pd.Timedelta(
-                days=1)  # convert to Excel fraction of a day.
-        # wb = Workbook()
-        # wb.excel_base_date = '1900'  #
-        df_races_annotated = df_races_annotated.astype(
-            {Col.SCORING_CODE: "string"})
-        #logger.debug(f'df_scratch_races.types \t= {df_scratch_races.dtypes}') # or omit ["A"]
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_races_annotated \t= \n{df_races_annotated}')
+        # logger.warning('FIXME: Maybe does nothing!')
+        # logger.debug(
+        #     f'df_races_annotated.types \t= \n{df_races_annotated.dtypes}'
+        # )  # or df.dtypes["A"]
+        # df_races_annotated = df_races_annotated.astype(
+        #     {Col.SCORING_CODE: "string"})
+        # logger.debug(
+        #     f'df_races_annotated.types \t= \n{df_races_annotated.dtypes}'
+        # )  # or df.dtypes["A"]
         # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
         # Note: We do a lot of column specific formating here!
         with pd.ExcelWriter(path, engine="openpyxl") as writer:
@@ -73,8 +68,11 @@ class ExcelSanityExporter(Exporter):
             handicap_scores.df_scores.reset_index().to_excel(
                 writer, sheet_name="Handicap Scores", index=False)
             if hasattr(series, "df_competitors"):
-                series.df_competitors.reset_index().to_excel(
-                    writer, sheet_name="Competitors", index=False)
+                df_competitors = series.df_competitors.copy()
+                df_competitors = df_competitors.fillna("")
+                df_competitors.reset_index().to_excel(writer,
+                                                      sheet_name="Competitors",
+                                                      index=False)
             # ==============================================================
             competitor_hcp_cols = ("G", "L", "M", "N", "O", "P", "Q")
             ws = writer.sheets["Competitors"]
@@ -90,10 +88,11 @@ class ExcelSanityExporter(Exporter):
             ws.row_dimensions[1].height = 40
             # --------------------------------------------------------------
             # Fix float formats:
-            dp4_cols = ("R", "S", "T", "U", "V", "W", "X", "Y", "AA", "AB",
-                        "AC", "AE", "AF", "AG", "AH", "AI", "AJ", "AK", "AL",
-                        "AM")  # 4 decimal places
-            dp1_cols = ("I", "N", "O", "P", "S", "T", "Z")  # one decimal place
+            dp4_cols = ("R", "S", "T", "U", "V", "W", "Y", "Z", "AB", "AC",
+                        "AE", "AF", "AG", "AH", "AI", "AJ", "AK", "AL", "AM"
+                        )  # 4 decimal places
+            dp1_cols = ("I", "N", "O", "P", "S", "T", "AA"
+                        )  # one decimal place
             for col in dp4_cols:
                 for row in range(2, ws.max_row + 1):
                     cell = ws[f"{col}{row}"]
@@ -125,7 +124,7 @@ class ExcelSanityExporter(Exporter):
             for cell in ws[1]:  # row 1 = first row
                 cell.font = Font(name="Arial", size=10, bold=True)
             # Colour bands:
-            N = len(series.df_competitors)
+            N = len(df_competitors)
             max_row = ws.max_row
             #max_col = wsr.max_column
             for row in range(2, max_row + 1):  # skip header row
@@ -141,7 +140,7 @@ class ExcelSanityExporter(Exporter):
                                      color=colour)
             # --------------------------------------------------------------
             # Colour the boolean columns:
-            boolean_cols = ("L", "Q", "AN", "AO")
+            boolean_cols = ("L", "Q", "X", "AO", "AP")
             green_fill = PatternFill(fill_type="solid",
                                      fgColor="C6EFCE")  # pale red
             red_fill = PatternFill(fill_type="solid",

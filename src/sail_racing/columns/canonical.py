@@ -42,10 +42,12 @@ class Col(StrEnum):
     STATUS = "Status"
     SHEET = "Sheet"
     TOTAL_POINTS = "Total Points"
-    NOMINAL_HER = "HER"  # True when blend factor is a progressive blend factor.
-    HER_COUNT = "HER_Count"
+    NOMINAL_HER = "HER"  # True its a Handicap Establishment Race.
+    VALID_COUNT = "Valid Count"
     NOMINAL_BLEND_FACTOR = "Nominal Blend Factor"  # Nominal value is same for increasing and decreasing performance.
+    AVERAGING = "Averaging Handicaps"  # True when using progressive blend factors to obtain an average.
     VALID = "Valid"
+    EXCEL_ROW = "_excel_row"  # Used to write back to competitors sheet.
     # --------------------------------------------------------------
     # These are INPUT only column names (and canonical names):
     BOAT_NAME = "Boat Name"
