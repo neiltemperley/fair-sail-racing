@@ -3,7 +3,6 @@ import re
 from ...columns.canonical import Col
 
 from ..normalise import Normalise
-from ..validators.confidence import handicap_confidence
 from .base import ColumnSpec, SheetSpec
 
 # ##############################################################
@@ -77,7 +76,7 @@ COMPETITORS = SheetSpec(
             f"When Zero the \"{Col.PRE_SERIES_HANDICAP}\" is ignored!"#
             ,
             examples=["High", "Low", "Zero", "Medium", "Zero"],
-            normalise_data_fn=handicap_confidence,
+            normalise_data_fn=Normalise.handicap_confidence,
         ),
         Col.REGISTERED: ColumnSpec(
             name=Col.REGISTERED,

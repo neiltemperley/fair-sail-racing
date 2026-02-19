@@ -12,7 +12,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from ..columns.canonical import Col
+from ..columns.canonical import Col, Conf
 from ..utils import SheetWarning
 from .specs.base import ColumnSpec
 
@@ -31,6 +31,7 @@ TIME_RE = re.compile(r"^\d+:[0-5]\d:[0-5]\d$")
 
 @dataclass
 class Normalise:
+    """All methods to Normalise column names and column data."""
 
     @staticmethod
     def columns(
@@ -312,3 +313,33 @@ class Normalise:
         # everything else -> str
         return str(
             value).strip().upper() or pd.NA  # or pd.NA replaces "" with pd.NA
+
+    @staticmethod
+    def handicap_confidence(
+        value: object,
+        *,  # means keyword only parameters follow.
+        column_name: str = "<unknown column>",
+        workbook_name: str = "<unknown workbook>",
+        sheet_name: str = "<unknown sheet>",
+    ) -> str | None:
+        """Normalises values of handicap confidence.
+        df["Confidence"] = df["Confidence"].map(partial(handicap_confidence, workbook_name="x", sheet_name="y"))
+        returns: None on empty cell, else canonical value if matched.
+        """
+        patterns = [
+            (re.compile(r"^(Hi|High|H)", re.I), Conf.HIGH),
+            (re.compile(r"^(Med|Medium|M)", re.I), Conf.MEDIUM),
+            (re.compile(r"^(Low|L)", re.I), Conf.LOW),
+            (re.compile(r"^(Zero|None|0)", re.I), Conf.ZERO),
+        ]
+        # logger.debug(f'value \t= \n{value} in {sheet_name}')
+        # Is empty cell?
+        if pd.isna(value):  # pyright: ignore
+            return None
+        text = str(value).strip()
+        for regex, canonical in patterns:
+            if regex.match(text):
+                return canonical
+        raise ValueError(
+            f"\n❌ Invalid value {value!r} in column \"{column_name}\"!\n"
+            f"  See sheet '{sheet_name}' in workbook '{workbook_name}'.")

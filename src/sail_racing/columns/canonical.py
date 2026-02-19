@@ -3,6 +3,14 @@ from enum import StrEnum
 from typing import Literal
 
 
+class Conf(StrEnum):
+    """PRE_SERIES_HANDICAP_CONFIDENCE levels"""
+    HIGH = "High"
+    MEDIUM = "Medium"
+    LOW = "Low"
+    ZERO = "Zero"
+
+
 class Col(StrEnum):
     """Unique identifiers for all DataFrame column types
     NOTE: canonical(Col.BLEND_FACTOR) to get the canonical name."""
