@@ -11,14 +11,15 @@ import os
 import sys
 import warnings
 from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
-import traceback
 
 import pandas as pd
 from cyclopts import App
 
 from sail_racing.exporters import get_exporter
 
+from .columns.canonical import Col
 from .ema_handicap import ProgressiveEMAHandicap
 from .excel.models.competitors import CompetitorsSheet
 from .excel.specs.competitors import COMPETITORS
@@ -28,9 +29,7 @@ from .excel.specs.settings import HANDICAP_SETTINGS, SCRATCH_SETTINGS
 from .excel.writers.template import WorkbookTemplateWriter
 from .runcontext import RunContext  # config info
 from .series import Series
-from .utils import SheetError, SheetWarning, simple_showwarning
-from .columns.canonical import Col
-from dataclasses import dataclass, FrozenInstanceError, replace
+from .utils import SheetWarning, simple_showwarning
 
 #from rich.console import Console
 

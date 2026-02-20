@@ -36,6 +36,10 @@ class ExcelSanityExporter(Exporter):
 
         path = self._path(f"{self.filename}")
         scratch_scores, handicap_scores, df_races_annotated = series.score_series() # yapf: disable
+        df_races_annotated = df_races_annotated.fillna("")
+        # Tidy ALL times prior to display:
+        # df_races_annotated = df_races_annotated.map(format_time)
+
         # --------------------------------------------------------------
         ext = os.path.splitext(self.filename)[1].lower()
         if ext == ".xlsx":
@@ -89,7 +93,7 @@ class ExcelSanityExporter(Exporter):
             # --------------------------------------------------------------
             # Fix float formats:
             dp4_cols = ("R", "S", "T", "U", "V", "W", "Y", "Z", "AB", "AC",
-                        "AE", "AF", "AG", "AH", "AI", "AJ", "AK", "AL", "AM"
+                        "AF", "AG", "AH", "AI", "AJ", "AK", "AL", "AM", "AN"
                         )  # 4 decimal places
             dp1_cols = ("I", "N", "O", "P", "S", "T", "AA"
                         )  # one decimal place

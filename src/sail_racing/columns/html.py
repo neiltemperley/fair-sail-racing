@@ -34,7 +34,7 @@ class ColumnSpec:
     label: str = ""  # display name
     kind: ColumnKind | None = None
     fmt: str | Callable | None = None  # for display in HTML
-    css_class: str | None = None  # CSS class in table for HTML CSS decoration
+    css_class: str | None = None  # CSS class in table for HTML CSS column decoration
     is_visible: bool = True
 
 
@@ -64,9 +64,9 @@ HTML_COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.CORRECTED_RACE_POINTS:          ColumnSpec("_Race", "Cor. Points",        kind="float",  fmt="{:.1f}"),
     Col.COMPACT_RACE_POINTS:            ColumnSpec("_Race", "Points",             kind="string", fmt="{}"),
     Col.RACE_PROGRESSIVE_POINTS:        ColumnSpec("_Race", "Prog. Pts",          kind="float",  fmt="{:.1f}"),
-    Col.POST_RACE_HANDICAP:             ColumnSpec("_Race", "Post-Race Hcp",      kind="float",  fmt="{:.3f}"),
-    Col.POST_SERIES_HANDICAP:           ColumnSpec("_Race", "Post-Series Hcp",    kind="float",  fmt="{:.3f}"),
-    Col.PRE_RACE_HANDICAP:              ColumnSpec("_Race", "Pre-Race Hcp",       kind="float",  fmt="{:.3f}"),
+    Col.POST_RACE_HANDICAP:             ColumnSpec("_Race", "Post-Race Hcp",      kind="float",  fmt="{:.3f}", css_class="highlight_low"),
+    Col.POST_SERIES_HANDICAP:           ColumnSpec("_Race", "Post-Series Hcp",    kind="float",  fmt="{:.3f}", css_class="highlight_low"),
+    Col.PRE_RACE_HANDICAP:              ColumnSpec("_Race", "Pre-Race Hcp",       kind="float",  fmt="{:.3f}", css_class="highlight_low"),
     Col.RACE_PERFORMANCE:               ColumnSpec("_Race", Col.RACE_PERFORMANCE, kind="float",  fmt="{:.3f}"),
     Col.SCORING_CODE:                   ColumnSpec("_Race", Col.SCORING_CODE,     kind="string", fmt="{}"),
     Col.SCORING_PENALTY_OR_REDRESS:     ColumnSpec("_Race", "Penalty (or Redress)", kind="float", fmt="{:.1f}"),
@@ -76,7 +76,7 @@ HTML_COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.HELM:                           ColumnSpec("Competitor", Col.HELM,        kind="string", css_class="left-align"),
     Col.CREW:                           ColumnSpec("Competitor", Col.CREW,        kind="string", css_class="left-align"),
     Col.CLUB:                           ColumnSpec("Competitor", Col.CLUB,        kind="string", css_class="left-align"),
-    Col.PRE_SERIES_HANDICAP:            ColumnSpec("Competitor", "Pre-Series Hcp",  kind="float", fmt="{:.3f}"),
+    Col.PRE_SERIES_HANDICAP:            ColumnSpec("Competitor", "Pre-Series Hcp",  kind="float", fmt="{:.3f}", css_class="highlight_low"),
     Col.PRE_SERIES_HANDICAP_CONFIDENCE: ColumnSpec("Competitor", "Pre-Series Hcp Confidence",  kind="string", fmt="{}"),
     # --------------------------------------------------------------
     Col.HANDICAP_NET_POINTS:  ColumnSpec("Series", "Hcp Points", kind="float", fmt="{:.1f}", css_class="highlight"),

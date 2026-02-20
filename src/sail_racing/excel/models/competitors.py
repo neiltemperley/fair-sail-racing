@@ -12,8 +12,8 @@ from openpyxl.comments import Comment
 from openpyxl.utils import get_column_letter
 
 from ...columns.semantic import canonical
-from ...columns.canonical import Col
-from ...utils import create_unique_id_index, SheetError, issue_table
+from ...columns.canonical import Col, Confidence
+from ...utils import SheetWarning, create_unique_id_index, SheetError, issue_table
 from ..specs.competitors import COMPETITORS
 from ..workbook import ExcelWorkbook
 from .base import Sheet
@@ -66,24 +66,47 @@ class CompetitorsSheet(Sheet):
         """
         confidences = self.df[Col.PRE_SERIES_HANDICAP_CONFIDENCE]
         pre_series_handicaps = self.df[Col.PRE_SERIES_HANDICAP]
-        ZERO_CONFIDENCE = "Zero"
         # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
         invalids: dict[str, dict] = {}
         # --------------------------------------------------------------
-        mask_zero = confidences == ZERO_CONFIDENCE
-        mask_invalid = mask_zero & (pre_series_handicaps.notna()
-                                    & (pre_series_handicaps != 1.0)
-                                    )  # brackets ensure precedence!
+        mask_zero = confidences == Confidence.ZERO
+        mask_blank = (mask_zero & pre_series_handicaps.isna())
+        mask_invalid = (mask_zero & (pre_series_handicaps.notna()
+                                     & (pre_series_handicaps != 1.0))
+                        )  # brackets ensure precedence!
         if mask_invalid.any():
-            key = ZERO_CONFIDENCE
+            key = Confidence.ZERO
             invalids[key] = {
-                "issue": f'"{ZERO_CONFIDENCE}" requires blank "{Col.PRE_SERIES_HANDICAP}" or "{Col.PRE_SERIES_HANDICAP}" = 1.0!',
+                "issue": f'"{Confidence.ZERO}" requires blank "{Col.PRE_SERIES_HANDICAP}" or "{Col.PRE_SERIES_HANDICAP}" = 1.0!',
                 "mask": mask_invalid,  # error condition.
                 "report_cols": ([
                     Col.SAIL_NO, Col.BOAT_NAME, Col.PRE_SERIES_HANDICAP,
                     Col.PRE_SERIES_HANDICAP_CONFIDENCE
                 ])
             }              # yapf: disable
+
+        # Force PRE_SERIES_HANDICAP = 1.0 for Zero
+        if mask_blank.any():
+            # key = Confidence.ZERO_FIX
+            # invalids[key] = {
+            #     "issue": f'"{Confidence.ZERO}" requires blank "{Col.PRE_SERIES_HANDICAP}" or "{Col.PRE_SERIES_HANDICAP}" = 1.0!',
+            #     "mask": mask_invalid,  # error condition.
+            #     "report_cols": ([
+            #         Col.SAIL_NO, Col.BOAT_NAME, Col.PRE_SERIES_HANDICAP,
+            #         Col.PRE_SERIES_HANDICAP_CONFIDENCE
+            #     ])
+            # }              # yapf: disable
+            #
+            self.df.loc[mask_blank, Col.PRE_SERIES_HANDICAP] = 1.0
+            logger.warning('FIXME: Fix so warning doesn\'t halt code.')
+            logger.warning(
+                f'\n⚠️ Note: {Col.PRE_RACE_HANDICAP} set = 1.0 for these sail numbers:\n  {list(self.df.loc[mask_blank, Col.SAIL_NO])}'
+            )
+            # raise SheetWarning(
+            #     f' Note: "{Col.PRE_SERIES_HANDICAP_CONFIDENCE}" is "{Confidence.ZERO}" so we set "{Col.PRE_RACE_HANDICAP}" = 1.0 for these sail numbers:\n'
+            #     f'{list(self.df.loc[mask_blank, Col.SAIL_NO])}',
+            #     workbook_name=self.workbook_name,
+            #     sheet_name=self.sheet_name)
         # ==============================================================
         # Build an error dataframe for each category of error found:
         error_dfs = []

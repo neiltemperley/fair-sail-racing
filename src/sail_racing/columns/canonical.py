@@ -1,9 +1,16 @@
-"""Master identifiers for column names."""
+"""Master identifiers for column and data names."""
 from enum import StrEnum
 from typing import Literal
 
 
-class Conf(StrEnum):
+class Code(StrEnum):
+    """Scoring Codes"""
+    DID_NOT_REGISTER = "DNR"
+    HANDICAP_ESTABLISHMENT_RACE = "HER"
+    # TODO Add RRS Codes
+
+
+class Confidence(StrEnum):
     """PRE_SERIES_HANDICAP_CONFIDENCE levels"""
     HIGH = "High"
     MEDIUM = "Medium"

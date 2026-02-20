@@ -119,7 +119,7 @@ def apply_column_kinds(df_display: pd.DataFrame, specs: dict[Col, ColumnSpec]):
             df_display[cols] = df_display[cols].astype("string")
 
 
-# These define the permitted values of css_class.
+# These define the permitted values of css_class in ColumnSpec()
 TABLE_STYLES: list[dict] = [
     # ----------------------------------
     # Discard styling
@@ -155,6 +155,15 @@ TABLE_STYLES: list[dict] = [
         "selector": "td.highlight",
         "props": [
             ("font-weight", "bold"),
+            ("color", "#003366"),
+        ],
+    },
+    {
+        "selector":
+        "td.highlight_low",
+        "props": [
+            # ("font-weight", "bold"),
+            ("font-style", "italic"),
             ("color", "#003366"),
         ],
     },

@@ -170,29 +170,29 @@ class Validator:
                 )
         return value
 
-    @staticmethod
-    def scoring_code(
-        value: object,
-        *,  # means keyword only parameters follow.
-        column_name: str = "<unknown column>",
-        workbook_name: str = "<unknown workbook>",
-        sheet_name: str = "<unknown sheet>",
-    ):
-        """Check if scoring code is valid.
-        Assume values are normalised: i.e. capitalised or None
-        :param value: normalised value read by pandas from Excel sheet.
-        :param workbook_name: source
-        :param sheet_name: source
-        :returns: string or timedelta
-         """
-        # Ignore empty or " " blank string cells:
-        if value is not pd.NA and value not in scoring_codes(
-                is_RRS_only=False):
-            logger.debug(f'String value \t= "{value}"')
-            raise SheetError(
-                f'Unknown scoring (finish) code {value!r} in "{column_name}"!\n'
-                f"  Note: Acceptable scoring codes are: {scoring_codes(is_RRS_only=False)}.",
-                workbook_name=workbook_name,
-                sheet_name=sheet_name,
-            )
-        return value
+    # @staticmethod
+    # def scoring_code(
+    #     value: object,
+    #     *,  # means keyword only parameters follow.
+    #     column_name: str = "<unknown column>",
+    #     workbook_name: str = "<unknown workbook>",
+    #     sheet_name: str = "<unknown sheet>",
+    # ):
+    #     """Check if scoring code is valid.
+    #     Assume values are normalised: i.e. capitalised or None
+    #     :param value: normalised value read by pandas from Excel sheet.
+    #     :param workbook_name: source
+    #     :param sheet_name: source
+    #     :returns: string or timedelta
+    #      """
+    #     # Ignore empty or " " blank string cells:
+    #     if value is not pd.NA and value not in scoring_codes(
+    #             is_RRS_only=False):
+    #         logger.debug(f'String value \t= "{value}"')
+    #         raise SheetError(
+    #             f'Unknown scoring (finish) code {value!r} in "{column_name}"!\n'
+    #             f"  Note: Acceptable scoring codes are: {scoring_codes(is_RRS_only=False)}.",
+    #             workbook_name=workbook_name,
+    #             sheet_name=sheet_name,
+    #         )
+    #     return value

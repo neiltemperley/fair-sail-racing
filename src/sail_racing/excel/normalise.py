@@ -12,7 +12,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from ..columns.canonical import Col, Conf
+from ..columns.canonical import Col, Confidence
 from ..utils import SheetWarning
 from .specs.base import ColumnSpec
 
@@ -327,10 +327,10 @@ class Normalise:
         returns: None on empty cell, else canonical value if matched.
         """
         patterns = [
-            (re.compile(r"^(Hi|High|H)", re.I), Conf.HIGH),
-            (re.compile(r"^(Med|Medium|M)", re.I), Conf.MEDIUM),
-            (re.compile(r"^(Low|L)", re.I), Conf.LOW),
-            (re.compile(r"^(Zero|None|0)", re.I), Conf.ZERO),
+            (re.compile(r"^(Hi|High|H)", re.I), Confidence.HIGH),
+            (re.compile(r"^(Med|Medium|M)", re.I), Confidence.MEDIUM),
+            (re.compile(r"^(Low|L)", re.I), Confidence.LOW),
+            (re.compile(r"^(Zero|None|0)", re.I), Confidence.ZERO),
         ]
         # logger.debug(f'value \t= \n{value} in {sheet_name}')
         # Is empty cell?

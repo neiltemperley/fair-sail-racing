@@ -519,8 +519,15 @@ class HTMLResultsExporter(Exporter):
         styler = build_styler(df_display, table_spec)
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'styler \t= \n{styler}')
-        html_table = styler.to_html()
-        #
+        # html_table = styler.to_html()
+        # Thicker column line between Race headings. BUT THIS TRASHES DISCARD STYLES!!
+        # styler.set_table_styles([
+        #     {
+        #         "selector": "thead tr:first-child th:not(:last-child)",
+        #         "props": [("border-right", "2px solid black")]
+        #     }
+        # ])
+        html_table = styler.to_html(classes="results-table")
         # ==============================================================
         path_temp: Path = self._path(f"{self.filename}")
         tmp_path = path_temp.with_name(f"z{path_temp.stem}-tmp.xlsx")

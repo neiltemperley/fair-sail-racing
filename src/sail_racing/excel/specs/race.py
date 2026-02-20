@@ -76,7 +76,7 @@ RACE = SheetSpec(
             column_width=12,
             help=
             ("Finish time in any accepted Excel Time format, e.g. HH:MM:SS\n\n"
-             "Have an entry in this column OR in \"Elapsed Time\" but not in both!\n"
+             f"Have an entry in this column OR in \"{Col.ELAPSED_TIME}\" but not in both!\n"
              ),
             examples=[
                 [None, None, None, None, None,],
