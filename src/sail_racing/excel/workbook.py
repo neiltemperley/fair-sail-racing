@@ -21,6 +21,33 @@ logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
+def load_excel(path):
+    """Load Excel file with useful error messaging.
+
+    :param path: 
+    :returns: 
+
+    """
+    path = Path(path)
+
+    if not path.exists():
+        raise FileNotFoundError(
+            f"\n❌ Excel file not found: '{path}'.\n"
+            "  Check the file path and that the file exists.")
+
+    try:
+        return pd.ExcelFile(path)
+    except PermissionError as e:
+        raise PermissionError(
+            f"\n❌ Cannot open file '{path}' (permission denied).\n"
+            "  Is the file open in Excel or do you lack access?") from e
+    except ValueError as e:
+        # pandas throws this for invalid Excel formats
+        raise ValueError(
+            f"\n❌ File '{path}' is not a valid Excel file or is corrupted."
+        ) from e
+
+
 @dataclass
 class ExcelWorkbook:
     """Minimal class to read a workbook and provide access to sheets via canonical (i.e. standard) names."""
@@ -35,7 +62,7 @@ class ExcelWorkbook:
     help_str: str = field(init=False)
 
     def __post_init__(self):
-        self._xls = pd.ExcelFile(self.path)
+        self._xls = load_excel(self.path)
         self.actual_sheet_names = self._xls.sheet_names
         self.name = str(self.path)
         self.help_str: str = "Note: Running the program with the option --help will show how to create a working template with correct sheet names."

@@ -84,6 +84,7 @@ class Col(StrEnum):
     PRE_SERIES_HANDICAP_CONFIDENCE = "Pre-Series Handicap Confidence"
     REGISTERED = "Registered"
     SAIL_NO = "Sail No"
+    RACE_NAME = "Race Name"  # e.g. MT1
     SCORING_CODE = "Scoring Code"
     SCORING_PENALTY_OR_REDRESS = "Scoring Penalty (or Redress)"
     START_DATE = "Start Date"

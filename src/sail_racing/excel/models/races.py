@@ -88,6 +88,8 @@ class RaceSheet(Sheet):
         Assumes START_TIME is filled into all rows.
         """
         # Fill times and ensure correct types:
+        # Force fill whole column:
+        self.df[Col.RACE_NAME] = self.df[Col.RACE_NAME].iloc[0]
         self.df[Col.START_DATE] = self.df[Col.START_DATE].iloc[
             0]  # force fill whole column.
         first = self.df[Col.START_TIME].iloc[0]

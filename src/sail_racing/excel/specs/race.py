@@ -31,6 +31,18 @@ RACE = SheetSpec(
     n_sample_sheet_repeats=2,   # Create sheets "Race 1", "Race 2" etc. Must match len(examples) below.
     generate_samples_from_columns=True,
     columns={
+        Col.RACE_NAME: ColumnSpec(
+            name=Col.RACE_NAME,
+            pattern=re.compile(r"^Race\s*(N|A).*", re.I),
+            # normalise_data_fn=Normalise.sail_no,
+            is_required=False,
+            help=
+            "Optional name/abbreviation to further identify this race in printouts, e.g. CC1, PS2.\n"
+            "Keep it short!",
+            examples=[["CC1",],
+                      ["CC2",],
+                      ],
+        ),
         Col.SAIL_NO: ColumnSpec(
             name=Col.SAIL_NO,
             pattern=re.compile(r"^(Sail\s*No|Sail\s*Number|Number).*", re.I),
