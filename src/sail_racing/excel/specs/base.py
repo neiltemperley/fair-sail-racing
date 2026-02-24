@@ -7,8 +7,11 @@ from dataclasses import dataclass
 from enum import Enum, auto
 from typing import TYPE_CHECKING, Callable, Optional, Pattern, Sequence, Union
 
+from sail_racing.group_spec import GroupType
+
 if TYPE_CHECKING:  # prevent circular reference
     from ...columns.canonical import Col
+    from ...group_spec import GroupType
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -73,9 +76,6 @@ class ColumnSpec:
     """
     name: str  # canonical name used by my code
     pattern: Pattern  # regexp matches
-    # dtype_DEPRECATED: Union[
-    #     str, type] | None = None  # Prefer: str, Int64, Float64 etc
-    # Convert to canonical dataframe values, e.g. datetime to timedelta
     normalise_data_fn: Callable[[object], object | None] | None = None
     validate_data_fn: Callable[[object], object
                                | None] | None = None  # check missing data
@@ -89,12 +89,20 @@ class ColumnSpec:
 
 
 @dataclass(frozen=True)
+class GroupColumnSpec(ColumnSpec):
+    """Special group column in Competitors sheet."""
+    group_type: Optional[GroupType] = None
+    example_name: Optional[str] = None  # column name for an example.
+
+
+@dataclass(frozen=True)
 class SheetSpec:
     """Composition of an spreadsheet in a workbook."""
     name: str  # canonical name
     columns: dict[Col, ColumnSpec]
     pattern: Pattern  # regexp matches
     normalise_fn: Callable[[str, str, str], str] | None = None
+    group_columns: Sequence[GroupColumnSpec] = ()  # dynamic group columns
     freeze_panes_corner: str | None = None  # For Excel template.  Typical is ws.freeze_panes = "A2"
     help: Optional[str] = None
     #

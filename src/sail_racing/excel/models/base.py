@@ -96,6 +96,10 @@ class Sheet:
                                         specs=self.SPEC.columns,
                                         workbook_name=self.workbook_name,
                                         sheet_name=self.sheet_name)
+        # Validator.validate_group_column_names(self.df,
+        #                                       specs=self.SPEC.group_columns,
+        #                                       workbook_name=self.workbook_name,
+        #                                       sheet_name=self.sheet_name)
         for spec in self.SPEC.columns.values():
 
             if not spec.validate_data_fn:

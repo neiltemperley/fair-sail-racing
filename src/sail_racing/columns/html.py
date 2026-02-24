@@ -61,7 +61,7 @@ HTML_COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.HANDICAP_PROGRESSIVE_POINTS:    ColumnSpec("_Race", "Hcp Prog. Pts",      kind="float",  fmt="{:.1f}"),
     Col.RACE_PLACE:                     ColumnSpec("_Race", "Place",              kind="string", fmt="{}"), # place is a string e.g. DNF
     Col.RACE_POINTS:                    ColumnSpec("_Race", "Raw Points",         kind="float",  fmt="{:.1f}"),
-    Col.CORRECTED_RACE_POINTS:          ColumnSpec("_Race", "Cor. Points",        kind="float",  fmt="{:.1f}"),
+    Col.corrected_pts_col:          ColumnSpec("_Race", "Cor. Points",        kind="float",  fmt="{:.1f}"),
     Col.COMPACT_RACE_POINTS:            ColumnSpec("_Race", "Points",             kind="string", fmt="{}"),
     Col.RACE_PROGRESSIVE_POINTS:        ColumnSpec("_Race", "Prog. Pts",          kind="float",  fmt="{:.1f}"),
     Col.POST_RACE_HANDICAP:             ColumnSpec("_Race", "Post-Race Hcp",      kind="float",  fmt="{:.3f}", css_class="highlight_low"),

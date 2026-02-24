@@ -3,8 +3,8 @@ import re
 from ...columns.canonical import Col
 
 from ..normalise import Normalise
-from .base import ColumnSpec, SheetSpec
-
+from .base import ColumnSpec, GroupColumnSpec, SheetSpec
+from ...group_spec import GroupSpec, GroupType
 # ##############################################################
 
 COMPETITORS = SheetSpec(
@@ -104,4 +104,50 @@ COMPETITORS = SheetSpec(
                 ""
             ],
         ),
-    }) # yapf: disable
+    },
+    group_columns=[
+        # Sheet can contain none, one or more of these column types:
+        GroupColumnSpec(
+            name="",            # will come from pattern match on column header.
+            group_type=GroupType.TEAM,
+            pattern=re.compile(r"^Team[-: ].*", re.I),
+            column_width=10,
+            is_required=False,
+            help="Optional column to specify a team grouping.\n"
+            "A Team is a group where there will be team scoring per race.\n"
+            "There can be any number of Team columns with unique names.\n"
+            "This column heading MUST start with the word \"Team\", e.g. \"Team: Club\", \"Team Grouping\".\n"
+            "Leave entries blank for Not Applicable."
+            ,
+            example_name = "Team: Club",
+            examples=[
+                "DAC",
+                "DAC",
+                "NSC",
+                "NSC",
+                "GRSC"
+            ],
+        ),
+        GroupColumnSpec(
+            name="",            # will come from pattern match on column header.
+            group_type=GroupType.DIVISION,
+            pattern=re.compile(r"^(Division|Div)[-: ].*", re.I),
+            column_width=10,
+            is_required=False,
+            help="Optional column to specify a Division category.\n"
+            "A Division is a special competition group within a race, e.g. Age.\n"
+            "There can be any number of Division columns with unique names.\n"
+            "This column heading MUST start with the word \"Division\", e.g. \"Division: Age\", \"Division Performance\".\n"
+            "Leave entries blank for Not Applicable."
+            ,
+            example_name = "Division: Age",
+            examples=[
+                "Masters",
+                "Apprentice",
+                "Masters",
+                "Grand Masters",
+                ""
+            ],
+        ),
+    ],
+) # yapf: disable

@@ -54,6 +54,132 @@ class SeriesScorer:
         # self.series.df_series = pd.merge(df_scratch, df_handicap, left_index=True, right_index=True)
         return score_result
 
+    def compute_group_series_scores(
+        self,
+        #df_races_slice: pd.DataFrame,
+        df,
+    ):
+        TEAM_POINTS = "Team Points"
+
+        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df \t= \n{df}')
+
+        n_races = df.index.get_level_values(0).nunique()
+        if self.fleet is FleetType.HANDICAP:
+            n_discards, _ = self.series.handicap_settings.get_discards_allowed(
+                race_count=n_races)
+        else:
+            n_discards = self.series.scratch_settings.get_discards_allowed(
+                race_count=n_races)
+
+        discard_col = canonical(SemanticCol.RACE_DISCARD, fleet=self.fleet)
+        corrected_points_col = TEAM_POINTS  # canonical(SemanticCol.CORRECTED_RACE_POINTS, fleet=self.fleet)
+
+        # #def apply_discards_and_score(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+        #     """
+        #     Adds discard + net points columns and returns:
+        #         (race_level_df, series_df)
+        #     """
+
+        group_levels = [Col.GROUPING, Col.GROUP]
+
+        # --- ensure sorted for deterministic ranking ---
+        df = df.sort_index()
+
+        # --- discard rule ---
+        # def num_discards(n: int) -> int:
+        #     if n >= 8:
+        #         return 2
+        #     elif n >= 4:
+        #         return 1
+        #     return 0
+
+        # --- mark discards ---
+        def mark_discards(s: pd.Series) -> pd.Series:
+            n = len(s)
+            n_disc = n_discards
+            if n_disc == 0:
+                return pd.Series(False, index=s.index)
+            ranks = s.rank(method="first", ascending=False)
+            return ranks <= n_disc
+
+        df[discard_col] = (df.groupby(
+            level=group_levels)[corrected_points_col].transform(mark_discards))
+
+        # --- net points ---
+        df["net_points"] = df[corrected_points_col].where(~df[discard_col], 0)
+
+        # --- series totals ---
+        df_series = (df.groupby(level=group_levels).agg(
+            total_points=("net_points", "sum"),
+            races=(corrected_points_col, "size"),
+            discards=(discard_col, "sum"),
+        ))
+
+        # --- ranking within each grouping ---
+        df_series["rank"] = (df_series.groupby(
+            level=Col.GROUPING)["total_points"].rank(method="min"))
+
+        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df \t= \n{df}')
+            logger.debug(f'df_series \t= \n{df_series}')
+
+        logger.warning('FIXME: Remove PDB!')
+        import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+
+        return df, df_series
+
+    def compute_group_scores_OLD(
+        self,
+        df_races: pd.DataFrame,
+        group: Col = Col.CLUB,
+        max_points: int = 0,
+        n_group_scored: int = 5,
+    ):
+        """Calcs scores according to a given group given in df_competitors.
+        Boats must be registered.
+        This method works on a series or on a race.
+
+        :param df: multi-index [Col.RACE_NO, Col.ID]
+        :param  group: Group column in Competitors sheet, e.g. Col.CLUB
+        :param max_points: points for make-up members if numbers < min_group_number
+        :param n_group_scored: number of group competitors counted.
+        :returns: 
+
+        """
+        RANK_WITHIN_GROUP = "_in_group_rank"
+        COUNTED = "group_counted"
+
+        # Add grouping column to copy of races:
+        df_races = df_races.join(
+            self.series.df_competitors[[group,
+                                        Col.REGISTERED]], on=Col.ID).copy()
+        race_level = df_races.index.get_level_values(Col.RACE_NO)
+
+        mask_registered = df_races[Col.REGISTERED]  # .fillna(False)
+        df_group = df_races.groupby([Col.RACE_NO, group])
+        # --- Rank only registered boats
+        df_races[RANK_WITHIN_GROUP] = (
+            df_races[Col.corrected_pts_col].where(mask_registered).groupby(
+                [race_level, df_races[group]]).rank(method="first"))
+
+        # --- Count only registered boats in top N
+        df_races[COUNTED] = df_races[Col.corrected_pts_col].where(
+            (df_races[RANK_WITHIN_GROUP] <= n_group_scored) & mask_registered)
+        # --- Sum counted points
+        group_score = df_group[COUNTED].sum(min_count=1)
+        # --- Count registered boats only
+        group_counts = pd.Series(df_group[Col.REGISTERED].sum(min_count=1))
+        missing = (n_group_scored - group_counts).clip(lower=0)
+        group_score = group_score + missing * max_points
+        #
+        df_group_score = pd.DataFrame(group_score)
+        with pd.option_context("display.max_rows", 30, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df_races \t= \n{df_races}')
+            logger.debug(f'df_group_score \t= \n{df_group_score}')
+            logger.debug(f'missing    \t=\n{missing}')
+        return df_races
+
     def compute_progressive_scores(
             self, df_races_slice: pd.DataFrame) -> ScoreResult:
         """Calcs scores after n_races of a series factoring in discards.
@@ -179,6 +305,9 @@ class SeriesScorer:
         #     logger.debug(f'df_slice_scores.attrs \t= {df_slice_scores.attrs}')
         #     logger.debug(
         #         f'df_slice_discards.attrs \t= {df_slice_discards.attrs}')
+
+        logger.warning('FIXME: Under Construction!')
+        # self.compute_group_scores(df_races_slice, max_points=9)
 
         sr = ScoreResult(
             n_races_scored=n_races,

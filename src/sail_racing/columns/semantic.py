@@ -38,7 +38,7 @@ SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
         FleetType.HANDICAP: Col.HANDICAP_RACE_POINTS,
     },
     SemanticCol.CORRECTED_RACE_POINTS: {
-        FleetType.SCRATCH: Col.CORRECTED_RACE_POINTS,
+        FleetType.SCRATCH: Col.corrected_pts_col,
         FleetType.HANDICAP: Col.HANDICAP_CORRECTED_RACE_POINTS,
     },
     SemanticCol.COMPACT_RACE_POINTS: {

@@ -91,13 +91,13 @@ class ExcelWorkbook:
         """
         For each canonical name, find the first actual sheet in workbook that best matches it
         """
-        resolve = {}
+        resolved = {}
         for sheet_spec in specs:
             matches = []
             for actual in self.actual_sheet_names:
                 if sheet_spec.pattern.fullmatch(actual.strip()):
                     matches.append(actual)
-                    resolve[sheet_spec.name] = actual
+                    resolved[sheet_spec.name] = actual
                     if sheet_spec.name != actual:
                         warnings.warn(WorkBookWarning(
                             f'Assuming \'{sheet_spec.name}\' is meant by sheet \'{actual}\'',
@@ -123,9 +123,9 @@ class ExcelWorkbook:
                     f'  {self.help_str}\n',
                     workbook_name=self.name)
 
-        self.resolved_sheets = resolve
+        self.resolved_sheets = resolved
         logger.debug(f'self.resolved_sheets \t= \n{self.resolved_sheets}')
-        return resolve
+        return resolved
 
     def resolve_race_sheets(self, race_spec: SheetSpec):
         """

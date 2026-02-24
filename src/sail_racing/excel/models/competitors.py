@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import logging
+import re
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from typing import TYPE_CHECKING
 
@@ -11,9 +12,12 @@ from openpyxl import load_workbook
 from openpyxl.comments import Comment
 from openpyxl.utils import get_column_letter
 
-from ...columns.semantic import canonical
+from sail_racing import series
+
 from ...columns.canonical import Col, Confidence
-from ...utils import SheetWarning, create_unique_id_index, SheetError, issue_table
+from ...columns.semantic import canonical
+from ...group import GroupTracker
+from ...utils import SheetError, create_unique_id_index, issue_table
 from ..specs.competitors import COMPETITORS
 from ..workbook import ExcelWorkbook
 from .base import Sheet
@@ -34,15 +38,25 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 @dataclass
 class CompetitorsSheet(Sheet):
+    group_tracker: GroupTracker = field(init=False)
 
     def __post_init__(self):
         # logger.debug(f'self.df \t= \n{self.df}')
         super().__post_init__()  # do normalisation and validation
         self.process()
+        self.group_tracker = GroupTracker()
+        for group_col_spec in self.SPEC.group_columns:
+            for col in self.df.columns:
+                if group_col_spec.pattern.fullmatch(str(col)):
+                    # if re.fullmatch(group_col_spec.pattern, col):
+                    self.group_tracker.add_found_group(
+                        col, group_col_spec.group_type)
+        # Optional: view as DataFrame
+        # df_found = tracker.to_dataframe(self.series.df)
 
     @classmethod
     def from_workbook(cls, wb: ExcelWorkbook) -> CompetitorsSheet:
-        df = wb.get_sheet(COMPETITORS.name)  # resolved canonical name
+        df = wb.get_sheet(COMPETITORS.name)
         return cls(df, wb.name, sheet_name=COMPETITORS.name, SPEC=COMPETITORS)
 
     def validate(self):

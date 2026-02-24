@@ -11,6 +11,7 @@ from ..placing.code_specs import scoring_codes_selection
 from ..columns.canonical import Col
 from ..columns.semantic import SemanticCol, canonical
 from ..utils import FleetType
+from ..group import GroupType
 
 if TYPE_CHECKING:
     from ..series import Series
@@ -32,8 +33,118 @@ class RacePlacings:
     fleet: FleetType = field(init=False)  # SCRATCH OR FleetType.HANDICAP
     df_placings: pd.DataFrame = field(init=False)
 
-    def compute_race_placing_correction(self, df: pd.DataFrame,
-                                        max_penalty: int) -> pd.DataFrame:
+    def compute_group_placings(
+        self,
+        df_placings: pd.DataFrame,
+        team_missing_member_points=10,
+        team_best_n=3,
+    ):
+        """Calcs scores according to a given groups given in df_competitors.
+            Boats must be registered.
+
+        :param df_placings: multi-index [Col.RACE_NO, Col.ID]
+        :param max_points: points for make-up members if numbers < min_group_number
+        :param n_group_scored: number of group competitors counted.
+        :returns: 
+        
+        """
+        TEAM_POINTS = "Team Points"
+
+        corrected_pts_col = canonical(SemanticCol.CORRECTED_RACE_POINTS,
+                                      self.fleet)
+
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_placings \t= \n{df_placings}')
+
+        # Combined placings and groups.  No group placings yet.
+        df_boat_placings_groups = df_placings.join(
+            self.series.df_group_memberships, on=Col.ID, how="left")
+        #  assert self.series.df_group_memberships.index.is_unique
+        # ==============================================================
+
+        df_races_divs = df_boat_placings_groups[df_boat_placings_groups[
+            Col.GROUP_TYPE] == GroupType.DIVISION].reset_index()
+
+        # Multi-index:
+        df_races_divs = df_races_divs.set_index(
+            [Col.GROUPING, Col.GROUP, Col.RACE_NO]).sort_index()
+        # --------------------------------------------------------------
+        # logger.warning('FIXME: This belongs in validation!')
+        # dupes = df_divisions.duplicated(
+        #     subset=[Col.RACE_NO, Col.GROUPING, Col.GROUP,
+        #             Col.ID])  # pyright: ignore
+        # assert not dupes.any(), (
+        #     "Duplicate competitor in same division per race:\n"
+        #     f"{df_divisions.loc[dupes]}")
+        # --------------------------------------------------------------
+
+        # Rank competitors within each division per race
+        dfm_divisions_ranks = df_races_divs.copy()
+        dfm_divisions_ranks["Rank"] = (dfm_divisions_ranks.groupby(
+            [Col.RACE_NO, Col.GROUPING,
+             Col.GROUP])[corrected_pts_col].rank(method="min", ascending=True))
+
+        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'dfm_division_ranks \t= \n{dfm_divisions_ranks}')
+
+        logger.warning('FIXME: Remove PDB!')
+        import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+
+        # ==============================================================
+        # Teams
+        # Set up multi-index scoring DataFrame:
+        df_races_teams = df_boat_placings_groups[df_boat_placings_groups[
+            Col.GROUP_TYPE] == GroupType.TEAM].reset_index()
+
+        df_races_teams = df_races_teams.set_index(
+            [Col.GROUPING, Col.GROUP, Col.RACE_NO]).sort_index()
+
+        df_races_teams["_rank_in_team"] = (df_races_teams.groupby(
+            level=[0, 1, 2])[corrected_pts_col].rank(method="first",
+                                                     ascending=True))
+
+        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df_races_teams \t= \n{df_races_teams}')
+
+        # ==============================================================
+        # Score for race:
+        def score_team(group):
+            # sort by corrected points (low is good)
+            g = group.sort_values(corrected_pts_col)
+            # take best N
+            top = g[corrected_pts_col].iloc[:team_best_n]
+            # pad if needed
+            if len(top) < team_best_n:
+                missing = team_best_n - len(top)
+                penalty = pd.Series([team_missing_member_points] * missing)
+                top = pd.concat([top, penalty], ignore_index=True)
+            return top.sum()
+
+        dfm_teams_scores = (df_races_teams.groupby(
+            level=[0, 1, 2]).apply(score_team).to_frame(name=TEAM_POINTS))
+
+        # logger.warning('FIXME: Remove PDB!')
+        # import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+
+        # # Easier to handle discards:
+        # pivot_scores = (dfm_team_scores.reset_index().pivot_table(
+        #     index=[Col.GROUPING, Col.GROUP],
+        #     columns=Col.RACE_NO,
+        #     values=TEAM_POINTS))
+
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'pivot_scores \t= \n{pivot_scores}')
+
+        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'dfm_divisions_ranks \t= \n{dfm_divisions_ranks}')
+        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'dfm_team_scores \t= \n{dfm_teams_scores}')
+
+        return dfm_divisions_ranks, dfm_teams_scores
+
+
+    def _compute_race_placing_correction(self, df: pd.DataFrame,
+                                         max_penalty: int) -> pd.DataFrame:
         """Make place adjustments for scoring penalties or redress.
         If a penaltiy is prevented from exceeding the max race penalty.
         :param df: has same shape as self.series.df_races
@@ -100,7 +211,7 @@ class RacePlacings:
         pts_col = canonical(SemanticCol.RACE_POINTS, self.fleet)
 
         # Initialise:
-        n_competitors = self.series.df_competitors[canonical(Col.REGISTERED)].sum() # Number competing and counted. len(self.series.df_competitors)
+        n_competitors = self.series.df_competitors[Col.REGISTERED].sum() # Number competing and counted. len(self.series.df_competitors)
         df[placing_col] = pd.NA # self.series.df_races[canonical(Col.STATUS)]  # e.g. OK, DNC yapf: disable
         df[pts_col] = n_competitors + 1  # penalty value
         # df[Col.SCORING_CODE] = self.series.df_races[Col.SCORING_CODE]
@@ -205,7 +316,7 @@ class RacePlacings:
             df.loc[upd.index, df.columns] = upd[df.columns]
 
         # Finally apply any scoring penalties or redress:
-        self.df_placings = self.compute_race_placing_correction(df, max_penalty_pts)
+        self.df_placings = self._compute_race_placing_correction(df, max_penalty_pts)
         return self.df_placings
 
 

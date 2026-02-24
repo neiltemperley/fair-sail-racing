@@ -49,7 +49,7 @@ class Col(StrEnum):
     RACE_PROGRESSIVE_POINTS = "Progressive Points"
     RACE_DISCARD = "Discard"
     RACE_PERFORMANCE = "Race Performance"
-    CORRECTED_RACE_POINTS = "Corrected Points"
+    corrected_pts_col = "Corrected Points"
     HANDICAP_CORRECTED_RACE_POINTS = "Corrected Handicap Points"
     RACE_PLACE = "Place"
     RACE_POINTS = "Raw Points"  # FIXME 2026-02-17 14:25 Raw Points
@@ -90,6 +90,11 @@ class Col(StrEnum):
     START_DATE = "Start Date"
     START_TIME = "Start Time"
     UP_TO_INCLUDING_RACE = "Up to and including Race"
+    # --------------------------------------------------------------
+    # Internal
+    GROUPING = "Grouping"  # Unique column name, e.g. Team: Club
+    GROUP = "Group"  # a Club name
+    GROUP_TYPE = "GroupType"  # e.g. GroupType.TEAM, GroupType.DIVISION
 
 
 # Type alias:

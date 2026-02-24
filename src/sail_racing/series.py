@@ -18,12 +18,13 @@ from .excel.specs.event import EVENT
 from .excel.specs.race import RACE
 from .excel.specs.settings import HANDICAP_SETTINGS, SCRATCH_SETTINGS
 from .excel.workbook import ExcelWorkbook
-from .exporters.html_tables import Col
+from .columns.canonical import Col
 from .placing.engine import HandicapPlacings, RacePlacings, ScratchPlacings
 from .runcontext import RunContext
 from .scoring.engine import HandicapScorer, ScratchScorer, SeriesScorer
 from .scoring.result import ScoreResult
 from .utils import FleetType, order_columns, race_cols_order
+from .group_spec import GroupSpec, GroupType
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -67,9 +68,30 @@ class Series:
         self.df_races_raw: pd.DataFrame  # raw race input data.
         # All series race data (handicaps and placings) without scoring:
         self.df_races: pd.DataFrame = None  # type: ignore multi-index [Col.RACE_NO, Col.ID] with handicap data.
+
         # Cache for df_races with extra placings and scoring columns:
         self._df_races_placings: pd.DataFrame | None = None  # race placings
         self._df_races_scored: pd.DataFrame | None = None  # With discard columns added.
+
+        logger.warning('FIXME: Hardwired Team')
+        # self.group_specs = [
+        #     GroupSpec(col=Col.CLUB, min_size=5, name="club"),
+        #     # GroupSpec(col=Col.TEAM, min_size=3, name="team"),
+        # ]
+        # TEMP NOTES: Sat 21 Feb 2026 09:51:31 AEDT #############################
+        # for spec in self.series.group_specs:
+        #     df_group_scores = self.compute_group_scores(
+        #         df,
+        #         group_col=spec.col,
+        #         max_points=max_points,
+        #         min_group_number=spec.min_size,
+        #     )
+        # group_results[spec.name] = df_group_scores
+        # self.group_races: dict[str, pd.DataFrame] = {
+        # }  # something like this to hold groups.
+        # All group results by race:
+        self.all_groups: dict[FleetType, dict[GroupType, pd.DataFrame]] = {}
+
         # --------------------------------------------------------------
         wb = ExcelWorkbook(self.race_series_workbook)
         wb.resolve_sheets(
@@ -88,9 +110,12 @@ class Series:
         self.races_raw = RaceSheets.from_workbook(wb, self.competitors)
         #
         self.df_competitors = self.competitors.df
+        # for Divisions and Teams
+        self.df_group_memberships: pd.DataFrame = self.competitors.group_tracker.to_dataframe(self.df_competitors)
         self.df_races_raw = self._join_races()  # multi-index all races.
         # --------------------------------------------------------------
         return
+
 
     def _join_races(self) -> pd.DataFrame:
         # COMPETITOR_COLS = [Col.BOAT_NAME, Col.HELM, Col.CLUB]
@@ -153,10 +178,28 @@ class Series:
         #     logger.debug(f'self.df_races \t= \n{self.df_races}')
         if self._df_races_placings is None:
             df_scratch_placings = self._placer(fleet=FleetType.SCRATCH).compute_race_placings()
+            df_divisions_ranks_scratch, df_teams_scores_scratch  = (
+                self._placer(fleet=FleetType.SCRATCH).compute_group_placings(df_scratch_placings))
 
-            # hcp_placer = self._placer(fleet=FleetType.HANDICAP)
             df_handicap_placings = self._placer(fleet=FleetType.HANDICAP).compute_race_placings()
+            df_divisions_ranks_handicap, df_teams_scores_handicap  = (
+                self._placer(fleet=FleetType.HANDICAP).compute_group_placings(df_handicap_placings))
 
+            # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            #     logger.debug(f'df_handicap_placings \t= \n{df_handicap_placings}')
+
+            # Save results for all groups:
+            self.all_groups = {
+                FleetType.SCRATCH: {
+                    GroupType.DIVISION: df_divisions_ranks_scratch,
+                    GroupType.TEAM: df_teams_scores_scratch,
+                },
+                FleetType.HANDICAP: {
+                    GroupType.DIVISION: df_divisions_ranks_handicap,
+                    GroupType.TEAM: df_teams_scores_handicap,
+                },
+            }
+            # ==============================================================
             # Join all placings:
             self._df_races_placings = (self.df_races.join(
                 df_scratch_placings).join(df_handicap_placings))
@@ -179,20 +222,37 @@ class Series:
         handicap_scores: ScoreResult
         df_races_scored: pd.DataFrame with discard annotations
         """
-        df_races_scored = self.df_races_placings  # initialise with placings
-        scratch_scores = self._scorer(
+        # Calc race placings:
+        df_races_placings = self.df_races_placings  # calcs race placings (property call)
+        rp = RacePlacings(self)
+        # df_group_races_scored = rp.compute_group_placings(df_races_scored)
+
+        # Score series:
+        series_scores_scratch = self._scorer(
             fleet=FleetType.SCRATCH).compute_series_scores(
                 self.df_races_placings)
-        handicap_scores = self._scorer(
+        series_scores_handicap = self._scorer(
             fleet=FleetType.HANDICAP).compute_series_scores(
                 self.df_races_placings)
-        df_races_scored = (df_races_scored.join(
-            scratch_scores.df_discards).join(handicap_scores.df_discards))
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_races_scored  \t= \n{df_races_scored }')
+
+        zzseries_scores_scratch, df_series = self._scorer(
+            fleet=FleetType.SCRATCH).compute_group_series_scores(
+                self.all_groups[FleetType.SCRATCH][GroupType.TEAM]
+                )
+
+        # Add series scoring info to df_races:
+        df_races_scored = (df_races_placings.join(
+            series_scores_scratch.df_discards).join(series_scores_handicap.df_discards))
+        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'scratch_scores  \t= \n{series_scores_scratch}')
+            logger.debug(f'handicap_scores \t= \n{series_scores_handicap}')
+            logger.debug(f'df_races_scored \t= \n{df_races_scored}')
+        logger.warning('FIXME: Remove PDB!')
+        import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+
         # logger.debug(f'df_races_scored.types \t= \n{df_races_scored.dtypes}') # or df.dtypes["A"]
         # Note: at this point all types of df_races_scored are correct.
-        return (scratch_scores, handicap_scores, df_races_scored)
+        return (series_scores_scratch, series_scores_handicap, df_races_scored)
 
     def assign_positions(self) -> None:
         self._assign_positions(FleetType.SCRATCH)
