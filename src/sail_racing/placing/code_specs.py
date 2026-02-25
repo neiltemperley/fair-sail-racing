@@ -55,7 +55,7 @@ RRS_CODE_SPECS: dict[str, CodeSpec] = {
                     times_req=ValidTimeRequirement.OPTIONAL,
                     scoring_penalty_req=ScoringPenaltyRequirement.NONE_ALLOWED,
                     is_placing_penalty=False,
-                    description="Disqualification that is not excludable."),
+                    description="Disqualification that is not excludable, i.e. cannot be discarded."),
     "DNF": CodeSpec("DNF",
                     full_name="Did Not Finish",
                     times_req=ValidTimeRequirement.FORBIDDEN,

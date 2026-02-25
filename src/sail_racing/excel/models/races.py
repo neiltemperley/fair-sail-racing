@@ -328,10 +328,17 @@ class RaceSheet(Sheet):
     def validate_race_competitors(self):
         """Validates the race in terms of competitors.
         Did we have unregistered visitors?
-
+        Note: self.df is multi-index[Col.RACE_NO, Col.ID] with one race number.
         :returns: 
 
         """
+        # Easy access to useful once-per-race data:
+        df_races_meta = (
+            self.df.reset_index()[[
+                Col.RACE_NO, Col.SHEET, Col.RACE_NAME, Col.START_DATE,
+                Col.START_TIME
+            ]].drop_duplicates(subset=[Col.RACE_NO])  # pyright: ignore
+            .set_index(Col.RACE_NO))
         # ==============================================================
         expected_ids = set(
             self.competitors.df.index[self.competitors.df[Col.REGISTERED]])
@@ -373,46 +380,52 @@ class RaceSheet(Sheet):
             ERROR_COLS = [Col.SAIL_NO, Col.BOAT_NAME, Col.ISSUE]
             table_str, _ = issue_table(pd.DataFrame(df_missing[ERROR_COLS].sort_values(by=Col.SAIL_NO)))
             logger.warning(
-                "Race %s: %d expected competitors missing:",
+                "Race %s: %d registered competitors missing:",
                 self.race_no, len(df_missing))
             warnings.warn(
                 SheetWarning(
-                    f'Note: Expected competitors are missing from Race {self.race_no}.\n'
+                    f'Note: Registered competitors are missing from Race {self.race_no}.\n'
                     f'  The {len(missing_ids)} missing competitor(s) are:\n{table_str}\n'
-                    f'  They will be awarded "DNC" for this race.',
+                    f'  They will be awarded "DNC" for this race.\n'
+                    f'  It\'s a good idea to fix this by adding these to this race.',
                     workbook_name=self.workbook_name, sheet_name=self.sheet_name),
                 stacklevel=2,
             )
             # ==============================================================
-            # Create race entry from competitor data!
+            # Create race entry from competitor data for registered competitors missing from this race!
             # index = missing competitor IDs
             # Must be MultiIndex!!
             idx = self.competitors.df.index.intersection(missing_ids)
             # logger.debug(f'idx \t= \n{idx}')
-            sail_nos = self.competitors.df.loc[idx, Col.SAIL_NO.value].apply(sail_no_to_ID) # Series()
+            ids = self.competitors.df.loc[idx, Col.SAIL_NO.value].apply(sail_no_to_ID) # Series()
             sail_nos = self.competitors.df.loc[idx, Col.SAIL_NO.value].to_numpy()      # string list
             # build rows for df_races
             multi_idx = pd.MultiIndex.from_product(
-                [[self.race_no], sail_nos],  # Col.RACE_NO + competitor IDs
+                [[self.race_no], ids],  # Col.RACE_NO + competitor IDs
                 names=[Col.RACE_NO, Col.ID]
             )
             # --------------------------------------------------------------
+            race_meta = df_races_meta.loc[self.race_no]
             # logger.debug(f'idx \t= \n{idx}')
             # logger.debug(f'multi_idx \t= \n{multi_idx}')
             # BEWARE!: WRONG TYPES HERE WILL CRASH THE CODE!
-            df_new_competitor = pd.DataFrame(
+            df_new_competitors_in_race = pd.DataFrame(
                 {
+                    Col.SHEET: race_meta[Col.SHEET],
+                    Col.RACE_NAME: race_meta[Col.RACE_NAME],
+                    Col.START_DATE: race_meta[Col.START_DATE],
+                    Col.START_TIME: race_meta[Col.START_TIME],
                     Col.SAIL_NO: sail_nos,
                     # For NaT to be right type do this trick:
                     Col.ELAPSED_TIME: pd.Series([pd.NaT]*len(sail_nos), dtype="timedelta64[ns]"), # trick to get NaTs.
                     Col.ELAPSED: np.nan,
                     Col.SCORING_CODE: RRS_CODE_SPECS["DNC"].code,
                     Col.VALID: False, # MUST BE SCALAR LIKE THIS TO BE CREATED CORRECTLY IN MULTI-INDEX.
-                    Col.COMMENT: "Missing entry for this competitor added!",
+                    Col.COMMENT: "Missing race entry for this registered competitor added!",
                 },
                 index=multi_idx
             )
-            self.df = pd.concat([self.df, df_new_competitor])
+            self.df = pd.concat([self.df, df_new_competitors_in_race])
             # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
             #     logger.debug(f'df_new  \t= \n{df_new}')
             #     logger.debug(f'self.df \t= \n{self.df}')
@@ -452,7 +465,7 @@ class RaceSheet(Sheet):
             sail_nos = self.df.loc[mask_unknown_ids, Col.SAIL_NO]
             # Extract the IDs explicitly
             ids = sail_nos.index.get_level_values(Col.ID)
-            df_new_competitor = pd.DataFrame(
+            df_new_competitors = pd.DataFrame(
                 {
                     Col.SAIL_NO: sail_nos.values.astype(str),
                     Col.BOAT_NAME: "[Unknown CHECK YOUR DATA!]",
@@ -466,7 +479,7 @@ class RaceSheet(Sheet):
                 },
                 index=ids,  # <--- THIS sets the correct ID for each new row
             )
-            self.competitors.df = pd.concat([self.competitors.df, df_new_competitor])
+            self.competitors.df = pd.concat([self.competitors.df, df_new_competitors])
 
             # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
             #     logger.debug(f'self.df \t= \n{self.df}')

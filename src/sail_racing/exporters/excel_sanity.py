@@ -110,11 +110,9 @@ class ExcelSanityExporter(Exporter):
             #             cell.number_format = "0.0000"   # 4 decimal places
             # if isinstance(cell.value, int):
             #     cell.number_format = "0."   # 2 decimal places
+            # --------------------------------------------------------------
             # Fix time formats:
-            # min_col_number = 5     # Column E (F,G) = "Start Time", ("Finish Time", Col.ELAPSED_TIME)
-            # for row in ws.iter_rows(min_row=2, min_col=min_col_number, max_col=min_col_number+2, max_row=ws.max_row):
-            #     for cell in row:
-            time_cols = ("F", "G", "H")
+            time_cols = ("G", "H", "I")
             for col in time_cols:
                 for row in range(2, ws.max_row + 1):
                     cell = ws[f"{col}{row}"]
