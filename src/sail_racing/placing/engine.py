@@ -48,8 +48,7 @@ class RacePlacings:
         :returns: 
         
         """
-        TEAM_POINTS = "Team Points"
-
+        TEAM_POINTS = canonical(SemanticCol.TEAM_POINTS, fleet=self.fleet)
         corrected_pts_col = canonical(SemanticCol.CORRECTED_RACE_POINTS,
                                       self.fleet)
 
@@ -67,7 +66,7 @@ class RacePlacings:
 
         # Multi-index:
         df_races_divs = df_races_divs.set_index(
-            [Col.GROUPING, Col.GROUP, Col.RACE_NO]).sort_index()
+            [Col.GROUPING, Col.RACE_NO, Col.GROUP]).sort_index()
         # --------------------------------------------------------------
         # logger.warning('FIXME: This belongs in validation!')
         # dupes = df_divisions.duplicated(
@@ -84,12 +83,6 @@ class RacePlacings:
             [Col.RACE_NO, Col.GROUPING,
              Col.GROUP])[corrected_pts_col].rank(method="min", ascending=True))
 
-        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'dfm_division_ranks \t= \n{dfm_divisions_ranks}')
-
-        logger.warning('FIXME: Remove PDB!')
-        import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
-
         # ==============================================================
         # Teams
         # Set up multi-index scoring DataFrame:
@@ -97,14 +90,13 @@ class RacePlacings:
             Col.GROUP_TYPE] == GroupType.TEAM].reset_index()
 
         df_races_teams = df_races_teams.set_index(
-            [Col.GROUPING, Col.GROUP, Col.RACE_NO]).sort_index()
+             [Col.GROUPING, Col.RACE_NO, Col.GROUP]).sort_index()
 
-        df_races_teams["_rank_in_team"] = (df_races_teams.groupby(
-            level=[0, 1, 2])[corrected_pts_col].rank(method="first",
-                                                     ascending=True))
-
-        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df_races_teams \t= \n{df_races_teams}')
+        df_races_teams["_rank_in_team"] = (
+            df_races_teams
+            .groupby(level=[Col.GROUPING, Col.GROUP, Col.RACE_NO])[corrected_pts_col]
+            .rank(method="first", ascending=True)
+        )
 
         # ==============================================================
         # Score for race:
@@ -119,12 +111,15 @@ class RacePlacings:
                 penalty = pd.Series([team_missing_member_points] * missing)
                 top = pd.concat([top, penalty], ignore_index=True)
             return top.sum()
+        # ==============================================================
+        dfm_teams_scores = (df_races_teams
+                            # .groupby(level=[0, 1, 2])
+                            .groupby(level=[Col.GROUPING, Col.GROUP, Col.RACE_NO])
+                            .apply(score_team).to_frame(name=TEAM_POINTS))
 
-        dfm_teams_scores = (df_races_teams.groupby(
-            level=[0, 1, 2]).apply(score_team).to_frame(name=TEAM_POINTS))
-
-        # logger.warning('FIXME: Remove PDB!')
-        # import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+        dfm_teams_scores = dfm_teams_scores.reorder_levels(
+            [Col.GROUPING, Col.RACE_NO, Col.GROUP]
+        ).sort_index()
 
         # # Easier to handle discards:
         # pivot_scores = (dfm_team_scores.reset_index().pivot_table(
@@ -133,12 +128,9 @@ class RacePlacings:
         #     values=TEAM_POINTS))
 
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'pivot_scores \t= \n{pivot_scores}')
-
-        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'dfm_divisions_ranks \t= \n{dfm_divisions_ranks}')
-        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'dfm_team_scores \t= \n{dfm_teams_scores}')
+        #     logger.debug(f'dfm_divisions_ranks \t= \n{dfm_divisions_ranks}')
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'dfm_team_scores \t= \n{dfm_teams_scores}')
 
         return dfm_divisions_ranks, dfm_teams_scores
 

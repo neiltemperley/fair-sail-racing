@@ -152,7 +152,7 @@ class Validator:
                 and specification.pattern.fullmatch(col)
             ]
 
-            if not matches and specification.is_required:
+            if not matches and specification.is_column_required:
                 with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
                     logger.debug(f'df \t= \n{df}')
                 logger.debug(

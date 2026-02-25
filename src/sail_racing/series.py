@@ -33,7 +33,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
 
 # ##############################################################
 
@@ -73,7 +73,6 @@ class Series:
         self._df_races_placings: pd.DataFrame | None = None  # race placings
         self._df_races_scored: pd.DataFrame | None = None  # With discard columns added.
 
-        logger.warning('FIXME: Hardwired Team')
         # self.group_specs = [
         #     GroupSpec(col=Col.CLUB, min_size=5, name="club"),
         #     # GroupSpec(col=Col.TEAM, min_size=3, name="team"),
@@ -90,7 +89,8 @@ class Series:
         # self.group_races: dict[str, pd.DataFrame] = {
         # }  # something like this to hold groups.
         # All group results by race:
-        self.all_groups: dict[FleetType, dict[GroupType, pd.DataFrame]] = {}
+        self.all_groups_races: dict[FleetType, dict[GroupType,
+                                                    pd.DataFrame]] = {}
 
         # --------------------------------------------------------------
         wb = ExcelWorkbook(self.race_series_workbook)
@@ -178,25 +178,27 @@ class Series:
         #     logger.debug(f'self.df_races \t= \n{self.df_races}')
         if self._df_races_placings is None:
             df_scratch_placings = self._placer(fleet=FleetType.SCRATCH).compute_race_placings()
-            df_divisions_ranks_scratch, df_teams_scores_scratch  = (
-                self._placer(fleet=FleetType.SCRATCH).compute_group_placings(df_scratch_placings))
+            # logger.warning('FIXME: FIXME: FIXME:Fix this later!')
+            # df_divisions_ranks_scratch, df_teams_scores_scratch  = (
+            #     self._placer(fleet=FleetType.SCRATCH).compute_group_placings(df_scratch_placings))
 
             df_handicap_placings = self._placer(fleet=FleetType.HANDICAP).compute_race_placings()
-            df_divisions_ranks_handicap, df_teams_scores_handicap  = (
-                self._placer(fleet=FleetType.HANDICAP).compute_group_placings(df_handicap_placings))
+            # logger.warning('FIXME: FIXME: FIXME:Fix this later!')
+            # df_divisions_ranks_handicap, df_teams_scores_handicap  = (
+            #     self._placer(fleet=FleetType.HANDICAP).compute_group_placings(df_handicap_placings))
 
             # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
             #     logger.debug(f'df_handicap_placings \t= \n{df_handicap_placings}')
 
             # Save results for all groups:
-            self.all_groups = {
+            self.all_groups_races = {
                 FleetType.SCRATCH: {
-                    GroupType.DIVISION: df_divisions_ranks_scratch,
-                    GroupType.TEAM: df_teams_scores_scratch,
+                    #GroupType.DIVISION: df_divisions_ranks_scratch,
+                    #GroupType.TEAM: df_teams_scores_scratch,
                 },
                 FleetType.HANDICAP: {
-                    GroupType.DIVISION: df_divisions_ranks_handicap,
-                    GroupType.TEAM: df_teams_scores_handicap,
+                    #GroupType.DIVISION: df_divisions_ranks_handicap,
+                    #GroupType.TEAM: df_teams_scores_handicap,
                 },
             }
             # ==============================================================
@@ -235,20 +237,21 @@ class Series:
             fleet=FleetType.HANDICAP).compute_series_scores(
                 self.df_races_placings)
 
-        zzseries_scores_scratch, df_series = self._scorer(
-            fleet=FleetType.SCRATCH).compute_group_series_scores(
-                self.all_groups[FleetType.SCRATCH][GroupType.TEAM]
-                )
+        logger.debug('FIXME: Group code not yet activated!')
+        # zzseries_scores_scratch, df_series = self._scorer(
+        #     fleet=FleetType.SCRATCH).compute_group_series_scores(
+        #         self.all_groups_races[FleetType.SCRATCH][GroupType.TEAM]
+        #         )
 
         # Add series scoring info to df_races:
         df_races_scored = (df_races_placings.join(
             series_scores_scratch.df_discards).join(series_scores_handicap.df_discards))
-        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'scratch_scores  \t= \n{series_scores_scratch}')
-            logger.debug(f'handicap_scores \t= \n{series_scores_handicap}')
-            logger.debug(f'df_races_scored \t= \n{df_races_scored}')
-        logger.warning('FIXME: Remove PDB!')
-        import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'scratch_scores  \t= \n{series_scores_scratch}')
+        #logger.debug(f'handicap_scores \t= \n{series_scores_handicap}')
+        #logger.debug(f'df_races_scored \t= \n{df_races_scored}')
+        # logger.warning('FIXME: Remove PDB!')
+        # import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
 
         # logger.debug(f'df_races_scored.types \t= \n{df_races_scored.dtypes}') # or df.dtypes["A"]
         # Note: at this point all types of df_races_scored are correct.
@@ -406,48 +409,48 @@ class Series:
     #     """
     #     return write_input_template(filename=filename, num_races=num_races)
 
-    def to_spreadsheet(
-        self,
-        filename: str,
-        index=False,
-    ):
-        """Write complete results DataFrames to .xlsx or .ods automatically based on file extension.
-        This is useful for debugging purposes.
+    # def to_spreadsheet(
+    #     self,
+    #     filename: str,
+    #     index=False,
+    # ):
+    #     """Write complete results DataFrames to .xlsx or .ods automatically based on file extension.
+    #     This is useful for debugging purposes.
 
-        :param filename: output file path
-        :param index:
-        :returns:
+    #     :param filename: output file path
+    #     :param index:
+    #     :returns:
 
-        """
-        logger.warning('FIXME: Deprecate this later!')
-        scratch_scores, handicap_scores, df_races_annotated = self.score_series()
+    #     """
+    #     logger.warning('FIXME: Deprecate this later!')
+    #     scratch_scores, handicap_scores, df_races_annotated = self.score_series()
 
-        # scratch_scorer = self.scorer(fleet=FleetType.SCRATCH)
-        # handicap_scorer = self.scorer(fleet=FleetType.HANDICAP)
-        # scratch_full_result = scratch_scorer.compute_series_scores(self.df_races)
-        # handicap_full_result = handicap_scorer.compute_series_scores(self.df_races)
-        # df_scratch_races = scratch_full_result.df_races_annotated #  scratch_scorer.races_with_drops_marked(self.df_races)
-        # df_handicap_races = handicap_full_result.df_races_annotated
+    #     # scratch_scorer = self.scorer(fleet=FleetType.SCRATCH)
+    #     # handicap_scorer = self.scorer(fleet=FleetType.HANDICAP)
+    #     # scratch_full_result = scratch_scorer.compute_series_scores(self.df_races)
+    #     # handicap_full_result = handicap_scorer.compute_series_scores(self.df_races)
+    #     # df_scratch_races = scratch_full_result.df_races_annotated #  scratch_scorer.races_with_drops_marked(self.df_races)
+    #     # df_handicap_races = handicap_full_result.df_races_annotated
 
-        ext = os.path.splitext(filename)[1].lower()
-        if ext == ".xlsx":
-            engine = "openpyxl"
-        elif ext == ".ods":
-            engine = "odf"
-        else:
-            raise ValueError(
-                f"Unsupported spreadsheet extension: {ext}. Use .xlsx or .ods")
+    #     ext = os.path.splitext(filename)[1].lower()
+    #     if ext == ".xlsx":
+    #         engine = "openpyxl"
+    #     elif ext == ".ods":
+    #         engine = "odf"
+    #     else:
+    #         raise ValueError(
+    #             f"Unsupported spreadsheet extension: {ext}. Use .xlsx or .ods")
 
-        # Write the DataFrame
-        with pd.ExcelWriter(filename, engine=engine) as writer:
-            df_races_annotated.reset_index().to_excel(writer,
-                                                  sheet_name="Races",
-                                                  index=index)
-            # df_handicap_races.reset_index().to_excel(writer,
-            #                                         sheet_name="Handicap Races",
-            #                                         index=index)
-            scratch_scores.df_scores.reset_index().to_excel(
-                writer, sheet_name="Scratch Scores", index=index)
-            handicap_scores.df_scores.reset_index().to_excel(
-                writer, sheet_name="Handicap Scores", index=index)
-        logger.info(f"✅ DataFrame written to {filename} using engine '{engine}'")
+    #     # Write the DataFrame
+    #     with pd.ExcelWriter(filename, engine=engine) as writer:
+    #         df_races_annotated.reset_index().to_excel(writer,
+    #                                               sheet_name="Races",
+    #                                               index=index)
+    #         # df_handicap_races.reset_index().to_excel(writer,
+    #         #                                         sheet_name="Handicap Races",
+    #         #                                         index=index)
+    #         scratch_scores.df_scores.reset_index().to_excel(
+    #             writer, sheet_name="Scratch Scores", index=index)
+    #         handicap_scores.df_scores.reset_index().to_excel(
+    #             writer, sheet_name="Handicap Scores", index=index)
+    #     logger.info(f"✅ DataFrame written to {filename} using engine '{engine}'")

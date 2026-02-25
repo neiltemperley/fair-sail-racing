@@ -57,6 +57,8 @@ class Col(StrEnum):
     STATUS = "Status"
     SHEET = "Sheet"
     TOTAL_POINTS = "Total Points"
+    TEAM_POINTS = "Team Points"
+    HANDICAP_TEAM_POINTS = "Handicap Team Points"
     NOMINAL_HER = "HER"  # True its a Handicap Establishment Race.
     VALID_COUNT = "Valid Count"
     NOMINAL_BLEND_FACTOR = "Nominal Blend Factor"  # Nominal value is same for increasing and decreasing performance.
@@ -66,6 +68,7 @@ class Col(StrEnum):
     # --------------------------------------------------------------
     # These are INPUT only column names (and canonical names):
     BOAT_NAME = "Boat Name"
+    CLASS = "Class"
     CLUB = "Club"
     COMMENT = "Comment"
     COMMENT_DISCARDS = "Comment - Discards"
@@ -83,7 +86,7 @@ class Col(StrEnum):
     PRE_SERIES_HANDICAP = "Pre-Series Handicap"
     PRE_SERIES_HANDICAP_CONFIDENCE = "Pre-Series Handicap Confidence"
     REGISTERED = "Registered"
-    SAIL_NO = "Sail No"
+    SAIL_NO = "Sail Number"
     RACE_NAME = "Race Name"  # e.g. MT1
     SCORING_CODE = "Scoring Code"
     SCORING_PENALTY_OR_REDRESS = "Scoring Penalty (or Redress)"

@@ -59,10 +59,11 @@ class SeriesScorer:
         #df_races_slice: pd.DataFrame,
         df,
     ):
-        TEAM_POINTS = "Team Points"
+        logger.warning('FIXME: Only works on teams!!!')
+        TEAM_POINTS = canonical(SemanticCol.TEAM_POINTS, fleet=self.fleet)
 
-        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df \t= \n{df}')
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df \t= \n{df}')
 
         n_races = df.index.get_level_values(0).nunique()
         if self.fleet is FleetType.HANDICAP:
@@ -72,28 +73,18 @@ class SeriesScorer:
             n_discards = self.series.scratch_settings.get_discards_allowed(
                 race_count=n_races)
 
+        logger.warning('FIXME: Hardwired for testing!!!!!!')
+        n_discards = 1
+        logger.debug(f'n_discards \t= \n{n_discards}')
+
         discard_col = canonical(SemanticCol.RACE_DISCARD, fleet=self.fleet)
         corrected_points_col = TEAM_POINTS  # canonical(SemanticCol.CORRECTED_RACE_POINTS, fleet=self.fleet)
 
-        # #def apply_discards_and_score(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-        #     """
-        #     Adds discard + net points columns and returns:
-        #         (race_level_df, series_df)
-        #     """
-
         group_levels = [Col.GROUPING, Col.GROUP]
-
         # --- ensure sorted for deterministic ranking ---
         df = df.sort_index()
 
-        # --- discard rule ---
-        # def num_discards(n: int) -> int:
-        #     if n >= 8:
-        #         return 2
-        #     elif n >= 4:
-        #         return 1
-        #     return 0
-
+        # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
         # --- mark discards ---
         def mark_discards(s: pd.Series) -> pd.Series:
             n = len(s)
@@ -103,6 +94,7 @@ class SeriesScorer:
             ranks = s.rank(method="first", ascending=False)
             return ranks <= n_disc
 
+        # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
         df[discard_col] = (df.groupby(
             level=group_levels)[corrected_points_col].transform(mark_discards))
 
@@ -120,12 +112,9 @@ class SeriesScorer:
         df_series["rank"] = (df_series.groupby(
             level=Col.GROUPING)["total_points"].rank(method="min"))
 
-        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df \t= \n{df}')
-            logger.debug(f'df_series \t= \n{df_series}')
-
-        logger.warning('FIXME: Remove PDB!')
-        import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df \t= \n{df}')
+        #     logger.debug(f'df_series \t= \n{df_series}')
 
         return df, df_series
 
@@ -306,7 +295,7 @@ class SeriesScorer:
         #     logger.debug(
         #         f'df_slice_discards.attrs \t= {df_slice_discards.attrs}')
 
-        logger.warning('FIXME: Under Construction!')
+        # logger.warning('FIXME: Under Construction!')
         # self.compute_group_scores(df_races_slice, max_points=9)
 
         sr = ScoreResult(

@@ -1,7 +1,7 @@
 """Schema Only"""
 import re
 
-from .base import ColumnSpec, SheetSpec
+from .base import ColumnSpec, SheetSpec, sample_sheet_one_value_help
 from ...columns.canonical import Col
 
 # ##############################################################
@@ -15,22 +15,24 @@ EVENT = SheetSpec(
         Col.EVENT_TITLE: ColumnSpec(
             name=Col.EVENT_TITLE,
             pattern=re.compile(r"^(Event|Title).*", re.I),
-            help="Title of the event OR leave blank. Will appear on printouts.",
-            examples=["Tasar State Championships 2027"],
+            help=f"{sample_sheet_one_value_help}"
+            "Title of the event OR leave blank. Will appear on printouts.",
+            examples=["Legends Championships 2027"],
             column_width=40,
         ),
         Col.EVENT_SUBTITLE: ColumnSpec(
             name=Col.EVENT_SUBTITLE,
             pattern=re.compile(r"^(Subtitle|Sub[- ]*Title).*", re.I),
-            help="Optional subtitle to appear on printouts.",
+            help=f"{sample_sheet_one_value_help}"
+            "Optional subtitle to appear on printouts.",
             examples=["Preliminary Results"],
-            is_required=False,
+            is_column_required=False,
             column_width=20,
         ),
         Col.EVENT_VENUE: ColumnSpec(
             name=Col.EVENT_VENUE,
             pattern=re.compile(r"^(Venue|Location|Host|Club).*", re.I),
-            help=
+            help=f"{sample_sheet_one_value_help}"
             "Venue or location where event was held OR leave blank.\n"
             "This will appear on printouts.",
             examples=["Stormy Waters Sailing Club"],
@@ -40,8 +42,8 @@ EVENT = SheetSpec(
             name=Col.COMMENT,
             pattern=re.compile(r"^(Comment|Note).*", re.I),
             column_width=40,
-            is_required=False,
-            help="Optional comment can be added here.",
+            is_column_required=False,
+            help="Optional comments can be added here.",
             examples=["This event featured many visitors.",],
         ),
     }) # yapf: disable

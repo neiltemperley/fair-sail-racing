@@ -2,6 +2,7 @@ import logging
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from pprint import pformat
 
 from openpyxl import Workbook
 from openpyxl.comments import Comment
@@ -9,8 +10,6 @@ from openpyxl.styles import Alignment, Font
 from openpyxl.worksheet.worksheet import Worksheet
 
 from ..specs.base import SheetSpec
-from openpyxl.styles import Alignment, Font, PatternFill
-from openpyxl.formatting.rule import FormulaRule
 
 #from .sheets import ExcelSheet
 
@@ -46,7 +45,7 @@ class WorkbookTemplateWriter:
                     sheet_spec: SheetSpec,
                     sheet_name: str,
                     race_no: int | None = None) -> None:
-        """Write a complete sheet with optional example data.
+        """Write a complete sheet with optional example data and formatting.
 
         :param ws: 
         :param sheet_spec: 
@@ -69,7 +68,7 @@ class WorkbookTemplateWriter:
                 width = max(len(col.name), 10)
             ws.column_dimensions[ws.cell(
                 row=1, column=wb_col_idx).column_letter].width = width
-            if col.is_required:
+            if col.is_column_required:
                 # ws.cell(row=1, column=wb_col_idx).font = Font(bold=True,
                 cell.font = Font(name="Arial", size=11, bold=True, italic=True)
 
@@ -80,11 +79,13 @@ class WorkbookTemplateWriter:
 
         # explicit sample rows
         rows = sheet_spec.sample_rows
+        # logger.debug(f'rows \t= \n{rows}')
 
         # opt-in generation
         if rows is None and sheet_spec.generate_samples_from_columns:
             rows = sheet_spec.generate_sample_rows_from_columns(
                 sheet_spec.columns, race_no=race_no)
+        # logger.debug(f'rows \t= \n{pformat(rows)}')
 
         if rows:
             for wb_row_idx, row in enumerate(rows, start=2):

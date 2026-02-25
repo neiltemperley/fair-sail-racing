@@ -5,7 +5,8 @@ import logging
 import sys
 from dataclasses import dataclass
 from enum import Enum, auto
-from typing import TYPE_CHECKING, Callable, Optional, Pattern, Sequence, Union
+from pprint import pformat
+from typing import TYPE_CHECKING, Callable, Optional, Pattern, Sequence
 
 from sail_racing.group_spec import GroupType
 
@@ -23,6 +24,8 @@ logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 # ##############################################################
+
+sample_sheet_one_value_help = "One value only (in sheet row 2):\n"
 
 
 # Scoring Code requires valid start and finish OR elapsed time.
@@ -85,7 +88,7 @@ class ColumnSpec:
     examples: list[object] | list[list[object]] | None = None
     column_width: int | None = None  # Excel template column width.
     cell_number_format: str | None = None  # Excel template number format
-    is_required: bool = True
+    is_column_required: bool = True
 
 
 @dataclass(frozen=True)
@@ -127,8 +130,9 @@ class SheetSpec:
 
         for col in columns.values():
             if race_no and col.examples and isinstance(col.examples[0], list):
-                examples = col.examples[race_no -
-                                        1]  # get examples for given race_no
+                assert race_no <= len(col.examples), f'Race No {race_no} too large for length examples:\n{pformat(col.examples)}.' # yapf: disable
+                # Get examples for given race_no
+                examples = col.examples[race_no - 1]
             else:
                 examples = col.examples
             if not examples:
@@ -141,8 +145,9 @@ class SheetSpec:
         # zip enforces row alignment explicitly
         rows = [list(row) for row in zip(*example_lists)]
         # if race_no:
-        #     logger.debug(f'example_lists \t= \n{example_lists}')
-        #     logger.debug(f'rows \t= \n{rows}')
+        #     logger.debug(f'race_no \t= {race_no}')
+        #     logger.debug(f'example_lists \t= \n{pformat(example_lists)}')
+        #     logger.debug(f'rows \t= \n{pformat(rows)}')
         return rows
 
 

@@ -18,7 +18,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.ERROR)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -92,10 +92,9 @@ class ExcelSanityExporter(Exporter):
             ws.row_dimensions[1].height = 40
             # --------------------------------------------------------------
             # Fix float formats:
-            dp4_cols = ("R", "S", "T", "U", "V", "W", "Y", "Z", "AB", "AC",
-                        "AF", "AG", "AH", "AI", "AJ", "AK", "AL", "AM", "AN"
-                        )  # 4 decimal places
-            dp1_cols = ("I", "N", "O", "P", "S", "T", "AA"
+            dp4_cols = ("V", "W", "X", "Z", "AA", "AC", "AD", "AG", "AH", "AI",
+                        "AJ", "AK", "AL", "AM", "AN", "AO")  # 4 decimal places
+            dp1_cols = ("J", "O", "P", "Q", "T", "U", "AB"
                         )  # one decimal place
             for col in dp4_cols:
                 for row in range(2, ws.max_row + 1):
@@ -144,7 +143,7 @@ class ExcelSanityExporter(Exporter):
                                      color=colour)
             # --------------------------------------------------------------
             # Colour the boolean columns:
-            boolean_cols = ("L", "Q", "X", "AO", "AP")
+            boolean_cols = ("M", "R", "Y", "AP", "AQ")
             green_fill = PatternFill(fill_type="solid",
                                      fgColor="C6EFCE")  # pale red
             red_fill = PatternFill(fill_type="solid",

@@ -16,6 +16,8 @@ from pathlib import Path
 
 import pandas as pd
 from cyclopts import App
+from typing import Annotated
+import cyclopts as co
 
 from sail_racing.exporters import get_exporter
 
@@ -61,11 +63,13 @@ app = App(
     name="sail_racing",  #
     help="""\
 Sailing Performance and Handicapping Software.\n
-Provides a fast way to enter sail racing results using Excel spreadsheets for input.
-Optionally produces output suitable for results publication via SailWave.
-Calculates handicaps in a more robust and fair way, removing common bias in existing approaches
-which (for example) such as "Fast Boat Bias" in for an unbalanced fleet mix or in short series or regatta.\n
-Neil Temperley, 2025-10-31""")
+Provides a fast way to enter sail racing results using Excel spreadsheets for input.  
+Calculates handicaps in a more robust and fair way than existing approaches:\n
+  * By avoiding common bias in existing approaches, such as "Fast Boat Bias" when the
+    fleet mix is unbalanced or when the series or regatta is short.
+  * By avoiding random results due to overly aggressive handicap corrections.
+    
+Neil Temperley, 2026-02-01""")
 
 # @app.command()
 # def add_race(filepath: str):
@@ -81,15 +85,16 @@ SUPERUSER = os.getenv("SAILRACING_SUPERUSER"
 
 @app.command
 def calc_series(
-    input: str,  # = "Race_Series.xlsx",
-    # members_only: bool = False,
+    input: str,
     write_back: bool = False,
 ):
-    """Calculate race series results to date.
+    # NOTE: Carefully formatted for cylcopts help:..
 
+    """Calculate series results (use with --help for options).
+    
     :param input: Excel input file of Race Series.  Use option "create-template" to make an example to copy and edit.
     :param write_back: Set True to write final handicap results back to Competitors sheet.
-
+    
     """
     #     :param members_only: True if we only include member in results.
     workbook_stem = Path(input).stem
@@ -168,14 +173,14 @@ def make_template(test_raw: bool = False,
     """
     # Move Sail No before Finish Time on Race sheets:
     race_sheet = deepcopy(RACE)
-    value = race_sheet.columns.pop(Col.SAIL_NO)
-    items = list(race_sheet.columns.items())
-    items.insert(2, (Col.SAIL_NO, value))
-    new_race_sheet = replace(race_sheet, columns=dict(items))
+    # value = race_sheet.columns.pop(Col.SAIL_NO)
+    # items = list(race_sheet.columns.items())
+    # items.insert(2, (Col.SAIL_NO, value))
+    # new_race_sheet = replace(race_sheet, columns=dict(items))
 
     WorkbookTemplateWriter.write_workbook(
         Path(output),
-        [EVENT, SCRATCH_SETTINGS, HANDICAP_SETTINGS, COMPETITORS, new_race_sheet],
+        [EVENT, SCRATCH_SETTINGS, HANDICAP_SETTINGS, COMPETITORS, race_sheet],
     )
     # logging.info(f"✅ Wrote template '{output}'.")
     print(f"✅ Wrote template '{output}'.")

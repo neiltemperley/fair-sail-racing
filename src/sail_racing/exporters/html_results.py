@@ -29,7 +29,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
 
 # ##############################################################
 
@@ -408,7 +408,7 @@ class HTMLResultsExporter(Exporter):
         template: Template = self.env.get_template("series_results-template.html")
         table_spec = HTML_TABLES[table_key]
         fleet: FleetType = HTML_TABLES[table_key].fleet
-        df_display = self.build_display_frame(series, table_spec)
+        df_display = self.build_boats_display_frame(series, table_spec)
         ts = datetime.now().astimezone()
         # --------------------------------------------------------------
         styler = build_styler(df_display, table_spec)
@@ -469,9 +469,10 @@ class HTMLResultsExporter(Exporter):
         return path
 
 
-    def build_display_frame(self, series: Series,
+    def build_boats_display_frame(self, series: Series,
                             table_spec: HtmlTableSpec) -> pd.DataFrame:
         """
+        Series results for boats (not groups)
         Assemble full regatta-style DataFrame formatted table with metadata, race data,
         and summary columns.
         NOTE: Changes from canonical to display names for all columns!!!

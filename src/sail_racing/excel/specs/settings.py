@@ -3,7 +3,7 @@ import logging
 import re
 import sys
 
-from .base import ColumnSpec, SheetSpec
+from .base import ColumnSpec, SheetSpec, sample_sheet_one_value_help
 from ..normalise import Normalise
 from ...columns.canonical import Col
 
@@ -72,9 +72,9 @@ SCRATCH_EXTRA_COLUMNS = {
         name=Col.COMMENT,
         pattern=re.compile(r"^(Comment|Note|Help)\s*.*", re.I),
         column_width=35,
-        help="Optional comment can be added here.",
+        help="Optional comments can be added here.",
         examples=["", ""],
-        is_required=False,
+        is_column_required=False,
     ),
 } # yapf: disable
 
@@ -91,19 +91,19 @@ HANDICAP_EXTRA_COLUMNS = {
             name=Col.COMMENT_DISCARDS,
             pattern=re.compile(r"^(Comment|Note|Help)\s*-\s*[D].*", re.I),
             column_width=35,
-            help="Optional comment can be added here.",
+            help="Optional comments can be added here.",
             examples=[
                 "Unless confidence in \"Pre-Series Handicaps\" for ALL boats is High, we must have \"Handicap Establishment Races\" (HERs).",
                 ""
             ],
-            is_required=False,
+            is_column_required=False,
         ),
         Col.HANDICAP_BLENDING_BALANCE: ColumnSpec(
             name=Col.HANDICAP_BLENDING_BALANCE,
             pattern=re.compile(r"^(Handicap\s+Blend).*", re.I),
             column_width=14,
             value_range="Recommended, Identical",
-            help=
+            help=f"{sample_sheet_one_value_help}"
             "Sets balance between Handicap Blend Factor applied for Improving vs Declining race performance.\n\n"
             "Permitted Values:\nRecommended\nIdentical\n\n"
             "Meaning = Improving:Declining..\nRecommended = 100%:50%\nIdentical = 100%:100%\n\n"
@@ -116,8 +116,8 @@ HANDICAP_EXTRA_COLUMNS = {
             name=Col.COMMENT,
             pattern=re.compile(r"^(Comment|Note)$", re.I),
             column_width=60,
-            is_required=False,
-            help="Optional comment can be added here.",
+            is_column_required=False,
+            help="Optional comments can be added here.",
             examples=["Recommend value assumes a worse-than-average performance is twice as likely as a better-than-average one."
                       ,
                     ],
