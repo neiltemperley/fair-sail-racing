@@ -1,11 +1,10 @@
 import logging
-import os
 import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
+from .columns.canonical import Col
 from .columns.semantic import canonical
 from .ema_handicap import HandicapModel
 from .excel.models.competitors import CompetitorsSheet
@@ -18,13 +17,12 @@ from .excel.specs.event import EVENT
 from .excel.specs.race import RACE
 from .excel.specs.settings import HANDICAP_SETTINGS, SCRATCH_SETTINGS
 from .excel.workbook import ExcelWorkbook
-from .columns.canonical import Col
+from .group_spec import GroupType
 from .placing.engine import HandicapPlacings, RacePlacings, ScratchPlacings
 from .runcontext import RunContext
 from .scoring.engine import HandicapScorer, ScratchScorer, SeriesScorer
 from .scoring.result import ScoreResult
 from .utils import FleetType, order_columns, race_cols_order
-from .group_spec import GroupSpec, GroupType
 
 # ##############################################################
 logger = logging.getLogger(__name__)

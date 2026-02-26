@@ -122,19 +122,23 @@ def calc_series(
         "sanity",
         filename=f"{workbook_stem}--Internals_Check.xlsx").export(series)
     get_exporter("html",
-                 filename=f"{workbook_stem}-Scratch_Results.html").export(
+                 filename=f"{workbook_stem}-Scratch_Results-Med_Detail.html").export(
                      series, table_key="scratch_points")
     get_exporter(
         "html",
-        filename=f"{workbook_stem}-Scratch_Results-Minimal.html").export(
+        filename=f"{workbook_stem}-Scratch_Results-Min_Detail.html").export(
             series, table_key="scratch_minimal")
     get_exporter(
         "html",
-        filename=f"{workbook_stem}-Handicap_Results-Minimal.html").export(
+        filename=f"{workbook_stem}-Handicap_Results-Min_Detail.html").export(
             series, table_key="handicap_minimal")
     get_exporter(
         "html",
-        filename=f"{workbook_stem}-Handicap_Results-Detailed.html").export(
+        filename=f"{workbook_stem}-Handicap_Results-Med_Detail.html").export(
+            series, table_key="handicap_med_detail")
+    get_exporter(
+        "html",
+        filename=f"{workbook_stem}-Handicap_Results-Max_Detail.html").export(
             series, table_key="handicap_points")
     get_exporter("sailwave",
                  filename=f"{workbook_stem}-SailWave.csv").export(series)

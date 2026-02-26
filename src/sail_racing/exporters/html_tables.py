@@ -226,10 +226,29 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
         ),
         caption="Handicap",
     ),
+    "handicap_med_detail":
+    HtmlTableSpec(
+        fleet=FleetType.HANDICAP,
+        competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.PRE_SERIES_HANDICAP, Col.PRE_SERIES_HANDICAP_CONFIDENCE),
+        race_cols=(             #
+            #Col.ELAPSED,
+            #Col.CORRECTED_ELAPSED,
+            #resolve_col(SemanticCol.RACE_PLACE, fleet=FleetType.HANDICAP),
+            # resolve_col(SemanticCol.RACE_POINTS, fleet=FleetType.HANDICAP),
+            # resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=FleetType.HANDICAP),
+            resolve_col(SemanticCol.COMPACT_RACE_POINTS, fleet=FleetType.HANDICAP),
+            #Col.RACE_PERFORMANCE,
+            #Col.BLEND_FACTOR,
+            Col.POST_RACE_HANDICAP,
+            resolve_col(SemanticCol.RACE_DISCARD, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
+        ),
+        caption="Handicap",
+    ),
     "handicap_minimal":
     HtmlTableSpec(
         fleet=FleetType.HANDICAP,
-        competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME),
+        competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW),
+        #competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME),
         race_cols=(#
             # resolve_col(SemanticCol.RACE_PLACE, fleet=FleetType.HANDICAP),
             # resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=FleetType.HANDICAP),

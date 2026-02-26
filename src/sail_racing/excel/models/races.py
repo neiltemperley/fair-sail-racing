@@ -384,10 +384,11 @@ class RaceSheet(Sheet):
                 self.race_no, len(df_missing))
             warnings.warn(
                 SheetWarning(
-                    f'Note: Registered competitors are missing from Race {self.race_no}.\n'
+                    f'Note: Entries for registered competitors are missing from Race {self.race_no}.\n'
                     f'  The {len(missing_ids)} missing competitor(s) are:\n{table_str}\n'
                     f'  They will be awarded "DNC" for this race.\n'
-                    f'  It\'s a good idea to fix this by adding these to this race.',
+                    f'  Check the "{Col.SAIL_NO}s" entered in this race sheet are correct and match those of registered competitors.\n'
+                    f'  If that is all OK, it\'s a good idea to add any missing competitors to this race.',
                     workbook_name=self.workbook_name, sheet_name=self.sheet_name),
                 stacklevel=2,
             )

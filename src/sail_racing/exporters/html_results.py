@@ -396,9 +396,11 @@ class HTMLResultsExporter(Exporter):
         self,
         series: Series,
         table_key: str = "scratch_points",
+        is_copy_to_excel: bool = False,
     ) -> Path:
         """Render series results to HTML and return the output path.
-        :param series: 
+        :param series:
+        :param is_copy_to_excel: True then save diagnostic copy of html table.
         :param fleet: FleetType.SCRATCH OR FleetType.HANDICAP
         :param display_cols: ("Elapsed", "Discard", "Points", "Place")
         OR ("Elapsed", "Discard", "Handicap Points", "Handicap Place")
@@ -424,15 +426,16 @@ class HTMLResultsExporter(Exporter):
         # ])
         html_table = styler.to_html(classes="results-table")
         # ==============================================================
-        path_temp: Path = self._path(f"{self.filename}")
-        tmp_path = path_temp.with_name(f"z{path_temp.stem}-tmp.xlsx")
-        # df_display = df_display.astype(object).fillna("")
-        df_display = df_display.fillna("")
-        # Tidy ALL times prior to display:
-        df_display = df_display.map(format_time)
-        s = build_styler(df_display, table_spec)
-        s.to_excel(tmp_path, engine="openpyxl")
-        logger.debug(f'"{tmp_path}" created!')
+        if is_copy_to_excel:
+            path_temp: Path = self._path(f"{self.filename}")
+            tmp_path = path_temp.with_name(f"z{path_temp.stem}-tmp.xlsx")
+            # df_display = df_display.astype(object).fillna("")
+            df_display = df_display.fillna("")
+            # Tidy ALL times prior to display:
+            df_display = df_display.map(format_time)
+            s = build_styler(df_display, table_spec)
+            s.to_excel(tmp_path, engine="openpyxl")
+            logger.debug(f'"{tmp_path}" created!')
         # ==============================================================
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'series.event.df \t= \n{series.event.df}')

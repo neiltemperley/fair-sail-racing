@@ -24,7 +24,7 @@ dependencies = [
 
 [tool.poetry]
 name = "sail-racing"
-version = "0.1.0"
+version = "0.1.1"
 description = ""
 readme = "README.md"
 authors = ["Neil Temperley"]
