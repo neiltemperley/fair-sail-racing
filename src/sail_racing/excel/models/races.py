@@ -30,7 +30,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -92,6 +92,7 @@ class RaceSheet(Sheet):
         self.df[Col.RACE_NAME] = self.df[Col.RACE_NAME].iloc[0]
         self.df[Col.START_DATE] = self.df[Col.START_DATE].iloc[
             0]  # force fill whole column.
+        # FIXME: Still have problems if Col.START_TIME = None, NA... Its type is wrong. 2026-02-26 17:39
         first = self.df[Col.START_TIME].iloc[0]
         if pd.notna(first):  # ensure type doesn't change to datetime on fill.
             self.df[Col.START_TIME] = first

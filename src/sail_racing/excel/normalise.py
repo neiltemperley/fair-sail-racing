@@ -241,7 +241,7 @@ class Normalise:
         :returns: a pd.Timedelta (this is not really a type??)
         """
         if pd.isna(value):
-            return None
+            return None  # Keeps NA.  Ideally should return pd.NaT or pd.Timedelta(pd.NaT)
         # Case 1 — direct pandas Timedelta
         if isinstance(value, pd.Timedelta):
             return value

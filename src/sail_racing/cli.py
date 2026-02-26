@@ -56,8 +56,8 @@ warnings.simplefilter("default", SheetWarning)  # warning message only.
 # warnings.simplefilter("error", SheetError)  # throw error with full stack trace yapf: disable
 warnings.showwarning = simple_showwarning # my function.
 #
-warnings.simplefilter("error", FutureWarning)  # force exit with traceback
-
+# warnings.simplefilter("error", FutureWarning)  # force exit with traceback
+warnings.simplefilter("default", FutureWarning) # just print and continue
 # ==============================================================
 app = App(
     name="sail_racing",  #
@@ -116,22 +116,31 @@ def calc_series(
             series.df_competitors,
             series.handicap_settings.df["Handicap Blending Balance"].iloc[0]))
     series.score_series()
-    # --------------------------------------------------------------
+    # ==============================================================
     # Basic exports
     get_exporter(
         "sanity",
         filename=f"{workbook_stem}--Internals_Check.xlsx").export(series)
+    # --------------------------------------------------------------
+    get_exporter("html",
+                 filename=f"{workbook_stem}-Scratch_Results-Club-Med_Detail.html").export(
+                     series, table_key="scratch_club_med_detail")
     get_exporter("html",
                  filename=f"{workbook_stem}-Scratch_Results-Med_Detail.html").export(
-                     series, table_key="scratch_points")
+                     series, table_key="scratch_med_detail")
     get_exporter(
         "html",
         filename=f"{workbook_stem}-Scratch_Results-Min_Detail.html").export(
-            series, table_key="scratch_minimal")
+            series, table_key="scratch_min_detail")
+    # --------------------------------------------------------------
     get_exporter(
         "html",
         filename=f"{workbook_stem}-Handicap_Results-Min_Detail.html").export(
-            series, table_key="handicap_minimal")
+            series, table_key="handicap_min_detail")
+    get_exporter(
+        "html",
+        filename=f"{workbook_stem}-Handicap_Results-Club-Med_Detail.html").export(
+            series, table_key="handicap_club_med_detail", is_copy_to_excel=True)
     get_exporter(
         "html",
         filename=f"{workbook_stem}-Handicap_Results-Med_Detail.html").export(
@@ -139,7 +148,8 @@ def calc_series(
     get_exporter(
         "html",
         filename=f"{workbook_stem}-Handicap_Results-Max_Detail.html").export(
-            series, table_key="handicap_points")
+            series, table_key="handicap_max_detail")
+    # --------------------------------------------------------------
     get_exporter("sailwave",
                  filename=f"{workbook_stem}-SailWave.csv").export(series)
     CompetitorsSheet.update_workbook(series, write_back=write_back)

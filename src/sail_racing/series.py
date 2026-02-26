@@ -122,6 +122,10 @@ class Series:
             # .join(self.competitors.df[COMPETITOR_COLS], on=Col.ID)
             for race in self.races_raw.races
         ]
+        # FIXME: Doesn't like if Col.START_TIME is empty: 2026-02-26 17:07
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'dfs_races \t= \n{dfs_races}')
+        # logger.debug(f'dfs_races[0].types \t= \n{dfs_races[0].dtypes}') # or df.dtypes["A"]
         self.df_races = pd.concat(dfs_races).sort_index()
         return self.df_races
 

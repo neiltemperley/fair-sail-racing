@@ -183,7 +183,19 @@ class HtmlTableSpec:
 
 # These are the different types of tables.
 HTML_TABLES: dict[str, HtmlTableSpec] = {
-    "scratch_points":
+    "scratch_club_med_detail":
+    HtmlTableSpec(fleet=FleetType.SCRATCH,
+                  competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.CLUB),
+                  race_cols=(#
+                      Col.ELAPSED_TIME,
+                      # resolve_col(SemanticCol.RACE_PLACE, fleet=FleetType.SCRATCH),
+                      # resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=FleetType.SCRATCH),
+                      resolve_col(SemanticCol.COMPACT_RACE_POINTS, fleet=FleetType.SCRATCH),
+                      resolve_col(SemanticCol.RACE_DISCARD, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
+                  ),
+                  caption="Scratch",
+    ),
+   "scratch_med_detail":
     HtmlTableSpec(fleet=FleetType.SCRATCH,
                   competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW),
                   race_cols=(#
@@ -195,20 +207,16 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
                   ),
                   caption="Scratch",
     ),
-    "scratch_minimal":
+    "scratch_min_detail":
     HtmlTableSpec(fleet=FleetType.SCRATCH,
                   competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW),
                   race_cols=(#
-                      #Col.ELAPSED_TIME,
-                      #resolve_col(SemanticCol.RACE_PLACE, fleet=FleetType.SCRATCH),
-                      #resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=FleetType.SCRATCH),
                       resolve_col(SemanticCol.COMPACT_RACE_POINTS, fleet=FleetType.SCRATCH),
-                      #Col.SCORING_CODE,
                       resolve_col(SemanticCol.RACE_DISCARD, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
                   ),
                   caption="Scratch",
     ),
-    "handicap_points":
+    "handicap_max_detail":
     HtmlTableSpec(
         fleet=FleetType.HANDICAP,
         competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME, Col.PRE_SERIES_HANDICAP, Col.PRE_SERIES_HANDICAP_CONFIDENCE),
@@ -226,16 +234,11 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
         ),
         caption="Handicap",
     ),
-    "handicap_med_detail":
+    "handicap_club_med_detail":
     HtmlTableSpec(
         fleet=FleetType.HANDICAP,
-        competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.PRE_SERIES_HANDICAP, Col.PRE_SERIES_HANDICAP_CONFIDENCE),
+        competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.CLUB, Col.PRE_SERIES_HANDICAP, Col.PRE_SERIES_HANDICAP_CONFIDENCE),
         race_cols=(             #
-            #Col.ELAPSED,
-            #Col.CORRECTED_ELAPSED,
-            #resolve_col(SemanticCol.RACE_PLACE, fleet=FleetType.HANDICAP),
-            # resolve_col(SemanticCol.RACE_POINTS, fleet=FleetType.HANDICAP),
-            # resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=FleetType.HANDICAP),
             resolve_col(SemanticCol.COMPACT_RACE_POINTS, fleet=FleetType.HANDICAP),
             #Col.RACE_PERFORMANCE,
             #Col.BLEND_FACTOR,
@@ -244,18 +247,26 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
         ),
         caption="Handicap",
     ),
-    "handicap_minimal":
+    "handicap_med_detail":
+    HtmlTableSpec(
+        fleet=FleetType.HANDICAP,
+        competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.PRE_SERIES_HANDICAP, Col.PRE_SERIES_HANDICAP_CONFIDENCE),
+        race_cols=(             #
+            resolve_col(SemanticCol.COMPACT_RACE_POINTS, fleet=FleetType.HANDICAP),
+            #Col.RACE_PERFORMANCE,
+            #Col.BLEND_FACTOR,
+            Col.POST_RACE_HANDICAP,
+            resolve_col(SemanticCol.RACE_DISCARD, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
+        ),
+        caption="Handicap",
+    ),
+    "handicap_min_detail":
     HtmlTableSpec(
         fleet=FleetType.HANDICAP,
         competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW),
         #competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME),
         race_cols=(#
-            # resolve_col(SemanticCol.RACE_PLACE, fleet=FleetType.HANDICAP),
-            # resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=FleetType.HANDICAP),
             resolve_col(SemanticCol.COMPACT_RACE_POINTS, fleet=FleetType.HANDICAP),
-            # Col.RACE_PERFORMANCE,
-            # Col.BLEND_FACTOR,
-            # Col.POST_RACE_HANDICAP,
             resolve_col(SemanticCol.RACE_DISCARD, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
         ),
         caption="Handicap",
