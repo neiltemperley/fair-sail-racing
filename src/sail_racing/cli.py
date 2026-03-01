@@ -152,7 +152,7 @@ def calc_series(
     # --------------------------------------------------------------
     get_exporter("sailwave",
                  filename=f"{workbook_stem}-SailWave.csv").export(series)
-    CompetitorsSheet.update_workbook(series, write_back=write_back)
+    x1CompetitorsSheet.update_workbook(series, write_back=write_back)
 
     # except SheetError as e:
     #     print(e)
