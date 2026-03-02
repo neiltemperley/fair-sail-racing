@@ -34,7 +34,6 @@ USER_CODE_SPECS: dict[str, CodeSpec] = {
         is_RRS=False),
 } # yapf: disable
 
-
 # Racing Rules Sailing Codes RRS 2025-28
 RRS_CODE_SPECS: dict[str, CodeSpec] = {
     "BFD": CodeSpec("BFD",

@@ -65,6 +65,8 @@ class Col(StrEnum):
     AVERAGING = "Averaging Handicaps"  # True when using progressive blend factors to obtain an average.
     VALID = "Valid"
     EXCEL_ROW = "_excel_row"  # Used to write back to competitors sheet.
+    A81_TIE_BREAK = "A8.1 Tie Break Key: Discarded Scores Best to Worst"  # tuples for sorting
+    A82_TIE_BREAK = "A8.2 Tie Break Key: All Scores Last to First"  # tuples for sorting
     # --------------------------------------------------------------
     # These are INPUT only column names (and canonical names):
     BOAT_NAME = "Boat Name"

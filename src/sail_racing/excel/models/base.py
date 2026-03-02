@@ -7,7 +7,7 @@ from pprint import pformat
 
 import pandas as pd
 
-from ...utils import SheetWarning
+from ...utils import SheetWarning, SheetError
 from ..normalise import Normalise
 from ..specs.base import SheetSpec
 from ..validation import Validator
@@ -80,12 +80,10 @@ class Sheet:
                         workbook_name=self.workbook_name,  # pyright: ignore 
                         sheet_name=self.sheet_name))  # pyright: ignore yapf: disable
             except Exception as exc:
-                raise TypeError(
-                    f"\n❌ Failed to normalise column {spec.name!r}!\n"
-                    # f"  spec\t= {spec}\n"
-                    # f"  self.df.columns\t= \n{self.df.columns!r}\n"
-                ) from exc
-        # logger.debug(f'self.df \t= \n{self.df}')
+                raise SheetError(
+                    f"Suspect bad data or value in column \"{spec.name}\"!",
+                    workbook_name=self.workbook_name,
+                    sheet_name=self.sheet_name) from exc
         return
 
     def validate(self):

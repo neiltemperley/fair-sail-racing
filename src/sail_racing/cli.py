@@ -1,9 +1,10 @@
 """Usage:
 cd to Sail_Racing/
 poetry env activate
-python -m sail_racing.cli
+python -m sail_racing.cli calc-series FILE.xlsx
 OR
 In Emacs: realgud:pdb THEN poetry run python -m pdb -m sail_racing.cli calc-series z1Race_Series-Template.xlsx
+OR python -m pdb -m sail_racing.cli calc-series z1Race_Series-Template.xlsx ; if poetry active.
 And turn on compilation minor mode in realgud buffer.
 """
 import logging
@@ -122,9 +123,9 @@ def calc_series(
         "sanity",
         filename=f"{workbook_stem}--Internals_Check.xlsx").export(series)
     # --------------------------------------------------------------
-    get_exporter("html",
-                 filename=f"{workbook_stem}-Scratch_Results-Club-Med_Detail.html").export(
-                     series, table_key="scratch_club_med_detail")
+    # get_exporter("html",
+    #              filename=f"{workbook_stem}-Scratch_Results-Club-Med_Detail.html").export(
+    #                  series, table_key="scratch_club_med_detail")
     get_exporter("html",
                  filename=f"{workbook_stem}-Scratch_Results-Med_Detail.html").export(
                      series, table_key="scratch_med_detail")
@@ -152,7 +153,7 @@ def calc_series(
     # --------------------------------------------------------------
     get_exporter("sailwave",
                  filename=f"{workbook_stem}-SailWave.csv").export(series)
-    x1CompetitorsSheet.update_workbook(series, write_back=write_back)
+    CompetitorsSheet.update_workbook(series, write_back=write_back)
 
     # except SheetError as e:
     #     print(e)

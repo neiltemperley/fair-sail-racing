@@ -124,17 +124,35 @@ class RaceSheet(Sheet):
                             & self.df[Col.START_TIME].notna())
                            | self.df[Col.ELAPSED_TIME].notna())
         # ==============================================================
+        # Check when matching values should be empty:
+        mask_empty = (self.df[Col.SCORING_CODE].isna()
+                      & self.df[Col.SCORING_PENALTY_OR_REDRESS].notna())
+        if mask_empty.any():
+            key = "BLANK_EXPECTED"
+            invalids[key] = {
+                "issue":
+                f'If "{Col.SCORING_CODE}" is blank, "{Col.SCORING_PENALTY_OR_REDRESS}" should be blank too!',
+                "mask":
+                mask_empty,
+                "report_cols": ([
+                    Col.SAIL_NO, Col.SCORING_CODE,
+                    Col.SCORING_PENALTY_OR_REDRESS
+                ])
+            }
+        # ==============================================================
         # For each SCORING_CODE check if other data matches a valid entry:
         for code, spec in ALL_INPUT_CODE_SPECS.items():
             mask_code = self.df[Col.SCORING_CODE] == code
 
             if spec.scoring_penalty_req == ScoringPenaltyRequirement.NEGATIVE_REQUIRED:
+                penalties_num = pd.Series(
+                    pd.to_numeric(penalties, errors="coerce"))
                 key = f"{code}_NEGATIVE_REQUIRED"
                 invalids[key] = {
                     "issue":
                     f'"{code}" requires a negative "{Col.SCORING_PENALTY_OR_REDRESS}" value!',
                     "mask":
-                    mask_code & (penalties.isna() | (penalties >= 0)),
+                    mask_code & (penalties_num.isna() | (penalties_num >= 0)),
                     "report_cols": ([
                         Col.SAIL_NO, Col.SCORING_CODE,
                         Col.SCORING_PENALTY_OR_REDRESS
@@ -142,13 +160,15 @@ class RaceSheet(Sheet):
                 }
 
             elif spec.scoring_penalty_req == ScoringPenaltyRequirement.POSITIVE_REQUIRED:
+                penalties_num = pd.Series(
+                    pd.to_numeric(penalties, errors="coerce"))
                 key = f"{code}_POSITIVE_REQUIRED"
                 invalids[key] = {
                     "issue":
                     f'"{code}" requires a positive "{Col.SCORING_PENALTY_OR_REDRESS}" value!',
                     "mask":
-                    mask_code & (penalties.isna() |
-                                 (penalties <= 0)),  # error condition.
+                    mask_code & (penalties_num.isna() |
+                                 (penalties_num <= 0)),  # error condition.
                     "report_cols": ([
                         Col.SAIL_NO, Col.SCORING_CODE,
                         Col.SCORING_PENALTY_OR_REDRESS
@@ -205,7 +225,7 @@ class RaceSheet(Sheet):
             mask_code & ~mask_valid_time,  # error condition.
             "report_cols": ([
                 Col.SAIL_NO, Col.START_TIME, Col.FINISH_TIME, Col.ELAPSED_TIME,
-                Col.SCORING_CODE
+                Col.SCORING_CODE, Col.SCORING_PENALTY_OR_REDRESS
             ])
         }
         # ==============================================================
