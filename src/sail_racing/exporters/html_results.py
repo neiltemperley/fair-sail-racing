@@ -10,14 +10,15 @@ from jinja2 import Environment, FileSystemLoader, Template
 from pandas import DataFrame
 from pandas.io.formats.style import Styler
 from sail_racing import __distribution_name__
+from sail_racing.excel.specs import competitors
 
 from ..columns.html import (HTML_COLUMN_SPECS, ColumnSpec, html_colspec,
                             rename_canonical_to_display)
 from ..columns.semantic import SemanticCol, canonical, resolve_col
 from ..series import Series
-from ..utils import FleetType, format_time
+from ..utils import FleetType, create_unique_id_index, format_time
 from .base import Exporter
-from .html_tables import (HTML_TABLES, TABLE_STYLES, Col, HtmlTableSpec,
+from .html_tables import (HTML_TABLES, TABLE_STYLES, Col, HtmlResultTableSpec,
                           apply_column_kinds, html_provenance)
 
 # from sail_racing.excel.specs.discards import DISCARDS
@@ -29,7 +30,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 # ##############################################################
 
@@ -117,6 +118,7 @@ def pivot_and_merge_competitors(
          for race, metric in df_pivot.columns],
         names=df_pivot.columns.names)
     # --------------------------------------------------------------
+    # Select columns from Multi-index dataframe:
     df_meta = df_competitors.loc[:, list(competitor_cols)]
     assert not df_meta.empty, "No matching competitor data found."
     # Convert flat competitor columns to MultiIndex for easy join to races:
@@ -263,122 +265,8 @@ def match_columns(columns, spec: ColumnSpec):
     if spec.group == "_Race":
         return lvl0.str.match(RACE_PATTERN) & (lvl1 == spec.label)
 
+    # logger.debug(f'(lvl0 == spec.group) & (lvl1 == spec.label) \t= \n{(lvl0 == spec.group) & (lvl1 == spec.label)}')
     return (lvl0 == spec.group) & (lvl1 == spec.label)
-
-
-def build_styler(df: DataFrame, table_spec: HtmlTableSpec) -> Styler:
-    """
-    Build a Pandas Styler for a display DataFrame.
-    Automatically detects race columns using regex.
-    """
-    # specs: list[ColumnSpecDEPRECATED] = (
-    #     [COLUMN_SPECS[Col.RANK][table_spec.fleet]]
-    #     + get_col_specs(table_spec.competitor_columns, table_spec.fleet)
-    #     + get_col_specs(table_spec.race_columns, table_spec.fleet)
-    #     + [COLUMN_SPECS[Col.NET_POINTS][table_spec.fleet]]
-    # )
-    col_spec_cols: tuple[Col, ...] = (
-        (Col.RANK,) +
-        table_spec.competitor_cols +
-        table_spec.race_cols +
-        (resolve_col(SemanticCol.NET_POINTS, fleet=table_spec.fleet),)
-    )
-    renamer = rename_canonical_to_display(col_spec_cols)
-    df = df.rename(columns=renamer)
-
-    col_specs: list[ColumnSpec] = [HTML_COLUMN_SPECS[col] for col in col_spec_cols]
-
-    discard_col: str = html_colspec(SemanticCol.RACE_DISCARD, fleet=table_spec.fleet).label
-    #logger.debug(f'discard_col \t= {discard_col!r}')
-
-    # These columns get the discard style applied:
-    race_cols_to_discard_style: list[str] = [
-        HTML_COLUMN_SPECS[resolve_col(SemanticCol.RACE_POINTS, fleet=table_spec.fleet)].label,
-        HTML_COLUMN_SPECS[resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=table_spec.fleet)].label,
-        HTML_COLUMN_SPECS[resolve_col(SemanticCol.COMPACT_RACE_POINTS, fleet=table_spec.fleet)].label,
-    ]
-    # logger.debug(f'race_cols_to_discard_style \t= {race_cols_to_discard_style}')
-
-    styler: Styler = df.style
-    hidden_cols: list[tuple[str, str]] = []
-
-    # --------------------------------------------------------------
-    # IMPORTANT: collect ALL formatters first (Styler.format is NOT additive)
-    formatters: dict[tuple[str, str], str] = {}
-
-    # Holder for cell (table data) css class strings.
-    df_td_classes = pd.DataFrame("", index=df.index, columns=df.columns)
-
-    # logger.debug(f'specs \t= \n{specs}')
-
-    for col_spec in col_specs:
-        cols = match_columns(df.columns, col_spec)
-        if not cols.any():
-            continue
-        if col_spec.css_class:
-            df_td_classes.loc[:, cols] = (
-                df_td_classes.loc[:, cols].astype(str) + f" {col_spec.css_class}")
-        # Apply a format:
-        if col_spec.fmt:
-            for col in df.columns[cols]:
-                formatters[col] = col_spec.fmt # type: ignore
-
-        if not col_spec.is_visible:
-            hidden_cols.extend(df.columns[cols])
-
-    # Style discarded columns:
-    for race_no, metric in df.columns:
-        if not re.match(RACE_PATTERN, str(race_no)): # FIXME? Maybe be a weakness.
-            continue
-
-        key = (race_no, metric)
-        discard_key = (race_no, discard_col)
-
-        if key[1] not in race_cols_to_discard_style:
-            # logger.debug(f'key[1] \t= \n{key[1]} not in {race_cols_to_discard_style}')
-            continue
-
-        if discard_key not in df.columns:
-            raise ValueError(
-                f"Discard column {discard_key} not found in:\n{df.columns}\n"
-                f"  Add a Discard column to HTML_TABLES HtmlTableSpec(... race_cols=)!"
-            )
-
-        mask = df[discard_key] == True
-        df_td_classes.loc[mask, key] += " discard"
-        # logger.debug(f'### Found discard! mask \t= \n{mask}')
-
-    # --------------------------------------------------------------
-    # logger.debug("Formatter keys:\n%s", list(formatters.keys()))
-    # logger.debug(f'formatters.keys() \t= \n{formatters}')
-    # --------------------------------------------------------------
-    # Apply Formatters ONCE for whole dataframe (critical fix)
-    if formatters:
-        #logger.debug(f'APPLYING FORMATTERS \t= \n{formatters}')
-        styler.format(formatters, na_rep="") # type: ignore
-
-    # Apply classes:
-    styler.set_td_classes(df_td_classes)
-    # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #     logger.debug(f'td_classes \t= \n{td_classes}')
-
-    if hidden_cols:
-        #logger.debug(f'HIDING! hidden_cols\t= \n{hidden_cols}')
-        # styler.hide(columns=hidden_cols)
-        styler.hide(subset=hidden_cols, axis=1)
-
-    # Hide the index column in rendered output
-    styler.hide(axis="index")
-
-    # styler.set_properties(subset=[("Competitor","Boat Name") **{"text-align": "left"})
-
-    styler.set_table_styles(TABLE_STYLES) # type: ignore
-
-    # logger.debug(f'styler.to_html() \t= {styler.to_html()}')
-    return styler
-
-
-
 
 
 @dataclass
@@ -413,7 +301,7 @@ class HTMLResultsExporter(Exporter):
         df_display = self.build_boats_display_frame(series, table_spec)
         ts = datetime.now().astimezone()
         # --------------------------------------------------------------
-        styler = build_styler(df_display, table_spec)
+        styler = self.build_styler(df_display, table_spec)
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'styler \t= \n{styler}')
         # html_table = styler.to_html()
@@ -433,7 +321,7 @@ class HTMLResultsExporter(Exporter):
             df_display = df_display.fillna("")
             # Tidy ALL times prior to display:
             df_display = df_display.map(format_time)
-            s = build_styler(df_display, table_spec)
+            s = self.build_styler(df_display, table_spec)
             s.to_excel(tmp_path, engine="openpyxl")
             logger.debug(f'"{tmp_path}" created!')
         # ==============================================================
@@ -473,7 +361,7 @@ class HTMLResultsExporter(Exporter):
 
 
     def build_boats_display_frame(self, series: Series,
-                            table_spec: HtmlTableSpec) -> pd.DataFrame:
+                            table_spec: HtmlResultTableSpec) -> pd.DataFrame:
         """
         Series results for boats (not groups)
         Assemble full regatta-style DataFrame formatted table with metadata, race data,
@@ -542,10 +430,120 @@ class HTMLResultsExporter(Exporter):
 
         return df_display
 
+    def build_styler(self, df: DataFrame, table_spec: HtmlResultTableSpec) -> Styler:
+        """
+        Build a Pandas Styler for a display DataFrame.
+        Automatically detects race columns using regex.
+        """
+        # specs: list[ColumnSpecDEPRECATED] = (
+        #     [COLUMN_SPECS[Col.RANK][table_spec.fleet]]
+        #     + get_col_specs(table_spec.competitor_columns, table_spec.fleet)
+        #     + get_col_specs(table_spec.race_columns, table_spec.fleet)
+        #     + [COLUMN_SPECS[Col.NET_POINTS][table_spec.fleet]]
+        # )
+        col_spec_cols: tuple[Col, ...] = (
+            (Col.RANK,) +
+            table_spec.competitor_cols +
+            table_spec.race_cols +
+            (resolve_col(SemanticCol.NET_POINTS, fleet=table_spec.fleet),)
+        )
+        renamer = rename_canonical_to_display(col_spec_cols)
+        df = df.rename(columns=renamer)
+
+        col_specs: list[ColumnSpec] = [HTML_COLUMN_SPECS[col] for col in col_spec_cols]
+
+        discard_col: str = html_colspec(SemanticCol.RACE_DISCARD, fleet=table_spec.fleet).label
+        #logger.debug(f'discard_col \t= {discard_col!r}')
+
+        # These columns get the discard style applied:
+        race_cols_to_discard_style: list[str] = [
+            HTML_COLUMN_SPECS[resolve_col(SemanticCol.RACE_POINTS, fleet=table_spec.fleet)].label,
+            HTML_COLUMN_SPECS[resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=table_spec.fleet)].label,
+            HTML_COLUMN_SPECS[resolve_col(SemanticCol.COMPACT_RACE_POINTS, fleet=table_spec.fleet)].label,
+        ]
+        # logger.debug(f'race_cols_to_discard_style \t= {race_cols_to_discard_style}')
+
+        styler: Styler = df.style
+        hidden_cols: list[tuple[str, str]] = []
+
+        # --------------------------------------------------------------
+        # IMPORTANT: collect ALL formatters first (Styler.format is NOT additive)
+        formatters: dict[tuple[str, str], str] = {}
+
+        # Holder for cell (table data) css class strings.
+        df_td_classes = pd.DataFrame("", index=df.index, columns=df.columns)
+
+        for col_spec in col_specs:
+            cols = match_columns(df.columns, col_spec)
+            if not cols.any():
+                continue
+            if col_spec.css_class:
+                df_td_classes.loc[:, cols] = (
+                    df_td_classes.loc[:, cols].astype(str) + f" {col_spec.css_class}")
+            # Apply a format:
+            if col_spec.fmt:
+                for col in df.columns[cols]:
+                    formatters[col] = col_spec.fmt # type: ignore
+
+            if not col_spec.is_visible:
+                hidden_cols.extend(df.columns[cols])
+
+        # Style discarded columns:
+        for race_no, metric in df.columns:
+            if not re.match(RACE_PATTERN, str(race_no)): # FIXME? Maybe be a weakness.
+                continue
+
+            key = (race_no, metric)
+            discard_key = (race_no, discard_col)
+
+            if key[1] not in race_cols_to_discard_style:
+                # logger.debug(f'key[1] \t= \n{key[1]} not in {race_cols_to_discard_style}')
+                continue
+
+            if discard_key not in df.columns:
+                raise ValueError(
+                    f"Discard column {discard_key} not found in:\n{df.columns}\n"
+                    f"  Add a Discard column to HTML_TABLES HtmlTableSpec(... race_cols=)!"
+                )
+
+            mask = df[discard_key] == True
+            df_td_classes.loc[mask, key] += " discard"
+            # logger.debug(f'### Found discard! mask \t= \n{mask}')
+
+        # --------------------------------------------------------------
+        # logger.debug("Formatter keys:\n%s", list(formatters.keys()))
+        # logger.debug(f'formatters.keys() \t= \n{formatters}')
+        # --------------------------------------------------------------
+        # Apply Formatters ONCE for whole dataframe (critical fix)
+        if formatters:
+            #logger.debug(f'APPLYING FORMATTERS \t= \n{formatters}')
+            styler.format(formatters, na_rep="") # type: ignore
+
+        # Apply classes:
+        styler.set_td_classes(df_td_classes)
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'td_classes \t= \n{td_classes}')
+
+        if hidden_cols:
+            #logger.debug(f'HIDING! hidden_cols\t= \n{hidden_cols}')
+            # styler.hide(columns=hidden_cols)
+            styler.hide(subset=hidden_cols, axis=1)
+
+        # Hide the index column in rendered output
+        styler.hide(axis="index")
+
+        # styler.set_properties(subset=[("Competitor","Boat Name") **{"text-align": "left"})
+
+        styler.set_table_styles(TABLE_STYLES) # type: ignore
+
+        # logger.debug(f'styler.to_html() \t= {styler.to_html()}')
+        return styler
+
+
     def score(
         self,
         series: Series,
-        table_spec: HtmlTableSpec,
+        table_spec: HtmlResultTableSpec,
     ):
         fleet = table_spec.fleet
         (scratch_scores, handicap_scores,
@@ -585,3 +583,201 @@ class HTMLResultsExporter(Exporter):
         # logger.debug(f'df_races_annotated.loc[mask, compact_points_col] \t= \n{df_races_annotated.loc[mask, compact_points_col]}')
         # logger.debug(f'mask \t= \n{mask}')
         return df_races_annotated
+
+
+@dataclass
+class SignOnOffSheetExporter(Exporter):
+    template_dir: Path = field(
+        default_factory=lambda: Path(__file__).parent / "html_templates")
+    filename: str = "sign_on_off_sheet.html"
+    env: Environment = field(init=False)
+
+    def __post_init__(self):
+        super().__post_init__()  # ensure output_dir exists
+        self.env = Environment(loader=FileSystemLoader(self.template_dir))
+
+    def export(
+        self,
+        series: Series,
+        table_key: str = "",
+        is_copy_to_excel: bool = False,
+    ) -> Path:
+        """Render series results to HTML and return the output path.
+        :param series:
+        :param is_copy_to_excel: True then save diagnostic copy of html table.
+        :param fleet: FleetType.SCRATCH OR FleetType.HANDICAP
+        :param display_cols: tuple(Col.SAIL_NO)
+        #:param competitor_columns: (Col.SAIL_NO, "Boat Name", "Skipper", "Crew")
+        :returns: path to output file
+        """
+        template: Template = self.env.get_template("sign_on_off_sheet-template.html")
+        #table_spec = HTML_TABLES[table_key]
+        df_display = self.build_display_frame(series)
+        ts = datetime.now().astimezone()
+        styler = self.build_styler(df_display)
+        html_table = styler.to_html() # classes="results-table")
+        # ==============================================================
+        if is_copy_to_excel:
+            path_temp: Path = self._path(f"{self.filename}")
+            tmp_path = path_temp.with_name(f"z{path_temp.stem}-tmp.xlsx")
+            # df_display = df_display.astype(object).fillna("")
+            df_display = df_display.fillna("")
+            # Tidy ALL times prior to display:
+            df_display = df_display.map(format_time)
+            s = self.build_styler(df_display)
+            s.to_excel(tmp_path, engine="openpyxl")
+            logger.debug(f'"{tmp_path}" created!')
+        # ==============================================================
+        # Change any empty event values to None which will render as empty.
+        event_row0 = series.event.df.iloc[0]
+        event_row0_display = {
+            col: (None if pd.isna(event_row0[col]) else event_row0[col])
+            for col in series.event.df.columns
+        }
+        # --------------------------------------------------------------
+        html_head_extra = html_provenance(__distribution_name__)
+        # logger.debug(f'html_head_extra  \t= \n{html_head_extra }')
+        # --------------------------------------------------------------
+        html: str = template.render(
+            # series=series,
+            event_title=event_row0_display[Col.EVENT_TITLE],
+            event_subtitle="Sign On/Off Sheet",
+            event_venue=event_row0_display[Col.EVENT_VENUE],
+            processed_date = ts.isoformat(),
+            created_date = ts.strftime("Generated on %d %b %Y at %H:%M (%Z)."),
+            html_head_extra = html_head_extra,
+            table=html_table,
+            footnote="", # (table_spec.footnote if table_spec.footnote else "")
+            # + "* Discarded results are shown in brackets.\n"
+            # + ("* HER means Handicap Establishment Race. Race(s) used to calculate a valid handicap; awarded maximum points and typically discarded.\n" if fleet is FleetType.HANDICAP else "")
+            # + "* NC means Not Counted and is treated like DNC.  Raced but not included in this series calculation."
+        )
+        # --------------------------------------------------------------
+        path: Path = self._path(f"{self.filename}")
+        path.write_text(html, encoding="utf-8")
+        # ==============================================================
+        return path
+
+
+    def build_display_frame(self, series: Series,) -> pd.DataFrame:
+        df_competitors = series.df_competitors.copy()
+        df_registered = df_competitors.loc[df_competitors[Col.REGISTERED]]
+        # competitor_colspecs = {
+        #     c: HTML_COLUMN_SPECS[c]
+        #     for c in table_spec.competitor_cols if c in df_registered.columns}
+        # registered_cols: list[str] = [c for c, _ in competitor_colspecs.items()]
+        reg_competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.CLUB)
+        competitor_group = HTML_COLUMN_SPECS[Col.BOAT_NAME].group
+        signing_cols = (Col.SIGN_ON, Col.SIGN_OFF)
+        signing_group = HTML_COLUMN_SPECS[Col.SIGN_ON].group
+        # Safely select columns from Multi-index dataframe:
+        df_display = df_registered.loc[:, list(reg_competitor_cols)]
+        df_display = df_display.reset_index().drop(columns=[Col.ID])
+        df_display["Sign On"] = ""
+        df_display["Sign Off"] = ""
+
+        # Create multi-index with nice group headers:
+        multiindex_tuples = []
+        for col in df_display.columns:
+            if col in reg_competitor_cols:
+                multiindex_tuples.append((competitor_group, col))
+            elif col in signing_cols:
+                multiindex_tuples.append((signing_group, col))
+            else:
+                multiindex_tuples.append(("", col))  # optional, for uncategorized columns
+        df_display.columns = pd.MultiIndex.from_tuples(multiindex_tuples, names=["Category", "Field"])
+
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_display  \t= \n{df_display}')
+        return df_display
+
+    def build_styler(self, df: DataFrame) -> Styler:
+        """
+        :param df: Multi-index DataFrame ["Catagory", "Field"]
+        """
+        col_spec_cols: tuple[Col, ...] = (
+            Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.CLUB, Col.SIGN_ON, Col.SIGN_OFF,
+        )
+        renamer = rename_canonical_to_display(col_spec_cols)
+        df = df.rename(columns=renamer)
+
+        col_specs: list[ColumnSpec] = [HTML_COLUMN_SPECS[col] for col in col_spec_cols]
+
+        styler: Styler = df.style
+        hidden_cols: list[tuple[str, str]] = []
+        # --------------------------------------------------------------
+        # IMPORTANT: collect ALL formatters first (Styler.format is NOT additive)
+        formatters: dict[tuple[str, str], str] = {}
+
+        # Holder for cell (table data) css class strings.
+        df_td_classes = pd.DataFrame("", index=df.index, columns=df.columns)
+
+        # logger.debug(f'col_specs \t= \n{col_specs}')
+
+        for col_spec in col_specs:
+            cols = match_columns(df.columns, col_spec)
+            if not cols.any():
+                continue
+            if col_spec.css_class:
+                df_td_classes.loc[:, cols] = (
+                    df_td_classes.loc[:, cols].astype(str) + f" {col_spec.css_class}")
+            # Apply a format:
+            if col_spec.fmt:
+                for col in df.columns[cols]:
+                    formatters[col] = col_spec.fmt # type: ignore
+
+            if not col_spec.is_visible:
+                hidden_cols.extend(df.columns[cols])
+
+        # ==============================================================
+        # Apply Formatters ONCE for whole dataframe (critical fix)
+        if formatters:
+            #logger.debug(f'APPLYING FORMATTERS \t= \n{formatters}')
+            styler.format(formatters, na_rep="") # type: ignore
+
+        # styler = (
+        #     df_td_classes
+        #     .set_td_classes(df_td_classes)
+        #     .set_table_styles([
+        #         {
+        #             "selector": "col.sign_on-off",
+        #             "props": [("width", "20mm")]
+        #         },
+        #         {
+        #             "selector": "td.sign_on-off",
+        #             "props": [("text-align", "left")]
+        #         },
+        #     ])
+        # )
+        # Apply classes:
+        styler.set_td_classes(df_td_classes)
+        # Column style:
+        styler.set_table_styles([
+        {
+            "selector": "col.sign-on-off",
+            "props": [("width", "20mm")]
+        }])
+        # df_td_classes.style.set_td_classes(
+        #     pd.DataFrame(
+        #         [["sign-on-off" if c in [Col.SIGN_ON, Col.SIGN_OFF] else "" for c in df_td_classes.columns]],
+        #         columns=df_td_classes.columns,
+        #         index=df_td_classes.index
+        #     )
+        # )
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'td_classes \t= \n{td_classes}')
+
+        if hidden_cols:
+            #logger.debug(f'HIDING! hidden_cols\t= \n{hidden_cols}')
+            # styler.hide(columns=hidden_cols)
+            styler.hide(subset=hidden_cols, axis=1)
+
+        # Hide the index column in rendered output
+        styler.hide(axis="index")
+
+        # styler.set_properties(subset=[("Competitor","Boat Name") **{"text-align": "left"})
+
+        styler.set_table_styles(TABLE_STYLES) # type: ignore
+
+        # logger.debug(f'styler.to_html() \t= {styler.to_html()}')
+        return styler

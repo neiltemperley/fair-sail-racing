@@ -20,8 +20,6 @@ from cyclopts import App
 from typing import Annotated
 import cyclopts as co
 
-from sail_racing.exporters import get_exporter
-
 from .columns.canonical import Col
 from .ema_handicap import ProgressiveEMAHandicap
 from .excel.models.competitors import CompetitorsSheet
@@ -33,6 +31,7 @@ from .excel.writers.template import WorkbookTemplateWriter
 from .runcontext import RunContext  # config info
 from .series import Series
 from .utils import SheetWarning, simple_showwarning
+from .exporters.factory import ExporterKind, get_exporter
 
 #from rich.console import Console
 
@@ -119,39 +118,48 @@ def calc_series(
     series.score_series()
     # ==============================================================
     # Basic exports
+    # get_exporter(ExporterKind.HTML_RESULTS,
+    #              filename=f"{workbook_stem}-Scratch_Results-Med_Detail.html").export(
+    #                  series, table_key="scratch_med_detail")
     get_exporter(
-        "sanity",
+        ExporterKind.SIGN_ON_OFF,
+        filename=f"{workbook_stem}-Sign_On_Off_Sheet.html").export(series)
+    # --------------------------------------------------------------
+    get_exporter(
+        ExporterKind.SANITY,
         filename=f"{workbook_stem}--Internals_Check.xlsx").export(series)
     # --------------------------------------------------------------
+    # Scratch:
     # get_exporter("html",
     #              filename=f"{workbook_stem}-Scratch_Results-Club-Med_Detail.html").export(
     #                  series, table_key="scratch_club_med_detail")
-    get_exporter("html",
+    get_exporter(ExporterKind.HTML_RESULTS,
                  filename=f"{workbook_stem}-Scratch_Results-Med_Detail.html").export(
                      series, table_key="scratch_med_detail")
     get_exporter(
-        "html",
+        ExporterKind.HTML_RESULTS,
         filename=f"{workbook_stem}-Scratch_Results-Min_Detail.html").export(
             series, table_key="scratch_min_detail")
     # --------------------------------------------------------------
+    # Handicap:
     get_exporter(
-        "html",
+        ExporterKind.HTML_RESULTS,
         filename=f"{workbook_stem}-Handicap_Results-Min_Detail.html").export(
             series, table_key="handicap_min_detail")
     get_exporter(
-        "html",
+        ExporterKind.HTML_RESULTS,
         filename=f"{workbook_stem}-Handicap_Results-Club-Med_Detail.html").export(
             series, table_key="handicap_club_med_detail", is_copy_to_excel=True)
     get_exporter(
-        "html",
+        ExporterKind.HTML_RESULTS,
         filename=f"{workbook_stem}-Handicap_Results-Med_Detail.html").export(
             series, table_key="handicap_med_detail")
     get_exporter(
-        "html",
+        ExporterKind.HTML_RESULTS,
         filename=f"{workbook_stem}-Handicap_Results-Max_Detail.html").export(
             series, table_key="handicap_max_detail")
     # --------------------------------------------------------------
-    get_exporter("sailwave",
+    get_exporter(ExporterKind.SAILWAVE,
                  filename=f"{workbook_stem}-SailWave.csv").export(series)
     CompetitorsSheet.update_workbook(series, write_back=write_back)
 

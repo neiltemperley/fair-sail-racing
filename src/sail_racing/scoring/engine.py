@@ -205,9 +205,16 @@ class SeriesScorer:
 
         # ==============================================================
         # Tie-break lists as pd.Series
+        kept_scores_best_to_worst = (
+            df_races_slice[~df_races_slice[discard_col]]  # only non discarded races
+            .sort_values(by=[Col.ID, points_col, Col.RACE_NO], ascending=[True, True, True]) # pyright: ignore 
+            .groupby(Col.ID)[points_col]
+            .agg(list)
+        )
+        # Sailboard criteria:
         discarded_scores_best_to_worst = (
             df_races_slice[df_races_slice[discard_col]]  # only discarded races
-            .sort_values(by=[Col.ID, points_col, Col.RACE_NO], ascending=[True, True, True]) # pyright: ignore 
+            .sort_values(by=[Col.ID, points_col, Col.RACE_NO], ascending=[True, True, True]) # pyright: ignore
             .groupby(Col.ID)[points_col]
             .agg(list)
         )
@@ -238,23 +245,6 @@ class SeriesScorer:
         )
         # ==============================================================
 
-
-        # ==============================================================
-        # Example tie-break key function for sorting tied boats
-        # def tie_break_key(boat_id):
-        #     logger.debug(f'discarded_scores_best_to_worst.get(boat_id, []) \t= \n{discarded_scores_best_to_worst.get(boat_id, [])}')
-        #     return (
-        #         discarded_scores_best_to_worst.get(boat_id, []),        # A8.1
-        #         all_scores_last_to_first.get(boat_id, [])       # A8.2
-        #     )
-        # def tie_break_key(boat_id):
-        #     a81 = tuple(discarded_scores_best_to_worst.get(boat_id, []))
-        #     a82 = tuple(all_scores_last_to_first.get(boat_id, []))
-        #     logger.debug(f'boat_id = {boat_id};\t a81 \t= {a81}')
-        #     logger.debug(f'boat_id = {boat_id};\t a82 \t= {a82}')
-        #     return (a81, a82)
-        # ==============================================================
-
         boats = df_races_slice.index.get_level_values(Col.ID).unique()
         # logger.warning('FIXME: Remove PDB!')
         # import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
@@ -262,13 +252,16 @@ class SeriesScorer:
         df_slice_results = pd.DataFrame({
             canonical(SemanticCol.TOTAL_POINTS, fleet=self.fleet): total_points,
             canonical(SemanticCol.NET_POINTS, fleet=self.fleet): net_points,
-            "All Net Scores": tuple(all_net_scores), # tuple for consistency
+            "All Net Scores": (all_net_scores), # tuple for consistency
             Col.A81_TIE_BREAK:
-                [tuple(discarded_scores_best_to_worst.get(b, [])) # # type: ignore 
+                [tuple(kept_scores_best_to_worst.get(b, []))  # type: ignore 
                 for b in boats],
             Col.A82_TIE_BREAK: [tuple(
-                all_scores_last_to_first.get(b, [])) # # type: ignore 
-                for b in boats],
+                all_scores_last_to_first.get(b, [])) #  type: ignore 
+                            for b in boats],
+            Col.A81_SAILBOARD_TIE_BREAK: [tuple(
+                discarded_scores_best_to_worst.get(b, []))  # type: ignore
+                            for b in boats],
         }, index=boats)
         df_slice_results["discarded_count"] = df_slice_results[Col.A81_TIE_BREAK].apply(len)
         df_slice_results["counted_count"] = df_races_slice.groupby(Col.ID).apply(lambda g: (~g[discard_col]).sum())

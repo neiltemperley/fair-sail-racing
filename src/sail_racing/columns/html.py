@@ -76,6 +76,8 @@ HTML_COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.HELM:                           ColumnSpec("Competitor", Col.HELM,        kind="string", css_class="left-align"),
     Col.CREW:                           ColumnSpec("Competitor", Col.CREW,        kind="string", css_class="left-align"),
     Col.CLUB:                           ColumnSpec("Competitor", Col.CLUB,        kind="string", css_class="left-align"),
+    Col.SIGN_ON:                        ColumnSpec("Signature", Col.SIGN_ON,     kind="string", css_class="sign-on-off"),
+    Col.SIGN_OFF:                       ColumnSpec("Signature", Col.SIGN_OFF,    kind="string", css_class="sign-on-off"),
     Col.PRE_SERIES_HANDICAP:            ColumnSpec("Competitor", "Pre-Series Hcp",  kind="float", fmt="{:.3f}", css_class="highlight_low"),
     Col.PRE_SERIES_HANDICAP_CONFIDENCE: ColumnSpec("Competitor", "Pre-Series Hcp Confidence",  kind="string", fmt="{}"),
     # --------------------------------------------------------------

@@ -12,8 +12,6 @@ from openpyxl import load_workbook
 from openpyxl.comments import Comment
 from openpyxl.utils import get_column_letter
 
-from sail_racing import series
-
 from ...columns.canonical import Col, Confidence
 from ...columns.semantic import canonical
 from ...group import GroupTracker

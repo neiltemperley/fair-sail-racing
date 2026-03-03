@@ -119,7 +119,7 @@ def apply_column_kinds(df_display: pd.DataFrame, specs: dict[Col, ColumnSpec]):
             df_display[cols] = df_display[cols].astype("string")
 
 
-# These define the permitted values of css_class in ColumnSpec()
+# These define the permitted values of css_class in ColumnSpec() for table data (not columns)
 TABLE_STYLES: list[dict] = [
     # ----------------------------------
     # Discard styling
@@ -150,6 +150,20 @@ TABLE_STYLES: list[dict] = [
     },
 
     # ----------------------------------
+    # Sign On or Off left-aligned text with 'more fixed' width
+    {
+        "selector":
+        "td.sign-on-off",
+        "props": [
+            ("text-align", "left"),
+            ("width", "30mm"),
+            ("min-width", "20mm"),
+            ("max-width", "40mm"),
+            ("white-space", "normal"),
+        ],
+    },
+
+    # ----------------------------------
     # Emphasised values
     {
         "selector": "td.highlight",
@@ -171,7 +185,7 @@ TABLE_STYLES: list[dict] = [
 
 
 @dataclass(frozen=True)
-class HtmlTableSpec:
+class HtmlResultTableSpec:
     """Define an HTML Table contents."""
     fleet: FleetType
     race_cols: tuple[Col, ...]
@@ -182,9 +196,9 @@ class HtmlTableSpec:
 
 
 # These are the different types of tables.
-HTML_TABLES: dict[str, HtmlTableSpec] = {
+HTML_TABLES: dict[str, HtmlResultTableSpec] = {
     "scratch_club_med_detail":
-    HtmlTableSpec(fleet=FleetType.SCRATCH,
+    HtmlResultTableSpec(fleet=FleetType.SCRATCH,
                   competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.CLUB),
                   race_cols=(#
                       Col.ELAPSED_TIME,
@@ -196,7 +210,7 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
                   caption="Scratch",
     ),
    "scratch_med_detail":
-    HtmlTableSpec(fleet=FleetType.SCRATCH,
+    HtmlResultTableSpec(fleet=FleetType.SCRATCH,
                   competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW),
                   race_cols=(#
                       Col.ELAPSED_TIME,
@@ -208,7 +222,7 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
                   caption="Scratch",
     ),
     "scratch_min_detail":
-    HtmlTableSpec(fleet=FleetType.SCRATCH,
+    HtmlResultTableSpec(fleet=FleetType.SCRATCH,
                   competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW),
                   race_cols=(#
                       resolve_col(SemanticCol.COMPACT_RACE_POINTS, fleet=FleetType.SCRATCH),
@@ -217,7 +231,7 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
                   caption="Scratch",
     ),
     "handicap_max_detail":
-    HtmlTableSpec(
+    HtmlResultTableSpec(
         fleet=FleetType.HANDICAP,
         competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME, Col.PRE_SERIES_HANDICAP, Col.PRE_SERIES_HANDICAP_CONFIDENCE),
         race_cols=(             #
@@ -235,7 +249,7 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
         caption="Handicap",
     ),
     "handicap_club_med_detail":
-    HtmlTableSpec(
+    HtmlResultTableSpec(
         fleet=FleetType.HANDICAP,
         competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.CLUB, Col.PRE_SERIES_HANDICAP, Col.PRE_SERIES_HANDICAP_CONFIDENCE),
         race_cols=(             #
@@ -248,7 +262,7 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
         caption="Handicap",
     ),
     "handicap_med_detail":
-    HtmlTableSpec(
+    HtmlResultTableSpec(
         fleet=FleetType.HANDICAP,
         competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.PRE_SERIES_HANDICAP, Col.PRE_SERIES_HANDICAP_CONFIDENCE),
         race_cols=(             #
@@ -261,7 +275,7 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
         caption="Handicap",
     ),
     "handicap_min_detail":
-    HtmlTableSpec(
+    HtmlResultTableSpec(
         fleet=FleetType.HANDICAP,
         competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW),
         #competitor_cols=(Col.SAIL_NO, Col.BOAT_NAME),
