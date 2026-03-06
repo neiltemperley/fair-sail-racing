@@ -1,6 +1,6 @@
 import pytest
 from pathlib import Path
-from sail_racing.cli import calc_series
+from fair_sail_racing.cli import calc_series
 
 
 def test_all_input_samples():

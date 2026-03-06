@@ -23,16 +23,18 @@ dependencies = [
 ]
 
 [tool.poetry]
-name = "sail-racing"
+name = "fair_sail_racing"
 version = "0.1.1"
 description = ""
 readme = "README.md"
 authors = ["Neil Temperley"]
-packages = [{ include = "sail_racing", from = "src" }]
+packages = [{ include = "fair_sail_racing", from = "src" }]
 
+[tool.poetry.scripts]
+FairSailRacing = "fair_sail_racing.cli:app"
 
 [tool.poetry.dependencies]
-python = ">=3.11,<4.0"
+python = ">=3.10,<3.13"
 pandas = "^2.2.3"
 numpy = ">=2.2.5"
 scipy = ">=1.15.2"
@@ -48,6 +50,7 @@ tabulate = "^0.9.0"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.3.4"
+pyinstaller = "^6.19.0"
 
 [build-system]
 requires = ["poetry-core"]
@@ -55,6 +58,6 @@ build-backend = "poetry.core.masonry.api"
 
 
 [tool.pytest.ini_options]
-pythonpath = ["sail_racing/src"]
+pythonpath = ["fair_sail_racing/src"]
 addopts = "-v"
 testpaths = ["tests"]

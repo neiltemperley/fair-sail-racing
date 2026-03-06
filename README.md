@@ -52,9 +52,9 @@
 ### Bash: ###
 
 ``` bash
-\# cd Sail_Racing/
+\# cd FairSailRacing/
 poetry env activate
-python -m sail_racing.cli --help
+python -m fair_sail_racing.cli --help
 
 ```
 

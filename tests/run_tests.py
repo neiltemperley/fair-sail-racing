@@ -2,7 +2,8 @@
 #
 #mport pytest
 from datetime import datetime, timedelta
-from sail_racing.main import Boat, Race, RaceResult, Event  # Adjust based on your package structure
+from fair_sail_racing.main import Boat, Race, RaceResult, Event  # Adjust based on your package structure
+
 
 def ztest_race_result():
     """Test that elapsed and corrected times are calculated correctly."""
@@ -11,14 +12,15 @@ def ztest_race_result():
     # start_time = datetime(2025, 2, 1, 10, 0, 0)
     start_time_str = "2025-02-01 10:00:00"
     finish_time_str = "2025-02-01 10:30:00"
-    
+
     race = Race("Race 1", 1, event, "2025-02-01 00:00:00", start_time_str)
     race_result = RaceResult(boat, race, finish_time_str)
 
     assert race_result.elapsed_time == timedelta(minutes=30)
-    assert race_result.corrected_time == timedelta(minutes=30) * boat.pre_event_handicap  # Corrected time
+    assert race_result.corrected_time == timedelta(
+        minutes=30) * boat.pre_event_handicap  # Corrected time
 
-    
+
 def test_event():
     # Create boats with different handicaps
     boat1 = Boat("Sea Breeze", 1.05)  # Faster boat
@@ -42,7 +44,7 @@ def test_event():
     race1.record_result(boat3, "10:32:00")  # 32 mins elapsed
     race1.calc_race_performances()
     race1.calc_post_race_handicaps()
-    
+
     race2.record_result(boat1, "14:25:00")  # 25 mins elapsed
     race2.record_result(boat2, "14:27:00")  # 27 mins elapsed
     race2.record_result(boat3, "14:24:00")  # 24 mins elapsed
@@ -57,7 +59,7 @@ def test_event():
     # for race in event.races:
     #     race.calc_race_performances()
     #     race.calc_post_race_handicaps()
-        
+
     # Print race results
     print("Race 1 Results (Corrected Time):", race1.get_results())
     print("Race 2 Results (Corrected Time):", race2.get_results())
@@ -73,7 +75,8 @@ def test_event():
 
     print(event)
     assert True
- 
+
+
 if __name__ == "__main__":
     #etup_logging()
     #ogging.getLogger(__name__).info("Application started")
