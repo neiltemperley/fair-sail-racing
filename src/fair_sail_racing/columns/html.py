@@ -79,6 +79,8 @@ HTML_COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.SIGN_OFF:                       ColumnSpec("Signature", Col.SIGN_OFF,    kind="string", css_class="sign-on-off"),
     Col.PRE_SERIES_HANDICAP:            ColumnSpec("Competitor", "Pre-Series Hcp",  kind="float", fmt="{:.3f}", css_class="highlight_low"),
     Col.PRE_SERIES_HANDICAP_CONFIDENCE: ColumnSpec("Competitor", "Pre-Series Hcp Confidence",  kind="string", fmt="{}"),
+    Col.CLASS:                          ColumnSpec("Class",      Col.CLASS,      kind="string", fmt="{}"),
+    Col.YARDSTICK:                      ColumnSpec("Class",      Col.YARDSTICK,  kind="int",    fmt="{:4d}"),
     # --------------------------------------------------------------
     Col.HANDICAP_NET_POINTS:  ColumnSpec("Series", "Hcp Points", kind="float", fmt="{:.1f}", css_class="highlight"),
     Col.NET_POINTS:           ColumnSpec("Series", "Points",     kind="float", fmt="{:.1f}", css_class="highlight"),

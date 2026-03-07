@@ -71,8 +71,12 @@ class ExcelWorkbook:
         if not self.resolved_sheets:
             raise RuntimeError(
                 "Workbook sheets not resolved.  Call resolve_sheets().")
-        return pd.read_excel(self._xls,
-                             sheet_name=self.resolved_sheets[sheet_name])
+        # Sheet existance is tested and reported before this point:
+        if sheet_name not in self.resolved_sheets:
+            return pd.DataFrame()
+        else:
+            return pd.read_excel(self._xls,
+                                 sheet_name=self.resolved_sheets[sheet_name])
 
     def get_race_sheets(self) -> list[tuple[int, str, pd.DataFrame]]:
         """Reads all the race sheets
@@ -87,12 +91,13 @@ class ExcelWorkbook:
                  for i, name in enumerate(self.race_sheet_names)]
         return races
 
-    def resolve_sheets(self, specs: list[SheetSpec]) -> dict[str, str]:
+    def resolve_sheets(self, sheets_specs: list[SheetSpec]) -> dict[str, str]:
         """
         For each canonical name, find the first actual sheet in workbook that best matches it
+        returns: dict mapping spec names: actual names
         """
         resolved = {}
-        for sheet_spec in specs:
+        for sheet_spec in sheets_specs:
             matches = []
             for actual in self.actual_sheet_names:
                 if sheet_spec.pattern.fullmatch(actual.strip()):
@@ -103,7 +108,7 @@ class ExcelWorkbook:
                             f'Assuming \'{sheet_spec.name}\' is meant by sheet \'{actual}\'',
                             workbook_name=self.name),
                                       stacklevel=2)
-            if not matches:  # no match!
+            if not matches and sheet_spec.is_required:  # no match!
                 logger.debug(
                     f"Missing sheet matching /{sheet_spec.pattern.pattern}/!  See exception message."
                 )

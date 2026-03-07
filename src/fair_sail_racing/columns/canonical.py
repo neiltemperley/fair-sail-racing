@@ -28,6 +28,7 @@ class Col(StrEnum):
     BLEND_FACTOR = "Blend Factor"
     COMPACT_RACE_POINTS = "Compact Points"  # Combined CORRECTED_RACE_POINTS with SCORING CODE
     HANDICAP_COMPACT_RACE_POINTS = "Compact Handicap Points"
+    YARDSTICK_CORRECTED_ELAPSED = "Yarkstick Corrected Elapsed"
     CORRECTED_ELAPSED = "Corrected Elapsed"
     CORRECTED_ELAPSED_HARMONIC_MEAN = "Corrected Elapsed Harmonic Mean"
     ELAPSED = "Elapsed"
@@ -51,6 +52,17 @@ class Col(StrEnum):
     RACE_PROGRESSIVE_POINTS = "Progressive Points"
     RACE_DISCARD = "Discard"
     RACE_PERFORMANCE = "Race Performance"
+    # --------------------------------------------------------------
+    # Fitting Results
+    LOG_RACE_PERFORMANCE = "Log Race Performance"
+    CAPABILITY = "Logn Perf. Initial Capability"  # from line fit on LOG_RACE_PERFORMANCE
+    IMPROVEMENT_PER_RACE = "Logn Perf. Improvement Per Race"
+    RESIDUAL = "Logn Residual"
+    RISK = "Risk Measure"
+    RACE_DIFFICULTY = "Race Difficulty"
+    RACE_RANDOMNESS = "Race Randomness"
+    VARIANCE = "Variance"  # FIXME: what is this?
+    # --------------------------------------------------------------
     CORRECTED_RACE_POINTS = "Corrected Points"
     HANDICAP_CORRECTED_RACE_POINTS = "Corrected Handicap Points"
     RACE_PLACE = "Place"
@@ -74,6 +86,7 @@ class Col(StrEnum):
     # These are INPUT only column names (and canonical names):
     BOAT_NAME = "Boat Name"
     CLASS = "Class"
+    YARDSTICK = "Yardstick"
     CLUB = "Club"
     SIGN_ON = "Sign On"
     SIGN_OFF = "Sign Off"

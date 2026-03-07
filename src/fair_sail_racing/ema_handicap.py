@@ -5,10 +5,9 @@ from typing import ClassVar
 
 import numpy as np
 import pandas as pd
-from scipy.stats import hmean
+from scipy.stats import cumfreq, hmean
 
 from .columns.canonical import Col
-from .columns.semantic import canonical
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -33,6 +32,177 @@ class HandicapModel:
                            df_races: pd.DataFrame):
         raise NotImplementedError(
             f'Subclasses must implement "calc_handicap_data()"')
+
+    def calc_performance_data(self, df_competitors: pd.DataFrame,
+                              df_races: pd.DataFrame):
+
+        df_races = df_races.copy()
+        df_races = df_races.sort_index(level=Col.RACE_NO)
+
+        # --------------------------------------------------------------
+        # Fleet-relative log performance
+        df_races[Col.LOG_RACE_PERFORMANCE] = np.log(
+            df_races[Col.RACE_PERFORMANCE])
+        # mask_valid_performance = ~df_races[Col.NOMINAL_HER]
+        # df_P = df_races.loc[mask_valid_performance, Col.LOG_RACE_PERFORMANCE]
+
+        # --------------------------------------------------------------
+        df = df_races.copy()
+
+        # Only consider races with valid performance
+        valid_mask = df[Col.LOG_RACE_PERFORMANCE].notna()
+        df_valid = df[valid_mask].copy()
+
+        # Extract x (race number) and y (performance)
+        xs = df_valid.index.get_level_values(Col.RACE_NO)
+        ys = df_valid[Col.LOG_RACE_PERFORMANCE]
+
+        df_valid["_x"] = xs
+        df_valid["_y"] = ys
+
+        # Count races per boat
+        n_races = df_valid.groupby(level=Col.ID)["_y"].transform("count")
+
+        # Only fit if at least 2 races
+        enough_races = n_races >= 2
+
+        # Compute means
+        mx = df_valid.groupby(level=Col.ID)["_x"].transform("mean")
+        my = df_valid.groupby(level=Col.ID)["_y"].transform("mean")
+
+        dx = df_valid["_x"] - mx
+        dy = df_valid["_y"] - my
+
+        # Compute slope and intercept (vectorized)
+        slope = (dx * dy).groupby(level=Col.ID).transform("sum") / (
+            dx * dx).groupby(level=Col.ID).transform("sum")
+        intercept = my - slope * mx
+
+        # Mask boats with too few races
+        slope = slope.where(enough_races, other=float("nan"))
+        intercept = intercept.where(enough_races, other=float("nan"))
+
+        # Assign to original df_races
+        df_races[Col.CAPABILITY] = intercept.reindex(df_races.index)
+        df_races[Col.IMPROVEMENT_PER_RACE] = slope.reindex(df_races.index)
+
+        # Reindex slope and intercept to match original df_races
+        slope_full = slope.reindex(df_races.index)
+        intercept_full = intercept.reindex(df_races.index)
+
+        # Compute fitted y
+        y_fit = intercept_full + slope_full * df_races.index.get_level_values(
+            Col.RACE_NO)
+
+        # Compute residuals (NaN if performance missing or not enough races)
+        df_races[Col.RESIDUAL] = df_races[Col.LOG_RACE_PERFORMANCE] - y_fit
+
+        # --------------------------------------------------------------
+        # Boat residual variance
+
+        boat_residual_var = (df_races.groupby(level=Col.ID)[Col.RESIDUAL].var(
+            ddof=1))
+
+        # Assume luck variance is common to all.
+        # So the best estimate is the lowest variance.
+        # Fleet luck floor.
+        # luck_var = boat_residual_var.min()
+
+        # # Tactical risk taking
+        # risk = np.sqrt(np.clip(boat_residual_var - luck_var, 0, None))
+
+        # # Attach to race dataframe
+        # df_races[Col.RISK] = df_races.index.get_level_values(Col.ID).map(risk)
+
+        # --------------------------------------------------------------
+        # Race randomness (scatter of boats)
+
+        race_variance = (df_races.groupby(level=Col.RACE_NO)[Col.RESIDUAL].var(
+            ddof=1))
+
+        race_randomness = np.sqrt(race_variance)
+
+        df_races[Col.RACE_RANDOMNESS] = (df_races.index.get_level_values(
+            Col.RACE_NO).map(race_randomness))
+
+        # --------------------------------------------------------------
+        # Skill vs luck fraction (explanatory power)
+
+        # total_var = df_P.var()
+        # residual_mean_var = boat_residual_var.mean()
+
+        # skill_fraction = 1 - residual_mean_var / total_var
+
+        # ==============================================================
+        # Build residual matrix (boats × races)
+        E = df_races[Col.RESIDUAL].unstack(Col.RACE_NO)
+
+        # Count valid residuals per boat
+        boat_counts = df_races.groupby(level=Col.ID)[Col.RESIDUAL].count()
+
+        # Minimum number of races to compute risk
+        MIN_RACES_FOR_RISK = 2
+        valid_boats_mask = boat_counts >= MIN_RACES_FOR_RISK
+
+        # Fill missing residuals with 0 temporarily for SVD
+        E_filled = E.fillna(0)
+        # Center by race
+        E_centered = E_filled - E_filled.mean(axis=0)
+        # SVD
+        U, S, Vt = np.linalg.svd(E_centered.values, full_matrices=False)
+
+        race_difficulty = pd.Series(Vt[0],
+                                    index=E.columns,
+                                    name="race_difficulty")
+        boat_risk = pd.Series(U[:, 0] * S[0],
+                              index=E.index,
+                              name="risk_loading")
+
+        # Fix sign
+        if race_difficulty.mean() < 0:
+            race_difficulty *= -1
+            boat_risk *= -1
+
+        # Assign NaN to boats with too few races
+        boat_risk.loc[~valid_boats_mask] = np.nan
+        # Map race difficulty to df_races by race number
+        df_races[Col.RACE_DIFFICULTY] = df_races.index.get_level_values(
+            Col.RACE_NO).map(race_difficulty)
+        # Map boat risk to df_races by boat ID
+        df_races[Col.RISK] = df_races.index.get_level_values(
+            Col.ID).map(boat_risk)
+
+        # ==============================================================
+        df_races[Col.RACE_DIFFICULTY +
+                 " PCT"] = (np.exp(df_races[Col.RACE_DIFFICULTY]) - 1) * 100
+        df_races[Col.RISK + " PCT"] = (np.exp(df_races[Col.RISK]) - 1) * 100
+
+        # --------------------------------------------------------------
+        # Boat summary table
+        df_results = pd.DataFrame({
+            Col.CAPABILITY:
+            df_races.groupby(level=Col.ID)[Col.CAPABILITY].first(),
+            Col.IMPROVEMENT_PER_RACE:
+            df_races.groupby(level=Col.ID)[Col.IMPROVEMENT_PER_RACE].first(),
+            Col.VARIANCE:
+            boat_residual_var,
+            Col.RISK:
+            df_races.groupby(level=Col.ID)[Col.RISK].first(),
+        })
+
+        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df_results \t= \n{df_results}')
+        # --------------------------------------------------------------
+        # logger.debug(f"Fleet luck std      = {np.sqrt(luck_var):.4f}")
+        # logger.debug(f"Skill fraction      = {skill_fraction:.3f}")
+        logger.debug(f"Mean race randomness= {race_randomness.mean():.4f}")
+
+        return df_races, df_results
+
+    # def calc_performance_data(self, df_competitors: pd.DataFrame,
+    #                           df_races: pd.DataFrame):
+    #     raise NotImplementedError(
+    #         f'Subclasses must implement "calc_performance_data()"')
 
     def calculate_her(self, df_races: pd.DataFrame,
                       n_her_required: int) -> pd.DataFrame:
@@ -659,4 +829,55 @@ class ProgressiveEMAHandicap(HandicapModel):
             Col.POST_SERIES_HANDICAP].mean()
         df_competitors[Col.POST_SERIES_HANDICAP_STD_DEVN] = df_competitors[
             Col.POST_SERIES_HANDICAP].std()
+        logger.warning('FIXME: Remove PDB!')
+        import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+
+        return df_competitors, df_races
+
+    def calc_performance_data_DEVELOPMENTA(self, df_competitors: pd.DataFrame,
+                           df_races: pd.DataFrame):
+        """Calcs each boat's handicap results and new handicaps.
+        The Col.RACE_NO index must be an integer 1..NoOfRaces.
+        :param df_competitors: 
+        :param df_races: Multi-index [ RACE_NO, ID]
+
+        """
+        # --------------------------------------------------------------
+
+        df_races = df_races.copy()
+        df_races[Col.LOG_RACE_PERFORMANCE] = np.log(df_races[Col.RACE_PERFORMANCE])
+
+        # --- Capability regression (vectorized) ---
+        P = df_races[Col.LOG_RACE_PERFORMANCE]
+        n = P.shape[0]
+        x = np.arange(n)
+        X = np.vstack([np.ones(n), x]).T
+
+        beta, *_ = np.linalg.lstsq(X, P, rcond=None)
+        intercept = beta[0]        # baseline capability a_j
+        slope = beta[1]            # improvement rate b_j
+
+        # --- Residuals (variation about capability line) ---
+        P_fit = X @ beta
+        residuals = P - P_fit
+
+        # --- Variance decomposition ---
+        residual_var = residuals.var(axis=0)
+
+        luck_var = residual_var.min()         # fleet luck σ_L²
+        risk_var = residual_var - luck_var    # tactical variance
+        risk_var = np.clip(risk_var, 0, None)
+
+        risk = np.sqrt(risk_var)
+        # --- Results ---
+        df_results = pd.DataFrame({
+            "capability": intercept,
+            "improvement": slope,
+            "variance": residual_var,
+            "risk": risk
+        }, index=df_races.columns)
+
+        logger.debug(f'Fleet luck std: \t= \n{np.sqrt(luck_var)}')
+        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df_results \t= \n{df_results}')
         return

@@ -113,6 +113,7 @@ class SheetSpec:
     sample_rows: Sequence[
         Sequence[object]] | None = None  # For Excel template.
     generate_samples_from_columns: bool = False  # fill sample_rows. For Excel template.
+    is_required: bool = True  # e.g. Yardsticks is optional
 
     def generate_sample_rows_from_columns(
             self,

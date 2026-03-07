@@ -1,16 +1,17 @@
 # -*- mode: python ; coding: utf-8 -*-
 # Usage: poetry run pyinstaller FairSailRacing.spec --clean --noconfirm
-# Most run in poetry to get cyclopts for example.
+# Poetry ensures we use the modules based on pyproject.toml settings
 
 from PyInstaller.utils.hooks import (collect_all, collect_data_files,
                                      collect_submodules)
 
 project_root = r'Z:\FairSailRacing'
 
+# ==============================================================
+# These aren't usually discovered by pyinstaller:
 template_datas = collect_data_files("fair_sail_racing.exporters",
                                     includes=["html_templates/*.html"])
 
-# Pandas
 scipy_datas, scipy_binaries, scipy_hiddenimports = collect_all('scipy')
 pandas_datas, pandas_binaries, pandas_hiddenimports = collect_all('pandas')
 numpy_datas, numpy_binaries, numpy_hiddenimports = collect_all('numpy')
@@ -28,13 +29,7 @@ hiddenimports = (cyclopts_hiddenimports + numpy_hiddenimports +
                      'pandas._libs.tslibs.np_datetime',
                      'pandas._libs.tslibs.timedeltas',
                  ])
-
-# hidden_imports = [
-#     'cyclopts',
-#     'pandas._libs.tslibs.nattype',
-#     'pandas._libs.tslibs.np_datetime',
-#     'pandas._libs.tslibs.timedeltas',
-# ]
+# ==============================================================
 
 a = Analysis(
     ['src\\fair_sail_racing\\__main__.py'],
@@ -46,10 +41,10 @@ a = Analysis(
     hooksconfig={},
     runtime_hooks=[],
     excludes=[
-        ##"scipy.spatial",
+        ##"scipy.spatial", # Needed
         # "scipy.signal",
         # "scipy.fft",
-        # ## "scipy.sparse",
+        # ## "scipy.sparse", # Needed
         # "scipy.cluster",
         # "scipy.datasets",
         # "scipy.tests",
@@ -80,26 +75,3 @@ coll = COLLECT(exe,
                strip=False,
                upx=True,
                name='FairSailRacing')
-
-# pyz = PYZ(a.pure)
-
-# exe = EXE(
-#     pyz,
-#     a.scripts,
-#     a.binaries,
-#     a.datas,
-#     [],
-#     name='FairSailRacing',
-#     debug=False,
-#     bootloader_ignore_signals=False,
-#     strip=False,
-#     upx=True,
-#     upx_exclude=[],
-#     runtime_tmpdir=None,
-#     console=True,
-#     disable_windowed_traceback=False,
-#     argv_emulation=False,
-#     target_arch=None,
-#     codesign_identity=None,
-#     entitlements_file=None,
-# )

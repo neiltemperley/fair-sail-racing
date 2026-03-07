@@ -1,12 +1,10 @@
-# Project Notes to Self — Sail Racing
+# Project Notes to Self — FairSailRacing
 
 ## Testing
 Trial handicapping tool. To read and write Calc/Excel files.
 
 ## 🚀 Goals
-<!-- - Improve model fits for varying wing shapes -->
-<!-- - Compare hand-picked vs. fitted parameters -->
-<!-- - Streamline CLI usability -->
+* Add yardstick
 
 ## ✅ TODOs
 <!-- - [ ] Wrap CLI with better error messages -->

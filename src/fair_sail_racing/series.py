@@ -12,10 +12,12 @@ from .excel.models.event import EventSheet
 from .excel.models.handicap_settings import HandicapSettingsSheet
 from .excel.models.races import RaceSheets
 from .excel.models.scratch_settings import ScratchSettingsSheet
+from .excel.models.yardsticks import YardsticksSheet
 from .excel.specs.competitors import COMPETITORS
 from .excel.specs.event import EVENT
 from .excel.specs.race import RACE
 from .excel.specs.settings import HANDICAP_SETTINGS, SCRATCH_SETTINGS
+from .excel.specs.yardsticks import YARDSTICKS
 from .excel.workbook import ExcelWorkbook
 from .group_spec import GroupType
 from .placing.engine import HandicapPlacings, RacePlacings, ScratchPlacings
@@ -92,13 +94,15 @@ class Series:
 
         # --------------------------------------------------------------
         wb = ExcelWorkbook(self.race_series_workbook)
-        wb.resolve_sheets(
-            specs=[EVENT, SCRATCH_SETTINGS, HANDICAP_SETTINGS, COMPETITORS])
+        wb.resolve_sheets(sheets_specs=[
+            EVENT, SCRATCH_SETTINGS, HANDICAP_SETTINGS, YARDSTICKS, COMPETITORS
+        ])
         wb.resolve_race_sheets(race_spec=RACE)
 
         self.event = EventSheet.from_workbook(wb)
         self.scratch_settings = ScratchSettingsSheet.from_workbook(wb)
         self.handicap_settings = HandicapSettingsSheet.from_workbook(wb)
+        self.yardsticks = YardsticksSheet.from_workbook(wb)
         self.competitors = CompetitorsSheet.from_workbook(wb)
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'self.competitors.df \t= \n{self.competitors.df}')
@@ -161,6 +165,7 @@ class Series:
         _, n_her_required = self.handicap_settings.get_discards_allowed(race_count=n_races)
         df = handicap_model.assign_blend_factors(df, n_her_required)
         handicap_model.calc_handicap_data(self.df_competitors, df)
+        df, df_results = handicap_model.calc_performance_data(self.df_competitors, df)
         self.df_races = df
         return self.df_races
 

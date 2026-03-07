@@ -1,0 +1,38 @@
+from __future__ import annotations
+
+import logging
+import sys
+from dataclasses import dataclass
+
+from ..specs.yardsticks import YARDSTICKS
+from ..workbook import ExcelWorkbook
+from .base import Sheet
+
+# ##############################################################
+logger = logging.getLogger(__name__)
+handler = logging.StreamHandler(sys.stdout)
+formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
+formatter = logging.Formatter(formatter_str)
+handler.setFormatter(formatter)
+logger.addHandler(handler)
+logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+# ##############################################################
+
+
+@dataclass
+class YardsticksSheet(Sheet):
+
+    def __post_init__(self):
+        super().__post_init__()  # do normalisation and validation
+        self.process()
+
+    @classmethod
+    def from_workbook(cls, wb: ExcelWorkbook) -> YardsticksSheet:
+        df = wb.get_sheet(YARDSTICKS.name)
+        return cls(df, wb.name, sheet_name=YARDSTICKS.name, SPEC=YARDSTICKS)
+
+    def process(self):
+        """Extra processing of sheet if required.
+            """
+        #logger.debug(f'self.df.types \t= \n{self.df.dtypes}')
+        pass

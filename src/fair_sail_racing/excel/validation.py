@@ -143,6 +143,9 @@ class Validator:
         :returns: 
 
         """
+        if df.empty:  # No sheet to check.
+            return df
+
         rename_map = {}
         used_columns = set()
 

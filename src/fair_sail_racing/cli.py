@@ -22,6 +22,7 @@ from cyclopts import App
 from fair_sail_racing.ema_handicap import ProgressiveEMAHandicap
 from fair_sail_racing.excel.models.competitors import CompetitorsSheet
 from fair_sail_racing.excel.specs.competitors import COMPETITORS
+from fair_sail_racing.excel.specs.yardsticks import YARDSTICKS
 from fair_sail_racing.excel.specs.event import EVENT
 from fair_sail_racing.excel.specs.race import RACE
 from fair_sail_racing.excel.specs.settings import HANDICAP_SETTINGS, SCRATCH_SETTINGS
@@ -206,7 +207,7 @@ def make_template(test_raw: bool = False,
 
     WorkbookTemplateWriter.write_workbook(
         Path(output),
-        [EVENT, SCRATCH_SETTINGS, HANDICAP_SETTINGS, COMPETITORS, race_sheet],
+        [EVENT, SCRATCH_SETTINGS, HANDICAP_SETTINGS, YARDSTICKS, COMPETITORS, race_sheet],
     )
     # logging.info(f"✅ Wrote template '{output}'.")
     print(f"✅ Wrote template '{output}'.")
