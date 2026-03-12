@@ -1,11 +1,13 @@
 import logging
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 import pandas as pd
+from functools import cached_property
 
 from .columns.canonical import Col
-from .columns.semantic import canonical
+from .columns.semantic import SemanticCol, canonical
 from .ema_handicap import HandicapModel
 from .excel.models.competitors import CompetitorsSheet
 from .excel.models.event import EventSheet
@@ -33,9 +35,20 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 # ##############################################################
+
+
+@dataclass
+class ScoreSeriesResults:
+    """Value here will be cached if referenced by
+    @property see below.
+    To force recalc preceed with self.clear_cache()"""
+    series_scores_scratch: ScoreResult
+    series_scores_handicap: ScoreResult
+    df_races_scored: pd.DataFrame
+    df_table_series: pd.DataFrame
 
 
 class Series:
@@ -77,7 +90,7 @@ class Series:
         #     GroupSpec(col=Col.CLUB, min_size=5, name="club"),
         #     # GroupSpec(col=Col.TEAM, min_size=3, name="team"),
         # ]
-        # TEMP NOTES: Sat 21 Feb 2026 09:51:31 AEDT #############################
+        # NOTES: Sat 21 Feb 2026 09:51:31 AEDT #############################
         # for spec in self.series.group_specs:
         #     df_group_scores = self.compute_group_scores(
         #         df,
@@ -115,8 +128,25 @@ class Series:
         # for Divisions and Teams
         self.df_group_memberships: pd.DataFrame = self.competitors.group_tracker.to_dataframe(self.df_competitors)
         self.df_races_raw = self._join_races()  # multi-index all races.
+        self.df_table_performance: pd.DataFrame = pd.DataFrame() # Series performance results.
+        # self.df_table_series: see property
         # --------------------------------------------------------------
         return
+
+
+
+    def clear_cache(self):
+        """Clear all cached properties.
+        Call this before any chaning any inputs to series
+        that require a recalc.  See the @property values that will
+        use cache or trigger a recalc.
+        Usage:
+        series.clear_cache()
+        df_races_scored = series.df_races_scored # triggers recalc.
+        """
+        for k in list(self.__dict__):
+            if k.startswith("_") and "cache" in k:
+                del self.__dict__[k]
 
 
     def _join_races(self) -> pd.DataFrame:
@@ -151,6 +181,64 @@ class Series:
         self,
         handicap_model: HandicapModel,
     ) -> pd.DataFrame:
+
+        """Calcs all race related results
+        but doesn't do placings or score the series.
+        Results are cached. But is usually only called once anyway!
+
+        :param handicap_model: 
+        :returns: 
+
+        """
+        df_races, df_table_performance = self._get_races_with_handicap_cached(handicap_model)
+        self.df_races = df_races
+        self.df_table_performance = df_table_performance
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_table_performance \t= \n{df_table_performance}')
+        return df_races
+
+    def _get_races_with_handicap_cached(
+        self,
+        handicap_model: HandicapModel,
+    ):
+
+        """Calc or get the cached handicap results.
+
+        :param handicap_model: 
+        :returns: 
+
+        """
+        if not hasattr(self, "_races_cache"):
+            self._races_cache = {}
+        key = type(handicap_model)
+        if key not in self._races_cache:
+            logger.debug(f'Calculating handicaps and creating cache!')
+            self._races_cache[key] = self._calc_races_with_handicap(handicap_model)
+        return self._races_cache[key]
+
+    def _calc_races_with_handicap(
+            self,
+            handicap_model: HandicapModel,
+    ) -> tuple[pd.DataFrame, pd.DataFrame]:
+        """Raw race data with performance and handicap calcs added.
+        Applies the correct handicap model.
+        No scoring!
+        Must CALL THIS AFTER CREATING A SERIES.
+        """
+        df_races = self.df_races_raw.copy()
+        n_races = df_races.index.get_level_values(Col.RACE_NO).nunique()
+        _, n_her_required = self.handicap_settings.get_discards_allowed(race_count=n_races)
+        df_races = handicap_model.assign_blend_factors(df_races, n_her_required)
+
+        _, _, df_performance = handicap_model.calc_handicap_data(self.df_competitors, df_races)
+        df_races, df_performance2 = handicap_model.calc_performance_data(self.df_competitors, df_races)
+        df_performance[Col.RISK_APPETITE] = df_performance2[Col.RISK_APPETITE]
+        return df_races, df_performance
+
+    def calc_races_with_handicapOLD(
+        self,
+        handicap_model: HandicapModel,
+    ) -> pd.DataFrame:
         """Raw race data with performance and handicap calcs added.
         Applies the correct handicap model.
         No scoring!
@@ -164,8 +252,12 @@ class Series:
         n_races = df.index.get_level_values(Col.RACE_NO).nunique()
         _, n_her_required = self.handicap_settings.get_discards_allowed(race_count=n_races)
         df = handicap_model.assign_blend_factors(df, n_her_required)
-        handicap_model.calc_handicap_data(self.df_competitors, df)
-        df, df_results = handicap_model.calc_performance_data(self.df_competitors, df)
+        _, _, self.df_table_performance = handicap_model.calc_handicap_data(self.df_competitors, df)
+
+        df, df_performance = handicap_model.calc_performance_data(self.df_competitors, df)
+
+        self.df_table_performance[Col.RISK_APPETITE] = df_performance[Col.RISK_APPETITE]
+
         self.df_races = df
         return self.df_races
 
@@ -224,14 +316,81 @@ class Series:
 
         return self._df_races_placings.copy()
 
-    def score_series(self) -> tuple[ScoreResult, ScoreResult, pd.DataFrame]:
+
+    @cached_property
+    def _score_series_results(self) -> ScoreSeriesResults:
+        """Calculate and cache results.
+        Called by @property values based on elements of ScoreSeriesResults()
+        :returns: Complete scoring results.
+        """
+        logger.debug("Calculating score series")
+        (series_scores_scratch, series_scores_handicap, df_races_scored, df_table_series) = self._score_series()
+        return ScoreSeriesResults(
+            series_scores_scratch=series_scores_scratch,
+            series_scores_handicap=series_scores_handicap,
+            df_races_scored=df_races_scored,
+            df_table_series=df_table_series
+        )
+
+    @property
+    def series_scores_scratch(self):
+        """This triggers series calc or uses the cache
+        To force recalc preceed with self.clear_cache()
+        """
+        return self._score_series_results.series_scores_scratch
+
+    @property
+    def series_scores_handicap(self):
+        """This triggers series calc or uses the cache
+        To force recalc preceed with self.clear_cache()
+        """
+        return self._score_series_results.series_scores_handicap
+
+
+    @property
+    def df_races_scored(self):
+        """This triggers series calc or uses the cache
+        To force recalc preceed with self.clear_cache()
+        """
+        return self._score_series_results.df_races_scored
+
+
+    @property
+    def df_table_series(self):
+        """This triggers series calc or uses the cache
+        To force recalc preceed with self.clear_cache()
+        """
+        return self._score_series_results.df_table_series
+
+    # def score_series(self) -> tuple[ScoreResult, ScoreResult, pd.DataFrame, pd.DataFrame]:
+    #     """This @properties enable calc and cache"""
+    #     logger.debug(f'## Called!')
+    #     return (series_scores_scratch, series_scores_handicap,
+    #             df_races_scored, df_table_series)
+
+    # def _get_score_series_cached(
+    #     self,
+    # ):
+    #     """Calc or get the cached results.
+    #     :returns:
+    #     """
+    #     if not self._score_series_cache:
+    #         logger.debug(f'Calculating handicaps and creating cache!')
+    #         self._score_series_cache = self._score_series()
+    #     return self._score_series_cache
+
+
+    def _score_series(self) -> tuple[ScoreResult, ScoreResult, pd.DataFrame, pd.DataFrame]:
         """Score a complete series: Scratch and Handicap
+        TODO: Check caching for this.
         Returns:
         scratch_scores: ScoreResult
         handicap_scores: ScoreResult
         df_races_scored: pd.DataFrame with discard annotations
+        df_series_summary: Summary data from ScoreResults
         """
         # Calc race placings:
+        logger.debug(f'### Called!')
         df_races_placings = self.df_races_placings  # calcs race placings (property call)
         rp = RacePlacings(self)
         # df_group_races_scored = rp.compute_group_placings(df_races_scored)
@@ -244,15 +403,55 @@ class Series:
             fleet=FleetType.HANDICAP).compute_series_scores(
                 self.df_races_placings)
 
+
         logger.debug('FIXME: Group code not yet activated!')
         # zzseries_scores_scratch, df_series = self._scorer(
         #     fleet=FleetType.SCRATCH).compute_group_series_scores(
         #         self.all_groups_races[FleetType.SCRATCH][GroupType.TEAM]
         #         )
 
+        # df = series_scores_scratch.df_scores.join(series_scores_handicap.df_scores, rsuffix=" Hcp")
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df \t= \n{df}')
+        # logger.warning('FIXME: Remove PDB!')
+        # import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+        # --------------------------------------------------------------
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'series_scores_scratch.df_scores \t= \n{series_scores_scratch.df_scores}')
+        #     logger.debug(f'series_scores_handicap.df_scores \t= \n{series_scores_handicap.df_scores}')
+        # --------------------------------------------------------------
+        all_cols = [canonical(SemanticCol.NET_POINTS, fleet=FleetType.SCRATCH),
+                    canonical(SemanticCol.SERIES_RANK, fleet=FleetType.SCRATCH),
+                    canonical(SemanticCol.NET_POINTS, fleet=FleetType.HANDICAP),
+                    canonical(SemanticCol.SERIES_RANK, fleet=FleetType.HANDICAP),
+                    ]
+
+        found_cols = [c for c in all_cols if c in series_scores_scratch.df_scores.columns]
+        df_s = pd.DataFrame(series_scores_scratch.df_scores[found_cols])
+        found_cols = [c for c in all_cols if c in series_scores_handicap.df_scores.columns]
+        df_h = pd.DataFrame(series_scores_handicap.df_scores[found_cols])
+        df_series_summary = df_s.join(df_h)
+        # --------------------------------------------------------------
+        # Append scores to self.df_series and calc rank based on POST_SERIES_HANDICAP:
+        df_table_series = df_series_summary
+        df_table_series[Col.RISK_APPETITE] = self.df_table_performance[Col.RISK_APPETITE]
+        df_table_series[Col.POST_SERIES_HANDICAP] = self.df_table_performance[Col.POST_SERIES_HANDICAP]
+
+        df_table_series[Col.POST_SERIES_HANDICAP_RANK] = (
+            self.df_table_performance[Col.POST_SERIES_HANDICAP].rank(method="min", ascending=False).astype("Int64"))
+
+        # Tidy for viewing:
+        df_table_series = df_table_series.sort_values(by=[Col.POST_SERIES_HANDICAP_RANK],
+                         ascending=[True])
+
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_table_series \t= \n{df_table_series}')
+        # --------------------------------------------------------------
+
         # Add series scoring info to df_races:
         df_races_scored = (df_races_placings.join(
             series_scores_scratch.df_discards).join(series_scores_handicap.df_discards))
+
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'scratch_scores  \t= \n{series_scores_scratch}')
         #logger.debug(f'handicap_scores \t= \n{series_scores_handicap}')
@@ -262,7 +461,7 @@ class Series:
 
         # logger.debug(f'df_races_scored.types \t= \n{df_races_scored.dtypes}') # or df.dtypes["A"]
         # Note: at this point all types of df_races_scored are correct.
-        return (series_scores_scratch, series_scores_handicap, df_races_scored)
+        return (series_scores_scratch, series_scores_handicap, df_races_scored, df_table_series)
 
     def assign_positions(self) -> None:
         self._assign_positions(FleetType.SCRATCH)
@@ -305,7 +504,7 @@ class Series:
         placing_col = canonical(Col.RACE_PLACE, fleet)  # f"{result_prefix}Placing"
         pts_col = canonical(Col.RACE_POINTS, fleet)  # = f"{result_prefix}Points"
 
-        df[placing_col] = df["Status"]  # None  # pd.NA
+        df[placing_col] = df["Status"]  # None  # pd.NA # FIXME. Is Status needed? 2026-03-11 08:48
         df[pts_col] = len(self.df_competitors) + 1  # np.nan
 
         def non_empty(df) -> pd.Series:
@@ -404,60 +603,3 @@ class Series:
             )
             n_races = n_available
         return self.df_races.head(n_races)
-
-    # @classmethod
-    # def write_input_template(cls,
-    #                          filename="FairSailRacing-Template.xlsx",
-    #                          num_races=3) -> bool:
-    #     """
-    #     Write an template with multiple sheets:
-    #     - 'Competitors'
-    #     - 'Race 1', 'Race 2', ..., 'Race N'
-    #     """
-    #     return write_input_template(filename=filename, num_races=num_races)
-
-    # def to_spreadsheet(
-    #     self,
-    #     filename: str,
-    #     index=False,
-    # ):
-    #     """Write complete results DataFrames to .xlsx or .ods automatically based on file extension.
-    #     This is useful for debugging purposes.
-
-    #     :param filename: output file path
-    #     :param index:
-    #     :returns:
-
-    #     """
-    #     logger.warning('FIXME: Deprecate this later!')
-    #     scratch_scores, handicap_scores, df_races_annotated = self.score_series()
-
-    #     # scratch_scorer = self.scorer(fleet=FleetType.SCRATCH)
-    #     # handicap_scorer = self.scorer(fleet=FleetType.HANDICAP)
-    #     # scratch_full_result = scratch_scorer.compute_series_scores(self.df_races)
-    #     # handicap_full_result = handicap_scorer.compute_series_scores(self.df_races)
-    #     # df_scratch_races = scratch_full_result.df_races_annotated #  scratch_scorer.races_with_drops_marked(self.df_races)
-    #     # df_handicap_races = handicap_full_result.df_races_annotated
-
-    #     ext = os.path.splitext(filename)[1].lower()
-    #     if ext == ".xlsx":
-    #         engine = "openpyxl"
-    #     elif ext == ".ods":
-    #         engine = "odf"
-    #     else:
-    #         raise ValueError(
-    #             f"Unsupported spreadsheet extension: {ext}. Use .xlsx or .ods")
-
-    #     # Write the DataFrame
-    #     with pd.ExcelWriter(filename, engine=engine) as writer:
-    #         df_races_annotated.reset_index().to_excel(writer,
-    #                                               sheet_name="Races",
-    #                                               index=index)
-    #         # df_handicap_races.reset_index().to_excel(writer,
-    #         #                                         sheet_name="Handicap Races",
-    #         #                                         index=index)
-    #         scratch_scores.df_scores.reset_index().to_excel(
-    #             writer, sheet_name="Scratch Scores", index=index)
-    #         handicap_scores.df_scores.reset_index().to_excel(
-    #             writer, sheet_name="Handicap Scores", index=index)
-    #     logger.info(f"✅ DataFrame written to {filename} using engine '{engine}'")

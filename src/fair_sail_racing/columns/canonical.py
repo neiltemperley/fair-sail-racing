@@ -39,6 +39,7 @@ class Col(StrEnum):
     HANDICAP_RACE_PERFORMANCE = "Handicap Performance"
     HANDICAP_RACE_PLACE = "Handicap Place"
     HANDICAP_RACE_POINTS = "Raw Handicap Points"
+    HANDICAP_SERIES_RANK = "Handicap Rank"
     HANDICAP_TOTAL_POINTS = "Hcp Total Points"
     ID = "ID"
     ISSUE = "Issue"  # error reporting column.
@@ -48,6 +49,7 @@ class Col(StrEnum):
     PERFORMANCE_INCREASE = "Performance Increase"
     POST_RACE_HANDICAP = "Post-Race Handicap"
     POST_SERIES_HANDICAP = "Post-Series Handicap"
+    POST_SERIES_HANDICAP_RANK = "Post-Series Handicap Rank"
     PRE_RACE_HANDICAP = "Pre-Race Handicap"
     RACE_PROGRESSIVE_POINTS = "Progressive Points"
     RACE_DISCARD = "Discard"
@@ -55,11 +57,13 @@ class Col(StrEnum):
     # --------------------------------------------------------------
     # Fitting Results
     LOG_RACE_PERFORMANCE = "Log Race Performance"
-    CAPABILITY = "Logn Perf. Initial Capability"  # from line fit on LOG_RACE_PERFORMANCE
-    IMPROVEMENT_PER_RACE = "Logn Perf. Improvement Per Race"
-    RESIDUAL = "Logn Residual"
-    RISK = "Risk Measure"
-    RACE_DIFFICULTY = "Race Difficulty"
+    LOG_CAPABILITY = "Logn Perf. Initial Capability"  # from line fit on LOG_RACE_PERFORMANCE
+    LOG_IMPROVEMENT_PER_RACE = "Logn Perf. Improvement Per Race"
+    IMPROVEMENT_PER_RACE_STD_DEVN = "Perf. Improvement Per Race Std Devn"
+    LOG_RESIDUAL = "Logn Handicap Residual"
+    RISK_APPETITE = "Risk Appetite"
+    RACE_CHAOS = "Race Chaos"
+    RACE_FLEET_PERFORMANCE = "Fleet Performance"  # relative to expected from straight line fits to boats
     RACE_RANDOMNESS = "Race Randomness"
     VARIANCE = "Variance"  # FIXME: what is this?
     # --------------------------------------------------------------
@@ -67,14 +71,15 @@ class Col(StrEnum):
     HANDICAP_CORRECTED_RACE_POINTS = "Corrected Handicap Points"
     RACE_PLACE = "Place"
     RACE_POINTS = "Raw Points"  # FIXME 2026-02-17 14:25 Raw Points
-    RANK = "Rank"
+    SERIES_RANK = "Rank"
     STATUS = "Status"
     SHEET = "Sheet"
     TOTAL_POINTS = "Total Points"
     TEAM_POINTS = "Team Points"
     HANDICAP_TEAM_POINTS = "Handicap Team Points"
     NOMINAL_HER = "HER"  # True its a Handicap Establishment Race.
-    VALID_COUNT = "Valid Count"
+    FIRST_VALID_PRE_RACE_HANDICAP = "First Valid Pre-Race Handicap"  # First value after Handicap Establishment Race
+    VALID_COUNT = "Valid Count"  # count of valid races
     NOMINAL_BLEND_FACTOR = "Nominal Blend Factor"  # Nominal value is same for increasing and decreasing performance.
     AVERAGING = "Averaging Handicaps"  # True when using progressive blend factors to obtain an average.
     VALID = "Valid"
@@ -82,6 +87,11 @@ class Col(StrEnum):
     A81_TIE_BREAK = "A8.1 Tie Break Key: Kept Scores Best to Worst"  # tuples for sorting
     A81_SAILBOARD_TIE_BREAK = "Sailboard A8.1 Tie Break Key: Discarded Scores Best to Worst"  # tuples for sorting
     A82_TIE_BREAK = "A8.2 Tie Break Key: All Scores Last to First"  # tuples for sorting
+    HANDICAP_A81_TIE_BREAK = "HcP A8.1 Tie Break Key: Kept Scores Best to Worst"  # tuples for sorting
+    HANDICAP_A81_SAILBOARD_TIE_BREAK = "HcP Sailboard A8.1 Tie Break Key: Discarded Scores Best to Worst"  # tuples for sorting
+    HANDICAP_A82_TIE_BREAK = "HcP A8.2 Tie Break Key: All Scores Last to First"  # tuples for sorting
+    ALL_NET_SCORES = "All Net Scores"
+    HANDICAP_ALL_NET_SCORES = "Hcp All Net Scores"
     # --------------------------------------------------------------
     # These are INPUT only column names (and canonical names):
     BOAT_NAME = "Boat Name"
@@ -121,6 +131,11 @@ class Col(StrEnum):
     PRE_SERIES_HANDICAP_STD_DEVN = "Pre-Series Handicap Std Devn"
     POST_SERIES_HANDICAP_MEAN = "Post-Series Handicap Mean"
     POST_SERIES_HANDICAP_STD_DEVN = "Post-Series Handicap Std Devn"
+    # --------------------------------------------------------------
+    # Grouped columns for output:
+    COMPETITOR_GROUP = "Competitor"
+    SERIES_GROUP = "Series"
+    RACE_GROUP = "Race"  # FIXME: Not sure if needed.
     # --------------------------------------------------------------
     # Internal
     GROUPING = "Grouping"  # Unique column name, e.g. Team: Club

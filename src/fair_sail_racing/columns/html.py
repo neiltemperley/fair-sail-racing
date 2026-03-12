@@ -57,6 +57,7 @@ HTML_COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.HANDICAP_RACE_POINTS:           ColumnSpec("_Race", "Hcp Raw Points",     kind="float",  fmt="{:.1f}", css_class="highlight"),
     Col.HANDICAP_CORRECTED_RACE_POINTS: ColumnSpec("_Race", "Hcp Cor. Points",    kind="float",  fmt="{:.1f}", css_class="highlight"),
     Col.HANDICAP_COMPACT_RACE_POINTS:   ColumnSpec("_Race", "Hcp Points",         kind="string", fmt="{}"),
+    # Col.HANDICAP_RACE_RANK:             ColumnSpec("_Race", "Hcp Rank",           kind="int"),
     Col.HANDICAP_PROGRESSIVE_POINTS:    ColumnSpec("_Race", "Hcp Prog. Pts",      kind="float",  fmt="{:.1f}"),
     Col.RACE_PLACE:                     ColumnSpec("_Race", "Place",              kind="string", fmt="{}"), # place is a string e.g. DNF
     Col.RACE_POINTS:                    ColumnSpec("_Race", "Raw Points",         kind="float",  fmt="{:.1f}"),
@@ -64,7 +65,6 @@ HTML_COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.COMPACT_RACE_POINTS:            ColumnSpec("_Race", "Points",             kind="string", fmt="{}"),
     Col.RACE_PROGRESSIVE_POINTS:        ColumnSpec("_Race", "Prog. Pts",          kind="float",  fmt="{:.1f}"),
     Col.POST_RACE_HANDICAP:             ColumnSpec("_Race", "Post-Race Hcp",      kind="float",  fmt="{:.3f}", css_class="highlight_low"),
-    Col.POST_SERIES_HANDICAP:           ColumnSpec("_Race", "Post-Series Hcp",    kind="float",  fmt="{:.3f}", css_class="highlight_low"),
     Col.PRE_RACE_HANDICAP:              ColumnSpec("_Race", "Pre-Race Hcp",       kind="float",  fmt="{:.3f}", css_class="highlight_low"),
     Col.RACE_PERFORMANCE:               ColumnSpec("_Race", Col.RACE_PERFORMANCE, kind="float",  fmt="{:.3f}"),
     Col.SCORING_CODE:                   ColumnSpec("_Race", Col.SCORING_CODE,     kind="string", fmt="{}"),
@@ -79,13 +79,18 @@ HTML_COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.SIGN_OFF:                       ColumnSpec("Signature", Col.SIGN_OFF,    kind="string", css_class="sign-on-off"),
     Col.PRE_SERIES_HANDICAP:            ColumnSpec("Competitor", "Pre-Series Hcp",  kind="float", fmt="{:.3f}", css_class="highlight_low"),
     Col.PRE_SERIES_HANDICAP_CONFIDENCE: ColumnSpec("Competitor", "Pre-Series Hcp Confidence",  kind="string", fmt="{}"),
+    # --------------------------------------------------------------
     Col.CLASS:                          ColumnSpec("Class",      Col.CLASS,      kind="string", fmt="{}"),
     Col.YARDSTICK:                      ColumnSpec("Class",      Col.YARDSTICK,  kind="int",    fmt="{:4d}"),
     # --------------------------------------------------------------
     Col.HANDICAP_NET_POINTS:  ColumnSpec("Series", "Hcp Points", kind="float", fmt="{:.1f}", css_class="highlight"),
     Col.NET_POINTS:           ColumnSpec("Series", "Points",     kind="float", fmt="{:.1f}", css_class="highlight"),
     Col.HANDICAP_NET_POINTS:  ColumnSpec("Series", "Hcp Points", kind="float", fmt="{:.1f}", css_class="highlight"), # FIXME
-    Col.RANK:                 ColumnSpec("Series", "Rank",          kind="int", css_class="highlight"),
+    Col.SERIES_RANK:          ColumnSpec("Series", "Rank",       kind="int", css_class="highlight"),
+    Col.HANDICAP_SERIES_RANK: ColumnSpec("Series", "Hcp Rank",   kind="int", css_class="highlight"),
+    Col.RISK_APPETITE:        ColumnSpec("Series", "Risk Appetite", kind="float", fmt="{:.3f}"),
+    Col.POST_SERIES_HANDICAP:      ColumnSpec("Series", "Post-Series Hcp",      kind="float",  fmt="{:.3f}", css_class="highlight_low"),
+    Col.POST_SERIES_HANDICAP_MEAN: ColumnSpec("Series", "Post-Series Hcp Mean", kind="float",  fmt="{:.3f}"),
 }                               # yapf: disable
 
 

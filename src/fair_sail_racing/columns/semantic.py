@@ -1,3 +1,4 @@
+"""Column names that depend on FleetType"""
 from ..utils import FleetType
 from .canonical import Col
 
@@ -12,15 +13,26 @@ class SemanticCol(Enum):
     TEAM_POINTS = auto()
     RACE_PLACE = auto()
     RACE_POINTS = auto()
+    SERIES_RANK = auto()
     CORRECTED_RACE_POINTS = auto()
     COMPACT_RACE_POINTS = auto()
     PROGRESSIVE_POINTS = auto()
+    A81_TIE_BREAK = auto()
+    A82_TIE_BREAK = auto()
+    A81_SAILBOARD_TIE_BREAK = auto()
+    ALL_NET_SCORES = auto()
+    HANDICAP_ALL_NET_SCORES = auto()
 
 
+# Mapping dictionary:
 SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
     SemanticCol.RACE_DISCARD: {
         FleetType.SCRATCH: Col.RACE_DISCARD,
         FleetType.HANDICAP: Col.HANDICAP_RACE_DISCARD,
+    },
+    SemanticCol.SERIES_RANK: {
+        FleetType.SCRATCH: Col.SERIES_RANK,
+        FleetType.HANDICAP: Col.HANDICAP_SERIES_RANK,
     },
     SemanticCol.NET_POINTS: {
         FleetType.SCRATCH: Col.NET_POINTS,
@@ -54,32 +66,47 @@ SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
         FleetType.SCRATCH: Col.RACE_PROGRESSIVE_POINTS,
         FleetType.HANDICAP: Col.HANDICAP_PROGRESSIVE_POINTS,
     },
+    SemanticCol.A81_TIE_BREAK: {
+        FleetType.SCRATCH: Col.A81_TIE_BREAK,
+        FleetType.HANDICAP: Col.HANDICAP_A81_TIE_BREAK,
+    },
+    SemanticCol.A82_TIE_BREAK: {
+        FleetType.SCRATCH: Col.A82_TIE_BREAK,
+        FleetType.HANDICAP: Col.HANDICAP_A82_TIE_BREAK,
+    },
+    SemanticCol.A81_SAILBOARD_TIE_BREAK: {
+        FleetType.SCRATCH: Col.A81_SAILBOARD_TIE_BREAK,
+        FleetType.HANDICAP: Col.HANDICAP_A81_SAILBOARD_TIE_BREAK,
+    },
+    SemanticCol.ALL_NET_SCORES: {
+        FleetType.SCRATCH: Col.ALL_NET_SCORES,
+        FleetType.HANDICAP: Col.HANDICAP_ALL_NET_SCORES,
+    },
 }
 
 
 def canonical(
         col: SemanticCol | Col,
         # *,
-        fleet: FleetType | None = None) -> str:
+        fleet: FleetType | None = None) -> Col:
     """Get the correct canonical name for referencing DataFrame columns.
-    Use this as the only interface!
     e.g. canonical(SemanticCol.DISCARD, fleet=fleet)
     OR canonical(Col.HANDICAP_DISCARD)
     :param col: column enum
-    :param fleet: SCRATCH or HANDICAP
-    :returns: HTML column specification.
+    :param fleet: FleetType.SCRATCH or FleetType.HANDICAP
+    :returns: correct column name
 
     """
     if isinstance(col, Col):
-        return col.value
+        return col  # .value
     elif isinstance(col, SemanticCol) and fleet is not None:
-        return SEMANTIC_TO_CANONICAL_COL[col][fleet].value
+        return SEMANTIC_TO_CANONICAL_COL[col][fleet]  #.value
     else:
         raise ValueError(
             f'Bad or missing values. col = "{col!r}"; fleet = "{fleet}"')
 
 
-def resolve_col(semantic: SemanticCol, *, fleet: FleetType) -> Col:
+def canonical_OLD(semantic: SemanticCol, *, fleet: FleetType) -> Col:
     """Get the correct Col for the given fleet.
     discard_col = resolve_col(SemanticCol.DISCARD fleet=FleetType.HANDICAP)
     discard_col or discard_col.value is the correct canonical name.

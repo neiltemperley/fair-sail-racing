@@ -35,7 +35,11 @@ class ExcelSanityExporter(Exporter):
         """
 
         path = self._path(f"{self.filename}")
-        scratch_scores, handicap_scores, df_races_annotated = series.score_series() # yapf: disable
+        # scratch_scores, handicap_scores, df_races_annotated = series.score_series() # yapf: disable
+        # These property assignments trigger calculations:
+        scratch_scores = series.series_scores_scratch
+        handicap_scores = series.series_scores_handicap
+        df_races_annotated = series.df_races_scored
         df_races_annotated = df_races_annotated.fillna("")
         # Tidy ALL times prior to display:
         # df_races_annotated = df_races_annotated.map(format_time)
