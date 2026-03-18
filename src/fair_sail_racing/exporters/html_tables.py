@@ -281,8 +281,8 @@ TABLE_STYLES: list[dict] = [
 class HtmlResultTableSpec:
     """Define an HTML Table contents."""
     fleet: FleetType
-    race_cols: list[Col]
-    competitor_cols: list[Col]
+    competitor_cols: list[Col] | None = None
+    race_cols: list[Col] | None = None
     series_cols: list[Col] | None = None
     caption: str | None = None
     footnote: str | None = None
@@ -291,6 +291,11 @@ class HtmlResultTableSpec:
 
 # These are the different types of tables.
 HTML_TABLES: dict[str, HtmlResultTableSpec] = {
+   "sign_on_off_sheet":
+    HtmlResultTableSpec(fleet=FleetType.SCRATCH,
+                  competitor_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.CLUB],
+                  caption="Sign On/Off",
+    ),
    "scratch_club_med_detail":
     HtmlResultTableSpec(fleet=FleetType.SCRATCH,
                   competitor_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.CLUB],
@@ -463,7 +468,7 @@ def rename_and_build_styler(
                            (table_spec.series_cols or []))
 
     label_specs: list[ColumnSpec] = [
-        HTML_COLUMN_SPECS[label] for label in all_cols
+        HTML_COLUMN_SPECS[col] for col in all_cols
     ]
     # --------------------------------------------------------------
     discard_col: str = html_colspec(SemanticCol.RACE_DISCARD,
@@ -522,28 +527,35 @@ def rename_and_build_styler(
         # Style the top few boats:
         points_col_name = html_colspec(SemanticCol.COMPACT_RACE_POINTS,
                                        fleet=table_spec.fleet).display_name
-        points_mask = (df_display.columns.get_level_values(
-            Col.GROUP).str.match(RACE_PATTERN) &
-                       (df_display.columns.get_level_values(Col.FIELD)
-                        == points_col_name))
+        points_colspec = html_colspec(SemanticCol.COMPACT_RACE_POINTS,
+                                      fleet=table_spec.fleet)
+        points_mask = match_labels(labels, points_colspec)
+        logger.debug(f'points_mask \t= \n{points_mask}')
+        # points_mask = (df_display.columns.get_level_values(
+        #     Col.GROUP).str.match(RACE_PATTERN) &
+        #                (df_display.columns.get_level_values(Col.FIELD)
+        #                 == points_col_name))
 
         # Kill any html on a condensed score e.g. "1.05<br>DNS""
-        points_numeric = (df_display.loc[:, points_mask].astype(str).replace(
-            r"<.*", "", regex=True).astype(float))
+        df_points_numeric = (df_display.loc[:,
+                                            points_mask].astype(str).replace(
+                                                r"<.*", "",
+                                                regex=True).astype(float))
 
         # logger.debug(
         #     f'df.loc[:, points_mask] \t= \n{df_display.loc[:, points_mask]}')
-        # logger.debug(f'points_numeric \t= \n{points_numeric}')
-        df_td_classes.loc[:, points_mask] += np.select([
-            points_numeric.eq(1),
-            points_numeric.eq(2),
-            points_numeric.eq(3),
-        ], [
-            " race-1st",
-            " race-2nd",
-            " race-3rd",
-        ],
-                                                       default="")
+        # logger.debug(f'points_numeric \t= \n{df_points_numeric}')
+        if not df_points_numeric.empty:
+            df_td_classes.loc[:, points_mask] += np.select([
+                df_points_numeric.eq(1),
+                df_points_numeric.eq(2),
+                df_points_numeric.eq(3),
+            ], [
+                " race-1st",
+                " race-2nd",
+                " race-3rd",
+            ],
+                                                           default="")
 
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(

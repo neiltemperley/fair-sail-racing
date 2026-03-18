@@ -418,6 +418,7 @@ class HTMLRaceResultsExporter(Exporter):
         # --------------------------------------------------------------
         logger.debug(f'self.filename \t= {self.filename}')
         _, styler = rename_and_build_styler(df_display, table_spec, axis="columns")
+        styler = styler.set_table_attributes('class="series-race-results"')
         # Thicker column line between Race headings. BUT THIS TRASHES DISCARD STYLES!!
         # styler.set_table_styles([
         #     {
@@ -426,7 +427,6 @@ class HTMLRaceResultsExporter(Exporter):
         #     }
         # ])
         # CSS class specific to this template and HTMLRaceResultsExporter:
-        styler = styler.set_table_attributes('class="series-race-results"')
         html_table = styler.to_html()
         # ==============================================================
         if is_copy_to_excel:
@@ -714,7 +714,7 @@ class SignOnOffSheetExporter(Exporter):
     def export(
         self,
         series: Series,
-        table_key: str = "",
+        table_key: str = "sign_on_off_sheet",
         is_copy_to_excel: bool = False,
     ) -> Path:
         """Render series results to HTML and return the output path.
@@ -723,11 +723,13 @@ class SignOnOffSheetExporter(Exporter):
         :returns: path to output file
         """
         template: Template = self.env.get_template("sign_on_off_sheet-template.html")
-        #table_spec = HTML_TABLES[table_key]
+        table_spec = HTML_TABLES[table_key]
         df_display = self.build_display_frame(series)
         ts = datetime.now().astimezone()
-        styler = self.build_styler(df_display)
+        _, styler = rename_and_build_styler(df_display, table_spec, axis="columns")
         styler = styler.set_table_attributes('class="sign-on-off-sheet"')
+        # styler = self.build_styler(df_display)
+        # styler = styler.set_table_attributes('class="sign-on-off-sheet"')
         html_table = styler.to_html()
         # ==============================================================
         if is_copy_to_excel:

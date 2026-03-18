@@ -143,9 +143,9 @@ def calc_series(
     #         series, table_key="competitor_analytics_med_detail", is_copy_to_excel=True)
 
     # # --------------------------------------------------------------
-    # get_exporter(
-    #     ExporterKind.SIGN_ON_OFF,
-    #     filename=f"{workbook_stem}-Sign_On_Off_Sheet.html").export(series)
+    get_exporter(
+        ExporterKind.SIGN_ON_OFF,
+        filename=f"{workbook_stem}-Sign_On_Off_Sheet.html").export(series)
     # # --------------------------------------------------------------
     # get_exporter(
     #     ExporterKind.SANITY,
