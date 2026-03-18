@@ -3,8 +3,6 @@ from pathlib import Path
 
 from ..series import Series
 
-# if TYPE_CHECKING:
-
 
 @dataclass
 class Exporter:
@@ -14,7 +12,12 @@ class Exporter:
     def __post_init__(self):
         self.output_dir.mkdir(exist_ok=True)
 
-    def export(self, series: Series):
+    def export(
+        self,
+        series: Series,
+        table_key: str,
+        is_copy_to_excel: bool = False,
+    ):
         raise NotImplementedError("Subclasses must implement export()")
 
     def _path(self, name: str) -> Path:

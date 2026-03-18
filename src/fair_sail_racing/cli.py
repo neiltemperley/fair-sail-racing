@@ -124,26 +124,40 @@ def calc_series(
     #              filename=f"{workbook_stem}-Scratch_Results-Med_Detail.html").export(
     #                  series, table_key="scratch_med_detail")
     # --------------------------------------------------------------
-    get_exporter(
-        ExporterKind.HTML_SERIES_ANALYTICS,
-        filename=f"{workbook_stem}-Series_Analytics-Med_Detail.html").export(
-            series, table_key="competitor_analytics_med_detail", is_copy_to_excel=True)
+
+    get_exporter(ExporterKind.HTML_RACE_RESULTS,
+                 filename=f"{workbook_stem}-Scratch_Results-Med_Detail.html").export(
+                     series, table_key="scratch_med_detail")
+    # logger.warning('FIXME: Remove PDB!')
+    # import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+
+    # get_exporter(
+    #     ExporterKind.HTML_RACE_ANALYTICS,
+    #     filename=f"{workbook_stem}-Race_Analytics-Med_Detail.html").export(
+    #         series, table_key="race_analytics_med_detail", is_copy_to_excel=True)
+
+
+    # get_exporter(
+    #     ExporterKind.HTML_SERIES_ANALYTICS,
+    #     filename=f"{workbook_stem}-Series_Analytics-Med_Detail.html").export(
+    #         series, table_key="competitor_analytics_med_detail", is_copy_to_excel=True)
+
     # # --------------------------------------------------------------
     # get_exporter(
     #     ExporterKind.SIGN_ON_OFF,
     #     filename=f"{workbook_stem}-Sign_On_Off_Sheet.html").export(series)
     # # --------------------------------------------------------------
-    get_exporter(
-        ExporterKind.SANITY,
-        filename=f"{workbook_stem}--Internals_Check.xlsx").export(series)
+    # get_exporter(
+    #     ExporterKind.SANITY,
+    #     filename=f"{workbook_stem}--Internals_Check.xlsx").export(series)
     # --------------------------------------------------------------
     # Scratch:
     # get_exporter("html",
     #              filename=f"{workbook_stem}-Scratch_Results-Club-Med_Detail.html").export(
     #                  series, table_key="scratch_club_med_detail")
-    get_exporter(ExporterKind.HTML_RACE_RESULTS,
-                 filename=f"{workbook_stem}-Scratch_Results-Med_Detail.html").export(
-                     series, table_key="scratch_med_detail")
+    # get_exporter(ExporterKind.HTML_RACE_RESULTS,
+    #              filename=f"{workbook_stem}-Scratch_Results-Med_Detail.html").export(
+    #                  series, table_key="scratch_med_detail")
     # get_exporter(
     #     ExporterKind.HTML_RACE_RESULTS,
     #     filename=f"{workbook_stem}-Scratch_Results-Min_Detail.html").export(

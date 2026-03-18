@@ -1,11 +1,25 @@
+import logging
+import re
+import sys
 from dataclasses import dataclass
-from typing import Callable
+from typing import Callable, Literal
 
+import numpy as np
 import pandas as pd
+from pandas.io.formats.style import Styler
 
-from ..columns.semantic import SemanticCol, SEMANTIC_TO_CANONICAL_COL
+from ..columns.semantic import SEMANTIC_TO_CANONICAL_COL, SemanticCol
 from ..utils import FleetType
 from .canonical import Col, ColumnKind
+
+# ##############################################################
+logger = logging.getLogger(__name__)
+handler = logging.StreamHandler(sys.stdout)
+formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
+formatter = logging.Formatter(formatter_str)
+handler.setFormatter(formatter)
+logger.addHandler(handler)
+logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 # ##############################################################
 
@@ -30,7 +44,7 @@ def fmt_timedelta(x):
 class ColumnSpec:
     """Column names for DataFrame and HTML display."""
     group: str | None = None  # placeholder, e.g. "Race" → "R1"
-    label: str = ""  # display name
+    display_name: str = ""  # display name
     kind: ColumnKind | None = None
     fmt: str | Callable | None = None  # for display in HTML
     css_class: str | None = None  # CSS class in table for HTML CSS column decoration
@@ -88,7 +102,9 @@ HTML_COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.HANDICAP_NET_POINTS:  ColumnSpec("Series", "Hcp Points", kind="float", fmt="{:.1f}", css_class="highlight"), # FIXME
     Col.SERIES_RANK:          ColumnSpec("Series", "Rank",       kind="int", css_class="highlight"),
     Col.HANDICAP_SERIES_RANK: ColumnSpec("Series", "Hcp Rank",   kind="int", css_class="highlight"),
-    Col.RISK_APPETITE:        ColumnSpec("Series", "Risk Appetite", kind="float", fmt="{:.3f}"),
+    Col.RACE_CHAOS:             ColumnSpec("Series", Col.RACE_CHAOS,             kind="float", fmt="{:.3f}", css_class="highlight_low"),
+    Col.RACE_FLEET_PERFORMANCE: ColumnSpec("Series", Col.RACE_FLEET_PERFORMANCE, kind="float", fmt="{:.2f}", css_class="highlight_low"),
+    Col.RISK_APPETITE:        ColumnSpec("Series", Col.RISK_APPETITE, kind="float", fmt="{:.3f}"),
     Col.POST_SERIES_HANDICAP:      ColumnSpec("Series", "Post-Series Hcp",      kind="float",  fmt="{:.3f}", css_class="highlight_low"),
     Col.POST_SERIES_HANDICAP_MEAN: ColumnSpec("Series", "Post-Series Hcp Mean", kind="float",  fmt="{:.3f}"),
 }                               # yapf: disable
@@ -131,16 +147,16 @@ def html_header(spec: ColumnSpec,
 
     """
     if spec.group == "_Race" and race_no is not None:
-        return (f"R{race_no}", spec.label)
-    return (spec.group, spec.label)
+        return (f"R{race_no}", spec.display_name)
+    return (spec.group, spec.display_name)
 
 
-def rename_canonical_to_display(cols: tuple[Col, ...]) -> dict[str, str]:
+def rename_canonical_to_display(cols: list[Col]) -> dict[str, str]:
     """Create a column rename map for DataFrame.rename.
 
     Maps canonical column names to display names.
-    Intended for use with DataFrame.rename(..., level="Metric").
-    Usage: df.rename( columns=rename_dict(col_specs), level="Metric")
+    Intended for use with DataFrame.rename(..., level="Field").
+    Usage: df.rename( columns=rename_dict(col_specs), level="Field")
 
     :param specs: ColumnSpecDEPRECATED definitions
     :returns: dict mapping canonical -> display names
@@ -150,6 +166,95 @@ def rename_canonical_to_display(cols: tuple[Col, ...]) -> dict[str, str]:
         if col.value in rename:
             raise ValueError(f"Duplicate canonical name: {col.value!r}")
         colspec = HTML_COLUMN_SPECS[col]
-        rename[col.value] = colspec.label
+        rename[col.value] = colspec.display_name
     # logger.debug(f'rename \t= \n{rename}')
     return rename
+
+
+def rename_labels(
+        df: pd.DataFrame,
+        rename_map: dict[str, str],
+        axis: Literal["columns", "rows"] = "columns") -> pd.DataFrame:
+    """
+    Safely rename row or column labels, handling MultiIndex by only renaming the
+    lowest level.
+    Renaming is done as part of styling before display.
+
+    :param df : pd.DataFrame
+    :param rename_map : Mapping from old label to new label.
+    :param axis : {"row", "column"} "row" to rename row labels, "column" to rename column labels.
+    :returns: pd.DataFrame
+    """
+    labels = df.columns if axis == "columns" else df.index
+    # logger.debug(f'labels \t= \n{labels}')
+
+    # Handle MultiIndex
+    if isinstance(labels, pd.MultiIndex):
+        # Determine which level is the lowest (last)
+        level = labels.nlevels - 1
+        # Build new tuples by renaming only the lowest level
+        new_tuples = [
+            tuple(
+                rename_map.get(l, l) if i == level else l
+                for i, l in enumerate(t)) for t in labels
+        ]
+        # logger.debug(f'new_tuples \t= \n{new_tuples}')
+
+        new_labels = pd.MultiIndex.from_tuples(new_tuples, names=labels.names)
+        if axis == "columns":
+            df.columns = new_labels
+        else:
+            df.index = new_labels
+    else:
+        # Single-level index
+        mapped = labels.map(lambda x: rename_map.get(x, x))
+        if axis == "columns":
+            df.columns = mapped
+        else:
+            df.index = mapped
+
+    return df
+
+
+def rename_labels_OLD(
+        df: pd.DataFrame,
+        rename_map: dict[str, str],
+        axis: Literal["columns", "rows"] = "columns") -> pd.DataFrame:
+    """
+    Safely rename row or column labels, handling MultiIndex by only renaming the
+    lowest level.
+    
+    :param df : pd.DataFrame
+    :param rename_map : Mapping
+        Mapping from old label to new label.
+    :param axis : {"row", "column"}
+        "row" to rename row labels, "column" to rename column labels.
+    :returns: pd.DataFrame
+    """
+    if axis not in ("rows", "columns"):
+        raise ValueError('axis must be "row" or "column"')
+
+    labels = df.columns if axis == "columns" else df.index
+    logger.debug(f'labels \t= \n{labels}')
+    # Handle MultiIndex
+    if isinstance(labels, pd.MultiIndex):
+        level = labels.nlevels - 1
+        new_levels = [
+            labels.levels[i] if i != level else
+            labels.levels[i].map(lambda x: rename_map.get(x, x))
+            for i in range(labels.nlevels)
+        ]
+        logger.debug(f'new_levels \t= \n{new_levels}')
+        new_labels = labels.set_levels(new_levels)
+        if axis == "columns":
+            df.columns = new_labels
+        else:
+            df.index = new_labels
+    else:
+        mapped = labels.map(lambda x: rename_map.get(x, x))
+        if axis == "columns":
+            df.columns = mapped
+        else:
+            df.index = mapped
+
+    return df

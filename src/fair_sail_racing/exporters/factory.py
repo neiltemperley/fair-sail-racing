@@ -1,13 +1,14 @@
 from enum import StrEnum
 
 from .excel_sanity import ExcelSanityExporter
-from .html_results import HTMLRaceResultsExporter, HTMLSeriesAnalyticsExporter, SignOnOffSheetExporter
+from .html_results import HTMLRaceResultsExporter, HTMLSeriesAnalyticsExporter, SignOnOffSheetExporter, HTMLRaceAnalyticsExporter
 from .sailwave_import import SailWaveImportExporter
 
 
 class ExporterKind(StrEnum):
     SANITY = "sanity"
     HTML_RACE_RESULTS = "html"
+    HTML_RACE_ANALYTICS = "html_race_analytics"
     HTML_SERIES_ANALYTICS = "html_series_analytics"
     SIGN_ON_OFF = "Sign On/Off"
     SAILWAVE = "SailWave"
@@ -23,6 +24,7 @@ def get_exporter(kind: ExporterKind, **kwargs):
         ExporterKind.SANITY: ExcelSanityExporter,
         ExporterKind.HTML_RACE_RESULTS: HTMLRaceResultsExporter,
         ExporterKind.HTML_SERIES_ANALYTICS: HTMLSeriesAnalyticsExporter,
+        ExporterKind.HTML_RACE_ANALYTICS: HTMLRaceAnalyticsExporter,
         ExporterKind.SIGN_ON_OFF: SignOnOffSheetExporter,
         ExporterKind.SAILWAVE: SailWaveImportExporter,
     }

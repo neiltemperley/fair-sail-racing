@@ -138,8 +138,9 @@ class Col(StrEnum):
     RACE_GROUP = "Race"  # FIXME: Not sure if needed.
     # --------------------------------------------------------------
     # Internal
+    GROUP = "Group"  # multi-index parent level name
+    FIELD = "Field"  # multi-index lowest level name
     GROUPING = "Grouping"  # Unique column name, e.g. Team: Club
-    GROUP = "Group"  # a Club name
     GROUP_TYPE = "GroupType"  # e.g. GroupType.TEAM, GroupType.DIVISION
 
 
