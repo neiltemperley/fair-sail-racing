@@ -304,14 +304,14 @@ class HTMLRaceResultsExporter(Exporter):
         df_display = self.build_competitors_races_frame(df_registered, df_races, table_spec)
         # ==============================================================
         # Add series summary columns from df_scores
-        rank_colspec = html_colspec(Col.SERIES_RANK)
+        rank_colspec = html_colspec(Col.SERIES_SCRATCH_RANK)
         rank_col = (rank_colspec.group, rank_colspec.display_name)
 
-        if Col.SERIES_RANK.value in df_scores.columns:
+        if Col.SERIES_SCRATCH_RANK.value in df_scores.columns:
             df_display.insert(
                 0,
                 rank_col,
-                df_scores[Col.SERIES_RANK],  # type: ignore
+                df_scores[Col.SERIES_SCRATCH_RANK],  # type: ignore
             )
         #  col_net_points = resolve_col(SemanticCol.NET_POINTS, fleet=fleet)
         col_net_points = canonical(SemanticCol.NET_POINTS, fleet=fleet)

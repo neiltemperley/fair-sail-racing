@@ -680,8 +680,8 @@ class ProgressiveEMAHandicap(HandicapModel):
 
             # -----------------------------
             # Assign back (single write per column)
-            df_races.loc[race_n, Col.HANDICAP_CORRECTED_ELAPSED] = corrected_elapsed.values
-            df_races.loc[race_n, Col.CORRECTED_ELAPSED_HARMONIC_MEAN] = harmonic_mean_series.values
+            df_races.loc[race_n, Col.RACE_HANDICAP_CORRECTED_ELAPSED] = corrected_elapsed.values
+            df_races.loc[race_n, Col.RACE_CORRECTED_ELAPSED_HARMONIC_MEAN] = harmonic_mean_series.values
             df_races.loc[race_n, Col.RACE_PERFORMANCE] = race_performance.values
             df_races.loc[race_n, Col.RACE_HANDICAP_PERFORMANCE] = handicap_performance.values
             df_races.loc[race_n, Col.BLEND_FACTOR] = blend_factor.values

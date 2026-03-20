@@ -490,7 +490,7 @@ class Series:
         """
         # Placing are based on this column:
         time_col = canonical(
-            Col.HANDICAP_CORRECTED_ELAPSED,
+            Col.RACE_HANDICAP_CORRECTED_ELAPSED,
             FleetType.HANDICAP) if fleet is FleetType.HANDICAP else canonical(
                 Col.ELAPSED, FleetType.SCRATCH)
         # result_prefix = "Handicap " if is_handicap else ""

@@ -36,12 +36,12 @@ SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
         FleetType.HANDICAP: Col.RACE_HANDICAP_RANK,
     },
     SemanticCol.SERIES_RANK: {
-        FleetType.SCRATCH: Col.SERIES_RANK,
+        FleetType.SCRATCH: Col.SERIES_SCRATCH_RANK,
         FleetType.HANDICAP: Col.SERIES_HANDICAP_RANK,
     },
     SemanticCol.NET_POINTS: {
-        FleetType.SCRATCH: Col.NET_POINTS,
-        FleetType.HANDICAP: Col.HANDICAP_NET_POINTS,
+        FleetType.SCRATCH: Col.SERIES_SCRATCH_NET_POINTS,
+        FleetType.HANDICAP: Col.SERIES_HANDICAP_NET_POINTS,
     },
     SemanticCol.TOTAL_POINTS: {
         FleetType.SCRATCH: Col.TOTAL_POINTS,
@@ -64,8 +64,8 @@ SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
         FleetType.HANDICAP: Col.RACE_HANDICAP_CORRECTED_POINTS,
     },
     SemanticCol.COMPACT_RACE_POINTS: {
-        FleetType.SCRATCH: Col.COMPACT_RACE_POINTS,
-        FleetType.HANDICAP: Col.HANDICAP_COMPACT_RACE_POINTS,
+        FleetType.SCRATCH: Col.RACE_SCRATCH_COMPACT_POINTS,
+        FleetType.HANDICAP: Col.RACE_HANDICAP_COMPACT_POINTS,
     },
     SemanticCol.PROGRESSIVE_POINTS: {
         FleetType.SCRATCH: Col.RACE_PROGRESSIVE_POINTS,

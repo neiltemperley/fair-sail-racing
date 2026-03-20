@@ -586,7 +586,7 @@ class SeriesScorer:
             # Create new dict (don’t mutate original)
             row = {
                 **rec,
-                Col.SERIES_RANK: rank,
+                Col.SERIES_SCRATCH_RANK: rank,
                 "Tied": tied,
             }
 

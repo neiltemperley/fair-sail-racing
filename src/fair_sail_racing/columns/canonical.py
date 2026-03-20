@@ -26,20 +26,15 @@ class Col(StrEnum):
     #
     # Derived data OUTPUT column names (not inputs):
     BLEND_FACTOR = "Blend Factor"
-    COMPACT_RACE_POINTS = "Compact Points"  # Combined CORRECTED_RACE_POINTS with SCORING CODE
-    HANDICAP_COMPACT_RACE_POINTS = "Compact Handicap Points"
-    YARDSTICK_CORRECTED_ELAPSED = "Yarkstick Corrected Elapsed"
-    HANDICAP_CORRECTED_ELAPSED = "Corrected Elapsed"
-    CORRECTED_ELAPSED_HARMONIC_MEAN = "Corrected Elapsed Harmonic Mean"
     ELAPSED = "Elapsed"
     UNSIGNED = "Unsigned"  # True if missing sign on or off
-    HANDICAP_NET_POINTS = "Hcp Net Points"  # Note: Handicap names in series scoring are identical with Scratch.
+    SERIES_HANDICAP_NET_POINTS = "Hcp Net Points"  # Note: Handicap names in series scoring are identical with Scratch.
     HANDICAP_PROGRESSIVE_POINTS = "Handicap Progressive Points"
     HANDICAP_TOTAL_POINTS = "Hcp Total Points"
     ID = "ID"
     ISSUE = "Issue"  # error reporting column.
     RACE_NO = "Race No"
-    NET_POINTS = "Net Points"
+    SERIES_SCRATCH_NET_POINTS = "Net Points"
     # MEMBER = "Member"
     PERFORMANCE_INCREASE = "Performance Increase"
     POST_RACE_HANDICAP = "Post-Race Handicap"
@@ -61,18 +56,23 @@ class Col(StrEnum):
     RACE_RANDOMNESS = "Race Randomness"
     VARIANCE = "Variance"  # FIXME: what is this?
     # --------------------------------------------------------------
+    RACE_CORRECTED_ELAPSED_HARMONIC_MEAN = "Corrected Elapsed Harmonic Mean"
+    RACE_HANDICAP_COMPACT_POINTS = "Compact Handicap Points"
+    RACE_HANDICAP_CORRECTED_ELAPSED = "Corrected Elapsed"
     RACE_HANDICAP_CORRECTED_POINTS = "Corrected Handicap Points"
     RACE_HANDICAP_DISCARD = "Handicap Discard"
     RACE_HANDICAP_PERFORMANCE = "Handicap Performance"
     RACE_HANDICAP_PLACE = "Handicap Place"
     RACE_HANDICAP_POINTS = "Raw Handicap Points"
     RACE_HANDICAP_RANK = "Handicap Rank"
+    RACE_SCRATCH_COMPACT_POINTS = "Compact Points"  # Combined CORRECTED_RACE_POINTS with SCORING CODE
     RACE_SCRATCH_CORRECTED_POINTS = "Corrected Scratch Points"
     RACE_SCRATCH_DISCARD = "Scratch Discard"
     RACE_SCRATCH_PLACE = "Scratch Place"
     RACE_SCRATCH_POINTS = "Raw Scratch Points"  # FIXME 2026-02-17 14:25 Raw Points
     RACE_SCRATCH_RANK = "Scratch Rank"
-    SERIES_RANK = "Series Rank"
+    RACE_YARDSTICK_CORRECTED_ELAPSED = "Yarkstick Corrected Elapsed"
+    SERIES_SCRATCH_RANK = "Series Rank"
     SERIES_HANDICAP_RANK = "Series Handicap Rank"
     STATUS = "Status"
     SHEET = "Sheet"
