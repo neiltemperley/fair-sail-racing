@@ -1,7 +1,10 @@
 from enum import StrEnum
 
 from .excel_sanity import ExcelSanityExporter
-from .html_results import HTMLRaceResultsExporter, HTMLSeriesAnalyticsExporter, SignOnOffSheetExporter, HTMLRaceAnalyticsExporter
+from .race_results import HTMLRaceResultsExporter
+from .series_analytics import HTMLSeriesAnalyticsExporter
+from .sign_onoff import SignOnOffSheetExporter
+from .race_analytics import HTMLRaceAnalyticsExporter
 from .sailwave_import import SailWaveImportExporter
 
 

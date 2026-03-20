@@ -121,27 +121,25 @@ def calc_series(
     # ==============================================================
     # Basic exports
     # --------------------------------------------------------------
-    # get_exporter(
-    #     ExporterKind.HTML_RACE_ANALYTICS,
-    #     filename=f"{workbook_stem}-Race_Analytics-Med_Detail.html").export(
-    #         series, table_key="race_analytics_med_detail", is_copy_to_excel=True)
+    # # get_exporter(
+    # #     ExporterKind.HTML_RACE_ANALYTICS,
+    # #     filename=f"{workbook_stem}-Race_Analytics-Med_Detail.html").export(
+    # #         series, table_key="race_analytics_med_detail", is_copy_to_excel=True)
 
-    # --------------------------------------------------------------
-    # get_exporter(
-    #     ExporterKind.HTML_SERIES_ANALYTICS,
-    #     filename=f"{workbook_stem}-Competitor_Analytics-Med_Detail.html").export(
-    #         series, table_key="competitor_analytics_med_detail", is_copy_to_excel=True)
-    # logger.warning('FIXME: Remove PDB!')
-    # import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
-
-    # --------------------------------------------------------------
-    # get_exporter(
-    #     ExporterKind.SIGN_ON_OFF,
-    #     filename=f"{workbook_stem}-Sign_On_Off_Sheet.html").export(series)
     # # --------------------------------------------------------------
-    # get_exporter(
-    #     ExporterKind.SANITY,
-    #     filename=f"{workbook_stem}--Internals_Check.xlsx").export(series)
+    # # get_exporter(
+    # #     ExporterKind.HTML_SERIES_ANALYTICS,
+    # #     filename=f"{workbook_stem}-Competitor_Analytics-Med_Detail.html").export(
+    # #         series, table_key="competitor_analytics_med_detail", is_copy_to_excel=True)
+
+    # --------------------------------------------------------------
+    get_exporter(
+        ExporterKind.SIGN_ON_OFF,
+        filename=f"{workbook_stem}-Sign_On_Off_Sheet.html").export(series)
+    # --------------------------------------------------------------
+    get_exporter(
+        ExporterKind.SANITY,
+        filename=f"{workbook_stem}--Internals_Check.xlsx").export(series)
     # --------------------------------------------------------------
     # Scratch:
     get_exporter(ExporterKind.HTML_RACE_RESULTS,
@@ -157,27 +155,27 @@ def calc_series(
     #     filename=f"{workbook_stem}-Performance_Results-Med_Detail.html").export(
     #         series, table_key="performance_med_detail", is_copy_to_excel=True)
     # # --------------------------------------------------------------
-    # # Handicap:
-    # get_exporter(
-    #     ExporterKind.HTML_RACE_RESULTS,
-    #     filename=f"{workbook_stem}-Handicap_Results-Min_Detail.html").export(
-    #         series, table_key="handicap_min_detail")
-    # get_exporter(
-    #     ExporterKind.HTML_RACE_RESULTS,
-    #     filename=f"{workbook_stem}-Handicap_Results-Club-Med_Detail.html").export(
-    #         series, table_key="handicap_club_med_detail", is_copy_to_excel=True)
+    # Handicap:
+    get_exporter(
+        ExporterKind.HTML_RACE_RESULTS,
+        filename=f"{workbook_stem}-Handicap_Results-Min_Detail.html").export(
+            series, table_key="handicap_min_detail")
+    get_exporter(
+        ExporterKind.HTML_RACE_RESULTS,
+        filename=f"{workbook_stem}-Handicap_Results-Club-Med_Detail.html").export(
+            series, table_key="handicap_club_med_detail", is_copy_to_excel=True)
     get_exporter(
         ExporterKind.HTML_RACE_RESULTS,
         filename=f"{workbook_stem}-Handicap_Results-Med_Detail.html").export(
             series, table_key="handicap_med_detail")
-    # get_exporter(
-    #     ExporterKind.HTML_RACE_RESULTS,
-    #     filename=f"{workbook_stem}-Handicap_Results-Max_Detail.html").export(
-    #         series, table_key="handicap_max_detail")
-    # # --------------------------------------------------------------
-    # get_exporter(ExporterKind.SAILWAVE,
-    #              filename=f"{workbook_stem}-SailWave.csv").export(series)
-    # CompetitorsSheet.update_workbook(series, write_back=write_back)
+    get_exporter(
+        ExporterKind.HTML_RACE_RESULTS,
+        filename=f"{workbook_stem}-Handicap_Results-Max_Detail.html").export(
+            series, table_key="handicap_max_detail")
+    # --------------------------------------------------------------
+    get_exporter(ExporterKind.SAILWAVE,
+                 filename=f"{workbook_stem}-SailWave.csv").export(series)
+    CompetitorsSheet.update_workbook(series, write_back=write_back)
 
     # except SheetError as e:
     #     print(e)

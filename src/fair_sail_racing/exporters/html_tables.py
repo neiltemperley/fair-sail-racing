@@ -9,18 +9,16 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from importlib.metadata import PackageNotFoundError, metadata
-from typing import Literal, cast
+from typing import cast
 
 import numpy as np
 import pandas as pd
-from pandas.io.formats.style import Styler
 
 from ..columns.canonical import Col  # , ColumnKey, ColumnKind, canonical
-from ..columns.html import (HTML_COLUMN_SPECS, ColumnSpec, html_colspec,
-                            rename_canonical_to_display, rename_labels)
+from ..columns.html import ColumnSpec
 from ..columns.semantic import SemanticCol, canonical
-from ..utils import FleetType
 from ..exporters.footnotes import Footnotes
+from ..utils import FleetType
 
 # from .html_tables import TABLE_STYLES, HtmlResultTableSpec
 
