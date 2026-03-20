@@ -6,13 +6,13 @@ from ..columns.html import rename_canonical_to_display, rename_labels
 
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
-    from ..exporters.html_tables import HtmlResultTableSpec
+    from ..exporters.html_tables import HtmlTableSpec
 # ##############################################################
 
 
 def rename_for_display(
     df: pd.DataFrame,
-    table_spec: "HtmlResultTableSpec",
+    table_spec: "HtmlTableSpec",
     axis: Literal["columns", "rows"],
 ) -> pd.DataFrame:
     """Rename a dataframe column headers or row indexes ready for display as an HTML table.

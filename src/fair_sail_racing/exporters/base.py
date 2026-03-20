@@ -10,7 +10,7 @@ from pandas.io.formats.style import Styler
 from ..columns.semantic import SemanticCol, canonical
 from ..series import Series
 from ..utils import FleetType
-from .html_tables import Col, HtmlResultTableSpec
+from .html_tables import Col, HtmlTableSpec
 from .styling.context import StylerContext
 from .styling.rules import apply_formatters
 
@@ -48,7 +48,7 @@ class Exporter:
     def rename_and_build_styler(
         self,
         df: pd.DataFrame,
-        table_spec: HtmlResultTableSpec,
+        table_spec: HtmlTableSpec,
         axis: Literal["columns", "rows"],
         table_attributes: str | None = None,
     ) -> tuple[pd.DataFrame, Styler]:
@@ -64,17 +64,17 @@ class Exporter:
         :returns: df_display and styler
         """
         # --------------------------------------------------------------
-        ctx, df_display = StylerContext.from_raw_df(df, table_spec, axis=axis)
+        ctx = StylerContext.from_raw_df(df, table_spec, axis=axis)
         apply_formatters(ctx)
         ctx.finalise()
         if table_attributes:
             ctx.styler.set_table_attributes(table_attributes)
-        return df_display, ctx.styler
+        return ctx.df, ctx.styler
 
     def score(
         self,
         series: Series,
-        table_spec: HtmlResultTableSpec,
+        table_spec: HtmlTableSpec,
     ) -> tuple[pd.DataFrame, pd.DataFrame]:
         """Score the series.
 

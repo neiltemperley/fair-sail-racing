@@ -46,7 +46,7 @@ RowSelector = Callable[[StylerContext, Hashable, object], Optional[pd.Series]]
 #     return ""
 
 
-def select_rank(ctx: StylerContext, race, placing):
+def select_rank(ctx: StylerContext, race: str, placing):
     """
 
     :param df: 
@@ -54,14 +54,20 @@ def select_rank(ctx: StylerContext, race, placing):
     :returns: 
 
     """
-    key = (race, "Points")
+    points_col_name = html_colspec(SemanticCol.COMPACT_RACE_POINTS,
+                                   fleet=ctx.table_spec.fleet).display_name
+    key = (race, points_col_name)
     if key not in ctx.df.columns:
         return None
     # return df[key].rank(ascending=False) <= 2
-    return ctx.df[key] == placing
+    mask = (
+        ctx.df[key].astype(str)  #
+        .replace(r"\(*([-0-9.]+).*", r"\1", regex=True)  #
+        .astype(float) == placing)
+    return mask
 
 
-def select_discard(ctx: StylerContext, race, _criteria=None):
+def select_discard(ctx: StylerContext, race: str, _criteria=None):
     """Select a column that has discard at its base level.
 
     :param ctx: context 
@@ -106,29 +112,29 @@ def per_race_mask(ctx: StylerContext,
     return df_mask
 
 
-def per_race_mask_OLD(df: pd.DataFrame, discard_col: str) -> pd.DataFrame:
-    """
-    This masks all values from that discarded race per boat.
-    :param df: Rows are boat Col.IDs;  Columns: Multi-Index (Co.GROUP, FIELDs))
-    :param discard_col: 
-    :returns: 
+# def per_race_mask_OLD(df: pd.DataFrame, discard_col: str) -> pd.DataFrame:
+#     """
+#     This masks all values from that discarded race per boat.
+#     :param df: Rows are boat Col.IDs;  Columns: Multi-Index (Co.GROUP, FIELDs))
+#     :param discard_col:
+#     :returns:
 
-    """
-    df_mask = pd.DataFrame(False, index=df.index, columns=df.columns)
-    all_groups = df.columns.get_level_values(Col.GROUP)
-    for race in all_groups.unique():
-        discard_key = (race, discard_col)
-        if discard_key not in df.columns:
-            continue
-        row_mask = df[discard_key].fillna(False).astype(bool).to_numpy()
-        race_col_mask = (all_groups == race)
-        # build 2D mask for this race
-        race_mask_2d = row_mask[:, None] & race_col_mask[None, :]
-        # accumulate into main mask
-        df_mask |= pd.DataFrame(race_mask_2d,
-                                index=df.index,
-                                columns=df.columns)
-    return df_mask
+#     """
+#     df_mask = pd.DataFrame(False, index=df.index, columns=df.columns)
+#     all_groups = df.columns.get_level_values(Col.GROUP)
+#     for race in all_groups.unique():
+#         discard_key = (race, discard_col)
+#         if discard_key not in df.columns:
+#             continue
+#         row_mask = df[discard_key].fillna(False).astype(bool).to_numpy()
+#         race_col_mask = (all_groups == race)
+#         # build 2D mask for this race
+#         race_mask_2d = row_mask[:, None] & race_col_mask[None, :]
+#         # accumulate into main mask
+#         df_mask |= pd.DataFrame(race_mask_2d,
+#                                 index=df.index,
+#                                 columns=df.columns)
+#     return df_mask
 
 
 def match_last_level_columns(df: pd.DataFrame, spec: ColumnSpec):
@@ -223,7 +229,7 @@ def apply_formatters(ctx: StylerContext) -> None:
 
 
 def apply_discards(ctx: StylerContext) -> None:
-    """Apply styling to discards.
+    """Apply styling to values in a dicarded race.
     :param ctx: context variables.
     :returns: N/A
     """
@@ -242,15 +248,15 @@ def apply_discards(ctx: StylerContext) -> None:
         str_cols_mask = ctx.df.columns.isin(df_str_cols.columns)
         df_str_cols_mask = pd.DataFrame([str_cols_mask] * len(ctx.df),
                                         index=ctx.df.index, columns=ctx.df.columns)
-        df_per_race_mask = per_race_mask(ctx, select_discard, None)
+        df_per_race_mask = per_race_mask(ctx, select_discard, None) # pyright: ignore
         for label_spec in discard_label_specs:
             # logger.debug(
             #     f"Looking for display_name = {label_spec.display_name}")
             # logger.debug(
             #     f"Available FIELD values = {set(df.columns.get_level_values(Col.FIELD))}"
             # )
-            labels_mask = match_last_level_columns(ctx.df, label_spec)
-            df_label_mask = pd.DataFrame([labels_mask] * len(ctx.df), index=ctx.df.index, columns=ctx.df.columns)
+            label_mask = match_last_level_columns(ctx.df, label_spec)
+            df_label_mask = pd.DataFrame([label_mask] * len(ctx.df), index=ctx.df.index, columns=ctx.df.columns)
             df_final_mask = df_per_race_mask & df_label_mask
             df_td_classes = ctx.df_td_classes.fillna("")
             ctx.df_td_classes = df_td_classes.where(
@@ -259,12 +265,11 @@ def apply_discards(ctx: StylerContext) -> None:
             if ctx.is_discard_brackets:
                 # Only on str columns; don't try and add brackets to timedelta for example:
                 df_col_mask_str = df_final_mask & df_str_cols_mask
-                ctx.df = ctx.df.where(
-                    ~df_col_mask_str, "(" + ctx.df.astype(str) + ")")
-
-            # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            #     logger.debug(f'ctx.df_td_classes \t= \n{ctx.df_td_classes}')
-            #     logger.debug(f'ctx.df \t= \n{ctx.df}')
+                ctx.df.where(
+                     ~df_col_mask_str, "(" + ctx.df.astype(str) + ")", inplace=True)
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'ctx.df_td_classes \t= \n{ctx.df_td_classes}')
+        #     logger.debug(f'ctx.df \t= \n{ctx.df}')
     return
 
 
@@ -326,7 +331,61 @@ def apply_discards_OLD(ctx: StylerContext) -> None:
     return
 
 
+
 def apply_race_positions(ctx: StylerContext) -> None:
+    """Apply styling to race positions.
+    :param ctx: context variables.
+    :returns: N/A
+
+    """
+    if ctx.axis == "columns":
+        # Style the top few boats:
+        # points_col_name = html_colspec(SemanticCol.COMPACT_RACE_POINTS,
+        #                                fleet=ctx.table_spec.fleet).display_name
+        # points_colspec = html_colspec(SemanticCol.COMPACT_RACE_POINTS,
+        #                               fleet=ctx.table_spec.fleet)
+        # # points_mask = match_labels(ctx.labels, points_colspec)
+        # points_mask = match_last_level_columns(ctx.df, points_colspec)
+        # logger.debug(f'points_mask \t= \n{points_mask}')
+        # points_mask = (ctx.df.columns.get_level_values(
+        #     Col.GROUP).str.match(RACE_PATTERN) &
+        #                (ctx.df.columns.get_level_values(Col.FIELD)
+        #                 == points_col_name))
+
+        # Kill bracket and any HTML on a condensed score e.g. "(1.05<br>DNS)""
+        # df_points_numeric = (ctx.df.loc[:, points_mask].astype(str).replace(
+        #     r"\(*([-0-9.]+).*", r"\1", regex=True).astype(float))
+        # --------------------------------------------------------------
+
+        placing_css_classes: list[str] = ["race-1st", "race-2nd", "race-3rd"]
+        for i, place in enumerate(placing_css_classes):
+            df_per_race_mask = per_race_mask(ctx, select_rank, criteria=i+1) # pyright: ignore
+            ctx.df_td_classes = ctx.df_td_classes.where(
+                ~df_per_race_mask, ctx.df_td_classes + " " + place)
+
+        # # logger.debug(
+        # #     f'df.loc[:, points_mask] \t= \n{ctx.df.loc[:, points_mask]}')
+        # # logger.debug(f'points_numeric \t= \n{df_points_numeric}')
+        # logger.warning('FIXME: Alter to work on rank instead!')
+        # if not df_points_numeric.empty:
+        #     ctx.df_td_classes.loc[:, points_mask] += np.select([
+        #         df_points_numeric.eq(1),
+        #         df_points_numeric.eq(2),
+        #         df_points_numeric.eq(3),
+        #     ], [
+        #         " race-1st",
+        #         " race-2nd",
+        #         " race-3rd",
+        #     ],
+        #                                                        default="")
+
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(
+        #         f'df_td_classes.loc[:, points_mask] \t= \n{df_td_classes.loc[:, points_mask]}'
+        #     )
+        return
+
+def apply_race_positions_OLD(ctx: StylerContext) -> None:
     """Apply styling to race positions.
     :param ctx: context variables.
     :returns: N/A

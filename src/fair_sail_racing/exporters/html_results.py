@@ -18,7 +18,7 @@ from ..columns.semantic import SemanticCol, canonical
 from ..series import Series
 from ..utils import FleetType, format_time
 from .base import Exporter
-from .html_tables import (HTML_TABLES, TABLE_STYLES, Col, HtmlResultTableSpec,
+from .html_tables import (HTML_TABLES, TABLE_STYLES, Col, HtmlTableSpec,
                           apply_column_kinds, html_provenance, match_labels)
 from .styling.context import StylerContext
 from .styling.rules import (apply_discards, apply_formatters,
@@ -40,6 +40,18 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # Used to detect Race columns for styling:
 RACE_PATTERN = r"^(R|Race )\d+"  # Matches "R1", "R2", "Race 1", etc.
 
+# def build_footnote():
+#     footnotes = []
+
+#     if show_disclaimer:
+#         footnotes.append("Results are provisional.")
+
+#     if has_missing:
+#         footnotes.append("Some values are missing.")
+
+#     if rounding_applied:
+#         footnotes.append("Values are rounded to 1 decimal place.")
+
 
 def _format_race_label(race, race_name_map):
     """Used to rename race columns for display.
@@ -55,7 +67,7 @@ def _format_race_label(race, race_name_map):
 
 def build_race_stats_frame(
     df_races: pd.DataFrame,
-    table_spec: HtmlResultTableSpec,
+    table_spec: HtmlTableSpec,
 ) -> pd.DataFrame:
     """
     :param df_races:
@@ -100,7 +112,7 @@ def build_competitors_series_frame(
     df_competitors: pd.DataFrame,
     df_races: pd.DataFrame,
     df_series: pd.DataFrame,
-    table_spec: HtmlResultTableSpec,
+    table_spec: HtmlTableSpec,
 ) -> pd.DataFrame:
     """
     Extra summary column data from races and series and join with  competitor info.
@@ -162,7 +174,7 @@ def build_competitors_series_frame(
 def build_competitors_races_frame(
     df_competitors: pd.DataFrame,
     df_races: pd.DataFrame,
-    table_spec: HtmlResultTableSpec,
+    table_spec: HtmlTableSpec,
 ) -> pd.DataFrame:
     """
     Combines race-by-race and competitor info for display.
@@ -421,7 +433,7 @@ class HTMLRaceResultsExporter(Exporter):
         # --------------------------------------------------------------
         table_spec = HTML_TABLES[table_key]
         df_display = self.build_display_frame(series, table_spec)
-        _, styler = self.rename_and_build_styler(df_display, table_spec,
+        df_display2, styler = self.rename_and_build_styler(df_display, table_spec,
                                                  is_discard_brackets=True,
                                                  table_attributes='class="series-race-results"')
         html_table = styler.to_html()
@@ -456,8 +468,11 @@ class HTMLRaceResultsExporter(Exporter):
             for col in series.event.df.columns
         }
         # --------------------------------------------------------------
+        scoring_codes: list = sorted(series.df_races[Col.SCORING_CODE].dropna().unique())
+        table_spec.footnote.add("Discarded results are shown in brackets.")
+        table_spec.footnote.add_score_code_help(scoring_codes, line_limit=0)
+
         html: str = template.render(
-            # series=series,
             event_title=event_row0_display[Col.EVENT_TITLE],
             event_subtitle=event_row0_display[Col.EVENT_SUBTITLE],
             event_venue=event_row0_display[Col.EVENT_VENUE],
@@ -466,10 +481,10 @@ class HTMLRaceResultsExporter(Exporter):
             html_head_extra = html_head_extra,
             fleet="Scratch" if fleet == FleetType.SCRATCH else "Handicap",
             table=html_table,
-            footnote=(table_spec.footnote if table_spec.footnote else "")
-            + "* Discarded results are shown in brackets.\n"
-            + ("* HER means Handicap Establishment Race. Race(s) used to calculate a valid handicap; awarded maximum points and typically discarded.\n" if fleet is FleetType.HANDICAP else "")
-            # + "* NC means Not Counted and is treated like DNC.  Raced but not included in this series calculation."
+            footnote=table_spec.footnote.render(),
+            # + "* Discarded results are shown in brackets.\n"
+            # + ("* HER means Handicap Establishment Race. Race(s) used to calculate a valid handicap; awarded maximum points and typically discarded.\n" if fleet is FleetType.HANDICAP else "")
+            # # + "* NC means Not Counted and is treated like DNC.  Raced but not included in this series calculation."
         )
         # --------------------------------------------------------------
         path: Path = self._path(f"{self.filename}")
@@ -478,7 +493,7 @@ class HTMLRaceResultsExporter(Exporter):
         return path
 
     def build_display_frame(self, series: Series,
-                            table_spec: HtmlResultTableSpec) -> pd.DataFrame:
+                            table_spec: HtmlTableSpec) -> pd.DataFrame:
         """
         Series results for boats (not groups)
         Assemble full regatta-style DataFrame formatted table with metadata, race data,
@@ -544,7 +559,7 @@ class HTMLRaceResultsExporter(Exporter):
 
     def rename_and_build_styler(self, # pyright: ignore 
         df: pd.DataFrame,
-        table_spec: HtmlResultTableSpec,
+        table_spec: HtmlTableSpec,
         table_attributes: str | None = None,
         is_discard_brackets=True,
     ) -> tuple[pd.DataFrame, Styler]:
@@ -559,14 +574,14 @@ class HTMLRaceResultsExporter(Exporter):
         :returns: df_display and styler
         """
         # --------------------------------------------------------------
-        ctx, df_display = StylerContext.from_raw_df(df, table_spec, axis="columns", is_discard_brackets=is_discard_brackets)
+        ctx = StylerContext.from_raw_df(df, table_spec, axis="columns", is_discard_brackets=is_discard_brackets)
         apply_formatters(ctx)
         apply_discards(ctx)
         apply_race_positions(ctx)
         ctx.finalise()
         if table_attributes:
             ctx.styler.set_table_attributes(table_attributes)
-        return df_display, ctx.styler
+        return ctx.df, ctx.styler
 
 @dataclass
 class SignOnOffSheetExporter(Exporter):
@@ -750,7 +765,7 @@ class HTMLSeriesAnalyticsExporter(Exporter):
 
 
     def build_series_display_frame(self, series: Series,
-                            table_spec: HtmlResultTableSpec) -> pd.DataFrame:
+                            table_spec: HtmlTableSpec) -> pd.DataFrame:
         """
         Series results for boats (not groups)
         Assemble full regatta-style DataFrame formatted table with metadata, race data,
@@ -905,7 +920,7 @@ class HTMLRaceAnalyticsExporter(Exporter):
 
 
     def build_race_level_display_frame(self, series: Series,
-                            table_spec: HtmlResultTableSpec) -> pd.DataFrame:
+                            table_spec: HtmlTableSpec) -> pd.DataFrame:
         """
         Race-level results common to all competitors.
         No formatting or renaming.

@@ -18,7 +18,7 @@ from ..display import rename_for_display
 # from ..html_tables import HtmlResultTableSpec
 # from ..utils import FleetType
 
-from ..html_tables import TABLE_STYLES, HtmlResultTableSpec
+from ..html_tables import TABLE_STYLES, HtmlTableSpec
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -39,7 +39,7 @@ class StylerContext:
     various functions.
     Usage: pass this around to functions that build a styled dataframe."""
     df: pd.DataFrame
-    table_spec: "HtmlResultTableSpec"
+    table_spec: "HtmlTableSpec"
     axis: Literal["columns", "rows"]
     is_discard_brackets: bool = True
     df_td_classes: pd.DataFrame = field(init=False)
@@ -52,7 +52,7 @@ class StylerContext:
         self.df_td_classes = pd.DataFrame("",
                                           index=self.df.index,
                                           columns=self.df.columns)
-        # This assignment creates a new styler so only do it once!
+        # This assignment creates a new styler SO ONLY DO IT ONCE!
         self._styler = self.df.style
 
     @property
@@ -75,7 +75,7 @@ class StylerContext:
     def from_raw_df(
         cls,
         df: pd.DataFrame,
-        table_spec: "HtmlResultTableSpec",
+        table_spec: "HtmlTableSpec",
         axis: Literal["columns", "rows"],
         is_discard_brackets: bool = True,
     ):
@@ -92,7 +92,7 @@ class StylerContext:
         return cls(df_display,
                    table_spec,
                    axis,
-                   is_discard_brackets=is_discard_brackets), df_display
+                   is_discard_brackets=is_discard_brackets)
 
     def finalise(self):
         """Activate styler formatters and hiding.
