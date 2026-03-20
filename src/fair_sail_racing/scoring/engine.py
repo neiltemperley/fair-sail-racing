@@ -150,11 +150,11 @@ class SeriesScorer:
         df_group = df_races.groupby([Col.RACE_NO, group])
         # --- Rank only registered boats
         df_races[RANK_WITHIN_GROUP] = (
-            df_races[Col.CORRECTED_RACE_POINTS].where(mask_registered).groupby(
+            df_races[Col.RACE_SCRATCH_CORRECTED_POINTS].where(mask_registered).groupby(
                 [race_level, df_races[group]]).rank(method="first").astype("Int64"))
 
         # --- Count only registered boats in top N
-        df_races[COUNTED] = df_races[Col.CORRECTED_RACE_POINTS].where(
+        df_races[COUNTED] = df_races[Col.RACE_SCRATCH_CORRECTED_POINTS].where(
             (df_races[RANK_WITHIN_GROUP] <= n_group_scored) & mask_registered)
         # --- Sum counted points
         group_score = df_group[COUNTED].sum(min_count=1)
@@ -518,7 +518,7 @@ class SeriesScorer:
     #         fleet=self.fleet)
     #     return sr
 
-    def compare_series_rows(self, row_a, row_b):
+    def compare_series_rows_OLD(self, row_a, row_b):
         """Rows are dictionary keys."""
         # primary comparison: Net Points
         net_points = f"{canonical(SemanticCol.NET_POINTS, fleet=self.fleet)}"
@@ -552,7 +552,7 @@ class SeriesScorer:
         return 0
 
 
-    def ranker(self, sorted_records: list[dict]) -> list[dict]:
+    def ranker_OLD(self, sorted_records: list[dict]) -> list[dict]:
         """
         Rank already-sorted records using competition ranking (e.g. 1,2,2,4).
         Adds:

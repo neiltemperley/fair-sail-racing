@@ -1,4 +1,6 @@
 from typing import Literal
+import logging
+import sys
 
 import pandas as pd
 
@@ -7,6 +9,14 @@ from ..columns.html import rename_canonical_to_display, rename_labels
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from ..exporters.html_tables import HtmlTableSpec
+# ##############################################################
+logger = logging.getLogger(__name__)
+handler = logging.StreamHandler(sys.stdout)
+formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
+formatter = logging.Formatter(formatter_str)
+handler.setFormatter(formatter)
+logger.addHandler(handler)
+logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -33,4 +43,7 @@ def rename_for_display(
     df_display = df.copy()
     df_display = rename_labels(df_display, rename_map, axis=axis)
 
+    # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+    #     logger.debug(f'df \t= \n{df}')
+    #     logger.debug(f'df_display \t= \n{df_display}')
     return df_display

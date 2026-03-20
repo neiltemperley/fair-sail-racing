@@ -61,7 +61,7 @@ class HandicapSettingsSheet(Sheet):
         """After validation create extra data column.
             """
         # New column:
-        self.df[Col.HANDICAP_RACE_DISCARD] = self.df[Col.DISCARDS] + self.df[
+        self.df[Col.RACE_HANDICAP_DISCARD] = self.df[Col.DISCARDS] + self.df[
             Col.HANDICAP_ESTABLISHMENT_RACES]
 
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable

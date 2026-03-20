@@ -95,68 +95,68 @@ def build_race_stats_frame_TODO_MAYBE(
     return df_display
 
 
-def build_competitors_series_frame(
-    df_competitors: pd.DataFrame,
-    df_races: pd.DataFrame,
-    df_series: pd.DataFrame,
-    table_spec: HtmlTableSpec,
-) -> pd.DataFrame:
-    """
-    Extra summary column data from races and series and join with  competitor info.
-    The  frame doesn't show race-by-race data!
-    :param df_races: 
-    :param df_competitors: 
-    :param df_series: Any kind of series summary data indexed by ID, e.g. performance.
-    :returns: Multi-index results frame with competitors and series results.
+# def build_competitors_series_frame(
+#     df_competitors: pd.DataFrame,
+#     df_races: pd.DataFrame,
+#     df_series: pd.DataFrame,
+#     table_spec: HtmlTableSpec,
+# ) -> pd.DataFrame:
+#     """
+#     Extra summary column data from races and series and join with  competitor info.
+#     The  frame doesn't show race-by-race data!
+#     :param df_races:
+#     :param df_competitors:
+#     :param df_series: Any kind of series summary data indexed by ID, e.g. performance.
+#     :returns: Multi-index results frame with competitors and series results.
 
-    """
-    competitor_colspecs = {
-        c: HTML_COLUMN_SPECS[c]
-        for c in (table_spec.competitor_cols or [])
-        if c in df_competitors.columns
-    }
-    race_colspecs = {
-        c: HTML_COLUMN_SPECS[c]
-        for c in (table_spec.race_cols or []) if c in df_races.columns
-    }
-    series_colspecs = {
-        c: HTML_COLUMN_SPECS[c]
-        for c in (table_spec.series_cols or []) if c in df_series.columns
-    } if table_spec.series_cols else {}
+#     """
+#     competitor_colspecs = {
+#         c: HTML_COLUMN_SPECS[c]
+#         for c in (table_spec.competitor_cols or [])
+#         if c in df_competitors.columns
+#     }
+#     race_colspecs = {
+#         c: HTML_COLUMN_SPECS[c]
+#         for c in (table_spec.race_cols or []) if c in df_races.columns
+#     }
+#     series_colspecs = {
+#         c: HTML_COLUMN_SPECS[c]
+#         for c in (table_spec.series_cols or []) if c in df_series.columns
+#     } if table_spec.series_cols else {}
 
-    df_competitors = df_competitors.copy()  # don't trash competitors
-    competitor_cols: list[str] = [c for c, _ in competitor_colspecs.items()]
-    race_cols: list[str] = [c for c, _ in race_colspecs.items()]
-    series_cols: list[str] = [c for c, _ in series_colspecs.items()]
-    logger.warning('FIXME: Check safe if race cols is empty.')
-    # --------------------------------------------------------------
-    #
-    logger.warning('FIXME: Race columns here???? .first()???')
-    df_summary = df_races.groupby(level=Col.ID)[race_cols].first()
-    df_meta_competitor = df_competitors.loc[:, competitor_cols]
-    df_meta_series = df_series.loc[:, series_cols]
-    # Add Group level multi-index column headers:
-    df_summary.columns = pd.MultiIndex.from_product([[Col.RACE_GROUP],
-                                                     df_summary.columns])
-    df_meta_series.columns = pd.MultiIndex.from_product([[Col.SERIES_GROUP],
-                                                         df_meta_series.columns
-                                                         ])
-    df_meta_competitor.columns = pd.MultiIndex.from_product(
-        [[Col.COMPETITOR_GROUP], df_meta_competitor.columns])
-    # --------------------------------------------------------------
-    assert df_meta_competitor.index.is_unique, "Non unique index before join."
-    assert df_summary.index.is_unique, "Non unique index before join."
-    assert df_meta_series.index.is_unique, "Non unique index before join."
+#     df_competitors = df_competitors.copy()  # don't trash competitors
+#     competitor_cols: list[str] = [c for c, _ in competitor_colspecs.items()]
+#     race_cols: list[str] = [c for c, _ in race_colspecs.items()]
+#     series_cols: list[str] = [c for c, _ in series_colspecs.items()]
+#     logger.warning('FIXME: Check safe if race cols is empty.')
+#     # --------------------------------------------------------------
+#     #
+#     logger.warning('FIXME: Race columns here???? .first()???')
+#     df_summary = df_races.groupby(level=Col.ID)[race_cols].first()
+#     df_meta_competitor = df_competitors.loc[:, competitor_cols]
+#     df_meta_series = df_series.loc[:, series_cols]
+#     # Add Group level multi-index column headers:
+#     df_summary.columns = pd.MultiIndex.from_product([[Col.RACE_GROUP],
+#                                                      df_summary.columns])
+#     df_meta_series.columns = pd.MultiIndex.from_product([[Col.SERIES_GROUP],
+#                                                          df_meta_series.columns
+#                                                          ])
+#     df_meta_competitor.columns = pd.MultiIndex.from_product(
+#         [[Col.COMPETITOR_GROUP], df_meta_competitor.columns])
+#     # --------------------------------------------------------------
+#     assert df_meta_competitor.index.is_unique, "Non unique index before join."
+#     assert df_summary.index.is_unique, "Non unique index before join."
+#     assert df_meta_series.index.is_unique, "Non unique index before join."
 
-    df_display = pd.DataFrame(
-        df_meta_competitor.join(df_summary, how="left").join(df_meta_series))
-    # Label the indexes for diagnostics:
-    df_display.columns.names = ["Group", "Field"]
-    # --------------------------------------------------------------
-    # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #     logger.debug(f'df_display \t= \n{df_display}')
-    #     logger.debug(f'df_display.types \t= \n{df_display.dtypes}')
-    return df_display
+#     df_display = pd.DataFrame(
+#         df_meta_competitor.join(df_summary, how="left").join(df_meta_series))
+#     # Label the indexes for diagnostics:
+#     df_display.columns.names = ["Group", "Field"]
+#     # --------------------------------------------------------------
+#     # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+#     #     logger.debug(f'df_display \t= \n{df_display}')
+#     #     logger.debug(f'df_display.types \t= \n{df_display.dtypes}')
+#     return df_display
 
 
 def get_race_nos(df: pd.DataFrame, pattern: str = r"^R\d+$") -> list[str]:

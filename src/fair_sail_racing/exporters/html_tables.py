@@ -309,6 +309,7 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
                       # resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=FleetType.SCRATCH),
                       canonical(SemanticCol.COMPACT_RACE_POINTS, fleet=FleetType.SCRATCH),
                       canonical(SemanticCol.RACE_DISCARD, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
+                      canonical(SemanticCol.RACE_RANK, fleet=FleetType.SCRATCH),
                   ],
                   caption="Scratch",
     ),
@@ -321,6 +322,7 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
                       # resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=FleetType.SCRATCH),
                       canonical(SemanticCol.COMPACT_RACE_POINTS, fleet=FleetType.SCRATCH),
                       canonical(SemanticCol.RACE_DISCARD, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
+                      canonical(SemanticCol.RACE_RANK, fleet=FleetType.SCRATCH),
                   ],
                   caption="Scratch",
     ),
@@ -330,6 +332,7 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
                   race_cols=[#
                       canonical(SemanticCol.COMPACT_RACE_POINTS, fleet=FleetType.SCRATCH),
                       canonical(SemanticCol.RACE_DISCARD, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
+                      canonical(SemanticCol.RACE_RANK, fleet=FleetType.SCRATCH),
                   ],
                   caption="Scratch",
     ),
@@ -339,7 +342,7 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
         competitor_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.PRE_SERIES_HANDICAP, Col.PRE_SERIES_HANDICAP_CONFIDENCE],
         race_cols=[             #
             Col.ELAPSED,
-            Col.CORRECTED_ELAPSED,
+            Col.HANDICAP_CORRECTED_ELAPSED,
             canonical(SemanticCol.RACE_PLACE, fleet=FleetType.HANDICAP),
             # resolve_col(SemanticCol.RACE_POINTS, fleet=FleetType.HANDICAP),
             # resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=FleetType.HANDICAP),
@@ -347,6 +350,7 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
             Col.RACE_PERFORMANCE,
             Col.BLEND_FACTOR,
             Col.POST_RACE_HANDICAP,
+            canonical(SemanticCol.RACE_RANK, fleet=FleetType.HANDICAP),
             canonical(SemanticCol.RACE_DISCARD, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
         ],
         caption="Handicap",
@@ -360,6 +364,7 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
             #Col.RACE_PERFORMANCE,
             #Col.BLEND_FACTOR,
             Col.POST_RACE_HANDICAP,
+            canonical(SemanticCol.RACE_RANK, fleet=FleetType.HANDICAP),
             canonical(SemanticCol.RACE_DISCARD, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
         ],
         caption="Handicap",
@@ -373,6 +378,7 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
             #Col.RACE_PERFORMANCE,
             #Col.BLEND_FACTOR,
             Col.POST_RACE_HANDICAP,
+            canonical(SemanticCol.RACE_RANK, fleet=FleetType.HANDICAP),
             canonical(SemanticCol.RACE_DISCARD, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
         ],
         caption="Handicap",
@@ -384,6 +390,7 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
         #competitor_cols=[Col.SAIL_NO, Col.BOAT_NAME],
         race_cols=[#
             canonical(SemanticCol.COMPACT_RACE_POINTS, fleet=FleetType.HANDICAP),
+            canonical(SemanticCol.RACE_RANK, fleet=FleetType.HANDICAP),
             canonical(SemanticCol.RACE_DISCARD, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
         ],
         caption="Handicap",
@@ -394,9 +401,10 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
                   race_cols=[#
                       Col.RACE_PERFORMANCE,
                       Col.POST_RACE_HANDICAP,
-                      # resolve_col(SemanticCol.RACE_PLACE, fleet=FleetType.SCRATCH),
-                      # resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=FleetType.SCRATCH),
-                      # resolve_col(SemanticCol.COMPACT_RACE_POINTS, fleet=FleetType.SCRATCH),
+                      # resolve_col(SemanticCol.RACE_PLACE, fleet=FleetType.HANDICAP),
+                      # resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=FleetType.HANDICAP),
+                      # resolve_col(SemanticCol.COMPACT_RACE_POINTS, fleet=FleetType.HANDICAP),
+                      canonical(SemanticCol.RACE_RANK, fleet=FleetType.HANDICAP),
                       canonical(SemanticCol.RACE_DISCARD, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
                   ],
                   series_cols=[Col.POST_SERIES_HANDICAP,Col.RISK_APPETITE],
@@ -419,7 +427,7 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
 }                               # yapf: disable
 
 
-def rank_style(rank) -> str:
+def rank_style_OLD(rank) -> str:
     """Return the CSS class to style 1st, 2nd, 3rd.
     Works if there is an equal 1st or 2nd.
     :param rank: 

@@ -144,6 +144,8 @@ class RacePlacings:
         pts_col = canonical(SemanticCol.RACE_POINTS, self.fleet)
         corrected_pts_col = canonical(SemanticCol.CORRECTED_RACE_POINTS,
                                       self.fleet)
+        rank_col = canonical(SemanticCol.RACE_RANK, self.fleet)
+
         scs = scoring_codes_selection(is_placing_penalty=True)
 
         df[corrected_pts_col] = df[pts_col]  # initialise.
@@ -160,6 +162,13 @@ class RacePlacings:
         max_penalty_per_race = max_penalty
         df[corrected_pts_col] = df[corrected_pts_col].clip(
             upper=max_penalty_per_race)
+
+        # Set rank based on final points:
+        df[rank_col] = (
+            df[corrected_pts_col]
+            .rank(method="min")
+            .astype(int)
+        )
 
         # with pd.option_context("display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df \t= \n{df}')
@@ -192,30 +201,34 @@ class RacePlacings:
         #     logger.debug(f'self.series.df_races \t= \n{self.series.df_races}')
 
         # Empty frame for holding placings and points only.  Has self.series.df_races structure
-        df = pd.DataFrame(index=self.series.df_races.index)
+        df_placings = pd.DataFrame(index=self.series.df_races.index)
 
         # Placing are based on this column:
         time_col = canonical(
-            Col.CORRECTED_ELAPSED) if self.fleet is FleetType.HANDICAP else canonical(
+            Col.HANDICAP_CORRECTED_ELAPSED) if self.fleet is FleetType.HANDICAP else canonical(
                 Col.ELAPSED)
         # Get the Scratch or Handicap column names:
         placing_col = canonical(SemanticCol.RACE_PLACE, self.fleet)
         pts_col = canonical(SemanticCol.RACE_POINTS, self.fleet)
+        # Note: Ranking depends on final points not placing.
+        rank_col = canonical(SemanticCol.RACE_RANK, self.fleet)
 
         # Initialise:
         n_competitors = self.series.df_competitors[Col.REGISTERED].sum() # Number competing and counted. len(self.series.df_competitors)
-        df[placing_col] = pd.NA # self.series.df_races[canonical(Col.STATUS)]  # e.g. OK, DNC yapf: disable
-        df[pts_col] = n_competitors + 1  # penalty value
+        df_placings[placing_col] = pd.NA # self.series.df_races[canonical(Col.STATUS)]  # e.g. OK, DNC yapf: disable
+        df_placings[pts_col] = n_competitors + 1  # penalty value
+        #df_placings[rank_col] = pd.NA
         # df[Col.SCORING_CODE] = self.series.df_races[Col.SCORING_CODE]
         # df[Col.SCORING_PENALTY_OR_REDRESS] = self.series.df_races[Col.SCORING_PENALTY_OR_REDRESS]
 
-        df = df.astype({
-            placing_col: str,
-            # Col.SCORING_CODE: str,
-            # Col.SCORING_PENALTY_OR_REDRESS: float,
+        df_placings = df_placings.astype({
+            placing_col: "string",
             pts_col: float,
+            #rank_col: "Int64",
         })
 
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df \t= \n{df_placings}')
         # def non_empty(df) -> pd.Series:
         #     """Only non-empty columns."""
         #     return df.loc[:, df.notna().any()]
@@ -226,6 +239,8 @@ class RacePlacings:
         # --- Assign positions within each race ---
         for race_no, df_race in self.series.df_races.groupby(level=Col.RACE_NO,
                                                              sort=False):
+            # df_race[rank_col] = pd.NA
+
             # Subset of racers to score:
             if Col.VALID not in df_race.columns:
                 raise KeyError(f'"{Col.VALID}" column missing from df_race')
@@ -277,7 +292,7 @@ class RacePlacings:
             # logger.debug(f'df_non_places \t= \n{df_non_places}')
             # Ensure df_non_places is not empty
             if not df_non_places.empty:
-                invalid_mask = ~df_non_places["Valid"].fillna(False).astype(bool)
+                invalid_mask = ~df_non_places[Col.VALID].fillna(False).astype(bool)
 
                 # Ensure column exists
                 if pts_col not in df_non_places.columns:
@@ -287,8 +302,8 @@ class RacePlacings:
                 if invalid_mask.any():
                     df_non_places.loc[invalid_mask, pts_col] = max_penalty_pts # overwrite any HERs
 
-                    # if "Status" not in df_non_places.columns:
-                    #     raise KeyError('"Status" column missing from df_race')
+                    # if Col.STATUS not in df_non_places.columns:
+                    #     raise KeyError('Col.STATUS column missing from df_race')
                     # logger.debug(f'invalid_mask \t= \n{invalid_mask}')
                     # Overwrite placing with non-finish code:
                     df_non_places.loc[invalid_mask, placing_col] = (df_non_places.loc[invalid_mask, Col.SCORING_CODE].astype(str))
@@ -305,11 +320,30 @@ class RacePlacings:
             # --------------------------------------------------------------
             # df.update(upd) # ..AVOID.  THIS HAS PROBLEMS.  Use this:...
             # Update one race in df:
-            df.loc[upd.index, df.columns] = upd[df.columns]
+            # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            #     logger.debug(f'upd \t= \n{upd}')
+            #     logger.debug(f'df \t= \n{df_placings}')
+            #     logger.debug(f'df_placings.columns \t= \n{df_placings.columns}')
+
+
+            df_placings.loc[upd.index, df_placings.columns] = upd[df_placings.columns]
 
         # Finally apply any scoring penalties or redress:
-        self.df_placings = self._compute_race_placing_correction(df, max_penalty_pts)
-        return self.df_placings
+        df_corrected_placings = self._compute_race_placing_correction(df_placings, max_penalty_pts)
+
+        corrected_pts_col = canonical(SemanticCol.CORRECTED_RACE_POINTS,
+                                      self.fleet)
+        df_corrected_placings[rank_col] = (
+            df_corrected_placings
+            .groupby(level=Col.RACE_NO)[corrected_pts_col]
+            .rank(method="min").astype("Int64")
+        )
+
+        self.df_placings = df_corrected_placings
+
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_corrected_placings \t= \n{df_corrected_placings}')
+        return df_corrected_placings
 
 
 

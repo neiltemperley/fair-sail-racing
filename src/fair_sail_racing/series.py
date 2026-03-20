@@ -490,7 +490,7 @@ class Series:
         """
         # Placing are based on this column:
         time_col = canonical(
-            Col.CORRECTED_ELAPSED,
+            Col.HANDICAP_CORRECTED_ELAPSED,
             FleetType.HANDICAP) if fleet is FleetType.HANDICAP else canonical(
                 Col.ELAPSED, FleetType.SCRATCH)
         # result_prefix = "Handicap " if is_handicap else ""
@@ -501,10 +501,10 @@ class Series:
             raise ValueError(
                 f"df_races must have MultiIndex with '{Col.RACE_NO}' as one level")
 
-        placing_col = canonical(Col.RACE_PLACE, fleet)  # f"{result_prefix}Placing"
-        pts_col = canonical(Col.RACE_POINTS, fleet)  # = f"{result_prefix}Points"
+        placing_col = canonical(Col.RACE_SCRATCH_PLACE, fleet)  # f"{result_prefix}Placing"
+        pts_col = canonical(Col.RACE_SCRATCH_POINTS, fleet)  # = f"{result_prefix}Points"
 
-        df[placing_col] = df["Status"]  # None  # pd.NA # FIXME. Is Status needed? 2026-03-11 08:48
+        df[placing_col] = df[Col.STATUS]  # None  # pd.NA # FIXME. Is Status needed? 2026-03-11 08:48
         df[pts_col] = len(self.df_competitors) + 1  # np.nan
 
         def non_empty(df) -> pd.Series:
@@ -545,7 +545,7 @@ class Series:
                 df_non_places[pts_col] = her_points  # N competitors
             # Override with invalid races:
             invalid_mask = ~df_non_places[Col.VALID]
-            df_non_places.loc[invalid_mask, placing_col] = df_non_places.loc[invalid_mask, "Status"] # yapf: disable
+            df_non_places.loc[invalid_mask, placing_col] = df_non_places.loc[invalid_mask, Col.STATUS] # yapf: disable
             df_non_places.loc[invalid_mask, pts_col] = invalid_pts
 
             # Reconstruct race results:

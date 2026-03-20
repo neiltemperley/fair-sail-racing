@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import sys
 from typing import Callable, Hashable, Optional
 
@@ -26,6 +27,8 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 RowSelector = Callable[[StylerContext, Hashable, object], Optional[pd.Series]]
+#RACE_AND_SERIES_PATTERN = r"^(?:(?:R|Race)\s*\d+|Series)"
+RACE_AND_SERIES_PATTERN = r"^(?:(?:R|Race)\s*\d+)"
 
 
 def select_rank(ctx: StylerContext, race: str, placing):
@@ -36,16 +39,29 @@ def select_rank(ctx: StylerContext, race: str, placing):
     :returns: 
 
     """
-    points_col_name = html_colspec(SemanticCol.COMPACT_RACE_POINTS,
-                                   fleet=ctx.table_spec.fleet).display_name
-    key = (race, points_col_name)
-    if key not in ctx.df.columns:
-        return None
-    # return df[key].rank(ascending=False) <= 2
+    rank_col_name = html_colspec(SemanticCol.RACE_RANK,
+                                 fleet=ctx.table_spec.fleet).display_name
+
+    # points_col_name = html_colspec(SemanticCol.COMPACT_RACE_POINTS,
+    #                                fleet=ctx.table_spec.fleet).display_name
+    # key = (race, points_col_name)
+    # if key not in ctx.df.columns:
+    #     return None
+    # # return df[key].rank(ascending=False) <= 2
+    # mask = (
+    #     ctx.df[key].astype(str)  #
+    #     .replace(r"\(*([-0-9.]+).*", r"\1", regex=True)  #
+    #     .astype(float) == placing)
+
+    key = (race, rank_col_name)
+    # logger.debug(f'key  \t= {key}')
+    # logger.debug(f'race \t= {race}')
+
     mask = (
-        ctx.df[key].astype(str)  #
-        .replace(r"\(*([-0-9.]+).*", r"\1", regex=True)  #
-        .astype(float) == placing)
+        ctx.df[key]  # .astype(str)  #
+        #.replace(r"\(*([-0-9.]+).*", r"\1", regex=True)  #
+        .astype(int) == placing)
+
     return mask
 
 
@@ -79,14 +95,29 @@ def per_race_mask(ctx: StylerContext,
 
     all_groups = ctx.df.columns.get_level_values(Col.GROUP)
 
-    for race in pd.unique(all_groups):
-        row_mask_series = row_selector(ctx, race, criteria)  # pyright: ignore
+    pattern = re.compile(RACE_AND_SERIES_PATTERN)
+
+    for group in pd.unique(all_groups):
+
+        if isinstance(group, str) and pattern.fullmatch(group):
+            row_mask_series = row_selector(ctx, group,
+                                           criteria)  # pyright: ignore
+        else:
+            row_mask_series = pd.Series(False, index=ctx.df.index, dtype=bool)
+
+        #     for group in pd.unique(all_groups):
+
+        # if re.search(RACE_AND_SERIES_PATTERN, group):
+        #     row_mask_series = row_selector(ctx, group,
+        #                                    criteria)  # pyright: ignore
+        # else:
+        #     row_mask_series = pd.Series(False, index=ctx.df.index)
 
         if row_mask_series is None:
             continue
 
         row_mask = row_mask_series.fillna(False).astype(bool).to_numpy()
-        race_col_mask = (all_groups == race)
+        race_col_mask = (all_groups == group)
         race_mask_2d = row_mask[:, None] & race_col_mask[None, :]
         df_mask |= pd.DataFrame(race_mask_2d,
                                 index=ctx.df.index,

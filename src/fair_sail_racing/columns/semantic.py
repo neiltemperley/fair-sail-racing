@@ -13,6 +13,7 @@ class SemanticCol(Enum):
     TEAM_POINTS = auto()
     RACE_PLACE = auto()
     RACE_POINTS = auto()
+    RACE_RANK = auto()
     SERIES_RANK = auto()
     CORRECTED_RACE_POINTS = auto()
     COMPACT_RACE_POINTS = auto()
@@ -27,12 +28,16 @@ class SemanticCol(Enum):
 # Mapping dictionary:
 SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
     SemanticCol.RACE_DISCARD: {
-        FleetType.SCRATCH: Col.RACE_DISCARD,
-        FleetType.HANDICAP: Col.HANDICAP_RACE_DISCARD,
+        FleetType.SCRATCH: Col.RACE_SCRATCH_DISCARD,
+        FleetType.HANDICAP: Col.RACE_HANDICAP_DISCARD,
+    },
+    SemanticCol.RACE_RANK: {
+        FleetType.SCRATCH: Col.RACE_SCRATCH_RANK,
+        FleetType.HANDICAP: Col.RACE_HANDICAP_RANK,
     },
     SemanticCol.SERIES_RANK: {
         FleetType.SCRATCH: Col.SERIES_RANK,
-        FleetType.HANDICAP: Col.HANDICAP_SERIES_RANK,
+        FleetType.HANDICAP: Col.SERIES_HANDICAP_RANK,
     },
     SemanticCol.NET_POINTS: {
         FleetType.SCRATCH: Col.NET_POINTS,
@@ -47,16 +52,16 @@ SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
         FleetType.HANDICAP: Col.HANDICAP_TEAM_POINTS,
     },
     SemanticCol.RACE_PLACE: {
-        FleetType.SCRATCH: Col.RACE_PLACE,
-        FleetType.HANDICAP: Col.HANDICAP_RACE_PLACE,
+        FleetType.SCRATCH: Col.RACE_SCRATCH_PLACE,
+        FleetType.HANDICAP: Col.RACE_HANDICAP_PLACE,
     },
     SemanticCol.RACE_POINTS: {
-        FleetType.SCRATCH: Col.RACE_POINTS,
-        FleetType.HANDICAP: Col.HANDICAP_RACE_POINTS,
+        FleetType.SCRATCH: Col.RACE_SCRATCH_POINTS,
+        FleetType.HANDICAP: Col.RACE_HANDICAP_POINTS,
     },
     SemanticCol.CORRECTED_RACE_POINTS: {
-        FleetType.SCRATCH: Col.CORRECTED_RACE_POINTS,
-        FleetType.HANDICAP: Col.HANDICAP_CORRECTED_RACE_POINTS,
+        FleetType.SCRATCH: Col.RACE_SCRATCH_CORRECTED_POINTS,
+        FleetType.HANDICAP: Col.RACE_HANDICAP_CORRECTED_POINTS,
     },
     SemanticCol.COMPACT_RACE_POINTS: {
         FleetType.SCRATCH: Col.COMPACT_RACE_POINTS,
