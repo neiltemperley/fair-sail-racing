@@ -1,4 +1,4 @@
-from enum import StrEnum
+from enum import StrEnum, unique
 
 from .excel_sanity import ExcelSanityExporter
 from .race_results import HTMLRaceResultsExporter
@@ -8,6 +8,7 @@ from .race_analytics import HTMLRaceAnalyticsExporter
 from .sailwave_import import SailWaveImportExporter
 
 
+@unique
 class ExporterKind(StrEnum):
     SANITY = "sanity"
     HTML_RACE_RESULTS = "html"

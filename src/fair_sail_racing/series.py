@@ -519,7 +519,7 @@ class Series:
             invalid_pts = len(self.df_competitors) + 1
 
             # Subset of racers to score:
-            her_mask = df_race[canonical(Col.NOMINAL_HER)]  #
+            her_mask = df_race[Col.NOMINAL_HER]  #
             valid_mask = df_race[Col.VALID]
 
             if fleet is FleetType.HANDICAP:
@@ -541,7 +541,7 @@ class Series:
 
             if fleet is FleetType.HANDICAP:
                 # Initialise with HER values:
-                df_non_places[placing_col] = canonical(Col.NOMINAL_HER)
+                df_non_places[placing_col] = Col.NOMINAL_HER
                 df_non_places[pts_col] = her_points  # N competitors
             # Override with invalid races:
             invalid_mask = ~df_non_places[Col.VALID]

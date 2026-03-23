@@ -259,3 +259,27 @@ def rename_labels_OLD(
             df.index = mapped
 
     return df
+
+
+def check_duplicates(obj_dict: dict):
+    """
+    Raise an error if there are accidental duplicates in a list of objects.
+    Duplicates are detected based on the combination of `group` and `display_name`.
+    Usage: check_duplicates(HTML_COLUMN_SPECS)
+    """
+    seen = {}
+    duplicates = []
+
+    for obj in obj_dict.values():
+        key = (obj.group, obj.display_name)
+        if key in seen:
+            duplicates.append(key)
+        else:
+            seen[key] = obj
+
+    if duplicates:
+        dup_str = ", ".join(f"{g}/{n}" for g, n in duplicates)
+        logger.error(
+            f"Duplicate entries detected in HTML_COLUMN_SPECS for (group/display_name): {dup_str}"
+        )
+    return

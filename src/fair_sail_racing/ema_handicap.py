@@ -287,9 +287,9 @@ class HandicapModel:
             n_her_required).all(), "A boat has more HERs scored than allowed"
 
         # df_placings = pd.DataFrame(index=df_work.index)
-        # df_placings[canonical(Col.NOMINAL_HER)] = df_work[canonical(Col.NOMINAL_HER)]
+        # df_placings[Col.NOMINAL_HER] = df_work[Col.NOMINAL_HER]
 
-        # self.df_placings = self.df_placings.assign(xHER=df_work[canonical(Col.NOMINAL_HER)]) # write back
+        # self.df_placings = self.df_placings.assign(xHER=df_work[Col.NOMINAL_HER]) # write back
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_work \t= \n{df_work}')
         #     logger.debug(f'df_placings \t= \n{df_placings}')

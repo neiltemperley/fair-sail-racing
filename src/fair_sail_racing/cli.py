@@ -34,6 +34,7 @@ from fair_sail_racing.exporters.factory import ExporterKind, get_exporter
 from fair_sail_racing.runcontext import RunContext  # config info
 from fair_sail_racing.series import Series
 from fair_sail_racing.utils import SheetWarning, simple_showwarning
+from fair_sail_racing.columns.html import check_duplicates, HTML_COLUMN_SPECS
 
 #from rich.console import Console
 # sys.path.append(str(Path(__file__).resolve().parents[1]))
@@ -110,6 +111,9 @@ def calc_series(
         logger.warning("Running with superuser overrides: %s", run_context)
     # if run_context.is_override_active:
     #     print(f"⚠ Running with superuser overrides: {run_context}")
+
+    # Code safety check:
+    check_duplicates(HTML_COLUMN_SPECS)
 
     # try:
     series = Series(race_series_workbook=input, run_context=run_context)

@@ -1,10 +1,9 @@
 """Master identifiers for column and data names."""
-from enum import StrEnum
+from enum import StrEnum, unique
 from typing import Literal
 
-#from fair_sail_racing.excel.specs.settings import HANDICAP_EXTRA_COLUMNS
 
-
+@unique
 class Code(StrEnum):
     """Scoring Codes"""
     DID_NOT_REGISTER = "DNR"
@@ -12,6 +11,7 @@ class Code(StrEnum):
     # TODO Add RRS Codes
 
 
+@unique
 class Confidence(StrEnum):
     """PRE_SERIES_HANDICAP_CONFIDENCE levels"""
     HIGH = "High"
@@ -20,9 +20,11 @@ class Confidence(StrEnum):
     ZERO = "Zero"
 
 
+@unique
 class Col(StrEnum):
-    """Unique identifiers for all DataFrame column types
-    NOTE: canonical(Col.BLEND_FACTOR) to get the canonical name."""
+    """Unique identifiers for all DataFrame column types.
+    These are also the canonical column names that appear in DataFrames.
+    HTML table names may be different."""
     #
     # Derived data OUTPUT column names (not inputs):
     BLEND_FACTOR = "Blend Factor"
@@ -158,3 +160,27 @@ ColumnKind = Literal[
     "string",
     "bool",
 ]
+
+
+def check_duplicates(obj_dict: dict):
+    """
+    Raise an error if there are accidental duplicates in a list of objects.
+    Duplicates are detected based on the combination of `group` and `display_name`.
+    Usage: check_duplicates(HTML_COLUMN_SPECS)
+    """
+    seen = {}
+    duplicates = []
+
+    for obj in obj_dict.values():
+        key = (obj.group, obj.display_name)
+        if key in seen:
+            duplicates.append(key)
+        else:
+            seen[key] = obj
+
+    if duplicates:
+        dup_str = ", ".join(f"{g}/{n}" for g, n in duplicates)
+        logger.error(
+            f"Duplicate entries detected in HTML_COLUMN_SPECS for (group/display_name): {dup_str}"
+        )
+    return
