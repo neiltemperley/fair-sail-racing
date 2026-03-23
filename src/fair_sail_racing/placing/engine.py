@@ -144,7 +144,7 @@ class RacePlacings:
         pts_col = canonical(SemanticCol.RACE_POINTS, self.fleet)
         corrected_pts_col = canonical(SemanticCol.CORRECTED_RACE_POINTS,
                                       self.fleet)
-        rank_col = canonical(SemanticCol.RACE_RANK, self.fleet)
+
 
         scs = scoring_codes_selection(is_placing_penalty=True)
 
@@ -163,12 +163,7 @@ class RacePlacings:
         df[corrected_pts_col] = df[corrected_pts_col].clip(
             upper=max_penalty_per_race)
 
-        # Set rank based on final points:
-        df[rank_col] = (
-            df[corrected_pts_col]
-            .rank(method="min")
-            .astype(int)
-        )
+
 
         # with pd.option_context("display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df \t= \n{df}')
@@ -189,7 +184,7 @@ class RacePlacings:
     #             df_races.loc[mask, Col.SCORING_PENALTY_OR_REDRESS])
     #     return df_races
 
-    def compute_race_placings(self) -> pd.DataFrame:
+    def compute_race_placings_and_rank(self) -> pd.DataFrame:
         """
         Assign positions and low-point scores for each race based on elapsed or corrected times.
 
@@ -338,6 +333,30 @@ class RacePlacings:
             .groupby(level=Col.RACE_NO)[corrected_pts_col]
             .rank(method="min").astype("Int64")
         )
+        # ==============================================================
+        # Rankings per race:
+        rank_col = canonical(SemanticCol.RACE_RANK, self.fleet)
+        mask_not_her = ~self.series.df_races[Col.NOMINAL_HER]
+        # Initialise:
+        df_corrected_placings[rank_col] = pd.Series(pd.NA, index=df_corrected_placings.index, dtype="Int64")
+
+        if self.fleet == FleetType.HANDICAP:
+            # Only rank valid races:
+            df_corrected_placings.loc[mask_not_her, rank_col] = (
+                df_corrected_placings.groupby(Col.RACE_NO, group_keys=False)[corrected_pts_col]
+                .rank(method="min")
+                .astype("Int64")
+            )
+            with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+                logger.debug(f'df \t= \n{df_corrected_placings}')
+        else:
+            # Set rank based on final points:
+            df_corrected_placings[rank_col] = (
+                df_corrected_placings.groupby(Col.RACE_NO, group_keys=False)[corrected_pts_col]
+                .rank(method="min")
+                .astype("Int64")
+            )
+        # --------------------------------------------------------------
 
         self.df_placings = df_corrected_placings
 

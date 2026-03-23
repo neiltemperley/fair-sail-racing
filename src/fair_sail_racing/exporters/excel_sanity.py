@@ -40,7 +40,8 @@ class ExcelSanityExporter(Exporter):
         scratch_scores = series.series_scores_scratch
         handicap_scores = series.series_scores_handicap
         df_races_annotated = series.df_races_scored
-        df_races_annotated = df_races_annotated.fillna("")
+        # Must convert to object before creating blanks:
+        df_races_annotated = df_races_annotated.astype(object).fillna("")
         # Tidy ALL times prior to display:
         # df_races_annotated = df_races_annotated.map(format_time)
 

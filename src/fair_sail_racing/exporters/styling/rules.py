@@ -56,12 +56,9 @@ def select_rank(ctx: StylerContext, race: str, placing):
     key = (race, rank_col_name)
     # logger.debug(f'key  \t= {key}')
     # logger.debug(f'race \t= {race}')
-
-    mask = (
-        ctx.df[key]  # .astype(str)  #
-        #.replace(r"\(*([-0-9.]+).*", r"\1", regex=True)  #
-        .astype(int) == placing)
-
+    numeric = pd.to_numeric(
+        ctx.df[key], errors="coerce")  # safely converts to numbers, NA → NaN
+    mask = (numeric == placing)  # NaN compared to anything is False
     return mask
 
 

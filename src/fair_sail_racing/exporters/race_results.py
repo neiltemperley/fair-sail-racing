@@ -229,8 +229,8 @@ class HTMLRaceResultsExporter(Exporter):
             df_display = df_display.copy()  # don't trash styler.
             path_temp: Path = self._path(f"{self.filename}")
             tmp_path = path_temp.with_name(f"z{path_temp.stem}-tmp.xlsx")
-            # df_display = df_display.astype(object).fillna("")
-            df_display = df_display.fillna("")
+            # Must convert to object before making blanks:
+            df_display = df_display.astype(object).fillna("")
             # Tidy ALL times prior to display:
             df_display = df_display.map(format_time)
             _, s = self.rename_and_build_styler(df_display, table_spec)

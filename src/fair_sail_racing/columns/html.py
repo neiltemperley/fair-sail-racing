@@ -101,13 +101,13 @@ HTML_COLUMN_SPECS: dict[Col, ColumnSpec] = {
     # --------------------------------------------------------------
     Col.SERIES_SCRATCH_NET_POINTS:  ColumnSpec("Series", "Points",     kind="float", fmt="{:.1f}", css_class="highlight"),
     Col.SERIES_HANDICAP_NET_POINTS: ColumnSpec("Series", "Hcp Points", kind="float", fmt="{:.1f}", css_class="highlight"), # FIXME
-    Col.SERIES_SCRATCH_RANK:  ColumnSpec("Series", "Rank",       kind="int", css_class="highlight"),
-    Col.SERIES_HANDICAP_RANK: ColumnSpec("Series", "Hcp Rank",   kind="int", css_class="highlight"),
-    Col.RACE_CHAOS:             ColumnSpec("Series", Col.RACE_CHAOS,             kind="float", fmt="{:.3f}", css_class="highlight_low"),
-    Col.RACE_FLEET_PERFORMANCE: ColumnSpec("Series", Col.RACE_FLEET_PERFORMANCE, kind="float", fmt="{:.2f}", css_class="highlight_low"),
-    Col.RISK_APPETITE:        ColumnSpec("Series", Col.RISK_APPETITE, kind="float", fmt="{:.3f}"),
-    Col.POST_SERIES_HANDICAP:      ColumnSpec("Series", "Post-Series Hcp",      kind="float",  fmt="{:.3f}", css_class="highlight_low"),
-    Col.POST_SERIES_HANDICAP_MEAN: ColumnSpec("Series", "Post-Series Hcp Mean", kind="float",  fmt="{:.3f}"),
+    Col.SERIES_SCRATCH_RANK:        ColumnSpec("Series", "Rank",       kind="int", css_class="highlight"),
+    Col.SERIES_HANDICAP_RANK:       ColumnSpec("Series", "Hcp Rank",   kind="int", css_class="highlight"),
+    Col.RACE_CHAOS:                 ColumnSpec("Series", Col.RACE_CHAOS,             kind="float", fmt="{:.3f}", css_class="highlight_low"),
+    Col.RACE_FLEET_PERFORMANCE:     ColumnSpec("Series", Col.RACE_FLEET_PERFORMANCE, kind="float", fmt="{:.2f}", css_class="highlight_low"),
+    Col.RISK_APPETITE:              ColumnSpec("Series", Col.RISK_APPETITE, kind="float", fmt="{:.3f}"),
+    Col.POST_SERIES_HANDICAP:       ColumnSpec("Series", "Post-Series Hcp",      kind="float",  fmt="{:.3f}", css_class="highlight_low"),
+    Col.POST_SERIES_HANDICAP_MEAN:  ColumnSpec("Series", "Post-Series Hcp Mean", kind="float",  fmt="{:.3f}"),
 }                               # yapf: disable
 
 

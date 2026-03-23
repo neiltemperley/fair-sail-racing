@@ -276,12 +276,12 @@ class Series:
         # with pd.option_context("display.min_rows", 10, "display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'self.df_races \t= \n{self.df_races}')
         if self._df_races_placings is None:
-            df_scratch_placings = self._placer(fleet=FleetType.SCRATCH).compute_race_placings()
+            df_scratch_placings = self._placer(fleet=FleetType.SCRATCH).compute_race_placings_and_rank()
             # logger.warning('FIXME: FIXME: FIXME:Fix this later!')
             # df_divisions_ranks_scratch, df_teams_scores_scratch  = (
             #     self._placer(fleet=FleetType.SCRATCH).compute_group_placings(df_scratch_placings))
 
-            df_handicap_placings = self._placer(fleet=FleetType.HANDICAP).compute_race_placings()
+            df_handicap_placings = self._placer(fleet=FleetType.HANDICAP).compute_race_placings_and_rank()
             # logger.warning('FIXME: FIXME: FIXME:Fix this later!')
             # df_divisions_ranks_handicap, df_teams_scores_handicap  = (
             #     self._placer(fleet=FleetType.HANDICAP).compute_group_placings(df_handicap_placings))
