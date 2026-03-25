@@ -33,8 +33,10 @@ class ScratchSettingsSheet(Sheet):
             self.print_discards()
 
     @classmethod
-    def from_workbook(cls, wb: ExcelWorkbook) -> ScratchSettingsSheet:
+    def from_workbook(cls, wb: ExcelWorkbook) -> ScratchSettingsSheet | None:
         df = wb.get_sheet(SCRATCH_SETTINGS.name)  # resolved canonical name
+        if df is None:
+            return None
         return cls(df,
                    wb.name,
                    sheet_name=SCRATCH_SETTINGS.name,

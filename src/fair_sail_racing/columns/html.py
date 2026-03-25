@@ -1,12 +1,10 @@
 import logging
-import re
 import sys
 from dataclasses import dataclass
 from typing import Callable, Literal
 
 import numpy as np
 import pandas as pd
-from pandas.io.formats.style import Styler
 
 from ..columns.semantic import SEMANTIC_TO_CANONICAL_COL, SemanticCol
 from ..utils import FleetType
@@ -20,7 +18,6 @@ formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
-
 # ##############################################################
 
 
@@ -208,50 +205,6 @@ def rename_labels(
             df.index = new_labels
     else:
         # Single-level index
-        mapped = labels.map(lambda x: rename_map.get(x, x))
-        if axis == "columns":
-            df.columns = mapped
-        else:
-            df.index = mapped
-
-    return df
-
-
-def rename_labels_OLD(
-        df: pd.DataFrame,
-        rename_map: dict[str, str],
-        axis: Literal["columns", "rows"] = "columns") -> pd.DataFrame:
-    """
-    Safely rename row or column labels, handling MultiIndex by only renaming the
-    lowest level.
-    
-    :param df : pd.DataFrame
-    :param rename_map : Mapping
-        Mapping from old label to new label.
-    :param axis : {"row", "column"}
-        "row" to rename row labels, "column" to rename column labels.
-    :returns: pd.DataFrame
-    """
-    if axis not in ("rows", "columns"):
-        raise ValueError('axis must be "row" or "column"')
-
-    labels = df.columns if axis == "columns" else df.index
-    logger.debug(f'labels \t= \n{labels}')
-    # Handle MultiIndex
-    if isinstance(labels, pd.MultiIndex):
-        level = labels.nlevels - 1
-        new_levels = [
-            labels.levels[i] if i != level else
-            labels.levels[i].map(lambda x: rename_map.get(x, x))
-            for i in range(labels.nlevels)
-        ]
-        logger.debug(f'new_levels \t= \n{new_levels}')
-        new_labels = labels.set_levels(new_levels)
-        if axis == "columns":
-            df.columns = new_labels
-        else:
-            df.index = new_labels
-    else:
         mapped = labels.map(lambda x: rename_map.get(x, x))
         if axis == "columns":
             df.columns = mapped

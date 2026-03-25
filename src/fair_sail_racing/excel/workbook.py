@@ -67,13 +67,19 @@ class ExcelWorkbook:
         self.name = str(self.path)
         self.help_str: str = "Note: Running the program with the option --help will show how to create a working template with correct sheet names."
 
-    def get_sheet(self, sheet_name: str) -> pd.DataFrame:
+    def get_sheet(self, sheet_name: str) -> pd.DataFrame | None:
+        """
+        Get the sheet DataFrame.
+        :param sheet_name: 
+        :returns: None if sheet missing otherwise DataFrame of sheet contents..
+
+        """
         if not self.resolved_sheets:
             raise RuntimeError(
                 "Workbook sheets not resolved.  Call resolve_sheets().")
         # Sheet existance is tested and reported before this point:
         if sheet_name not in self.resolved_sheets:
-            return pd.DataFrame()
+            return None
         else:
             return pd.read_excel(self._xls,
                                  sheet_name=self.resolved_sheets[sheet_name])

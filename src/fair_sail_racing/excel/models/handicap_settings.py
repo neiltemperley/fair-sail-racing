@@ -35,8 +35,10 @@ class HandicapSettingsSheet(Sheet):
             self.print_discards()
 
     @classmethod
-    def from_workbook(cls, wb: ExcelWorkbook) -> HandicapSettingsSheet:
+    def from_workbook(cls, wb: ExcelWorkbook) -> HandicapSettingsSheet | None:
         df = wb.get_sheet(HANDICAP_SETTINGS.name)  # resolved canonical name
+        if df is None:
+            return None
         return cls(df,
                    wb.name,
                    sheet_name=HANDICAP_SETTINGS.name,

@@ -116,7 +116,8 @@ class Series:
         self.scratch_settings = ScratchSettingsSheet.from_workbook(wb)
         self.handicap_settings = HandicapSettingsSheet.from_workbook(wb)
         self.yardsticks = YardsticksSheet.from_workbook(wb)
-        self.competitors = CompetitorsSheet.from_workbook(wb)
+        self.competitors = CompetitorsSheet.from_workbook(
+            wb, yardsticks=self.yardsticks)
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'self.competitors.df \t= \n{self.competitors.df}')
 

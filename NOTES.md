@@ -18,6 +18,8 @@ Trial handicapping tool. To read and write Calc/Excel files.
 
 ## 🐞 Bugs/Issues
 <!-- - [ ] Relative import breaks when running `cli.py` directly -->
-<!-- - [ ] Some `.dat` profiles crash on parse — investigate `load_profiles` -->
+<!-- - [ ] Some `.dat` profiles crash on parse — investigate -->
+<!-- `load_profiles` -->
+[] Missing start time.
 
 ## 📎 Links

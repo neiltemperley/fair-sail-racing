@@ -14,10 +14,11 @@ from pprint import pformat
 
 import pandas as pd
 
-from ..placing.code_specs import scoring_codes
-from ..columns.canonical import Col
-from ..utils import SheetError, SheetWarning, format_time
-from .specs.base import ColumnSpec
+from ...placing.code_specs import scoring_codes
+from ...columns.canonical import Col
+from ...utils import SheetError, SheetWarning, format_time
+from ..specs.base import ColumnSpec
+from ..validation.rules import ValidationRule, FixRule, Severity, CrossRule
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -27,7 +28,6 @@ formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
-
 # ##############################################################
 
 FINISH_ELAPSED_TIME_RE = re.compile(
@@ -280,3 +280,36 @@ class Validator:
     #             sheet_name=sheet_name,
     #         )
     #     return value
+
+
+def validate_ID_rules():
+    """Get rules to validate the ID which should be unique per boat.
+    If Col.SAIL_NO is valid these shouldn't be necessary; they should be a redundant cross-check.
+    :returns: 
+
+    """
+    # logger.warning('FIXME: Temporary test.')
+    # # self.df = self.df.dropna(subset=[Col.SAIL_NO])
+    # self.df[Col.ID] = self.df[Col.SAIL_NO]  # apply(sail_no_to_ID)
+    # self.df = self.df.set_index(Col.ID)
+
+    # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+    #     logger.debug(f'self.df \t= \n{self.df}')
+    rules = [
+        ValidationRule(
+            id=Col.ID + "_Duplicate",
+            mask=lambda df:
+            (df.index.duplicated(keep=False)),  # type: ignore 
+            issue=f'Duplicate "{Col.ID}".',
+            report_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW],
+            severity=Severity.ERROR,
+        ),
+        ValidationRule(
+            id=Col.ID + "_Missing",
+            mask=lambda df: (df.index.isna()),  # type: ignore 
+            issue=f'Internal Issue! Missing "{Col.ID}".',
+            report_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW],
+            severity=Severity.ERROR,
+        ),
+    ]
+    return rules

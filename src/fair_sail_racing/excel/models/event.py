@@ -27,8 +27,10 @@ class EventSheet(Sheet):
         self.process()
 
     @classmethod
-    def from_workbook(cls, wb: ExcelWorkbook) -> EventSheet:
+    def from_workbook(cls, wb: ExcelWorkbook) -> EventSheet | None:
         df = wb.get_sheet(EVENT.name)  # resolved canonical name
+        if df is None:
+            return None
         return cls(df, wb.name, sheet_name=EVENT.name, SPEC=EVENT)
 
     def process(self):

@@ -6,7 +6,7 @@ from ...placing.code_specs import (RRS_CODE_SPECS, USER_CODE_SPECS,
                                    scoring_codes_short_help)
 from ...columns.canonical import Col
 from ..normalise import Normalise
-from ..validation import Validator
+from ..validation.validation import Validator
 from .base import ColumnSpec, SheetSpec, sample_sheet_one_value_help
 
 td = Normalise.excel_time_to_timedelta  # method alias

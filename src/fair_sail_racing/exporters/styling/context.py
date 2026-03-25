@@ -10,14 +10,7 @@ import numpy as np
 import pandas as pd
 from pandas.io.formats.style import Styler
 
-# from ..columns.canonical import Col  # , ColumnKey, ColumnKind, canonical
-# from ..columns.html import (HTML_COLUMN_SPECS, ColumnSpec, html_colspec,
-#                             rename_canonical_to_display, rename_labels)
-# from ..columns.semantic import SemanticCol, canonical
 from ..display import rename_for_display
-# from ..html_tables import HtmlResultTableSpec
-# from ..utils import FleetType
-
 from ..html_tables import TABLE_STYLES, HtmlTableSpec
 
 # ##############################################################
@@ -28,7 +21,6 @@ formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
-
 # ##############################################################
 
 

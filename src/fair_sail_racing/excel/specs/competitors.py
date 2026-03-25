@@ -1,10 +1,14 @@
 """Schema Only"""
 import re
-from ...columns.canonical import Col
 
+from ...columns.canonical import Col
+from ...group_spec import GroupType
 from ..normalise import Normalise
-from .base import ColumnSpec, GroupColumnSpec, SheetSpec  #, sample_sheet_one_value_help
-from ...group_spec import GroupSpec, GroupType
+from .base import (
+    ColumnSpec,  # , sample_sheet_one_value_help
+    GroupColumnSpec,
+    SheetSpec)
+
 # ##############################################################
 
 COMPETITORS = SheetSpec(

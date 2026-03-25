@@ -28,6 +28,37 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 TIME_RE = re.compile(r"^\d+:[0-5]\d:[0-5]\d$")
 
+import datetime
+import pandas as pd
+
+
+def classify_time(series: pd.Series) -> pd.Series:
+    """
+    Returns a Series of:
+        "blank" | "valid" | "invalid"
+    """
+
+    def classify(x):
+        if pd.isna(x):
+            return "blank"
+
+        if isinstance(x, (pd.Timedelta, datetime.time)):
+            return "valid"
+
+        if isinstance(x, (int, float)):
+            return "valid"  # Excel serial
+
+        # Safe string parsing
+        try:
+            if pd.notna(pd.to_timedelta(str(x), errors="coerce")):
+                return "valid"
+        except Exception:
+            pass
+
+        return "invalid"
+
+    return series.map(classify)
+
 
 @dataclass
 class Normalise:
@@ -211,6 +242,8 @@ class Normalise:
             # )
             return Normalise.excel_time_value(value)
         if isinstance(value, str):
+            logger.warning('FIXME: Maybe in validation? 2026-03-25 11:01')
+            return None
             logger.error(
                 f'DEPRECATED: Finish Code in Time value \t= {value!r}')
             raise ValueError(
