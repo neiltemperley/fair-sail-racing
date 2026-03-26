@@ -32,7 +32,8 @@ class YardsticksSheet(Sheet):
     def __post_init__(self):
         """Note: It won't be called if object is None.
         """
-        super().__post_init__()  # do normalisation and validation
+        # Do basic normalisation and validation
+        super().__post_init__()
         self.validate_extra()
         self.process()
 
@@ -50,42 +51,20 @@ class YardsticksSheet(Sheet):
         """
         rules = [
             ValidationRule(
-                id=Col.CLASS + "_Dup",
+                id=Col.CLASS + " DUPLICATE",
                 mask=lambda df: (df[Col.CLASS].duplicated(keep=False)),
                 issue="Duplicate Class entry.",
                 report_cols=[Col.CLASS, Col.YARDSTICK],
                 severity=Severity.ERROR,
             ),
             ValidationRule(
-                id="Missing",
+                id="MISSING",
                 mask=lambda df: (pd.Series(df[Col.YARDSTICK].isna())),
                 issue="Missing yardstick value for this Class.",
                 report_cols=[Col.CLASS, Col.YARDSTICK],
                 severity=Severity.ERROR,
             ),
-
-            # Example softer rule
-            # ValidationRule(
-            #     id="SUSPICIOUS_HIGH_HANDICAP",
-            #     mask=lambda df: df[Col.PRE_SERIES_HANDICAP] > 1.2,
-            #     issue="Duplicate Class entries.",
-            #     report_cols=[Col.CLASS, Col.YARDSTICK],
-            #     severity=Severity.WARNING,
-            # ),
         ]
-
-        # fixes = None[
-        #     FixRule(
-        #         mask=lambda df: (
-        #             (df[Col.PRE_SERIES_HANDICAP_CONFIDENCE] == Confidence.ZERO)
-        #             & df[Col.PRE_SERIES_HANDICAP].isna()),
-        #         # Trick to set a value using lambda:
-        #         apply=lambda df, mask: df.loc[mask, Col.PRE_SERIES_HANDICAP
-        #                                       ].__setitem__(slice(None), 1.0),
-        #         message=
-        #         f'{Col.PRE_SERIES_HANDICAP} set to 1.0 for ZERO confidence.',
-        #     ),
-        # ]
         self.validate_with_rules(rules)
         return
 

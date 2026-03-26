@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 import pandas as pd
 
 from ...columns.canonical import Col
-from ...utils import SheetError, issue_table
+from ...utils import SheetError, SheetWarning, issue_table
 from .rules import CrossRule, FixRule, Severity, ValidationRule
 
 if TYPE_CHECKING:  # prevent circular reference
@@ -119,201 +119,51 @@ def mask_timedeltas_pre_normalisation(
     return df_mask
 
 
-# def mask_timedeltas_pre_normalisation(
-#         df: pd.DataFrame, timedelta_cols: list[Col],
-#         scoring_codes: list[str]) -> pd.DataFrame:
+# def classify_column(series, scoring_codes: list[str]) -> dict:
+#     """Classify data types found in series.
+#     Used to test Race columns before normalisation to check
+#     for data in the wrong column, e.g. scoring codes.
+#     :param series:
+#     :param codes:
+#     :returns: dictionary of masks
+
 #     """
-#     :param cols: columns that should be timedelta
-#     :returns: Returns a DataFrame of same shape as df[cols] with reason codes:
-#       - 'SCORING_CODE'   : matches a scoring code
-#       - 'INVALID_STRING' : string that cannot convert to timedelta
-#       - 'VALID'          : ok (NaN or valid time string)
-#     Pre-normalisation only — no conversion is done.
-#     Usage:
-#     mask_wrong_column = (
-#       df_mask["FINISH_TIME"] == "SCORING_CODE" |
-#       df_mask["ELAPSED_TIME"] == "SCORING_CODE"
-#     )
+#     s = series.astype(str).str.strip()
+
+#     return {
+#         "is_code": s.str.upper().isin(scoring_codes),
+#         "is_empty": series.isna() | (s == ""),
+#         "is_time":
+#         pd.to_timedelta(series, errors="coerce").notna(),  # pyright: ignore
+#         "is_number":
+#         pd.to_numeric(series, errors="coerce").notna(),  # pyright: ignore
+#     }
+
+# import inspect
+
+# def rule_mask(
+#         rule,  # : ValidationRule,
+#         df: pd.DataFrame,
+#         classifier: dict | None = None) -> pd.Series:
+#     """Get the correct mask based on whether the
+#     ValidationRule.mask has one parameter or two.
+
+#     :param rule:
+#     :param df:
+#     :param classifier: Returns a mask based on a variety of possibilities in
+#     :returns:
+
 #     """
-#     # Aligned to original dataframe:
-#     df_mask = pd.DataFrame(index=df.index, columns=timedelta_cols)
+#     # sig = inspect.signature(rule.mask)
 
-#     for col in timedelta_cols:
-#         s = df[col]
-
-#         # Normalize for scoring code detection
-#         s_str = s.astype(str).str.strip().str.upper()
-#         # Mask scoring codes
-#         mask_scoring = s_str.isin(scoring_codes)
-
-#         # Mask for strings that are not scoring codes and cannot convert to timedelta
-#         # These strings are candidates for being timedeltas:
-#         mask_string = (~mask_scoring) & s.apply(lambda x: isinstance(x, str))
-#         s_to_test = s[mask_string]
-#         # Only these strings are coerced to timedelta for validity check
-#         mask_invalid_str = pd.to_timedelta(s_to_test, errors='coerce').isna()
-
-#         # Fill reason codes
-#         df_mask[col] = "VALID"
-#         df_mask.loc[mask_scoring, col] = "SCORING_CODE"
-#         df_mask.loc[mask_invalid_str.index[mask_invalid_str],
-#                     col] = "INVALID_STRING"
-#     return df_mask
-
-# # def tag_timedeltas_pre_normalisation(
-# #     df: pd.DataFrame,
-# #     timedelta_cols: list[Col],
-# #     scoring_codes: list[str],
-# # ) -> dict[str, pd.Series]:
-# #     """
-# #     Prior to normalisation we do some basic checks on these timedelta columns.
-# #     Returns a dict of masks for each column.
-# #     :param df: worksheet dataframe.
-# #     :param cols: list of timedelta columns
-# #     Usage:
-# #     mask_dict = tag_timedeltas_pre_normalisation(df, [Col.ELAPSED_TIME, Col.FINISH_TIME])
-
-# #     # Get all ELAPSED_TIME scoring code rows
-# #     df_elapsed_scoring = df[mask_dict["ELAPSED_TIME"] == "SCORING_CODE"]
-
-# #     # Get all ELAPSED_TIME invalid string rows
-# #     df_elapsed_invalid = df[mask_dict["ELAPSED_TIME"] == "INVALID_STRING"]
-
-# #     # Any row with any issue
-# #     df_any_invalid = df[
-# #         pd.concat(mask_dict.values(), axis=1).apply(lambda row: "VALID" not in row.values, axis=1)
-# #     ]
-# #     """
-# #     mask_dict = {}
-
-# #     for col in timedelta_cols:
-# #         s = df[col]
-# #         s_str = s.astype(str).str.strip().str.upper()
-# #         mask_scoring = s_str.isin(scoring_codes)
-# #         s_to_test = s[~mask_scoring]
-# #         mask_invalid_str = pd.to_timedelta(
-# #             s_to_test, errors='coerce').isna() & s_to_test.notna()
-
-# #         mask = pd.Series("VALID", index=s.index)
-# #         mask.loc[mask_scoring] = "SCORING_CODE"
-# #         mask.loc[mask_invalid_str.index[mask_invalid_str]] = "INVALID_STRING"
-
-# #         mask_dict[col] = mask
-
-# #     return mask_dict
-
-# # # def mask_timedeltas_pre_normalisation(df: pd.DataFrame, cols: list[Col]):
-# # #     """
-# # #     Returns a DataFrame of same shape as df[cols] with reason codes:
-# # #       - 'SCORING_CODE'   : matches a scoring code
-# # #       - 'INVALID_STRING' : string that cannot convert to timedelta
-# # #       - 'VALID'          : ok (NaN or valid time string)
-# # #     Pre-normalisation only — no conversion is done.
-# # #     """
-# # #     df_mask = pd.DataFrame(index=df.index, columns=cols)
-
-# # #     for col in cols:
-# # #         s = df[col]
-
-# # #         # Normalize for scoring code detection
-# # #         s_str = s.astype(str).str.strip().str.upper()
-# # #         # Mask scoring codes
-# # #         mask_scoring = s_str.isin(SCORING_CODES)
-# # #         # Mask for strings that are not scoring codes and cannot convert to timedelta
-# # #         # Use pd.to_timedelta with errors='coerce' to test conversion without actually storing
-# # #         s_to_test = s[~mask_scoring]
-# # #         mask_invalid_str = pd.to_timedelta(
-# # #             s_to_test, errors='coerce').isna() & s_to_test.notna()
-
-# # #         # Fill reason codes
-# # #         df_mask[col] = "VALID"
-# # #         df_mask.loc[mask_scoring, col] = "SCORING_CODE"
-# # #         df_mask.loc[mask_invalid_str.index[mask_invalid_str],
-# # #                     col] = "INVALID_STRING"
-
-# # #     return df_mask
-
-# # # def classify_time_pre_normalisation(col: pd.Series,
-# # #                                     score_codes: set) -> pd.Series:
-# # #     """
-# # #     Lightweight pre-normalisation classification for a time column.
-# # #     Returns one of: 'blank', 'code', 'possibly_time', 'invalid'
-# # #     """
-# # #     cls = pd.Series("invalid", index=col.index)
-
-# # #     cls[col.isna()] = "blank"
-# # #     cls[col.astype(str).str.strip().str.upper().isin(score_codes)] = "code"
-
-# # #     # Everything else is possibly a time
-# # #     mask_possibly_time = ~(col.isna() | col.isin(score_codes))
-# # #     cls[mask_possibly_time] = "possibly_time"
-
-# # #     return cls
-
-# # # def classify_finish_time(col: pd.Series, score_codes: set) -> pd.Series:
-# # #     """
-# # #     Returns a Series with values: 'blank', 'time', 'code', 'invalid'
-# # #     """
-# # #     cls_time = classify_time(col)  # previously defined
-
-# # #     mask_code = col.isin(score_codes)
-# # #     mask_invalid = ~(mask_code | (cls_time == "time") | (cls_time == "blank"))
-
-# # #     result = pd.Series("invalid", index=col.index)
-# # #     result[cls_time == "blank"] = "blank"
-# # #     result[cls_time == "valid"] = "time"
-# # #     result[mask_code] = "code"  # override
-
-# # #     return result
-
-
-def classify_column(series, scoring_codes: list[str]) -> dict:
-    """Classify data types found in series.
-    Used to test Race columns before normalisation to check
-    for data in the wrong column, e.g. scoring codes.
-    :param series:
-    :param codes:
-    :returns: dictionary of masks
-
-    """
-    s = series.astype(str).str.strip()
-
-    return {
-        "is_code": s.str.upper().isin(scoring_codes),
-        "is_empty": series.isna() | (s == ""),
-        "is_time":
-        pd.to_timedelta(series, errors="coerce").notna(),  # pyright: ignore 
-        "is_number":
-        pd.to_numeric(series, errors="coerce").notna(),  # pyright: ignore 
-    }
-
-
-import inspect
-
-
-def rule_mask(
-        rule,  # : ValidationRule,
-        df: pd.DataFrame,
-        classifier: dict | None = None) -> pd.Series:
-    """Get the correct mask based on whether the
-    ValidationRule.mask has one parameter or two.
-
-    :param rule: 
-    :param df: 
-    :param classifier: Returns a mask based on a variety of possibilities in
-    :returns: 
-
-    """
-    # sig = inspect.signature(rule.mask)
-
-    # if len(sig.parameters) == 1:
-    #     return rule.mask(df)
-    # else:
-    #     if classifier is None:
-    #         raise ValueError(f'Must have a classifier dict!')
-    #     return rule.mask(df, classifier)
-    logger.warning('FIXME: Clean up this code. 2026-03-25 20:42')
-    return rule.mask(df)
+#     # if len(sig.parameters) == 1:
+#     #     return rule.mask(df)
+#     # else:
+#     #     if classifier is None:
+#     #         raise ValueError(f'Must have a classifier dict!')
+#     #     return rule.mask(df, classifier)
+#     logger.warning('FIXME: Clean up this code. 2026-03-25 20:42')
+#     return rule.mask(df)
 
 
 def run_validation(sheet: "Sheet",
@@ -343,16 +193,73 @@ def run_validation(sheet: "Sheet",
                 if fix.message:
                     logger.warning(fix.message)
 
-    error_dfs = []
-    warning_dfs = []
-
+    # --------------------------------------------------------------
+    # Seperate sheet from row issues and
+    # ensure we have all relevant columns for display in table
+    # for row issues:
+    _seen = set()
+    unique_cols = []
+    row_issue_rules = []
+    sheet_issue_rules = []
     for rule in rules:
         mask = rule.mask(df)
+        # For a sheet mask is a single bool:
+        if isinstance(mask, bool):
+            if mask:
+                sheet_issue_rules.append(rule)
+            continue
+        # For rows mask is a pd.Series:
+        if not mask.any():
+            continue
+        # Keep row issues that have a mask match:
+        row_issue_rules.append(rule)
+        for col in rule.report_cols:
+            if col not in _seen:
+                _seen.add(col)
+                unique_cols.append(col)
+
+    # ==============================================================
+    # Report sheet-level issues:
+    warning_messages = [
+        rule.issue for rule in sheet_issue_rules
+        if rule.severity == Severity.WARNING
+    ]
+    error_messages = [
+        rule.issue for rule in sheet_issue_rules
+        if rule.severity == Severity.ERROR
+    ]
+    if warning_messages:
+        msg = "\n".join(f"⚠️ {m}" for m in warning_messages)
+        logger.warning(
+            f"Warnings:\n{msg}\n"
+            f"  See sheet '{sheet.sheet_name}' in workbook '{sheet.workbook_name}'."
+        )
+
+    if error_messages:
+        msg = "\n".join(f"{m}" for m in error_messages)
+        raise SheetError(
+            msg,
+            workbook_name=sheet.workbook_name,
+            sheet_name=sheet.sheet_name,
+        )
+
+    # ==============================================================
+    # Row-level issues:
+    error_dfs = []
+    warning_dfs = []
+    for rule in row_issue_rules:
+        # Sheet-level mask?
+        mask = rule.mask(df)
+        if isinstance(mask, bool):
+            continue
         # mask = rule_mask(rule, df, classifier)  #rule.mask(df)
         if not mask.any():
             continue
-
-        df_issue = df.loc[mask, rule.report_cols].copy()
+        # logger.debug(f'rule.id \t= {rule.id}')
+        # logger.debug(f'unique_cols \t= \n{unique_cols}')
+        # logger.debug(f'mask \t= \n{mask}')
+        df_issue = df.loc[mask, unique_cols].copy()
+        # Set same for all rows:
         df_issue["error_id"] = rule.id
         df_issue[Col.ISSUE] = rule.issue
 
@@ -362,27 +269,29 @@ def run_validation(sheet: "Sheet",
             warning_dfs.append(df_issue)
 
     # ==============================================================
-    # --- Handle warnings ---
+    # --- Handle row warnings ---
     if warning_dfs:
         df_warn = pd.concat(warning_dfs, ignore_index=True)
-        table_str, _ = issue_table(df_warn)
+        ordered_cols = [
+            col for col in sheet.df.columns if col in df_warn.columns
+        ]
+        if Col.ISSUE in df_warn.columns:
+            ordered_cols.append(Col.ISSUE)
+        df_warn = df_warn[ordered_cols]
+        table_str, _ = issue_table(df_warn)  # type: ignore
         logger.warning("Warnings found:\n" + table_str)
 
     # ==============================================================
-    # --- Handle errors ---
+    # --- Handle row errors ---
     if error_dfs:
         df_errors = pd.concat(error_dfs, ignore_index=True)
-
         ordered_cols = [
             col for col in sheet.df.columns if col in df_errors.columns
         ]
         if Col.ISSUE in df_errors.columns:
             ordered_cols.append(Col.ISSUE)
-
         df_errors = df_errors[ordered_cols]
-
         table_str, _ = issue_table(df_errors)  # type: ignore
-
         raise SheetError(
             "Probable incorrect or conflicting entry data:\n"
             "  Please fix and try again.\n" + table_str,

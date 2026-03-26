@@ -104,7 +104,7 @@ class RaceSheet(Sheet):
                     Col.ELAPSED_TIME, Col.SCORING_CODE,
                     Col.SCORING_PENALTY_OR_REDRESS
                 ],
-                severity=Severity.WARNING,
+                severity=Severity.ERROR,
             ),
             ValidationRule(
                 id=f"INVALID_STRING",
@@ -123,7 +123,7 @@ class RaceSheet(Sheet):
                     Col.ELAPSED_TIME,
                     Col.SCORING_PENALTY_OR_REDRESS,
                 ],
-                severity=Severity.WARNING,
+                severity=Severity.ERROR,  # definitely ERROR
             ),
         ]
         self.validate_with_rules(rules)
@@ -242,11 +242,6 @@ class RaceSheet(Sheet):
         self.df[Col.ELAPSED_TIME] = pd.to_timedelta(
             self.df[Col.ELAPSED_TIME], errors="coerce")  # pyright: ignore
         # ==============================================================
-        # codes = self.df[Col.SCORING_CODE]
-        # penalties = self.df[Col.SCORING_PENALTY_OR_REDRESS]
-        # invalids: dict[str, dict] = {}
-
-        # ==============================================================
         rules = [
             ValidationRule(
                 id=f"UNRECOGNISED",
@@ -267,83 +262,21 @@ class RaceSheet(Sheet):
                     Col.SAIL_NO, Col.SCORING_CODE,
                     Col.SCORING_PENALTY_OR_REDRESS
                 ],
-                severity=Severity.ERROR,
+                severity=Severity.WARNING,
             ),
         ]
 
-        # Note: We expect Col.START_TIME has been filled!
-        mask_valid_time = ((self.df[Col.FINISH_TIME].notna()
-                            & self.df[Col.START_TIME].notna())
-                           | self.df[Col.ELAPSED_TIME].notna())
+        # # Note: We expect Col.START_TIME has been filled!
+        # mask_valid_time = ((self.df[Col.FINISH_TIME].notna()
+        #                     & self.df[Col.START_TIME].notna())
+        #                    | self.df[Col.ELAPSED_TIME].notna())
         # ==============================================================
-        # Check when matching values should be empty:
-        # mask_empty = (self.df[Col.SCORING_CODE].isna()
-        #               & self.df[Col.SCORING_PENALTY_OR_REDRESS].notna())
-        # if mask_empty.any():
-        #     key = "BLANK_EXPECTED"
-        #     invalids[key] = {
-        #         "issue":
-        #         f'If "{Col.SCORING_CODE}" is blank, "{Col.SCORING_PENALTY_OR_REDRESS}" should be blank too!',
-        #         "mask":
-        #         mask_empty,
-        #         "report_cols": ([
-        #             Col.SAIL_NO, Col.SCORING_CODE,
-        #             Col.SCORING_PENALTY_OR_REDRESS
-        #         ])
-        #     }
-        # ==============================================================
-        # For each SCORING_CODE check if other data matches a valid entry:
+        # Check Col.SCORING_PENALTY_OR_REDRESS values make sense:
         rules.extend([
             self.make_penalty_rule(code, spec.scoring_penalty_req)
             for code, spec in ALL_INPUT_CODE_SPECS.items()
         ])
 
-        # for code, spec in ALL_INPUT_CODE_SPECS.items():
-        #     mask_code = self.df[Col.SCORING_CODE] == code
-
-        #     if spec.scoring_penalty_req == ScoringPenaltyRequirement.NEGATIVE_REQUIRED:
-        #         penalties_num = pd.Series(
-        #             pd.to_numeric(penalties, errors="coerce"))
-        #         key = f"{code}_NEGATIVE_REQUIRED"
-        #         invalids[key] = {
-        #             "issue":
-        #             f'"{code}" requires a negative "{Col.SCORING_PENALTY_OR_REDRESS}" value!',
-        #             "mask":
-        #             mask_code & (penalties_num.isna() | (penalties_num >= 0)),
-        #             "report_cols": ([
-        #                 Col.SAIL_NO, Col.SCORING_CODE,
-        #                 Col.SCORING_PENALTY_OR_REDRESS
-        #             ])
-        #         }
-
-        #     elif spec.scoring_penalty_req == ScoringPenaltyRequirement.POSITIVE_REQUIRED:
-        #         penalties_num = pd.Series(
-        #             pd.to_numeric(penalties, errors="coerce"))
-        #         key = f"{code}_POSITIVE_REQUIRED"
-        #         invalids[key] = {
-        #             "issue":
-        #             f'"{code}" requires a positive "{Col.SCORING_PENALTY_OR_REDRESS}" value!',
-        #             "mask":
-        #             mask_code & (penalties_num.isna() |
-        #                          (penalties_num <= 0)),  # error condition.
-        #             "report_cols": ([
-        #                 Col.SAIL_NO, Col.SCORING_CODE,
-        #                 Col.SCORING_PENALTY_OR_REDRESS
-        #             ])
-        #         }
-
-        #     elif spec.scoring_penalty_req == ScoringPenaltyRequirement.NONE_ALLOWED:
-        #         key = f"{code}_NONE_ALLOWED"
-        #         invalids[key] = {
-        #             "issue":
-        #             f'"{Col.SCORING_PENALTY_OR_REDRESS}" should be empty for "{code}"!',
-        #             "mask":
-        #             mask_code & penalties.notna(),
-        #             "report_cols": ([
-        #                 Col.SAIL_NO, Col.SCORING_CODE,
-        #                 Col.SCORING_PENALTY_OR_REDRESS
-        #             ])
-        #         }
         # ==============================================================
         for code, spec in ALL_INPUT_CODE_SPECS.items():
             if spec.times_req == ValidTimeRequirement.FORBIDDEN:
@@ -359,7 +292,9 @@ class RaceSheet(Sheet):
                         report_cols=[
                             Col.SAIL_NO, Col.FINISH_TIME, Col.ELAPSED_TIME,
                             Col.SCORING_CODE
-                        ]))
+                        ],
+                        severity=Severity.WARNING,
+                    ))
             elif spec.times_req == ValidTimeRequirement.REQUIRED:
                 rules.append(
                     ValidationRule(
@@ -372,34 +307,11 @@ class RaceSheet(Sheet):
                         report_cols=[
                             Col.SAIL_NO, Col.START_TIME, Col.FINISH_TIME,
                             Col.ELAPSED_TIME, Col.SCORING_CODE
-                        ]))
+                        ],
+                        severity=Severity.WARNING,
+                    ))
 
-            # if spec.times_req == ValidTimeRequirement.FORBIDDEN:
-            #     key = f"{code}_FORBIDDEN"
-            #     invalids[key] = {
-            #         "issue":
-            #         f'"{code}" requires blank "{Col.FINISH_TIME}" and "{Col.ELAPSED_TIME}" values!',
-            #         "mask":
-            #         mask_code &
-            #         (self.df[Col.FINISH_TIME].notna()
-            #          | self.df[Col.ELAPSED_TIME].notna()),  # error condition.
-            #         "report_cols": ([
-            #             Col.SAIL_NO, Col.FINISH_TIME, Col.ELAPSED_TIME,
-            #             Col.SCORING_CODE
-            #         ])
-            #     }
-            # if spec.times_req == ValidTimeRequirement.REQUIRED:
-            #     key = f"{code}_REQUIRED"
-            #     invalids[key] = {
-            #         "issue":
-            #         f'"{code}" requires a proper "{Col.START_TIME}" and "{Col.FINISH_TIME}";\nOR "{Col.ELAPSED_TIME}" values!',
-            #         "mask":
-            #         mask_code & ~mask_valid_time,  # error condition.
-            #         "report_cols": ([
-            #             Col.SAIL_NO, Col.START_TIME, Col.FINISH_TIME,
-            #             Col.ELAPSED_TIME, Col.SCORING_CODE
-            #         ])
-            #     }
+        # ==============================================================
         # Check Blank field for Col.SCORING_CODE has valid time data:
         rules.append(
             ValidationRule(
@@ -412,202 +324,192 @@ class RaceSheet(Sheet):
                     Col.SAIL_NO, Col.START_TIME, Col.FINISH_TIME,
                     Col.ELAPSED_TIME, Col.SCORING_CODE,
                     Col.SCORING_PENALTY_OR_REDRESS
-                ]))
-        # mask_code = self.df[Col.SCORING_CODE].isna()
-        # key = f"NA"
-        # invalids[key] = {
-        #     "issue":
-        #     f'This entry requires a proper:\n'
-        #     f'"{Col.START_TIME}" and "{Col.FINISH_TIME}"; OR "{Col.ELAPSED_TIME}";\nOR a "DNC", "DNF" or similar "{Col.SCORING_CODE}"!',
-        #     "mask":
-        #     mask_code & ~mask_valid_time,  # error condition.
-        #     "report_cols": ([
-        #         Col.SAIL_NO, Col.START_TIME, Col.FINISH_TIME, Col.ELAPSED_TIME,
-        #         Col.SCORING_CODE, Col.SCORING_PENALTY_OR_REDRESS
-        #     ])
-        # }
+                ],
+                severity=Severity.WARNING,
+            ))
+
         # ==============================================================
         self.validate_with_rules(rules)
         return
 
-    def validate_scoring_codes_penalties_times_OLD(self):
-        """Ensure the SCORING_CODE and SCORING_PENALTY_OR_REDRESS and
-        Col.FINISH_TIME OR `Col.ELAPSED_TIME` are a valid match.
-        Assumes codes are valid.
-        Assumes START_TIME is filled into all rows.
-        """
-        # Fill times and ensure correct types:
-        # Force fill whole column:
-        self.df[Col.RACE_NAME] = self.df[Col.RACE_NAME].iloc[0]
-        self.df[Col.START_DATE] = self.df[Col.START_DATE].iloc[
-            0]  # force fill whole column.
-        # FIXME: Still have problems if Col.START_TIME = None, NA... Its type is wrong. 2026-02-26 17:39
-        first = self.df[Col.START_TIME].iloc[0]
-        if pd.notna(first):  # ensure type doesn't change to datetime on fill.
-            self.df[Col.START_TIME] = first
-        self.df[Col.START_TIME] = pd.to_timedelta(
-            self.df[Col.START_TIME], errors="coerce")  # pyright: ignore
-        self.df[Col.FINISH_TIME] = pd.to_timedelta(
-            self.df[Col.FINISH_TIME], errors="coerce")  # pyright: ignore
-        self.df[Col.ELAPSED_TIME] = pd.to_timedelta(
-            self.df[Col.ELAPSED_TIME], errors="coerce")  # pyright: ignore
-        # ==============================================================
-        # codes = self.df[Col.SCORING_CODE]
-        penalties = self.df[Col.SCORING_PENALTY_OR_REDRESS]
-        invalids: dict[str, dict] = {}
+    # def validate_scoring_codes_penalties_times_OLD(self):
+    #     """Ensure the SCORING_CODE and SCORING_PENALTY_OR_REDRESS and
+    #     Col.FINISH_TIME OR `Col.ELAPSED_TIME` are a valid match.
+    #     Assumes codes are valid.
+    #     Assumes START_TIME is filled into all rows.
+    #     """
+    #     # Fill times and ensure correct types:
+    #     # Force fill whole column:
+    #     self.df[Col.RACE_NAME] = self.df[Col.RACE_NAME].iloc[0]
+    #     self.df[Col.START_DATE] = self.df[Col.START_DATE].iloc[
+    #         0]  # force fill whole column.
+    #     # FIXME: Still have problems if Col.START_TIME = None, NA... Its type is wrong. 2026-02-26 17:39
+    #     first = self.df[Col.START_TIME].iloc[0]
+    #     if pd.notna(first):  # ensure type doesn't change to datetime on fill.
+    #         self.df[Col.START_TIME] = first
+    #     self.df[Col.START_TIME] = pd.to_timedelta(
+    #         self.df[Col.START_TIME], errors="coerce")  # pyright: ignore
+    #     self.df[Col.FINISH_TIME] = pd.to_timedelta(
+    #         self.df[Col.FINISH_TIME], errors="coerce")  # pyright: ignore
+    #     self.df[Col.ELAPSED_TIME] = pd.to_timedelta(
+    #         self.df[Col.ELAPSED_TIME], errors="coerce")  # pyright: ignore
+    #     # ==============================================================
+    #     # codes = self.df[Col.SCORING_CODE]
+    #     penalties = self.df[Col.SCORING_PENALTY_OR_REDRESS]
+    #     invalids: dict[str, dict] = {}
 
-        # ==============================================================
-        code = self.df[Col.SCORING_CODE]
-        mask_invalid_code = (code.notna()
-                             & ~code.isin(scoring_codes(is_RRS_only=False)))
-        if mask_invalid_code.any():
-            key = f"UNRECOGNISED"
-            invalids[key] = {
-                "issue": f'Unrecoginsed "{Col.SCORING_CODE}"!',
-                "mask": mask_invalid_code,
-                "report_cols": ([Col.SAIL_NO, Col.SCORING_CODE])
-            }
+    #     # ==============================================================
+    #     code = self.df[Col.SCORING_CODE]
+    #     mask_invalid_code = (code.notna()
+    #                          & ~code.isin(scoring_codes(is_RRS_only=False)))
+    #     if mask_invalid_code.any():
+    #         key = f"UNRECOGNISED"
+    #         invalids[key] = {
+    #             "issue": f'Unrecoginsed "{Col.SCORING_CODE}"!',
+    #             "mask": mask_invalid_code,
+    #             "report_cols": ([Col.SAIL_NO, Col.SCORING_CODE])
+    #         }
 
-        # Note: We expect Col.START_TIME has been filled!
-        mask_valid_time = ((self.df[Col.FINISH_TIME].notna()
-                            & self.df[Col.START_TIME].notna())
-                           | self.df[Col.ELAPSED_TIME].notna())
-        # ==============================================================
-        # Check when matching values should be empty:
-        mask_empty = (self.df[Col.SCORING_CODE].isna()
-                      & self.df[Col.SCORING_PENALTY_OR_REDRESS].notna())
-        if mask_empty.any():
-            key = "BLANK_EXPECTED"
-            invalids[key] = {
-                "issue":
-                f'If "{Col.SCORING_CODE}" is blank, "{Col.SCORING_PENALTY_OR_REDRESS}" should be blank too!',
-                "mask":
-                mask_empty,
-                "report_cols": ([
-                    Col.SAIL_NO, Col.SCORING_CODE,
-                    Col.SCORING_PENALTY_OR_REDRESS
-                ])
-            }
-        # ==============================================================
-        # For each SCORING_CODE check if other data matches a valid entry:
-        for code, spec in ALL_INPUT_CODE_SPECS.items():
-            mask_code = self.df[Col.SCORING_CODE] == code
+    #     # Note: We expect Col.START_TIME has been filled!
+    #     mask_valid_time = ((self.df[Col.FINISH_TIME].notna()
+    #                         & self.df[Col.START_TIME].notna())
+    #                        | self.df[Col.ELAPSED_TIME].notna())
+    #     # ==============================================================
+    #     # Check when matching values should be empty:
+    #     mask_empty = (self.df[Col.SCORING_CODE].isna()
+    #                   & self.df[Col.SCORING_PENALTY_OR_REDRESS].notna())
+    #     if mask_empty.any():
+    #         key = "BLANK_EXPECTED"
+    #         invalids[key] = {
+    #             "issue":
+    #             f'If "{Col.SCORING_CODE}" is blank, "{Col.SCORING_PENALTY_OR_REDRESS}" should be blank too!',
+    #             "mask":
+    #             mask_empty,
+    #             "report_cols": ([
+    #                 Col.SAIL_NO, Col.SCORING_CODE,
+    #                 Col.SCORING_PENALTY_OR_REDRESS
+    #             ])
+    #         }
+    #     # ==============================================================
+    #     # For each SCORING_CODE check if other data matches a valid entry:
+    #     for code, spec in ALL_INPUT_CODE_SPECS.items():
+    #         mask_code = self.df[Col.SCORING_CODE] == code
 
-            if spec.scoring_penalty_req == ScoringPenaltyRequirement.NEGATIVE_REQUIRED:
-                penalties_num = pd.Series(
-                    pd.to_numeric(penalties, errors="coerce"))
-                key = f"{code}_NEGATIVE_REQUIRED"
-                invalids[key] = {
-                    "issue":
-                    f'"{code}" requires a negative "{Col.SCORING_PENALTY_OR_REDRESS}" value!',
-                    "mask":
-                    mask_code & (penalties_num.isna() | (penalties_num >= 0)),
-                    "report_cols": ([
-                        Col.SAIL_NO, Col.SCORING_CODE,
-                        Col.SCORING_PENALTY_OR_REDRESS
-                    ])
-                }
+    #         if spec.scoring_penalty_req == ScoringPenaltyRequirement.NEGATIVE_REQUIRED:
+    #             penalties_num = pd.Series(
+    #                 pd.to_numeric(penalties, errors="coerce"))
+    #             key = f"{code}_NEGATIVE_REQUIRED"
+    #             invalids[key] = {
+    #                 "issue":
+    #                 f'"{code}" requires a negative "{Col.SCORING_PENALTY_OR_REDRESS}" value!',
+    #                 "mask":
+    #                 mask_code & (penalties_num.isna() | (penalties_num >= 0)),
+    #                 "report_cols": ([
+    #                     Col.SAIL_NO, Col.SCORING_CODE,
+    #                     Col.SCORING_PENALTY_OR_REDRESS
+    #                 ])
+    #             }
 
-            elif spec.scoring_penalty_req == ScoringPenaltyRequirement.POSITIVE_REQUIRED:
-                penalties_num = pd.Series(
-                    pd.to_numeric(penalties, errors="coerce"))
-                key = f"{code}_POSITIVE_REQUIRED"
-                invalids[key] = {
-                    "issue":
-                    f'"{code}" requires a positive "{Col.SCORING_PENALTY_OR_REDRESS}" value!',
-                    "mask":
-                    mask_code & (penalties_num.isna() |
-                                 (penalties_num <= 0)),  # error condition.
-                    "report_cols": ([
-                        Col.SAIL_NO, Col.SCORING_CODE,
-                        Col.SCORING_PENALTY_OR_REDRESS
-                    ])
-                }
+    #         elif spec.scoring_penalty_req == ScoringPenaltyRequirement.POSITIVE_REQUIRED:
+    #             penalties_num = pd.Series(
+    #                 pd.to_numeric(penalties, errors="coerce"))
+    #             key = f"{code}_POSITIVE_REQUIRED"
+    #             invalids[key] = {
+    #                 "issue":
+    #                 f'"{code}" requires a positive "{Col.SCORING_PENALTY_OR_REDRESS}" value!',
+    #                 "mask":
+    #                 mask_code & (penalties_num.isna() |
+    #                              (penalties_num <= 0)),  # error condition.
+    #                 "report_cols": ([
+    #                     Col.SAIL_NO, Col.SCORING_CODE,
+    #                     Col.SCORING_PENALTY_OR_REDRESS
+    #                 ])
+    #             }
 
-            elif spec.scoring_penalty_req == ScoringPenaltyRequirement.NONE_ALLOWED:
-                key = f"{code}_NONE_ALLOWED"
-                invalids[key] = {
-                    "issue":
-                    f'"{Col.SCORING_PENALTY_OR_REDRESS}" should be empty for "{code}"!',
-                    "mask":
-                    mask_code & penalties.notna(),
-                    "report_cols": ([
-                        Col.SAIL_NO, Col.SCORING_CODE,
-                        Col.SCORING_PENALTY_OR_REDRESS
-                    ])
-                }
-            # ==============================================================
-            if spec.times_req == ValidTimeRequirement.FORBIDDEN:
-                key = f"{code}_FORBIDDEN"
-                invalids[key] = {
-                    "issue":
-                    f'"{code}" requires blank "{Col.FINISH_TIME}" and "{Col.ELAPSED_TIME}" values!',
-                    "mask":
-                    mask_code &
-                    (self.df[Col.FINISH_TIME].notna()
-                     | self.df[Col.ELAPSED_TIME].notna()),  # error condition.
-                    "report_cols": ([
-                        Col.SAIL_NO, Col.FINISH_TIME, Col.ELAPSED_TIME,
-                        Col.SCORING_CODE
-                    ])
-                }
-            if spec.times_req == ValidTimeRequirement.REQUIRED:
-                key = f"{code}_REQUIRED"
-                invalids[key] = {
-                    "issue":
-                    f'"{code}" requires a proper "{Col.START_TIME}" and "{Col.FINISH_TIME}";\nOR "{Col.ELAPSED_TIME}" values!',
-                    "mask":
-                    mask_code & ~mask_valid_time,  # error condition.
-                    "report_cols": ([
-                        Col.SAIL_NO, Col.START_TIME, Col.FINISH_TIME,
-                        Col.ELAPSED_TIME, Col.SCORING_CODE
-                    ])
-                }
-        # Check Blank field for Col.SCORING_CODE has valid time data:
-        mask_code = self.df[Col.SCORING_CODE].isna()
-        key = f"NA"
-        invalids[key] = {
-            "issue":
-            f'This entry requires a proper:\n'
-            f'"{Col.START_TIME}" and "{Col.FINISH_TIME}"; OR "{Col.ELAPSED_TIME}";\nOR a "DNC", "DNF" or similar "{Col.SCORING_CODE}"!',
-            "mask":
-            mask_code & ~mask_valid_time,  # error condition.
-            "report_cols": ([
-                Col.SAIL_NO, Col.START_TIME, Col.FINISH_TIME, Col.ELAPSED_TIME,
-                Col.SCORING_CODE, Col.SCORING_PENALTY_OR_REDRESS
-            ])
-        }
-        # ==============================================================
-        # Build an error dataframe for each category of error found:
-        error_dfs = []
+    #         elif spec.scoring_penalty_req == ScoringPenaltyRequirement.NONE_ALLOWED:
+    #             key = f"{code}_NONE_ALLOWED"
+    #             invalids[key] = {
+    #                 "issue":
+    #                 f'"{Col.SCORING_PENALTY_OR_REDRESS}" should be empty for "{code}"!',
+    #                 "mask":
+    #                 mask_code & penalties.notna(),
+    #                 "report_cols": ([
+    #                     Col.SAIL_NO, Col.SCORING_CODE,
+    #                     Col.SCORING_PENALTY_OR_REDRESS
+    #                 ])
+    #             }
+    #         # ==============================================================
+    #         if spec.times_req == ValidTimeRequirement.FORBIDDEN:
+    #             key = f"{code}_FORBIDDEN"
+    #             invalids[key] = {
+    #                 "issue":
+    #                 f'"{code}" requires blank "{Col.FINISH_TIME}" and "{Col.ELAPSED_TIME}" values!',
+    #                 "mask":
+    #                 mask_code &
+    #                 (self.df[Col.FINISH_TIME].notna()
+    #                  | self.df[Col.ELAPSED_TIME].notna()),  # error condition.
+    #                 "report_cols": ([
+    #                     Col.SAIL_NO, Col.FINISH_TIME, Col.ELAPSED_TIME,
+    #                     Col.SCORING_CODE
+    #                 ])
+    #             }
+    #         if spec.times_req == ValidTimeRequirement.REQUIRED:
+    #             key = f"{code}_REQUIRED"
+    #             invalids[key] = {
+    #                 "issue":
+    #                 f'"{code}" requires a proper "{Col.START_TIME}" and "{Col.FINISH_TIME}";\nOR "{Col.ELAPSED_TIME}" values!',
+    #                 "mask":
+    #                 mask_code & ~mask_valid_time,  # error condition.
+    #                 "report_cols": ([
+    #                     Col.SAIL_NO, Col.START_TIME, Col.FINISH_TIME,
+    #                     Col.ELAPSED_TIME, Col.SCORING_CODE
+    #                 ])
+    #             }
+    #     # Check Blank field for Col.SCORING_CODE has valid time data:
+    #     mask_code = self.df[Col.SCORING_CODE].isna()
+    #     key = f"NA"
+    #     invalids[key] = {
+    #         "issue":
+    #         f'This entry requires a proper:\n'
+    #         f'"{Col.START_TIME}" and "{Col.FINISH_TIME}"; OR "{Col.ELAPSED_TIME}";\nOR a "DNC", "DNF" or similar "{Col.SCORING_CODE}"!',
+    #         "mask":
+    #         mask_code & ~mask_valid_time,  # error condition.
+    #         "report_cols": ([
+    #             Col.SAIL_NO, Col.START_TIME, Col.FINISH_TIME, Col.ELAPSED_TIME,
+    #             Col.SCORING_CODE, Col.SCORING_PENALTY_OR_REDRESS
+    #         ])
+    #     }
+    #     # ==============================================================
+    #     # Build an error dataframe for each category of error found:
+    #     error_dfs = []
 
-        for rule_key, rule in invalids.items():
-            mask = rule["mask"]  # apply mask
-            if not mask.any():
-                continue  # skip rules with no violations
-            df_invalids = self.df.loc[mask, rule["report_cols"]].copy()
-            df_invalids["error_id"] = rule_key
-            df_invalids[Col.ISSUE] = rule["issue"]
-            error_dfs.append(df_invalids)
+    #     for rule_key, rule in invalids.items():
+    #         mask = rule["mask"]  # apply mask
+    #         if not mask.any():
+    #             continue  # skip rules with no violations
+    #         df_invalids = self.df.loc[mask, rule["report_cols"]].copy()
+    #         df_invalids["error_id"] = rule_key
+    #         df_invalids[Col.ISSUE] = rule["issue"]
+    #         error_dfs.append(df_invalids)
 
-        if error_dfs:
-            df_errors = pd.concat(error_dfs, ignore_index=True)
-            ordered_cols = [
-                col for col in self.df.columns if col in df_errors.columns
-            ]
-            if Col.ISSUE in df_errors.columns:
-                ordered_cols.append(Col.ISSUE)
-            df_errors = pd.DataFrame(df_errors[ordered_cols])
-            logger.debug("Probable incorrect entries:\n")
-            table_str, _ = issue_table(df_errors)
-            raise SheetError(
-                "Probable incorrect or conflicting race entry data:\n"
-                "  Please fix and try again.\n" + table_str,
-                workbook_name=self.workbook_name,
-                sheet_name=self.sheet_name)
-        else:
-            df_errors = pd.DataFrame()  # no errors
-        return
+    #     if error_dfs:
+    #         df_errors = pd.concat(error_dfs, ignore_index=True)
+    #         ordered_cols = [
+    #             col for col in self.df.columns if col in df_errors.columns
+    #         ]
+    #         if Col.ISSUE in df_errors.columns:
+    #             ordered_cols.append(Col.ISSUE)
+    #         df_errors = pd.DataFrame(df_errors[ordered_cols])
+    #         logger.debug("Probable incorrect entries:\n")
+    #         table_str, _ = issue_table(df_errors)
+    #         raise SheetError(
+    #             "Probable incorrect or conflicting race entry data:\n"
+    #             "  Please fix and try again.\n" + table_str,
+    #             workbook_name=self.workbook_name,
+    #             sheet_name=self.sheet_name)
+    #     else:
+    #         df_errors = pd.DataFrame()  # no errors
+    #     return
 
     def validate_race(self):
         """Try to do minimal validate and fast fail on error.
@@ -787,7 +689,7 @@ class RaceSheet(Sheet):
                     Col.START_DATE: race_meta[Col.START_DATE],
                     Col.START_TIME: race_meta[Col.START_TIME],
                     Col.SAIL_NO: sail_nos,
-                    # For NaT to be right type do this trick:
+                    # For NaT to be the right type do this trick:
                     Col.ELAPSED_TIME: pd.Series([pd.NaT]*len(sail_nos), dtype="timedelta64[ns]"), # trick to get NaTs.
                     Col.ELAPSED: np.nan,
                     Col.SCORING_CODE: RRS_CODE_SPECS["DNC"].code,
