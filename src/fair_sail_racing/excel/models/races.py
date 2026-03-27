@@ -80,6 +80,7 @@ class RaceSheet(Sheet):
 
     def validate_pre_normalisation(self):
         """Validate the sheet BEFORE normalisation.
+        e.g. check SAIL_NO data is correct for ID creation.
         For exmaple: Check for scoring_codes in wrong columns or weird strings.
         """
         all_codes = scoring_codes(is_RRS_only=False)
@@ -90,6 +91,28 @@ class RaceSheet(Sheet):
             self.df, [Col.SCORING_PENALTY_OR_REDRESS], all_codes)
         # --------------------------------------------------------------
         rules = [
+            # Basic check because unique ID is built on SAIL_NO:
+            ValidationRule(
+                id=Col.SAIL_NO + " DUPLICATE",
+                mask=lambda df: (df[Col.SAIL_NO].astype(str).str.strip().
+                                 duplicated(keep=False)),
+                issue=f'Duplicate "{Col.SAIL_NO}".',
+                report_cols=[
+                    Col.SAIL_NO, Col.FINISH_TIME, Col.ELAPSED_TIME,
+                    Col.SCORING_CODE, Col.SCORING_PENALTY_OR_REDRESS
+                ],
+                severity=Severity.ERROR,
+            ),
+            ValidationRule(
+                id=Col.SAIL_NO + " MISSING",
+                mask=lambda df: (pd.Series(df[Col.SAIL_NO].isna())),
+                issue=f'Missing "{Col.SAIL_NO}".',
+                report_cols=[
+                    Col.SAIL_NO, Col.FINISH_TIME, Col.ELAPSED_TIME,
+                    Col.SCORING_CODE, Col.SCORING_PENALTY_OR_REDRESS
+                ],
+                severity=Severity.ERROR,
+            ),
             ValidationRule(
                 id=f"{Col.SCORING_CODE}_WRONG_COLUMN",
                 mask=lambda df:
@@ -130,23 +153,23 @@ class RaceSheet(Sheet):
         return
 
     def validate_extra(self):
-        rules = [
-            ValidationRule(
-                id=Col.SAIL_NO + "_Duplicate",
-                mask=lambda df: (df[Col.SAIL_NO].duplicated(keep=False)),
-                issue=f'Duplicate "{Col.SAIL_NO}".',
-                report_cols=[Col.SAIL_NO],
-                severity=Severity.ERROR,
-            ),
-            ValidationRule(
-                id="Missing",
-                mask=lambda df: (pd.Series(df[Col.SAIL_NO].isna())),
-                issue=f'Missing "{Col.SAIL_NO}".',
-                report_cols=[Col.SAIL_NO],
-                severity=Severity.ERROR,
-            ),
-        ]
-        self.validate_with_rules(rules)
+        # rules = [
+        #     ValidationRule(
+        #         id=Col.SAIL_NO + " DUPLICATE",
+        #         mask=lambda df: (df[Col.SAIL_NO].duplicated(keep=False)),
+        #         issue=f'Duplicate "{Col.SAIL_NO}".',
+        #         report_cols=[Col.SAIL_NO],
+        #         severity=Severity.ERROR,
+        #     ),
+        #     ValidationRule(
+        #         id=Col.SAIL_NO + " MISSING",
+        #         mask=lambda df: (pd.Series(df[Col.SAIL_NO].isna())),
+        #         issue=f'Missing "{Col.SAIL_NO}".',
+        #         report_cols=[Col.SAIL_NO],
+        #         severity=Severity.ERROR,
+        #     ),
+        # ]
+        # self.validate_with_rules(rules)
         # --------------------------------------------------------------
         self.validate_scoring_codes_penalties_times()
         self.validate_race()

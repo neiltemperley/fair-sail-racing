@@ -18,7 +18,7 @@ from .styling.rules import apply_formatters
 # ##############################################################
 logger = logging.getLogger(__name__)
 handler = logging.StreamHandler(sys.stdout)
-formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
+formatter_str: str = '%(levelname)-8s:%(pathname)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
@@ -131,7 +131,7 @@ class Exporter:
         return df_races_annotated
 
     def build_competitors_races_frame(self,
-        df_competitors: pd.DataFrame,
+        df_registered_competitors: pd.DataFrame,
         df_races: pd.DataFrame,
         table_spec: HtmlTableSpec,
     ) -> pd.DataFrame:
@@ -150,6 +150,7 @@ class Exporter:
         :returns: Multi-index results frame with competitors and races ready for styling.
 
         """
+        assert not df_registered_competitors.empty, "Empty competitors dataframe!"
         race_colspecs = {
             c: HTML_COLUMN_SPECS[c]
             for c in (table_spec.race_cols or []) if c in df_races.columns
@@ -159,10 +160,10 @@ class Exporter:
         #     for c in table_spec.competitor_cols if c in df_competitors.columns
         # }
 
-        df_competitors = df_competitors.copy()  # don't trash competitors
+        df_registered_competitors = df_registered_competitors.copy()  # don't trash competitors
         competitor_cols: list[str] = [
             c for c in (table_spec.competitor_cols or [])
-            if c in df_competitors.columns
+            if c in df_registered_competitors.columns
         ]
         races_cols: list[str] = [
             c for c in (table_spec.race_cols or []) if c in df_races.columns
@@ -211,7 +212,7 @@ class Exporter:
             [(f"R{race}", metric) for race, metric in df_pivot.columns],
             names=df_pivot.columns.names)
         # --------------------------------------------------------------
-        df_meta = df_competitors.loc[:, list(competitor_cols)]
+        df_meta = df_registered_competitors.loc[:, list(competitor_cols)]
         assert not df_meta.empty, "No matching competitor data found."
         # Convert flat competitor columns to MultiIndex for easy join to races:
         df_meta.columns = pd.MultiIndex.from_tuples([(Col.COMPETITOR_GROUP, col)

@@ -1,13 +1,10 @@
 # validation/rules.py
 
 from dataclasses import dataclass
-from typing import Callable
-import pandas as pd
 from enum import Enum, auto
-
 from typing import Callable
 
-Mask = Callable[[pd.DataFrame], pd.Series | bool]  # pyright: ignore
+import pandas as pd
 
 # class TimeClass(Enum):
 #     """Used to classify time cells.
@@ -23,11 +20,15 @@ class Severity(Enum):
     WARNING = auto()  # continue with warning.
 
 
+Mask = Callable[[pd.DataFrame], pd.Series | bool]  # pyright: ignore
+
+
 @dataclass
 class ValidationRule:
     """Rule to validate a worksheet."""
     id: str
-    mask: Mask  # Callable[[pd.DataFrame], pd.Series]
+    # Series indicates row level issue. A single bool indicates a Sheet-level issue:
+    mask: Mask
     issue: str
     report_cols: list[str]
     severity: Severity = Severity.ERROR

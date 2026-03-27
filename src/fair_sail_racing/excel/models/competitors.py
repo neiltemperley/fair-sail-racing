@@ -44,7 +44,9 @@ class CompetitorsSheet(Sheet):
 
     def __post_init__(self):
         # logger.debug(f'self.df \t= \n{self.df}')
-        super().__post_init__()  # do normalisation and validation
+        self.validate_pre_normalisation()
+        # Do basic normalisation and validation
+        super().__post_init__()
 
         self.process()  # creates ID.
 
@@ -70,6 +72,37 @@ class CompetitorsSheet(Sheet):
                    SPEC=COMPETITORS,
                    yardsticks=yardsticks)
 
+    def validate_pre_normalisation(self):
+        """Basic validation of the sheet BEFORE normalisation.
+        e.g. check SAIL_NO data is correct for ID creation.
+        """
+        rules = [
+            # Basic check because unique ID is built on SAIL_NO:
+            ValidationRule(
+                id=Col.SAIL_NO + " DUPLICATE",
+                mask=lambda df: (df[Col.SAIL_NO].astype(str).str.strip().
+                                 duplicated(keep=False)),
+                issue=f'Duplicate "{Col.SAIL_NO}".',
+                report_cols=[
+                    Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.CLUB,
+                    Col.REGISTERED
+                ],
+                severity=Severity.ERROR,
+            ),
+            ValidationRule(
+                id=Col.SAIL_NO + " MISSING",
+                mask=lambda df: (pd.Series(df[Col.SAIL_NO].isna())),
+                issue=f'Missing "{Col.SAIL_NO}".',
+                report_cols=[
+                    Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.CLUB,
+                    Col.REGISTERED
+                ],
+                severity=Severity.ERROR,
+            ),
+        ]
+        self.validate_with_rules(rules)
+        return
+
     def validate(self):
         """Called by super().__post_init__()
 
@@ -82,17 +115,17 @@ class CompetitorsSheet(Sheet):
         self.validate_extra()
 
         # self.validate_pre_series_handicap_confidences()
-        logger.warning('FIXME: Temp ignored.')
-        include_mask = self.df[Col.REGISTERED] == True
-        if False and not include_mask.any():
-            logger.error(
-                f'No Competitors included!  Competitors = \n{self.df}')
-            raise SheetError(
-                f'No Competitors indicated as registered for this event in column "{Col.REGISTERED.value}"!'
-                f'  Put a "Yes" in column "{Col.REGISTERED.value}" for every boat competing in this event.',
-                workbook_name=self.workbook_name,
-                sheet_name=self.sheet_name,
-            )
+        # logger.warning('FIXME: Temp ignored.')
+        # include_mask = self.df[Col.REGISTERED] == True
+        # if False and not include_mask.any():
+        #     logger.error(
+        #         f'No Competitors included!  Competitors = \n{self.df}')
+        #     raise SheetError(
+        #         f'No Competitors indicated as registered for this event in column "{Col.REGISTERED.value}"!'
+        #         f'  Put a "Yes" in column "{Col.REGISTERED.value}" for every boat competing in this event.',
+        #         workbook_name=self.workbook_name,
+        #         sheet_name=self.sheet_name,
+        #     )
 
     def validate_yardsticks(self):
 
@@ -288,20 +321,6 @@ class CompetitorsSheet(Sheet):
             logger.debug(f'self.df \t= \n{self.df}')
         rules = [
             ValidationRule(
-                id=Col.SAIL_NO + " DUPLICATE",
-                mask=lambda df: (df[Col.SAIL_NO].duplicated(keep=False)),
-                issue=f'Duplicate "{Col.SAIL_NO}".',
-                report_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW],
-                severity=Severity.ERROR,
-            ),
-            ValidationRule(
-                id=Col.SAIL_NO + " MISSING",
-                mask=lambda df: (pd.Series(df[Col.SAIL_NO].isna())),
-                issue=f'Missing "{Col.SAIL_NO}".',
-                report_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW],
-                severity=Severity.ERROR,
-            ),
-            ValidationRule(
                 id=Confidence.ZERO,
                 mask=lambda df:
                 ((df[Col.PRE_SERIES_HANDICAP_CONFIDENCE] == Confidence.ZERO)
@@ -315,8 +334,6 @@ class CompetitorsSheet(Sheet):
                 ],
                 severity=Severity.ERROR,
             ),
-
-            # Example softer rule
             ValidationRule(
                 id="SUSPICIOUS_HIGH_HANDICAP",
                 mask=lambda df: df[Col.PRE_SERIES_HANDICAP] > 1.2,
@@ -329,13 +346,13 @@ class CompetitorsSheet(Sheet):
             # Sheet-level validation rule.
             ValidationRule(
                 id="NO_REGISTERED_COMPETITORS",
-                # Single bool for the whole sheet, True if no registered competitors:
+                # Single bool indicates for whole sheet, True if no registered competitors:
                 mask=lambda df: not df[Col.REGISTERED].any(), # type: ignore 
                 issue=
                 f'No Competitors indicated as registered for this event in column "{Col.REGISTERED.value}"!\n'
                 f'  Put a "Yes" in column "{Col.REGISTERED.value}" for every boat competing in this event.',
                 report_cols=[],
-                severity=Severity.WARNING,
+                severity=Severity.ERROR, # program will crash later if we proceed.
             ),
         ]
 
