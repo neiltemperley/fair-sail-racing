@@ -115,13 +115,14 @@ def calc_series(
     # Code safety check:
     check_duplicates(HTML_COLUMN_SPECS)
     logger.warning('FIXME: Check behaviour when excel file is missing. 2026-03-25 10:31')
+    logger.warning('FIXME: Check scratch sheet Discards.  Names.')
 
     # try:
     series = Series(race_series_workbook=input, run_context=run_context)
     series.calc_races_with_handicap(
         ProgressiveEMAHandicap(
             series.df_competitors,
-            series.handicap_settings.df[Col.HANDICAP_BLENDING_BALANCE].iloc[0]))
+            series.handicap_settings.df_validated[Col.HANDICAP_BLENDING_BALANCE].iloc[0]))
     #series.score_series()
     # ==============================================================
     # Basic exports

@@ -31,8 +31,8 @@ class ScratchSettingsSheet(Sheet):
     def __post_init__(self):
         self.validate_pre_normalisation()
         super().__post_init__()  # do normalisation and validation
-        self.validate_extra()
-        self.process()
+        self.df_validated = self.validate_extra()
+        self.df_validated = self.process()
         if logger.level == logging.DEBUG:
             self.print_discards()
 
@@ -89,27 +89,28 @@ class ScratchSettingsSheet(Sheet):
         #         severity=Severity.WARNING,
         #     ),
         # ]
-        # run_validation(self, rules, strict=False)
+        # run_validation(self, df_raw, rules, strict=False)
         return
 
-    def validate_extra(self):
-        required_numeric = [
-            "Up to and including Race",
-            "Discards",
-        ]
+    def validate_extra(self) -> pd.DataFrame:
+        df_validated = self.df_validated.copy()
+        required_numeric = [Col.UP_TO_INCLUDING_RACE, Col.DISCARDS]
         # Drop rows missing required numeric data
-        self.df = self.df.dropna(subset=required_numeric)
+        df_validated = df_validated.dropna(subset=required_numeric)
         for col in required_numeric:
-            self.df[col] = pd.to_numeric(self.df[col], errors="coerce")
+            df_validated[col] = pd.to_numeric(df_validated[col],
+                                              errors="coerce")
         # Convert only numeric columns
-        self.df[required_numeric] = self.df[required_numeric].astype(int)
+        df_validated[required_numeric] = df_validated[required_numeric].astype(
+            int)
         # Sort by race number
-        self.df = self.df.sort_values("Up to and including Race")
+        df_validated = df_validated.sort_values(Col.UP_TO_INCLUDING_RACE)
+        return df_validated
 
     def process(self) -> pd.DataFrame:
         """After validation create extra data column.
             """
-        return self.df
+        return self.df_validated
 
     def get_discards_allowed(
         self,
@@ -124,8 +125,8 @@ class ScratchSettingsSheet(Sheet):
 
         """
         result_prefix = ""
-        df_sorted = self.df.sort_values("Up to and including Race")
-        mask = df_sorted["Up to and including Race"] >= race_count
+        df_sorted = self.df_validated.sort_values(Col.UP_TO_INCLUDING_RACE)
+        mask = df_sorted[Col.UP_TO_INCLUDING_RACE] >= race_count
         logger.debug(f'race_count \t= {race_count} [-]')
         logger.debug(f'df_sorted \t= \n{df_sorted}')
         logger.debug(f'mask \t=\n{mask}')

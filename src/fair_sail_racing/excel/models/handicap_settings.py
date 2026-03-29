@@ -23,7 +23,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -33,8 +33,8 @@ class HandicapSettingsSheet(Sheet):
     def __post_init__(self):
         self.validate_pre_normalisation()
         super().__post_init__()  # do normalisation and validation
-        self.validate_extra()
-        self.process()
+        self.df_validated = self.validate_extra()
+        self.df_validated = self.process()
         if logger.level == logging.DEBUG:
             self.print_discards()
 
@@ -90,35 +90,67 @@ class HandicapSettingsSheet(Sheet):
                 severity=Severity.WARNING,
             ),
         ]
-        run_validation(self, rules, strict=False)
+        run_validation(self, self.df_raw, rules, strict=False)
         return
 
-    def validate_extra(self):
+    def validate_extra(self) -> pd.DataFrame:
+
+        df_validated = self.df_validated.copy()
+        # ==============================================================
+        rules = [
+            ValidationRule(
+                id=Col.HANDICAP_BLENDING_BALANCE + " UNRECOGNISED",
+                # Test for one value in row 0.
+                mask=lambda df: (  #
+                    (df.index == df.index[0])
+                    & ~df[Col.HANDICAP_BLENDING_BALANCE]  #
+                    .astype("string")  #
+                    .isin([
+                        HandicapBlendingBalance.RECOMMENDED.value,
+                        HandicapBlendingBalance.INDENTICAL.value
+                    ])),
+                issue=
+                f'Unrecognised "{Col.HANDICAP_BLENDING_BALANCE}" in Row 2.\n'
+                f'Value should be "{HandicapBlendingBalance.RECOMMENDED}" or "{HandicapBlendingBalance.INDENTICAL}".',
+                report_cols=[
+                    Col.HANDICAP_BLENDING_BALANCE,
+                ],
+                severity=Severity.ERROR,
+            ),
+        ]
+        # ==============================================================
+        # Drop rows missing required numeric data
         required_numeric = [
             Col.UP_TO_INCLUDING_RACE,
             Col.DISCARDS,
             Col.HANDICAP_ESTABLISHMENT_RACES,
         ]
-        # Drop rows missing required numeric data
-        self.df = self.df.dropna(subset=required_numeric)
+
+        df_validated = df_validated.dropna(subset=required_numeric)
         for col in required_numeric:
-            self.df[col] = pd.to_numeric(self.df[col], errors="coerce")
+            df_validated[col] = pd.to_numeric(df_validated[col],
+                                              errors="coerce")
         # Convert only numeric columns
-        self.df[required_numeric] = self.df[required_numeric].astype(int)
+        df_validated[required_numeric] = df_validated[required_numeric].astype(
+            int)
         # Sort by race number
-        self.df = self.df.sort_values("Up to and including Race")
+        df_validated = df_validated.sort_values(Col.UP_TO_INCLUDING_RACE)
+        # --------------------------------------------------------------
+        run_validation(self, df_validated, rules, strict=False)
+        return df_validated
 
     def process(self) -> pd.DataFrame:
         """After validation create extra data column.
             """
+        df_validated = self.df_validated.copy()
         # New column:
-        self.df[Col.RACE_HANDICAP_DISCARD] = self.df[Col.DISCARDS] + self.df[
-            Col.HANDICAP_ESTABLISHMENT_RACES]
+        df_validated[Col.RACE_HANDICAP_DISCARD] = df_validated[
+            Col.DISCARDS] + df_validated[Col.HANDICAP_ESTABLISHMENT_RACES]
 
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'self.df \t= \n{self.df}')
         #     logger.debug(f'df.types \t= \n{self.df.dtypes}')
-        return self.df
+        return df_validated
 
 
 
@@ -135,7 +167,7 @@ class HandicapSettingsSheet(Sheet):
         """
         # logger.debug(f'race_count \t= {race_count}')
         up_to = Col.UP_TO_INCLUDING_RACE
-        df_sorted = self.df.sort_values(up_to)
+        df_sorted = self.df_validated.sort_values(up_to)
         if not df_sorted.empty and race_count > df_sorted[up_to].iloc[-1]:
             logger.debug(f"Requested number of races = {race_count}. This exceeds values in column \"Discards\".", stack_info=True)
             non_her_discards = df_sorted[canonical(Col.DISCARDS)].iloc[-1]

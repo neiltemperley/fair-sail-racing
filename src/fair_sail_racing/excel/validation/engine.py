@@ -167,22 +167,24 @@ def mask_timedeltas_pre_normalisation(
 
 
 def run_validation(sheet: "Sheet",
+                   df: pd.DataFrame,
                    rules: list[ValidationRule],
                    fixes: list[FixRule] | None = None,
-                   strict: bool = True,
+                   strict: bool = False,
                    classifier: dict | None = None) -> None:
     """Apply the rules and report to the user on
     data input problems for a worksheet.
 
     :param sheet: worksheet
+    :param df: Usually df_raw or df_normalised. A fix may be applied.
     :param rules: list of rules to apply
-    :param fixes: list of data fixes to apply.
+    :param fixes: list of data fixes to apply to df.
     :param strict: if True halt the program.
     :returns: N/A
 
     """
 
-    df = sheet.df
+    # df = sheet.df_normalised
 
     # Apply fixes
     if fixes:
@@ -258,7 +260,8 @@ def run_validation(sheet: "Sheet",
         # logger.debug(f'rule.id \t= {rule.id}')
         # logger.debug(f'unique_cols \t= \n{unique_cols}')
         # logger.debug(f'mask \t= \n{mask}')
-        df_issue = df.loc[mask, unique_cols].copy()
+        # Always use raw user input data for reporting:
+        df_issue = sheet.df_raw.loc[mask, unique_cols].copy()
         # Set same for all rows:
         df_issue["error_id"] = rule.id
         df_issue[Col.ISSUE] = rule.issue
@@ -272,9 +275,7 @@ def run_validation(sheet: "Sheet",
     # --- Handle row warnings ---
     if warning_dfs:
         df_warn = pd.concat(warning_dfs, ignore_index=True)
-        ordered_cols = [
-            col for col in sheet.df.columns if col in df_warn.columns
-        ]
+        ordered_cols = [col for col in df.columns if col in df_warn.columns]
         if Col.ISSUE in df_warn.columns:
             ordered_cols.append(Col.ISSUE)
         df_warn = df_warn[ordered_cols]
@@ -285,9 +286,7 @@ def run_validation(sheet: "Sheet",
     # --- Handle row errors ---
     if error_dfs:
         df_errors = pd.concat(error_dfs, ignore_index=True)
-        ordered_cols = [
-            col for col in sheet.df.columns if col in df_errors.columns
-        ]
+        ordered_cols = [col for col in df.columns if col in df_errors.columns]
         if Col.ISSUE in df_errors.columns:
             ordered_cols.append(Col.ISSUE)
         df_errors = df_errors[ordered_cols]

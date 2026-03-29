@@ -30,7 +30,7 @@ class EventSheet(Sheet):
     def __post_init__(self):
         self.validate_pre_normalisation()
         super().__post_init__()  # do normalisation and validation
-        self.process()
+        self.df_validated = self.process()
 
     @classmethod
     def from_workbook(cls, wb: ExcelWorkbook) -> EventSheet | None:
@@ -138,11 +138,11 @@ class EventSheet(Sheet):
                 severity=Severity.WARNING,
             ),
         ]
-        run_validation(self, rules, strict=False)
+        run_validation(self, self.df_raw, rules, strict=False)
         return
 
-    def process(self):
+    def process(self) -> pd.DataFrame:
         """Extra processing of sheet if required.
             """
         #logger.debug(f'self.df.types \t= \n{self.df.dtypes}')
-        pass
+        return self.df_validated

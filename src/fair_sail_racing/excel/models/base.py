@@ -1,7 +1,7 @@
 import logging
 import sys
 import warnings
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import partial
 from pprint import pformat
 
@@ -27,42 +27,47 @@ logger.setLevel(logging.ERROR)  # DEBUG, INFO, WARNING, ERROR
 
 @dataclass
 class Sheet:
-    df: pd.DataFrame
+    df_raw: pd.DataFrame  # raw user input
+    # After pre_normalisation and normalisation:
+    df_normalised: pd.DataFrame = field(init=False)
+    # normalised and validated:
+    df_validated: pd.DataFrame = field(init=False)
     workbook_name: str
     sheet_name: str
     SPEC: SheetSpec
 
     def __post_init__(self):
-        self.normalise()
-        self.validate()
+        self.df_normalised = self.normalise()
+        self.df_validated = self.validate()
         return
 
     def normalise(self):
         """Normalise column names to canonical names then normalise column data
         if a function is provided in the specification.
         """
-        self.df = Normalise.columns(self.df,
-                                    specs=self.SPEC.columns,
-                                    workbook_name=self.workbook_name,
-                                    sheet_name=self.sheet_name)
+        df_normalised = self.df_raw.copy()
+        df_normalised = Normalise.columns(df_normalised,
+                                          specs=self.SPEC.columns,
+                                          workbook_name=self.workbook_name,
+                                          sheet_name=self.sheet_name)
 
         logger.warning('FIXME: Maybe check this later!')
         # Normalise empty strings, "", " ", "\t", "\n" etc to pd.NA
-        self.df = self.df.replace(r'^\s*$', pd.NA, regex=True)
+        df_normalised = df_normalised.replace(r'^\s*$', pd.NA, regex=True)
 
         expected_columns = {
             spec.name: spec
             for spec in self.SPEC.columns.values()
         }
         for name, spec in expected_columns.items():
-            if name not in self.df.columns:
+            if name not in df_normalised.columns:
                 continue  # optional + missing already handled
 
             if not spec.normalise_data_fn:
                 continue
 
             try:
-                self.df[spec.name] = self.df[spec.name].map(
+                df_normalised[spec.name] = df_normalised[spec.name].map(
                     partial(
                         spec.normalise_data_fn,
                         column_name=name,                 # pyright: ignore 
@@ -73,13 +78,14 @@ class Sheet:
                     f"Suspect bad data or value in column \"{spec.name}\"!",
                     workbook_name=self.workbook_name,
                     sheet_name=self.sheet_name) from exc
-        return
+        return df_normalised
 
     def validate(self):
         """Validate column names then valid column data if a
         function is provided in the specification.
         """
-        Validator.validate_column_names(self.df,
+        df_validated = self.df_normalised.copy()
+        Validator.validate_column_names(df_validated,
                                         specs=self.SPEC.columns,
                                         workbook_name=self.workbook_name,
                                         sheet_name=self.sheet_name)
@@ -93,7 +99,7 @@ class Sheet:
                 continue
 
             try:
-                self.df[spec.name] = self.df[spec.name].map(
+                df_validated[spec.name] = df_validated[spec.name].map(
                     partial(
                         spec.validate_data_fn,
                         column_name=spec.name,  # pyright: ignore
@@ -101,29 +107,31 @@ class Sheet:
                         sheet_name=self.sheet_name))  # pyright: ignore
             except Exception as exc:
                 with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-                    logger.error(f'self.df \t= \n{self.df}.\nException: {exc}')
+                    logger.error(
+                        f'self.df \t= \n{df_validated}.\nException: {exc}')
                 # raise SheetError(
                 #     f"Failed to validate column"
                 #     f"Columns \t = \n{self.df.columns}",
                 #     workbook_name=self.workbook_name,
                 #     sheet_name=self.sheet_name)
-                raise TypeError(f"\n❌ Failed to validate data in column:\n"
-                                f"  Spec   \t= {spec}\n"
-                                f"  Note:\n"
-                                f"  Columns\t= {self.df.columns!r}\n") from exc
-        return
+                raise TypeError(
+                    f"\n❌ Failed to validate data in column:\n"
+                    f"  Spec   \t= {spec}\n"
+                    f"  Note:\n"
+                    f"  Columns\t= {df_validated.columns!r}\n") from exc
+        return df_validated
 
-    def validate_with_rules(self,
-                            rules: list[ValidationRule],
-                            fixes: list[FixRule] | None = None,
-                            strict: bool = False,
-                            classifier: dict | None = None) -> None:
-        """This applies predefined validation rules to a Sheet.
+    # def validate_with_rules(self,
+    #                         rules: list[ValidationRule],
+    #                         fixes: list[FixRule] | None = None,
+    #                         strict: bool = False,
+    #                         classifier: dict | None = None) -> None:
+    #     """This applies predefined validation rules to a Sheet.
 
-        :param rules: 
-        :param fixes: 
-        :param strict: if true halt the program.
-        :returns: N/A
+    #     :param rules:
+    #     :param fixes:
+    #     :param strict: if true halt the program.
+    #     :returns: N/A
 
-        """
-        run_validation(self, rules, fixes, strict)
+    #     """
+    #     run_validation(self, rules, fixes, strict)

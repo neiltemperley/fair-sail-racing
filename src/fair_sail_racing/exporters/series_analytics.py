@@ -79,10 +79,10 @@ class HTMLSeriesAnalyticsExporter(Exporter):
             logger.debug(f'"{tmp_path}" created!')
         # ==============================================================
         # Change any empty event values to None which will render as empty.
-        event_row0 = series.event.df.iloc[0]
+        event_row0 = series.event.df_raw.iloc[0]
         event_row0_display = {
             col: (None if pd.isna(event_row0[col]) else event_row0[col])
-            for col in series.event.df.columns
+            for col in series.event.df_raw.columns
         }
         # --------------------------------------------------------------
         html: str = template.render(

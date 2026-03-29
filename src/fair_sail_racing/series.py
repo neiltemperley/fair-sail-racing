@@ -125,7 +125,7 @@ class Series:
         #self.handicapping = HandicappingSheet.from_workbook(wb)
         self.races_raw = RaceSheets.from_workbook(wb, self.competitors)
         #
-        self.df_competitors = self.competitors.df
+        self.df_competitors = self.competitors.df_validated
         # for Divisions and Teams
         self.df_group_memberships: pd.DataFrame = self.competitors.group_tracker.to_dataframe(self.df_competitors)
         self.df_races_raw = self._join_races()  # multi-index all races.
@@ -153,7 +153,7 @@ class Series:
     def _join_races(self) -> pd.DataFrame:
         # COMPETITOR_COLS = [Col.BOAT_NAME, Col.HELM, Col.CLUB]
         dfs_races = [
-            race.df
+            race.df_validated
             # .join(self.competitors.df[COMPETITOR_COLS], on=Col.ID)
             for race in self.races_raw.races
         ]

@@ -5,7 +5,7 @@ import sys
 
 from .base import ColumnSpec, SheetSpec, sample_sheet_one_value_help
 from ..normalise import Normalise
-from ...columns.canonical import Col
+from ...columns.canonical import Col, HandicapBlendingBalance
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -105,11 +105,15 @@ HANDICAP_EXTRA_COLUMNS = {
             value_range="Recommended, Identical",
             help=f"{sample_sheet_one_value_help}"
             "Sets balance between Handicap Blend Factor applied for Improving vs Declining race performance.\n\n"
-            "Permitted Values:\nRecommended\nIdentical\n\n"
-            "Meaning = Improving:Declining..\nRecommended = 100%:50%\nIdentical = 100%:100%\n\n"
-            "Note: Value during Handicap Establishment Races always = Identical."
+            "Permitted Values:\n"
+            f"{HandicapBlendingBalance.RECOMMENDED.value}\n"
+            f"{HandicapBlendingBalance.INDENTICAL.value}\n\n"
+            "Meaning = Improving:Declining..\n"
+            f'{HandicapBlendingBalance.RECOMMENDED.value} = 100%:50%\n'
+            f'{HandicapBlendingBalance.INDENTICAL.value} = 100%:100%\n\n'
+            f"Note: Value during Handicap Establishment Races always = {HandicapBlendingBalance.INDENTICAL.value}."
             ,
-            examples=["Recommended"],
+            examples=[HandicapBlendingBalance.RECOMMENDED.value],
             normalise_data_fn=Normalise.handicap_blending,
         ),
         Col.COMMENT: ColumnSpec(

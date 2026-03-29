@@ -223,7 +223,7 @@ class Validator:
         workbook_name: str = "<unknown workbook>",
         sheet_name: str = "<unknown sheet>",
     ):
-        """TODO describe function
+        """
         :param value: raw value read by pandas from Excel sheet.
         :param workbook_name: source
         :param sheet_name: source

@@ -12,7 +12,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from ..columns.canonical import Col, Confidence
+from ..columns.canonical import Col, Confidence, HandicapBlendingBalance
 from ..utils import SheetWarning
 from .specs.base import ColumnSpec
 
@@ -119,10 +119,11 @@ class Normalise:
         df["Confidence"] = df["Confidence"].map(partial(handicap_confidence, workbook_name="x", sheet_name="y"))
         returns: None on empty cell, else canonical value if matched.
         """
-        patterns = [
+        patterns: list[tuple] = [
             (re.compile(r"^(Recommend|Normal|Norm|Standard).*",
-                        re.I), "Recommended"),
-            (re.compile(r"^(Identical|Matching|Same)", re.I), "Identical"),
+                        re.I), HandicapBlendingBalance.RECOMMENDED.value),
+            (re.compile(r"^(Identical|Matching|Same)",
+                        re.I), HandicapBlendingBalance.INDENTICAL.value),
         ]
         # logger.debug(f'value \t= \n{value} in {sheet_name}')
         # Is empty cell?
@@ -132,10 +133,12 @@ class Normalise:
         for regex, canonical in patterns:
             if regex.match(text):
                 return canonical
-        raise ValueError(
-            f"Unrecognised \"Handicap Blending\" value {value!r}.\n"
-            f"Recommended value is \"Recommended\".\n"
-            f"See sheet '{sheet_name}' in workbook '{workbook_name}'.")
+        # raise ValueError(
+        #     f"Unrecognised \"Handicap Blending\" value {value!r}.\n"
+        #     f"Recommended value is \"Recommended\".\n"
+        #     f"See sheet '{sheet_name}' in workbook '{workbook_name}'.")
+        # Nothing recognised.  Validation will pick up the problem.
+        return None
 
     @staticmethod
     def yes_no_value(

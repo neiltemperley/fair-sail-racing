@@ -16,7 +16,7 @@ from ...columns.semantic import canonical
 from ...group import GroupTracker
 from ...utils import SheetError, create_unique_id_index, issue_table
 from ..specs.competitors import COMPETITORS
-from ..validation.engine import run_cross_validation
+from ..validation.engine import run_cross_validation, run_validation
 from ..validation.rules import CrossRule, FixRule, Severity, ValidationRule
 from ..validation.validation import validate_ID_rules
 from ..workbook import ExcelWorkbook
@@ -47,12 +47,12 @@ class CompetitorsSheet(Sheet):
         self.validate_pre_normalisation()
         # Do basic normalisation and validation
         super().__post_init__()
-
-        self.process()  # creates ID.
+        self.df_validated = self.validate_extra()
+        self.df_validated = self.process()
 
         self.group_tracker = GroupTracker()
         for group_col_spec in self.SPEC.group_columns:
-            for col in self.df.columns:
+            for col in self.df_validated.columns:
                 if group_col_spec.pattern.fullmatch(str(col)):
                     # if re.fullmatch(group_col_spec.pattern, col):
                     self.group_tracker.add_found_group(
@@ -72,7 +72,7 @@ class CompetitorsSheet(Sheet):
                    SPEC=COMPETITORS,
                    yardsticks=yardsticks)
 
-    def validate_pre_normalisation(self):
+    def validate_pre_normalisation(self) -> None:
         """Basic validation of the sheet BEFORE normalisation.
         e.g. check SAIL_NO data is correct for ID creation.
         """
@@ -100,131 +100,30 @@ class CompetitorsSheet(Sheet):
                 severity=Severity.ERROR,
             ),
         ]
-        self.validate_with_rules(rules)
-        return
-
-    def validate(self):
-        """Called by super().__post_init__()
-
-        :returns: N/A
-
-        """
-        super().validate()
-        #self.cross_validate()
-        # if self.yardsticks:
-        #     self.validate_yardsticks()
-        self.validate_extra()
-
-        # self.validate_pre_series_handicap_confidences()
-        # logger.warning('FIXME: Temp ignored.')
-        # include_mask = self.df[Col.REGISTERED] == True
-        # if False and not include_mask.any():
-        #     logger.error(
-        #         f'No Competitors included!  Competitors = \n{self.df}')
-        #     raise SheetError(
-        #         f'No Competitors indicated as registered for this event in column "{Col.REGISTERED.value}"!'
-        #         f'  Put a "Yes" in column "{Col.REGISTERED.value}" for every boat competing in this event.',
-        #         workbook_name=self.workbook_name,
-        #         sheet_name=self.sheet_name,
-        #     )
-
-    # def validate_yardsticks(self):
-
-    #     logger.warning('FIXME: Replace this.')
-    #     missing_classes = self.df[~self.df[Col.CLASS].isin(self.yardsticks.
-    #                                                        df[Col.CLASS])]
-    #     if not missing_classes.empty:
-    #         logger.error(
-    #             "WARNING: Competitor classes with no matching Yardstick:")
-    #         logger.error(f"\n{missing_classes[[Col.CLASS]]}")
-    #     else:
-    #         logger.info("All Competitor classes have a matching Yardstick.")
-
-    # def validate_pre_series_handicap_confidences_OLD(self):
-    #     """Ensure the SCORING_CODE and SCORING_PENALTY_OR_REDRESS and
-    #     Col.FINISH_TIME OR `Col.ELAPSED_TIME` are a valid match.
-    #     Assumes codes are valid.
-    #     """
-    #     confidences = self.df[Col.PRE_SERIES_HANDICAP_CONFIDENCE]
-    #     pre_series_handicaps = self.df[Col.PRE_SERIES_HANDICAP]
-    #     # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-    #     invalids: dict[str, dict] = {}
-    #     # --------------------------------------------------------------
-    #     mask_zero = (confidences == Confidence.ZERO)
-    #     mask_blank = (mask_zero & pre_series_handicaps.isna())
-    #     mask_invalid = (mask_zero & (pre_series_handicaps.notna()
-    #                                  & (pre_series_handicaps != 1.0))
-    #                     )  # brackets ensure precedence!
-    #     if mask_invalid.any():
-    #         key = Confidence.ZERO
-    #         invalids[key] = {
-    #             "issue": f'"{Confidence.ZERO}" requires blank "{Col.PRE_SERIES_HANDICAP}" or "{Col.PRE_SERIES_HANDICAP}" = 1.0!',
-    #             "mask": mask_invalid,  # error condition.
-    #             "report_cols": ([
-    #                 Col.SAIL_NO, Col.BOAT_NAME, Col.PRE_SERIES_HANDICAP,
-    #                 Col.PRE_SERIES_HANDICAP_CONFIDENCE
-    #             ])
-    #         }              # yapf: disable
-
-    #     # Force PRE_SERIES_HANDICAP = 1.0 for Zero
-    #     if mask_blank.any():
-    #         self.df.loc[mask_blank, Col.PRE_SERIES_HANDICAP] = 1.0
-    #         logger.warning('FIXME: Fix so warning doesn\'t halt code.')
-    #         logger.warning(
-    #             f'\n⚠️ Note: {Col.PRE_RACE_HANDICAP} set = 1.0 for these sail numbers:\n  {list(self.df.loc[mask_blank, Col.SAIL_NO])}'
-    #         )
-    #     # ==============================================================
-    #     # Build an error dataframe for each category of error found:
-    #     error_dfs = []
-
-    #     for rule_key, rule in invalids.items():
-    #         mask = rule["mask"]  # apply mask
-    #         if not mask.any():
-    #             continue  # skip rules with no violations
-    #         df_invalids = self.df.loc[mask, rule["report_cols"]].copy()
-    #         df_invalids["error_id"] = rule_key
-    #         df_invalids[Col.ISSUE] = rule["issue"]
-    #         error_dfs.append(df_invalids)
-
-    #     if error_dfs:
-    #         df_errors = pd.concat(error_dfs, ignore_index=True)
-    #         ordered_cols = [
-    #             col for col in self.df.columns if col in df_errors.columns
-    #         ]
-    #         if Col.ISSUE in df_errors.columns:
-    #             ordered_cols.append(Col.ISSUE)
-    #         df_errors = pd.DataFrame(df_errors[ordered_cols])
-    #         logger.debug("Probable incorrect entries:\n")
-    #         table_str, _ = issue_table(df_errors)
-    #         raise SheetError(
-    #             "Probable incorrect or conflicting competitor entry data:\n"
-    #             "  Please fix and try again.\n" + table_str,
-    #             workbook_name=self.workbook_name,
-    #             sheet_name=self.sheet_name)
-    #     else:
-    #         df_errors = pd.DataFrame()  # no errors
-    #     return
+        run_validation(self, self.df_raw, rules)
+        return None
 
     def process(self) -> pd.DataFrame:
         """Create index ready for matching to Race Sheets
             """
+        df_validated = self.df_validated.copy()
         # We'll use this to write back Post-Series Handicap to each competitor:
-        self.df[Col.EXCEL_ROW] = range(2, 2 + len(self.df))
+        df_validated[Col.EXCEL_ROW] = range(2, 2 + len(df_validated))
         # Remove rows with missing Sail No
-        self.df = self.df.dropna(subset=[Col.SAIL_NO])
-        self.df = create_unique_id_index(self.df,
-                                         workbook_name=self.workbook_name,
-                                         sheet_name=self.sheet_name)
-        self.validate_ID()  # double check!
+        df_validated = df_validated.dropna(subset=[Col.SAIL_NO])
+        df_validated = create_unique_id_index(df_validated,
+                                              workbook_name=self.workbook_name,
+                                              sheet_name=self.sheet_name)
+        self.validate_ID(df_validated)  # double check!
 
         # Map yardsticks to competitors:
         if self.yardsticks:
-            yardstick_map = self.yardsticks.df.set_index(
+            yardstick_map = self.yardsticks.df_validated.set_index(
                 Col.CLASS)[Col.YARDSTICK]
-            self.df[Col.YARDSTICK] = self.df[Col.CLASS].map(
+            df_validated[Col.YARDSTICK] = df_validated[Col.CLASS].map(
                 yardstick_map)  # type: ignore
 
-        return self.df
+        return df_validated
 
     @staticmethod
     def update_workbook(
@@ -244,7 +143,7 @@ class CompetitorsSheet(Sheet):
         post_race_handicap = canonical(Col.POST_RACE_HANDICAP)
         post_series_handicap = canonical(Col.POST_SERIES_HANDICAP)
 
-        df_competitors = series.competitors.df.copy()
+        df_competitors = series.competitors.df_validated.copy()
 
         last_race_no = series.df_races.index.get_level_values(
             Col.RACE_NO).max()
@@ -308,70 +207,69 @@ class CompetitorsSheet(Sheet):
         print(f"Saved temporary workbook as {new_file}")
         return
 
-    def validate_extra(self):
+    def validate_extra(self) -> pd.DataFrame:
         """Use validation engine to report data problems to the user.
         :returns: 
 
         """
+        df_validated = self.df_validated.copy()
         logger.warning('FIXME: Temporary test.')
         # self.df = self.df.dropna(subset=[Col.SAIL_NO])
-        self.df[Col.ID] = self.df[Col.SAIL_NO]  # apply(sail_no_to_ID)
-        self.df = self.df.set_index(Col.ID)
+        df_validated[Col.ID] = df_validated[
+            Col.SAIL_NO]  # apply(sail_no_to_ID)
+        df_validated = df_validated.set_index(Col.ID)
 
         with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'self.df \t= \n{self.df}')
+            logger.debug(f'self.df \t= \n{df_validated}')
         rules = []
 
         if self.yardsticks:
             # Cross-check against valid CLASS in yardsticks sheet:
-            col = self.df[Col.CLASS]
-            valid_classes = set(self.yardsticks.df[Col.CLASS])
+            col = df_validated[Col.CLASS]
+            valid_classes = set(self.yardsticks.df_validated[Col.CLASS])
             # mask = col.notna() & ~col.isin(valid_classes) # type: ignore
-            mask = pd.Series(~col.isin(valid_classes)) # type: ignore
+            mask = pd.Series(~col.isin(valid_classes))  # type: ignore
             if mask.any():
                 # Check competitor and yardstick data is consistent.
                 rules.append(
                     ValidationRule(
                         id="MISSING_YARDSTICK",
-                        mask=lambda df: mask, # pyright: ignore 
-                        issue=f'No yardstick found matching "{Col.CLASS}"\nin sheet "{self.yardsticks.sheet_name}".',
-                        report_cols=[
-                            Col.CLASS, Col.SAIL_NO, Col.BOAT_NAME
-                        ],
+                        mask=lambda df: mask,  # pyright: ignore 
+                        issue=
+                        f'No yardstick found matching "{Col.CLASS}"\nin sheet "{self.yardsticks.sheet_name}".',
+                        report_cols=[Col.CLASS, Col.SAIL_NO, Col.BOAT_NAME],
                         severity=Severity.ERROR,
-                    )
-                )
+                    ))
 
         rules.extend([
             ValidationRule(
                 id=Col.PRE_SERIES_HANDICAP_CONFIDENCE + " MISSING",
-                mask=lambda df: pd.Series(df[Col.PRE_SERIES_HANDICAP_CONFIDENCE].isna()),
+                mask=lambda df: pd.Series(df[Col.PRE_SERIES_HANDICAP_CONFIDENCE
+                                             ].isna()),
                 issue=f'Missing "{Col.PRE_SERIES_HANDICAP_CONFIDENCE}". '
                 f'If "{Col.PRE_SERIES_HANDICAP}" is unknown:\n'
                 f'set "{Col.PRE_SERIES_HANDICAP}" = \'1.0\' and "{Col.PRE_SERIES_HANDICAP}" = \'Zero\'.',
                 report_cols=[
-                        Col.SAIL_NO, Col.BOAT_NAME, Col.PRE_SERIES_HANDICAP,
-                        Col.PRE_SERIES_HANDICAP_CONFIDENCE
-                    ],
+                    Col.SAIL_NO, Col.BOAT_NAME, Col.PRE_SERIES_HANDICAP,
+                    Col.PRE_SERIES_HANDICAP_CONFIDENCE
+                ],
                 severity=Severity.ERROR,
             ),
             ValidationRule(
                 id=Col.PRE_SERIES_HANDICAP + " MISSING",
-                mask=lambda df: (
-                    df[Col.PRE_SERIES_HANDICAP].isna() &
-                    (df[Col.PRE_SERIES_HANDICAP_CONFIDENCE] != Confidence.ZERO)
-                ),
+                mask=lambda df:
+                (df[Col.PRE_SERIES_HANDICAP].isna() &
+                 (df[Col.PRE_SERIES_HANDICAP_CONFIDENCE] != Confidence.ZERO)),
                 issue=f'Missing "{Col.PRE_SERIES_HANDICAP}".\n'
                 f'This is your confidence in the validity of "{Col.PRE_SERIES_HANDICAP}".\n'
                 'If boat is unknown:\n'
                 f'set "{Col.PRE_SERIES_HANDICAP}" = \'1.0\' and "{Col.PRE_SERIES_HANDICAP}" = \'Zero\'.',
                 report_cols=[
-                        Col.SAIL_NO, Col.BOAT_NAME, Col.PRE_SERIES_HANDICAP,
-                        Col.PRE_SERIES_HANDICAP_CONFIDENCE
-                    ],
+                    Col.SAIL_NO, Col.BOAT_NAME, Col.PRE_SERIES_HANDICAP,
+                    Col.PRE_SERIES_HANDICAP_CONFIDENCE
+                ],
                 severity=Severity.ERROR,
             ),
-
             ValidationRule(
                 id=Confidence.ZERO,
                 mask=lambda df:
@@ -399,12 +297,13 @@ class CompetitorsSheet(Sheet):
             ValidationRule(
                 id="NO_REGISTERED_COMPETITORS",
                 # Single bool indicates for whole sheet, True if no registered competitors:
-                mask=lambda df: not df[Col.REGISTERED].any(), # type: ignore 
+                mask=lambda df: not df[Col.REGISTERED].any(),  # type: ignore 
                 issue=
                 f'No Competitors indicated as registered for this event in column "{Col.REGISTERED.value}"!\n'
                 f'  Put a "Yes" in column "{Col.REGISTERED.value}" for every boat competing in this event.',
                 report_cols=[],
-                severity=Severity.ERROR, # program will crash later if we proceed.
+                severity=Severity.
+                ERROR,  # program will crash later if we proceed.
             ),
         ])
 
@@ -422,19 +321,18 @@ class CompetitorsSheet(Sheet):
         ]
 
         # self.validate_pre_series_handicap_confidences()
+        run_validation(self, df_validated, rules, fixes)
+        return df_validated
 
-
-        self.validate_with_rules(rules, fixes)
-        return
-
-    def validate_ID(self) -> None:
+    def validate_ID(self, df_validated: pd.DataFrame) -> None:
         """Must be done AFTER ID is created.
         This step should always succeed because Col.SAIL_NO is valid.
         :returns: N/A
         """
         rules = validate_ID_rules()
-        self.validate_with_rules(rules)
+        run_validation(self, df_validated, rules)
         return
+
 
 # #     def missing_yardsticks_rule(
 # #         self,
