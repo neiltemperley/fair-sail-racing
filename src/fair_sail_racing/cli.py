@@ -114,7 +114,6 @@ def calc_series(
 
     # Code safety check:
     check_duplicates(HTML_COLUMN_SPECS)
-    logger.warning('FIXME: Missing start time is not flagged! 2026-03-23 14:26')
     logger.warning('FIXME: Check behaviour when excel file is missing. 2026-03-25 10:31')
 
     # try:

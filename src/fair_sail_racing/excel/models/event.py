@@ -4,7 +4,12 @@ import logging
 import sys
 from dataclasses import dataclass
 
+import pandas as pd
+
+from ...columns.canonical import Col
 from ..specs.event import EVENT
+from ..validation.engine import run_validation
+from ..validation.rules import Severity, ValidationRule
 from ..workbook import ExcelWorkbook
 from .base import Sheet
 
@@ -23,6 +28,7 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 class EventSheet(Sheet):
 
     def __post_init__(self):
+        self.validate_pre_normalisation()
         super().__post_init__()  # do normalisation and validation
         self.process()
 
@@ -32,6 +38,108 @@ class EventSheet(Sheet):
         if df is None:
             return None
         return cls(df, wb.name, sheet_name=EVENT.name, SPEC=EVENT)
+
+    def validate_pre_normalisation(self):
+        """Validate the sheet BEFORE normalisation.
+        Check for missing or extra values.
+        """
+        # --------------------------------------------------------------
+        rules = [
+            ValidationRule(
+                id=Col.EVENT_TITLE + " MISSING",
+                # Test for one value in row 0.
+                mask=lambda df: (
+                    ~df[Col.EVENT_TITLE]  #
+                    .astype("string")  #
+                    .replace(r"^\s*$", pd.NA, regex=True)  #
+                    .notna()
+                    # First row mask
+                    & (df.index == df.index[0])),
+                issue=f'Missing "{Col.EVENT_TITLE}" in Row 2.\n'
+                'This is the title for printouts.',
+                report_cols=[
+                    Col.EVENT_TITLE,
+                    Col.EVENT_SUBTITLE,
+                    Col.EVENT_VENUE,
+                ],
+                severity=Severity.WARNING,
+            ),
+            ValidationRule(
+                id=Col.EVENT_TITLE + " EXTRA VALUES",
+                mask=lambda df: (
+                    # Test no values in row 1 onwards:
+                    df[Col.EVENT_TITLE].astype("string")  #
+                    .replace(r"^\s*$", pd.NA, regex=True)  #
+                    .notna()
+                    # Trick to force row0 = False
+                    & (df.index != df.index[0])),
+                issue=
+                f'Extra or misplaced value in "{Col.EVENT_TITLE}" column.\n'
+                'It only needs one value in Row 2.',
+                report_cols=[
+                    Col.EVENT_TITLE,
+                ],
+                severity=Severity.WARNING,
+            ),
+            # --------------------------------------------------------------
+            ValidationRule(
+                id=Col.EVENT_SUBTITLE + " EXTRA VALUES",
+                mask=lambda df: (
+                    # Test no values in row 1 onwards:
+                    df[Col.EVENT_SUBTITLE].astype("string")  #
+                    .replace(r"^\s*$", pd.NA, regex=True)  #
+                    .notna()
+                    # Trick to force row0 = False
+                    & (df.index != df.index[0])),
+                issue=
+                f'Extra or misplaced value in "{Col.EVENT_SUBTITLE}" column.\n'
+                'It only needs one value in Row 2.',
+                report_cols=[
+                    Col.EVENT_SUBTITLE,
+                ],
+                severity=Severity.WARNING,
+            ),
+            # --------------------------------------------------------------
+            ValidationRule(
+                id=Col.EVENT_VENUE + " MISSING",
+                # Test for one value in row 0.
+                mask=lambda df: (
+                    ~df[Col.EVENT_VENUE]  #
+                    .astype("string")  #
+                    .replace(r"^\s*$", pd.NA, regex=True)  #
+                    .notna()
+                    # First row mask
+                    & (df.index == df.index[0])),
+                issue=
+                f'Missing "{Col.EVENT_VENUE}" in Row 2.  It\'s useful to have this.\n'
+                'It appears in printouts.',
+                report_cols=[
+                    Col.EVENT_TITLE,
+                    Col.EVENT_SUBTITLE,
+                    Col.EVENT_VENUE,
+                ],
+                severity=Severity.WARNING,
+            ),
+            ValidationRule(
+                id=Col.EVENT_VENUE + " EXTRA VALUES",
+                mask=lambda df: (
+                    # Test no values in row 1 onwards:
+                    df[Col.EVENT_VENUE].astype("string")  #
+                    .replace(r"^\s*$", pd.NA, regex=True)  #
+                    .notna()
+                    # Trick to force row0 = False
+                    & (df.index != df.index[0])),
+                issue=
+                f'Extra or misplaced value in "{Col.EVENT_VENUE}" column.\n'
+                'It only needs one value in Row 2.',
+                report_cols=[
+                    Col.EVENT_VENUE,
+                ],
+                severity=Severity.WARNING,
+            ),
+        ]
+        run_validation(self, rules, strict=False)
+        return
 
     def process(self):
         """Extra processing of sheet if required.

@@ -148,6 +148,61 @@ class RaceSheet(Sheet):
                 ],
                 severity=Severity.ERROR,  # definitely ERROR
             ),
+            ValidationRule(
+                id=Col.START_DATE + " MISSING",
+                # Test for one value in row 0.
+                mask=lambda df: (
+                    ~df[Col.START_DATE].astype("string")  #
+                    .replace(r"^\s*$", pd.NA, regex=True)  #
+                    .notna()
+                    # First row mask
+                    & (df.index == df.index[0])),
+                issue=f'Missing "{Col.START_DATE}" in Row 2.\n'
+                'International form is best YYYY-MM-DD, e.g. 2027-01-31.',
+                report_cols=[
+                    Col.SAIL_NO,
+                    Col.START_DATE,
+                    Col.START_TIME,
+                ],
+                severity=Severity.WARNING,
+            ),
+            ValidationRule(
+                id=Col.START_DATE + " EXTRA VALUES",
+                mask=lambda df: (
+                    # Test no values in row 1 onwards:
+                    df[Col.START_DATE]  #
+                    .astype("string")  #
+                    .replace(r"^\s*$", pd.NA, regex=True)  #
+                    .notna()
+                    # Trick to force row0 = False
+                    & (df.index != df.index[0])),
+                issue=f'Extra or misplaced value in "{Col.START_DATE}" column.\n'
+                'It only needs one value in Row 2.',
+                report_cols=[
+                    Col.SAIL_NO,
+                    Col.START_DATE,
+                    Col.START_TIME,
+                ],
+                severity=Severity.WARNING,
+            ),
+            ValidationRule(
+                id=Col.RACE_NAME + " EXTRA VALUES",
+                mask=lambda df: (
+                    # Test no values in row 1 onwards:
+                    df[Col.RACE_NAME].astype("string")  #
+                    .replace(r"^\s*$", pd.NA, regex=True)  #
+                    .notna()
+                    # Trick to force row0 = False
+                    & (df.index != df.index[0])),
+                issue=f'Extra or misplaced value in "{Col.RACE_NAME}" column.\n'
+                'It only needs one value in Row 2.',
+                report_cols=[
+                    Col.SAIL_NO,
+                    Col.RACE_NAME,
+                    Col.START_DATE,
+                ],
+                severity=Severity.WARNING,
+            ),
         ]
         self.validate_with_rules(rules)
         return

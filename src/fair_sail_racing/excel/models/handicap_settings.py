@@ -10,8 +10,11 @@ from ..specs.settings import HANDICAP_SETTINGS
 from ..workbook import ExcelWorkbook
 from .base import Sheet
 from ...utils import SheetError, SheetWarning
-from ...columns.canonical import Col
+from ...columns.canonical import Col, HandicapBlendingBalance
 from ...columns.semantic import canonical
+from ...columns.canonical import Col
+from ..validation.engine import run_validation
+from ..validation.rules import Severity, ValidationRule
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -28,6 +31,7 @@ logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
 class HandicapSettingsSheet(Sheet):
 
     def __post_init__(self):
+        self.validate_pre_normalisation()
         super().__post_init__()  # do normalisation and validation
         self.validate_extra()
         self.process()
@@ -43,6 +47,51 @@ class HandicapSettingsSheet(Sheet):
                    wb.name,
                    sheet_name=HANDICAP_SETTINGS.name,
                    SPEC=HANDICAP_SETTINGS)
+
+    def validate_pre_normalisation(self):
+        """Validate the sheet BEFORE normalisation.
+        Check for missing or extra values.
+        """
+        # --------------------------------------------------------------
+        rules = [
+            ValidationRule(
+                id=Col.HANDICAP_BLENDING_BALANCE + " MISSING",
+                # Test for one value in row 0.
+                mask=lambda df: (
+                    ~df[Col.HANDICAP_BLENDING_BALANCE]  #
+                    .astype("string")  #
+                    .replace(r"^\s*$", pd.NA, regex=True)  #
+                    .notna()
+                    # .isin(["VAL1", "VAL2"])
+                    & (df.index == df.index[0])),
+                issue=f'Missing "{Col.HANDICAP_BLENDING_BALANCE}" in Row 2.\n'
+                f'Value should be "{HandicapBlendingBalance.RECOMMENDED}" or "{HandicapBlendingBalance.INDENTICAL}".',
+                report_cols=[
+                    Col.HANDICAP_BLENDING_BALANCE,
+                ],
+                severity=Severity.ERROR,
+            ),
+            ValidationRule(
+                id=Col.HANDICAP_BLENDING_BALANCE + " EXTRA VALUES",
+                mask=lambda df: (
+                    # Test no values in row 1 onwards:
+                    df[Col.HANDICAP_BLENDING_BALANCE].astype("string")  #
+                    .replace(r"^\s*$", pd.NA, regex=True)  #
+                    .notna()
+                    # Trick to force row0 = False
+                    & (df.index != df.index[0])),
+                issue=
+                f'Extra or misplaced value in "{Col.HANDICAP_BLENDING_BALANCE}" column.\n'
+                'It only needs one value in Row 2.\n'
+                f'Value should be "{HandicapBlendingBalance.RECOMMENDED}" or "{HandicapBlendingBalance.INDENTICAL}".',
+                report_cols=[
+                    Col.HANDICAP_BLENDING_BALANCE,
+                ],
+                severity=Severity.WARNING,
+            ),
+        ]
+        run_validation(self, rules, strict=False)
+        return
 
     def validate_extra(self):
         required_numeric = [

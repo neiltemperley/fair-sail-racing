@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import cumfreq, hmean
 
-from .columns.canonical import Col
+from .columns.canonical import Col, HandicapBlendingBalance, BlendFactorConfidenceKey
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -407,22 +407,22 @@ class ProgressiveEMAHandicap(HandicapModel):
     blend_factor_adjustment: dict = field(init=False) # Multiply blend factor by this factor before applying.
 
     BLEND_FACTOR_CONFIDENCES: ClassVar[dict] = {
-        "zero": {
+        BlendFactorConfidenceKey.ZERO: {
             "pattern": [1.0, 0.5, 0.3333, 0.3],
             "help":
             "Can't count first race.  Depending on series length, try not to count race two either.  Ideally shouldn't count third too.",
         },
-        "low": {
+        BlendFactorConfidenceKey.LOW: {
             "pattern": [0.5, 0.3333, 0.3],
             "help":
             "Can't count first completed race; shouldn't count second either; handicaps are valid from 3rd completed race onward.",
         },
-        "medium": {
+        BlendFactorConfidenceKey.MEDIUM: {
             "pattern": [0.3333, 0.3],
             "help":
             "Can't count first completed race; handicaps are valid from 2nd completed race onward.",
         },
-        "high": {
+        BlendFactorConfidenceKey.HIGH: {
             "pattern": [0.3],
             "help":
             "No Handicap Establishment Races; handicaps are valid from 1st completed race onward.",
@@ -432,8 +432,8 @@ class ProgressiveEMAHandicap(HandicapModel):
 
     # We apply once HERs are complete.
     BLEND_FACTOR_ADJUSTMENTS: ClassVar[dict] = { #
-        "Recommended": {"Increasing": 1.0, "Declining": 0.5}, # RYA 2025 values
-        "Identical":  {"Increasing": 1.0, "Declining": 1.0}, # ECHO values
+        HandicapBlendingBalance.RECOMMENDED: {"Increasing": 1.0, "Declining": 0.5}, # RYA 2025 values
+        HandicapBlendingBalance.INDENTICAL:  {"Increasing": 1.0, "Declining": 1.0}, # ECHO values
     } # yapf: disable
     # --------------------------------------------------------------
 
@@ -547,7 +547,7 @@ class ProgressiveEMAHandicap(HandicapModel):
                 logger.error(
                     f'\n⚠️ Missing or unknown confidence for Sail No "{sail_no}".'
                 )
-                confidence = "zero"
+                confidence = BlendFactorConfidenceKey.ZERO
 
             # Defensive lookup
             try:

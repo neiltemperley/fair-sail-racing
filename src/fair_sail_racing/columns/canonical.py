@@ -4,20 +4,37 @@ from typing import Literal
 
 
 @unique
+class BlendFactorConfidenceKey(StrEnum):
+    """Permitted values for BLEND_FACTOR_CONFIDENCES dict keys
+    Lowercase dictionary keys.  Don't capitalise these!"""
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
+    ZERO = "zero"
+
+
+@unique
+class Confidence(StrEnum):
+    """Col.PRE_SERIES_HANDICAP_CONFIDENCE levels"""
+    HIGH = "High"
+    MEDIUM = "Medium"
+    LOW = "Low"
+    ZERO = "Zero"
+
+
+@unique
+class HandicapBlendingBalance(StrEnum):
+    """Permitted values for Col.HANDICAP_BLENDING_BALANCE"""
+    INDENTICAL = "Identical"
+    RECOMMENDED = "Recommended"
+
+
+@unique
 class Code(StrEnum):
     """Scoring Codes"""
     DID_NOT_REGISTER = "DNR"
     HANDICAP_ESTABLISHMENT_RACE = "HER"
     # TODO Add RRS Codes
-
-
-@unique
-class Confidence(StrEnum):
-    """PRE_SERIES_HANDICAP_CONFIDENCE levels"""
-    HIGH = "High"
-    MEDIUM = "Medium"
-    LOW = "Low"
-    ZERO = "Zero"
 
 
 @unique
@@ -161,26 +178,25 @@ ColumnKind = Literal[
     "bool",
 ]
 
+# def check_duplicates(obj_dict: dict):
+#     """
+#     Raise an error if there are accidental duplicates in a list of objects.
+#     Duplicates are detected based on the combination of `group` and `display_name`.
+#     Usage: check_duplicates(HTML_COLUMN_SPECS)
+#     """
+#     seen = {}
+#     duplicates = []
 
-def check_duplicates(obj_dict: dict):
-    """
-    Raise an error if there are accidental duplicates in a list of objects.
-    Duplicates are detected based on the combination of `group` and `display_name`.
-    Usage: check_duplicates(HTML_COLUMN_SPECS)
-    """
-    seen = {}
-    duplicates = []
+#     for obj in obj_dict.values():
+#         key = (obj.group, obj.display_name)
+#         if key in seen:
+#             duplicates.append(key)
+#         else:
+#             seen[key] = obj
 
-    for obj in obj_dict.values():
-        key = (obj.group, obj.display_name)
-        if key in seen:
-            duplicates.append(key)
-        else:
-            seen[key] = obj
-
-    if duplicates:
-        dup_str = ", ".join(f"{g}/{n}" for g, n in duplicates)
-        logger.error(
-            f"Duplicate entries detected in HTML_COLUMN_SPECS for (group/display_name): {dup_str}"
-        )
-    return
+#     if duplicates:
+#         dup_str = ", ".join(f"{g}/{n}" for g, n in duplicates)
+#         logger.error(
+#             f"Duplicate entries detected in HTML_COLUMN_SPECS for (group/display_name): {dup_str}"
+#         )
+#     return
