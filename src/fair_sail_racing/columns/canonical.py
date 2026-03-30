@@ -50,23 +50,15 @@ class Col(StrEnum):
     #
     # Derived data OUTPUT column names (not inputs):
     BLEND_FACTOR = "Blend Factor"
-    ELAPSED = "Elapsed"
     UNSIGNED = "Unsigned"  # True if missing sign on or off
     SERIES_HANDICAP_NET_POINTS = "Hcp Net Points"  # Note: Handicap names in series scoring are identical with Scratch.
-    HANDICAP_PROGRESSIVE_POINTS = "Handicap Progressive Points"
     HANDICAP_TOTAL_POINTS = "Hcp Total Points"
     ID = "ID"
     ISSUE = "Issue"  # error reporting column.
     RACE_NO = "Race No"
-    SERIES_SCRATCH_NET_POINTS = "Net Points"
     # MEMBER = "Member"
     PERFORMANCE_INCREASE = "Performance Increase"
-    POST_RACE_HANDICAP = "Post-Race Handicap"
-    POST_SERIES_HANDICAP = "Post-Series Handicap"
-    POST_SERIES_HANDICAP_RANK = "Post-Series Handicap Rank"
-    PRE_RACE_HANDICAP = "Pre-Race Handicap"
-    RACE_PROGRESSIVE_POINTS = "Progressive Points"
-    RACE_PERFORMANCE = "Race Performance"
+    PERFORMANCE_RACE = "Race Performance"
     # --------------------------------------------------------------
     # Fitting Results
     LOG_RACE_PERFORMANCE = "Log Race Performance"
@@ -81,31 +73,43 @@ class Col(StrEnum):
     VARIANCE = "Variance"  # FIXME: what is this?
     # --------------------------------------------------------------
     # TODO: 2026-03-30 10:48. Implement.
-    RACE_SCRATCH_TIME_LAG = "Time Lag"  # HH:MM:SS after winner
-    RACE_SCRATCH_TIME_GAPS = "Time Gaps"  # HH:MM:SS between finishing boats
-    RACE_SCRATCH_PERFORMANCE_LAG_PCT = "Performance Lag %"  # % performance behind winner
-    RACE_HANDICAP_TIME_LAG = "Hcp Time Lag"  # HH:MM:SS after winner
-    RACE_HANDICAP_TIME_GAPS = "Hcp Time Gaps"  # HH:MM:SS between finishing boats
-    RACE_HANDICAP_PERFORMANCE_LAG_PCT = "Hcp Performance Lag %"  # % performance behind winner
+    PERFORMANCE_LAG_RACE_SCRATCH_PCT = "Performance Lag %"  # % performance behind winner
+    TIME_GAPS_RACE_HANDICAP = "Hcp Time Gaps"  # HH:MM:SS between finishing boats
+    TIME_GAPS_RACE_SCRATCH = "Time Gaps"  # HH:MM:SS between finishing boats
+    TIME_LAG_RACE_HANDICAP = "Hcp Time Lag"  # HH:MM:SS after winner
+    TIME_LAG_RACE_SCRATCH = "Time Lag"  # HH:MM:SS after winner
+    PERFORMANCE_LAG_RACE_HANDICAP_PCT = "Hcp Performance Lag %"  # % performance behind winner
     # --------------------------------------------------------------
     RACE_CORRECTED_ELAPSED_HARMONIC_MEAN = "Corrected Elapsed Harmonic Mean"
-    RACE_HANDICAP_COMPACT_POINTS = "Compact Handicap Points"
-    RACE_HANDICAP_CORRECTED_ELAPSED = "Corrected Elapsed"
-    RACE_HANDICAP_CORRECTED_POINTS = "Corrected Handicap Points"
-    RACE_HANDICAP_DISCARD = "Handicap Discard"
-    RACE_HANDICAP_PERFORMANCE = "Handicap Performance"
-    RACE_HANDICAP_PLACE = "Handicap Place"
-    RACE_HANDICAP_POINTS = "Raw Handicap Points"
-    RACE_HANDICAP_RANK = "Handicap Rank"
-    RACE_SCRATCH_COMPACT_POINTS = "Compact Points"  # Combined CORRECTED_RACE_POINTS with SCORING CODE
-    RACE_SCRATCH_CORRECTED_POINTS = "Corrected Scratch Points"
-    RACE_SCRATCH_DISCARD = "Scratch Discard"
-    RACE_SCRATCH_PLACE = "Scratch Place"
-    RACE_SCRATCH_POINTS = "Raw Scratch Points"  # FIXME 2026-02-17 14:25 Raw Points
-    RACE_SCRATCH_RANK = "Scratch Rank"
-    RACE_YARDSTICK_CORRECTED_ELAPSED = "Yardstick Corrected Elapsed"
-    SERIES_SCRATCH_RANK = "Series Rank"
-    SERIES_HANDICAP_RANK = "Series Handicap Rank"
+    DISCARD_HANDICAP = "Handicap Discard"
+    DISCARD_SCRATCH = "Scratch Discard"
+    HANDICAP_CONFIDENCE_PRE_SERIES = "Pre-Series Handicap Confidence"
+    HANDICAP_POST_RACE = "Post-Race Handicap"
+    HANDICAP_POST_SERIES = "Post-Series Handicap"
+    HANDICAP_PRE_RACE = "Pre-Race Handicap"
+    HANDICAP_PRE_SERIES = "Pre-Series Handicap"
+    PERFORMANCE_RACE_HANDICAP = "Handicap Performance"
+    PLACE_RACE_HANDICAP = "Handicap Place"
+    PLACE_RACE_SCRATCH = "Scratch Place"
+    POINTS_RACE_HANDICAP = "Raw Handicap Points"
+    POINTS_RACE_HANDICAP_COMPACT = "Compact Handicap Points"
+    POINTS_RACE_HANDICAP_CORRECTED = "Corrected Handicap Points"
+    POINTS_RACE_SCRATCH = "Raw Scratch Points"  # FIXME 2026-02-17 14:25 Raw Points
+    POINTS_RACE_SCRATCH_COMPACT = "Compact Points"  # Combined CORRECTED_RACE_POINTS with SCORING CODE
+    POINTS_RACE_SCRATCH_CORRECTED = "Corrected Scratch Points"
+    POINTS_HANDICAP_PROGRESSIVE = "Handicap Progressive Points"
+    POINTS_SCRATCH_PROGRESSIVE = "Progressive Points"
+    POINTS_SERIES_SCRATCH_NET = "Net Points"
+    RANK_POST_SERIES_HANDICAP = "Post-Series Handicap Rank"
+    RANK_RACE_HANDICAP = "Handicap Rank"
+    RANK_RACE_SCRATCH = "Scratch Rank"
+    RANK_SERIES_HANDICAP = "Series Handicap Rank"
+    RANK_SERIES_SCRATCH = "Series Rank"
+    TIME_ELAPSED_HMS = "Elapsed Time"  # [HH:MM:SS timedelta] raw
+    TIME_ELAPSED = "Elapsed"  # [s] raw
+    TIME_HANDICAP = "Corrected Elapsed"  # [s] after yardstick and handicap corrections
+    TIME_YARDSTICK = "Yardstick Corrected Elapsed"  # [s] after yardstick correction
+    # --------------------------------------------------------------
     STATUS = "Status"
     SHEET = "Sheet"
     TOTAL_POINTS = "Total Points"
@@ -139,7 +143,6 @@ class Col(StrEnum):
     COMPETITORS = "Competitors"
     CREW = "Crew"
     DISCARDS = "Discards"
-    ELAPSED_TIME = "Elapsed Time"
     EVENT_SUBTITLE = "Subtitle"
     EVENT_TITLE = "Event Title"
     EVENT_VENUE = "Venue"
@@ -147,8 +150,6 @@ class Col(StrEnum):
     HANDICAP_BLENDING_BALANCE = "Handicap Blending Balance"
     HANDICAP_ESTABLISHMENT_RACES = "Handicap Establishment Races"
     HELM = "Skipper"
-    PRE_SERIES_HANDICAP = "Pre-Series Handicap"
-    PRE_SERIES_HANDICAP_CONFIDENCE = "Pre-Series Handicap Confidence"
     REGISTERED = "Registered"
     SAIL_NO = "Sail Number"
     RACE_NAME = "Race Name"  # e.g. MT1
@@ -161,10 +162,10 @@ class Col(StrEnum):
     # Stats
     HANDICAP_CHANGE = "Handicap Change"
     PERFORMANCE_MEAN_ABS_DEVN = "Race Performance Mean Abs Devn"
-    PRE_SERIES_HANDICAP_MEAN = "Pre-Series Handicap Mean"
-    PRE_SERIES_HANDICAP_STD_DEVN = "Pre-Series Handicap Std Devn"
-    POST_SERIES_HANDICAP_MEAN = "Post-Series Handicap Mean"
-    POST_SERIES_HANDICAP_STD_DEVN = "Post-Series Handicap Std Devn"
+    HANDICAP_PRE_SERIES_MEAN = "Pre-Series Handicap Mean"
+    HANDICAP_PRE_SERIES_STD_DEVN = "Pre-Series Handicap Std Devn"
+    HANDICAP_POST_SERIES_MEAN = "Post-Series Handicap Mean"
+    HANDICAP_POST_SERIES_STD_DEVN = "Post-Series Handicap Std Devn"
     # --------------------------------------------------------------
     # Grouped columns for output:
     COMPETITOR_GROUP = "Competitor"

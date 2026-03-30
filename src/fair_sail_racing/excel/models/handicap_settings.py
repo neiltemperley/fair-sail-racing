@@ -144,7 +144,7 @@ class HandicapSettingsSheet(Sheet):
             """
         df_validated = self.df_validated.copy()
         # New column:
-        df_validated[Col.RACE_HANDICAP_DISCARD] = df_validated[
+        df_validated[Col.DISCARD_HANDICAP] = df_validated[
             Col.DISCARDS] + df_validated[Col.HANDICAP_ESTABLISHMENT_RACES]
 
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable

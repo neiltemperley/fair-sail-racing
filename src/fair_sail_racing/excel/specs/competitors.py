@@ -69,8 +69,8 @@ COMPETITORS = SheetSpec(
                 "Stormy Bay SC", "Quiet Bay SC", "Dumpy Waves SC", "Stormy Bay SC", "Balmy Waters SC", "Rocky Roll SC"
             ],
         ),
-        Col.PRE_SERIES_HANDICAP: ColumnSpec(
-            name=Col.PRE_SERIES_HANDICAP,
+        Col.HANDICAP_PRE_SERIES: ColumnSpec(
+            name=Col.HANDICAP_PRE_SERIES,
             pattern=re.compile(r"^(Pre-Series\s+Handicap)", re.I),
             column_width=10,  # Excel template
             cell_number_format="0.000",  # Excel template
@@ -79,17 +79,17 @@ COMPETITORS = SheetSpec(
             "Values typically range between 1.100 (world champ) to 0.950 (entry level).",
             examples=[1.060, 1.020, 1.00, 0.955, 1.00, 1.05],
         ),
-        Col.PRE_SERIES_HANDICAP_CONFIDENCE: ColumnSpec(
-            name=Col.PRE_SERIES_HANDICAP_CONFIDENCE,
+        Col.HANDICAP_CONFIDENCE_PRE_SERIES: ColumnSpec(
+            name=Col.HANDICAP_CONFIDENCE_PRE_SERIES,
             pattern=re.compile(r"^(Pre-Series\s+Handicap\s+Confidence)", re.I),
             column_width=10,
             is_column_required=True,
             help=
-            f"Confidence level in \"{Col.PRE_SERIES_HANDICAP}\" of (which might be an estimate).\n\n"
+            f"Confidence level in \"{Col.HANDICAP_PRE_SERIES}\" of (which might be an estimate).\n\n"
             "Permitted Values:\nHigh\nMedium\nLow\nZero\n\n"
             "Confidence Meanings:\nHigh = 100%\nMedium = 50%\nLow = 33%\nZero = 0%\n\n"  #
-            f"Use Zero when a \"{Col.PRE_SERIES_HANDICAP}\" is not known, e.g. strangers.\n"
-            f"When Zero the \"{Col.PRE_SERIES_HANDICAP}\" is ignored!"#
+            f"Use Zero when a \"{Col.HANDICAP_PRE_SERIES}\" is not known, e.g. strangers.\n"
+            f"When Zero the \"{Col.HANDICAP_PRE_SERIES}\" is ignored!"#
             ,
             examples=["High", "Low", "Zero", "Medium", "Zero", "Low"],
             normalise_data_fn=Normalise.handicap_confidence,

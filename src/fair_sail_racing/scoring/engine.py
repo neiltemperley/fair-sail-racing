@@ -150,11 +150,11 @@ class SeriesScorer:
         df_group = df_races.groupby([Col.RACE_NO, group])
         # --- Rank only registered boats
         df_races[RANK_WITHIN_GROUP] = (
-            df_races[Col.RACE_SCRATCH_CORRECTED_POINTS].where(mask_registered).groupby(
+            df_races[Col.POINTS_RACE_SCRATCH_CORRECTED].where(mask_registered).groupby(
                 [race_level, df_races[group]]).rank(method="first").astype("Int64"))
 
         # --- Count only registered boats in top N
-        df_races[COUNTED] = df_races[Col.RACE_SCRATCH_CORRECTED_POINTS].where(
+        df_races[COUNTED] = df_races[Col.POINTS_RACE_SCRATCH_CORRECTED].where(
             (df_races[RANK_WITHIN_GROUP] <= n_group_scored) & mask_registered)
         # --- Sum counted points
         group_score = df_group[COUNTED].sum(min_count=1)
@@ -586,7 +586,7 @@ class SeriesScorer:
             # Create new dict (don’t mutate original)
             row = {
                 **rec,
-                Col.SERIES_SCRATCH_RANK: rank,
+                Col.RANK_SERIES_SCRATCH: rank,
                 "Tied": tied,
             }
 

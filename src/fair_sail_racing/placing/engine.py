@@ -184,8 +184,8 @@ class RacePlacings:
 
         # Placing are based on this column:
         time_col = canonical(
-            Col.RACE_HANDICAP_CORRECTED_ELAPSED) if self.fleet is FleetType.HANDICAP else canonical(
-                Col.RACE_YARDSTICK_CORRECTED_ELAPSED)
+            Col.TIME_HANDICAP) if self.fleet is FleetType.HANDICAP else canonical(
+                Col.TIME_YARDSTICK)
         # Get the Scratch or Handicap column names:
         placing_col = canonical(SemanticCol.RACE_PLACE, self.fleet)
         pts_col = canonical(SemanticCol.RACE_POINTS, self.fleet)

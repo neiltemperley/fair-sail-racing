@@ -42,7 +42,7 @@ class HandicapModel:
         # --------------------------------------------------------------
         # Fleet-relative log performance
         df_races[Col.LOG_RACE_PERFORMANCE] = np.log(
-            df_races[Col.RACE_PERFORMANCE])
+            df_races[Col.PERFORMANCE_RACE])
         # mask_valid_performance = ~df_races[Col.NOMINAL_HER]
         # df_P = df_races.loc[mask_valid_performance, Col.LOG_RACE_PERFORMANCE]
 
@@ -322,7 +322,7 @@ class HandicapModel:
 
         """
         # Expected vs Predicted
-        deviations = df_race[Col.RACE_PERFORMANCE] - df_race[Col.PRE_RACE_HANDICAP]
+        deviations = df_race[Col.PERFORMANCE_RACE] - df_race[Col.HANDICAP_PRE_RACE]
         mad = deviations.abs().mean()
         # Alternative [more robust in large fleets.]
         #median_residual = deviations.median()
@@ -526,7 +526,7 @@ class ProgressiveEMAHandicap(HandicapModel):
             # df_boat is all races for one boat
             boat_id = df_boat.name  # this is the ID when using groupby(level=Col.ID)
             sail_no = self.competitors.loc[boat_id, Col.SAIL_NO]
-            confidence = self.competitors.loc[boat_id, Col.PRE_SERIES_HANDICAP_CONFIDENCE]
+            confidence = self.competitors.loc[boat_id, Col.HANDICAP_CONFIDENCE_PRE_SERIES]
 
             # Collapse Series → scalar
             if isinstance(confidence, pd.Series):
@@ -606,8 +606,8 @@ class ProgressiveEMAHandicap(HandicapModel):
         # pdb.set_trace()  #### FIXME PDB ####
         ids_race1 = df_races.loc[race_no].index
         # Reindex will put NaNs if indexes are missing.
-        df_races.loc[(race_no, ids_race1), Col.PRE_RACE_HANDICAP] = (
-            df_competitors.reindex(ids_race1)[Col.PRE_SERIES_HANDICAP].values)
+        df_races.loc[(race_no, ids_race1), Col.HANDICAP_PRE_RACE] = (
+            df_competitors.reindex(ids_race1)[Col.HANDICAP_PRE_SERIES].values)
         # Make sure the races are in numeric order
         race_numbers = sorted(
             df_races.index.get_level_values(Col.RACE_NO).unique())
@@ -628,8 +628,8 @@ class ProgressiveEMAHandicap(HandicapModel):
             valid = df_race[Col.VALID]
             invalid = ~valid
             # --- Pre-extract columns ---
-            elapsed = df_race[Col.ELAPSED]
-            pre_race_handicap = df_race[Col.PRE_RACE_HANDICAP]
+            elapsed = df_race[Col.TIME_ELAPSED]
+            pre_race_handicap = df_race[Col.HANDICAP_PRE_RACE]
 
             # -----------------------------
             # Corrected elapsed
@@ -680,12 +680,12 @@ class ProgressiveEMAHandicap(HandicapModel):
 
             # -----------------------------
             # Assign back (single write per column)
-            df_races.loc[race_n, Col.RACE_HANDICAP_CORRECTED_ELAPSED] = corrected_elapsed.values
+            df_races.loc[race_n, Col.TIME_HANDICAP] = corrected_elapsed.values
             df_races.loc[race_n, Col.RACE_CORRECTED_ELAPSED_HARMONIC_MEAN] = harmonic_mean_series.values
-            df_races.loc[race_n, Col.RACE_PERFORMANCE] = race_performance.values
-            df_races.loc[race_n, Col.RACE_HANDICAP_PERFORMANCE] = handicap_performance.values
+            df_races.loc[race_n, Col.PERFORMANCE_RACE] = race_performance.values
+            df_races.loc[race_n, Col.PERFORMANCE_RACE_HANDICAP] = handicap_performance.values
             df_races.loc[race_n, Col.BLEND_FACTOR] = blend_factor.values
-            df_races.loc[race_n, Col.POST_RACE_HANDICAP] = post_race_handicap.values
+            df_races.loc[race_n, Col.HANDICAP_POST_RACE] = post_race_handicap.values
             df_races.loc[race_n, Col.PERFORMANCE_INCREASE] = perf_increase.values
 
             #logger.debug(f'corrected_elapsed \t= \n{corrected_elapsed}')
@@ -702,15 +702,15 @@ class ProgressiveEMAHandicap(HandicapModel):
                 self.carry_forward_by_id(df_races,
                                          race_from=race_n,
                                          race_to=race_next,
-                                         src_col=Col.POST_RACE_HANDICAP,
-                                         dst_col=Col.PRE_RACE_HANDICAP)
+                                         src_col=Col.HANDICAP_POST_RACE,
+                                         dst_col=Col.HANDICAP_PRE_RACE)
 
         # -----------------------------
         stats_cols = [
-            Col.RACE_PERFORMANCE,
-            Col.RACE_HANDICAP_PERFORMANCE,
-            Col.PRE_RACE_HANDICAP,
-            Col.POST_RACE_HANDICAP
+            Col.PERFORMANCE_RACE,
+            Col.PERFORMANCE_RACE_HANDICAP,
+            Col.HANDICAP_PRE_RACE,
+            Col.HANDICAP_POST_RACE
         ]
 
         # Only valid rows contribute to stats
@@ -759,25 +759,25 @@ class ProgressiveEMAHandicap(HandicapModel):
         last_race_no = df_races.index.get_level_values(
             Col.RACE_NO).max()  # last race number
         final_handicaps = df_races.xs(last_race_no,
-                                      level=Col.RACE_NO)[Col.POST_RACE_HANDICAP]
+                                      level=Col.RACE_NO)[Col.HANDICAP_POST_RACE]
 
-        df_competitors[Col.POST_SERIES_HANDICAP] = df_competitors.index.map(
+        df_competitors[Col.HANDICAP_POST_SERIES] = df_competitors.index.map(
             final_handicaps)  # pyright: ignore
         df_competitors[Col.HANDICAP_CHANGE] = df_competitors[
-            Col.POST_SERIES_HANDICAP] - df_competitors[Col.PRE_SERIES_HANDICAP]
+            Col.HANDICAP_POST_SERIES] - df_competitors[Col.HANDICAP_PRE_SERIES]
 
         df_registered = df_competitors.loc[df_competitors[Col.REGISTERED]]
-        df_series_handicap_summary = pd.DataFrame(df_registered[[Col.PRE_SERIES_HANDICAP, Col.POST_SERIES_HANDICAP, Col.HANDICAP_CHANGE]])
+        df_series_handicap_summary = pd.DataFrame(df_registered[[Col.HANDICAP_PRE_SERIES, Col.HANDICAP_POST_SERIES, Col.HANDICAP_CHANGE]])
         # --------------------------------------------------------------
         # Fleet Performance Stats
-        df_competitors[Col.PRE_SERIES_HANDICAP_MEAN] = df_competitors[
-            Col.PRE_SERIES_HANDICAP].mean()
-        df_competitors[Col.PRE_SERIES_HANDICAP_STD_DEVN] = df_competitors[
-            Col.PRE_SERIES_HANDICAP].std()
-        df_competitors[Col.POST_SERIES_HANDICAP_MEAN] = df_competitors[
-            Col.POST_SERIES_HANDICAP].mean()
-        df_competitors[Col.POST_SERIES_HANDICAP_STD_DEVN] = df_competitors[
-            Col.POST_SERIES_HANDICAP].std()
+        df_competitors[Col.HANDICAP_PRE_SERIES_MEAN] = df_competitors[
+            Col.HANDICAP_PRE_SERIES].mean()
+        df_competitors[Col.HANDICAP_PRE_SERIES_STD_DEVN] = df_competitors[
+            Col.HANDICAP_PRE_SERIES].std()
+        df_competitors[Col.HANDICAP_POST_SERIES_MEAN] = df_competitors[
+            Col.HANDICAP_POST_SERIES].mean()
+        df_competitors[Col.HANDICAP_POST_SERIES_STD_DEVN] = df_competitors[
+            Col.HANDICAP_POST_SERIES].std()
         # logger.warning('FIXME: Remove PDB!')
         # import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
 
@@ -794,7 +794,7 @@ class ProgressiveEMAHandicap(HandicapModel):
         # --------------------------------------------------------------
 
         df_races = df_races.copy()
-        df_races[Col.LOG_RACE_PERFORMANCE] = np.log(df_races[Col.RACE_PERFORMANCE])
+        df_races[Col.LOG_RACE_PERFORMANCE] = np.log(df_races[Col.PERFORMANCE_RACE])
 
         # --- Capability regression (vectorized) ---
         P = df_races[Col.LOG_RACE_PERFORMANCE]

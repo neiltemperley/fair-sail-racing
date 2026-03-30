@@ -99,7 +99,7 @@ RACE = SheetSpec(
             column_width=10,
             help=
             ("Finish times in any accepted Excel Time format, e.g. HH:MM:SS\n\n"
-             f"Have an entry in this column OR in \"{Col.ELAPSED_TIME}\" but not in both!\n"
+             f"Have an entry in this column OR in \"{Col.TIME_ELAPSED_HMS}\" but not in both!\n"
              ),
             examples=[
                 [None, None, None, None, None, None,],
@@ -107,8 +107,8 @@ RACE = SheetSpec(
                 [td("14:45:00"), td("14:45:10"), td("14:45:10"), td("14:45:15"), td("14:45:15"), td("14:45:30")],
             ],
         ),
-        Col.ELAPSED_TIME: ColumnSpec(
-            name=Col.ELAPSED_TIME, # "Elapsed Time",
+        Col.TIME_ELAPSED_HMS: ColumnSpec(
+            name=Col.TIME_ELAPSED_HMS, # "Elapsed Time",
             pattern=re.compile(r"^(Elapsed).*", re.I),
             normalise_data_fn=Normalise.finish_or_elapsed_time_value,
             validate_data_fn=Validator.finish_or_elapsed_time_value,

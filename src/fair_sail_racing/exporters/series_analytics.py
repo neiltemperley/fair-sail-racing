@@ -126,7 +126,7 @@ class HTMLSeriesAnalyticsExporter(Exporter):
         # --------------------------------------------------------------
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_races \t= \n{df_races}')
-        series_cols = [Col.POST_SERIES_HANDICAP]
+        series_cols = [Col.HANDICAP_POST_SERIES]
         series_cols: list[str] = [
             c for c in series_cols if c in series.df_table_series.columns
         ]
@@ -150,8 +150,8 @@ class HTMLSeriesAnalyticsExporter(Exporter):
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_display \t= \n{df_display}')
         # ==============================================================
-        group = HTML_COLUMN_SPECS[Col.POST_SERIES_HANDICAP].group
-        df_display = df_display.sort_values(by=(group, Col.POST_SERIES_HANDICAP), ascending=[False], na_position='last')
+        group = HTML_COLUMN_SPECS[Col.HANDICAP_POST_SERIES].group
+        df_display = df_display.sort_values(by=(group, Col.HANDICAP_POST_SERIES), ascending=[False], na_position='last')
 
         # # Add series summary columns from df_scores
         # rank_colspec = html_colspec(Col.RANK)

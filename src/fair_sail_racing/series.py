@@ -436,13 +436,13 @@ class Series:
         # Append scores to self.df_series and calc rank based on POST_SERIES_HANDICAP:
         df_table_series = df_series_summary
         df_table_series[Col.RISK_APPETITE] = self.df_table_performance[Col.RISK_APPETITE]
-        df_table_series[Col.POST_SERIES_HANDICAP] = self.df_table_performance[Col.POST_SERIES_HANDICAP]
+        df_table_series[Col.HANDICAP_POST_SERIES] = self.df_table_performance[Col.HANDICAP_POST_SERIES]
 
-        df_table_series[Col.POST_SERIES_HANDICAP_RANK] = (
-            self.df_table_performance[Col.POST_SERIES_HANDICAP].rank(method="min", ascending=False).astype("Int64"))
+        df_table_series[Col.RANK_POST_SERIES_HANDICAP] = (
+            self.df_table_performance[Col.HANDICAP_POST_SERIES].rank(method="min", ascending=False).astype("Int64"))
 
         # Tidy for viewing:
-        df_table_series = df_table_series.sort_values(by=[Col.POST_SERIES_HANDICAP_RANK],
+        df_table_series = df_table_series.sort_values(by=[Col.RANK_POST_SERIES_HANDICAP],
                          ascending=[True])
 
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
@@ -491,9 +491,9 @@ class Series:
         """
         # Placing are based on this column:
         time_col = canonical(
-            Col.RACE_HANDICAP_CORRECTED_ELAPSED,
+            Col.TIME_HANDICAP,
             FleetType.HANDICAP) if fleet is FleetType.HANDICAP else canonical(
-                Col.RACE_YARDSTICK_CORRECTED_ELAPSED, FleetType.SCRATCH)
+                Col.TIME_YARDSTICK, FleetType.SCRATCH)
         # result_prefix = "Handicap " if is_handicap else ""
 
         df = self.df_races.copy()
@@ -502,8 +502,8 @@ class Series:
             raise ValueError(
                 f"df_races must have MultiIndex with '{Col.RACE_NO}' as one level")
 
-        placing_col = canonical(Col.RACE_SCRATCH_PLACE, fleet)  # f"{result_prefix}Placing"
-        pts_col = canonical(Col.RACE_SCRATCH_POINTS, fleet)  # = f"{result_prefix}Points"
+        placing_col = canonical(Col.PLACE_RACE_SCRATCH, fleet)  # f"{result_prefix}Placing"
+        pts_col = canonical(Col.POINTS_RACE_SCRATCH, fleet)  # = f"{result_prefix}Points"
 
         df[placing_col] = df[Col.STATUS]  # None  # pd.NA # FIXME. Is Status needed? 2026-03-11 08:48
         df[pts_col] = len(self.df_competitors) + 1  # np.nan

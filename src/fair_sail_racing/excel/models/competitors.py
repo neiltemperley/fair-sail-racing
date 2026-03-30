@@ -146,8 +146,8 @@ class CompetitorsSheet(Sheet):
         """
         if not write_back or not series.competitors:
             return
-        post_race_handicap = canonical(Col.POST_RACE_HANDICAP)
-        post_series_handicap = canonical(Col.POST_SERIES_HANDICAP)
+        post_race_handicap = canonical(Col.HANDICAP_POST_RACE)
+        post_series_handicap = canonical(Col.HANDICAP_POST_SERIES)
 
         df_competitors = series.competitors.df_validated.copy()
 
@@ -181,7 +181,7 @@ class CompetitorsSheet(Sheet):
             f"Date: {date.today().isoformat()}\n"
             "Calculated value at end of this series.\n"
             "Use this as input for the next (future) series and consider setting "
-            f"each corresponding \"{Col.PRE_SERIES_HANDICAP_CONFIDENCE}\" = \"High\".",
+            f"each corresponding \"{Col.HANDICAP_CONFIDENCE_PRE_SERIES}\" = \"High\".",
             "FairSailRacing")
 
         # Write values (row index alignment assumed)
@@ -241,53 +241,53 @@ class CompetitorsSheet(Sheet):
 
         rules.extend([
             ValidationRule(
-                id=Col.PRE_SERIES_HANDICAP_CONFIDENCE + " MISSING",
-                mask=lambda df: pd.Series(df[Col.PRE_SERIES_HANDICAP_CONFIDENCE
+                id=Col.HANDICAP_CONFIDENCE_PRE_SERIES + " MISSING",
+                mask=lambda df: pd.Series(df[Col.HANDICAP_CONFIDENCE_PRE_SERIES
                                              ].isna()),
-                issue=f'Missing "{Col.PRE_SERIES_HANDICAP_CONFIDENCE}". '
-                f'If "{Col.PRE_SERIES_HANDICAP}" is unknown:\n'
-                f'set "{Col.PRE_SERIES_HANDICAP}" = \'1.0\' and "{Col.PRE_SERIES_HANDICAP}" = \'Zero\'.',
+                issue=f'Missing "{Col.HANDICAP_CONFIDENCE_PRE_SERIES}". '
+                f'If "{Col.HANDICAP_PRE_SERIES}" is unknown:\n'
+                f'set "{Col.HANDICAP_PRE_SERIES}" = \'1.0\' and "{Col.HANDICAP_PRE_SERIES}" = \'Zero\'.',
                 report_cols=[
-                    Col.SAIL_NO, Col.BOAT_NAME, Col.PRE_SERIES_HANDICAP,
-                    Col.PRE_SERIES_HANDICAP_CONFIDENCE
+                    Col.SAIL_NO, Col.BOAT_NAME, Col.HANDICAP_PRE_SERIES,
+                    Col.HANDICAP_CONFIDENCE_PRE_SERIES
                 ],
                 severity=Severity.ERROR,
             ),
             ValidationRule(
-                id=Col.PRE_SERIES_HANDICAP + " MISSING",
+                id=Col.HANDICAP_PRE_SERIES + " MISSING",
                 mask=lambda df:
-                (df[Col.PRE_SERIES_HANDICAP].isna() &
-                 (df[Col.PRE_SERIES_HANDICAP_CONFIDENCE] != Confidence.ZERO)),
-                issue=f'Missing "{Col.PRE_SERIES_HANDICAP}".\n'
-                f'This is your confidence in the validity of "{Col.PRE_SERIES_HANDICAP}".\n'
+                (df[Col.HANDICAP_PRE_SERIES].isna() &
+                 (df[Col.HANDICAP_CONFIDENCE_PRE_SERIES] != Confidence.ZERO)),
+                issue=f'Missing "{Col.HANDICAP_PRE_SERIES}".\n'
+                f'This is your confidence in the validity of "{Col.HANDICAP_PRE_SERIES}".\n'
                 'If boat is unknown:\n'
-                f'set "{Col.PRE_SERIES_HANDICAP}" = \'1.0\' and "{Col.PRE_SERIES_HANDICAP}" = \'Zero\'.',
+                f'set "{Col.HANDICAP_PRE_SERIES}" = \'1.0\' and "{Col.HANDICAP_PRE_SERIES}" = \'Zero\'.',
                 report_cols=[
-                    Col.SAIL_NO, Col.BOAT_NAME, Col.PRE_SERIES_HANDICAP,
-                    Col.PRE_SERIES_HANDICAP_CONFIDENCE
+                    Col.SAIL_NO, Col.BOAT_NAME, Col.HANDICAP_PRE_SERIES,
+                    Col.HANDICAP_CONFIDENCE_PRE_SERIES
                 ],
                 severity=Severity.ERROR,
             ),
             ValidationRule(
                 id=Confidence.ZERO,
                 mask=lambda df:
-                ((df[Col.PRE_SERIES_HANDICAP_CONFIDENCE] == Confidence.ZERO)
-                 & df[Col.PRE_SERIES_HANDICAP].notna()
-                 & (df[Col.PRE_SERIES_HANDICAP] != 1.0)),
+                ((df[Col.HANDICAP_CONFIDENCE_PRE_SERIES] == Confidence.ZERO)
+                 & df[Col.HANDICAP_PRE_SERIES].notna()
+                 & (df[Col.HANDICAP_PRE_SERIES] != 1.0)),
                 issue=
-                f'"{Confidence.ZERO}" requires blank "{Col.PRE_SERIES_HANDICAP}" or = 1.0!',
+                f'"{Confidence.ZERO}" requires blank "{Col.HANDICAP_PRE_SERIES}" or = 1.0!',
                 report_cols=[
-                    Col.SAIL_NO, Col.BOAT_NAME, Col.PRE_SERIES_HANDICAP,
-                    Col.PRE_SERIES_HANDICAP_CONFIDENCE
+                    Col.SAIL_NO, Col.BOAT_NAME, Col.HANDICAP_PRE_SERIES,
+                    Col.HANDICAP_CONFIDENCE_PRE_SERIES
                 ],
                 severity=Severity.ERROR,
             ),
             ValidationRule(
                 id="SUSPICIOUS_HIGH_HANDICAP",
-                mask=lambda df: df[Col.PRE_SERIES_HANDICAP] > 1.2,
+                mask=lambda df: df[Col.HANDICAP_PRE_SERIES] > 1.2,
                 issue="Unusually high handicap value.",
                 report_cols=[
-                    Col.SAIL_NO, Col.BOAT_NAME, Col.PRE_SERIES_HANDICAP
+                    Col.SAIL_NO, Col.BOAT_NAME, Col.HANDICAP_PRE_SERIES
                 ],
                 severity=Severity.WARNING,
             ),
@@ -308,13 +308,13 @@ class CompetitorsSheet(Sheet):
         fixes = [
             FixRule(
                 mask=lambda df: (
-                    (df[Col.PRE_SERIES_HANDICAP_CONFIDENCE] == Confidence.ZERO)
-                    & df[Col.PRE_SERIES_HANDICAP].isna()),
+                    (df[Col.HANDICAP_CONFIDENCE_PRE_SERIES] == Confidence.ZERO)
+                    & df[Col.HANDICAP_PRE_SERIES].isna()),
                 # Trick to set a value using lambda:
-                apply=lambda df, mask: df.loc[mask, Col.PRE_SERIES_HANDICAP
+                apply=lambda df, mask: df.loc[mask, Col.HANDICAP_PRE_SERIES
                                               ].__setitem__(slice(None), 1.0),
                 message=
-                f'{Col.PRE_SERIES_HANDICAP} set to 1.0 for ZERO confidence.',
+                f'{Col.HANDICAP_PRE_SERIES} set to 1.0 for ZERO confidence.',
             ),
         ]
 

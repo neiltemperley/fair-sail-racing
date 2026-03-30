@@ -32,31 +32,31 @@ class SemanticCol(Enum):
 # Mapping dictionary:
 SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
     SemanticCol.RACE_TIME_LAG: {
-        FleetType.SCRATCH: Col.RACE_SCRATCH_TIME_LAG,
-        FleetType.HANDICAP: Col.RACE_HANDICAP_TIME_LAG,
+        FleetType.SCRATCH: Col.TIME_LAG_RACE_SCRATCH,
+        FleetType.HANDICAP: Col.TIME_LAG_RACE_HANDICAP,
     },
     SemanticCol.RACE_TIME_GAPS: {
-        FleetType.SCRATCH: Col.RACE_SCRATCH_TIME_GAPS,
-        FleetType.HANDICAP: Col.RACE_HANDICAP_TIME_GAPS,
+        FleetType.SCRATCH: Col.TIME_GAPS_RACE_SCRATCH,
+        FleetType.HANDICAP: Col.TIME_GAPS_RACE_HANDICAP,
     },
     SemanticCol.RACE_PERFORMANCE_LAG_PCT: {
-        FleetType.SCRATCH: Col.RACE_SCRATCH_PERFORMANCE_LAG_PCT,
-        FleetType.HANDICAP: Col.RACE_HANDICAP_PERFORMANCE_LAG_PCT,
+        FleetType.SCRATCH: Col.PERFORMANCE_LAG_RACE_SCRATCH_PCT,
+        FleetType.HANDICAP: Col.PERFORMANCE_LAG_RACE_HANDICAP_PCT,
     },
     SemanticCol.RACE_DISCARD: {
-        FleetType.SCRATCH: Col.RACE_SCRATCH_DISCARD,
-        FleetType.HANDICAP: Col.RACE_HANDICAP_DISCARD,
+        FleetType.SCRATCH: Col.DISCARD_SCRATCH,
+        FleetType.HANDICAP: Col.DISCARD_HANDICAP,
     },
     SemanticCol.RACE_RANK: {
-        FleetType.SCRATCH: Col.RACE_SCRATCH_RANK,
-        FleetType.HANDICAP: Col.RACE_HANDICAP_RANK,
+        FleetType.SCRATCH: Col.RANK_RACE_SCRATCH,
+        FleetType.HANDICAP: Col.RANK_RACE_HANDICAP,
     },
     SemanticCol.SERIES_RANK: {
-        FleetType.SCRATCH: Col.SERIES_SCRATCH_RANK,
-        FleetType.HANDICAP: Col.SERIES_HANDICAP_RANK,
+        FleetType.SCRATCH: Col.RANK_SERIES_SCRATCH,
+        FleetType.HANDICAP: Col.RANK_SERIES_HANDICAP,
     },
     SemanticCol.NET_POINTS: {
-        FleetType.SCRATCH: Col.SERIES_SCRATCH_NET_POINTS,
+        FleetType.SCRATCH: Col.POINTS_SERIES_SCRATCH_NET,
         FleetType.HANDICAP: Col.SERIES_HANDICAP_NET_POINTS,
     },
     SemanticCol.TOTAL_POINTS: {
@@ -68,24 +68,24 @@ SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
         FleetType.HANDICAP: Col.HANDICAP_TEAM_POINTS,
     },
     SemanticCol.RACE_PLACE: {
-        FleetType.SCRATCH: Col.RACE_SCRATCH_PLACE,
-        FleetType.HANDICAP: Col.RACE_HANDICAP_PLACE,
+        FleetType.SCRATCH: Col.PLACE_RACE_SCRATCH,
+        FleetType.HANDICAP: Col.PLACE_RACE_HANDICAP,
     },
     SemanticCol.RACE_POINTS: {
-        FleetType.SCRATCH: Col.RACE_SCRATCH_POINTS,
-        FleetType.HANDICAP: Col.RACE_HANDICAP_POINTS,
+        FleetType.SCRATCH: Col.POINTS_RACE_SCRATCH,
+        FleetType.HANDICAP: Col.POINTS_RACE_HANDICAP,
     },
     SemanticCol.CORRECTED_RACE_POINTS: {
-        FleetType.SCRATCH: Col.RACE_SCRATCH_CORRECTED_POINTS,
-        FleetType.HANDICAP: Col.RACE_HANDICAP_CORRECTED_POINTS,
+        FleetType.SCRATCH: Col.POINTS_RACE_SCRATCH_CORRECTED,
+        FleetType.HANDICAP: Col.POINTS_RACE_HANDICAP_CORRECTED,
     },
     SemanticCol.COMPACT_RACE_POINTS: {
-        FleetType.SCRATCH: Col.RACE_SCRATCH_COMPACT_POINTS,
-        FleetType.HANDICAP: Col.RACE_HANDICAP_COMPACT_POINTS,
+        FleetType.SCRATCH: Col.POINTS_RACE_SCRATCH_COMPACT,
+        FleetType.HANDICAP: Col.POINTS_RACE_HANDICAP_COMPACT,
     },
     SemanticCol.PROGRESSIVE_POINTS: {
-        FleetType.SCRATCH: Col.RACE_PROGRESSIVE_POINTS,
-        FleetType.HANDICAP: Col.HANDICAP_PROGRESSIVE_POINTS,
+        FleetType.SCRATCH: Col.POINTS_SCRATCH_PROGRESSIVE,
+        FleetType.HANDICAP: Col.POINTS_HANDICAP_PROGRESSIVE,
     },
     SemanticCol.A81_TIE_BREAK: {
         FleetType.SCRATCH: Col.A81_TIE_BREAK,
