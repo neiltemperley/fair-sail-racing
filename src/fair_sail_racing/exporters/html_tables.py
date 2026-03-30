@@ -341,7 +341,7 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
         fleet=FleetType.HANDICAP,
         competitor_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.PRE_SERIES_HANDICAP, Col.PRE_SERIES_HANDICAP_CONFIDENCE],
         race_cols=[             #
-            Col.ELAPSED,
+            Col.RACE_YARDSTICK_CORRECTED_ELAPSED,
             Col.RACE_HANDICAP_CORRECTED_ELAPSED,
             canonical(SemanticCol.RACE_PLACE, fleet=FleetType.HANDICAP),
             # resolve_col(SemanticCol.RACE_POINTS, fleet=FleetType.HANDICAP),

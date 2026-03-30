@@ -12,6 +12,7 @@ from ..validation.engine import run_cross_validation, run_validation
 from ..validation.rules import CrossRule, FixRule, Severity, ValidationRule
 from ..workbook import ExcelWorkbook
 from .base import Sheet
+from fair_sail_racing.excel.specs import yardsticks
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -65,12 +66,31 @@ class YardsticksSheet(Sheet):
                 report_cols=[Col.CLASS, Col.YARDSTICK],
                 severity=Severity.ERROR,
             ),
+            ValidationRule(
+                id=Col.YARDSTICK + " OUT OF RANGE",
+                mask=lambda df: ~df[Col.YARDSTICK].between(800, 1400),
+                issue=f'"{Col.YARDSTICK}" out of range.\n'
+                'Expecting values between 800 and 1400.',
+                report_cols=[Col.CLASS, Col.YARDSTICK],
+                severity=Severity.WARNING,
+            ),
         ]
         run_validation(self, df_validated, rules)
         return df_validated
 
+    def normalise_yardstick(self, df: pd.DataFrame) -> pd.Series:
+        """Yardsticks may be scaled relative to 100 or 1000.
+        Normalise all to a reference 1000.
+        :param df: 
+        :returns: yardstick > 200
+        """
+        yardsticks = pd.to_numeric(df[Col.YARDSTICK], errors="coerce")
+        return yardsticks.where(yardsticks > 200, yardsticks * 10) # type: ignore yapf: disable
+
     def process(self) -> pd.DataFrame:
         """Extra processing of sheet if required.
             """
-        #logger.debug(f'self.df.types \t= \n{self.df.dtypes}')
+        # Ensure yardstick scaling is normalised to reference 100:
+        self.df_validated[Col.YARDSTICK] = self.normalise_yardstick(
+            self.df_validated)
         return self.df_validated

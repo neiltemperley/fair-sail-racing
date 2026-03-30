@@ -11,13 +11,13 @@ from openpyxl import load_workbook
 from openpyxl.comments import Comment
 from openpyxl.utils import get_column_letter
 
-from ...columns.canonical import Col, Confidence
+from ...columns.canonical import Col, Confidence, YARDSTICK_REFERENCE
 from ...columns.semantic import canonical
 from ...group import GroupTracker
-from ...utils import SheetError, create_unique_id_index, issue_table
+from ...utils import create_unique_id_index
 from ..specs.competitors import COMPETITORS
-from ..validation.engine import run_cross_validation, run_validation
-from ..validation.rules import CrossRule, FixRule, Severity, ValidationRule
+from ..validation.engine import run_validation
+from ..validation.rules import FixRule, Severity, ValidationRule
 from ..validation.validation import validate_ID_rules
 from ..workbook import ExcelWorkbook
 from .base import Sheet
@@ -59,6 +59,7 @@ class CompetitorsSheet(Sheet):
                         col, group_col_spec.group_type)  # type: ignore
         # Optional: view as DataFrame
         # df_found = tracker.to_dataframe(self.series.df)
+        return
 
     @classmethod
     def from_workbook(cls, wb: ExcelWorkbook,
@@ -105,6 +106,8 @@ class CompetitorsSheet(Sheet):
 
     def process(self) -> pd.DataFrame:
         """Create index ready for matching to Race Sheets
+        This is called after complete normalisation and validation
+        so we don't need to check the data.
             """
         df_validated = self.df_validated.copy()
         # We'll use this to write back Post-Series Handicap to each competitor:
@@ -118,10 +121,13 @@ class CompetitorsSheet(Sheet):
 
         # Map yardsticks to competitors:
         if self.yardsticks:
-            yardstick_map = self.yardsticks.df_validated.set_index(
-                Col.CLASS)[Col.YARDSTICK]
-            df_validated[Col.YARDSTICK] = df_validated[Col.CLASS].map(
-                yardstick_map)  # type: ignore
+            yardstick_map = (self.yardsticks.df_validated.set_index(
+                self.yardsticks.df_validated[Col.CLASS].str.upper())[
+                    Col.YARDSTICK])
+            df_validated[Col.YARDSTICK] = (
+                df_validated[Col.CLASS].str.upper().map(yardstick_map))
+        else:
+            df_validated[Col.YARDSTICK] = YARDSTICK_REFERENCE
 
         return df_validated
 
@@ -213,14 +219,6 @@ class CompetitorsSheet(Sheet):
 
         """
         df_validated = self.df_validated.copy()
-        logger.warning('FIXME: Temporary test.')
-        # self.df = self.df.dropna(subset=[Col.SAIL_NO])
-        df_validated[Col.ID] = df_validated[
-            Col.SAIL_NO]  # apply(sail_no_to_ID)
-        df_validated = df_validated.set_index(Col.ID)
-
-        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'self.df \t= \n{df_validated}')
         rules = []
 
         if self.yardsticks:
@@ -332,69 +330,3 @@ class CompetitorsSheet(Sheet):
         rules = validate_ID_rules()
         run_validation(self, df_validated, rules)
         return
-
-
-# #     def missing_yardsticks_rule(
-# #         self,
-# #         competitors: CompetitorsSheet,
-# #         yardsticks: YardsticksSheet,
-# #     ) -> pd.DataFrame | None:
-# #         """Rule to detect competitors with classes missing from yardsticks."""
-
-# #         if yardsticks is None:
-# #             return None  # feature disabled
-
-# #         df = competitors.df
-# #         col = df[Col.CLASS]
-# #         valid_classes = set(yardsticks.df[Col.CLASS])
-# #         # mask = col.notna() & ~col.isin(valid_classes) # type: ignore
-# #         mask = ~col.isin(valid_classes) # type: ignore
-# #         if not mask.any():
-# #             return None
-# #         return df.loc[mask, [
-# #             Col.SAIL_NO,
-# #             Col.BOAT_NAME,
-# #             Col.CLASS,
-# #         ]]
-
-# # # def missing_yardsticks_rule(self, competitors: CompetitorsSheet, yardsticks: YardsticksSheet,) -> pd.Series | None:
-# # #         """Rule to detect missing yardsticks in competitors.
-
-# # #         :param competitors:
-# # #         :param yardsticks:
-# # #         :returns:
-
-# # #         """
-# # #         if yardsticks is None:
-# # #             return None  # feature disabled
-# # #         valid_classes = list(yardsticks.df[Col.CLASS])
-# # #         mask = ~competitors.df[Col.CLASS].isin(valid_classes)
-# # #         if not mask.any():
-# # #             return None
-# # #         return competitors.df.loc[mask, [
-# # #             Col.SAIL_NO,
-# # #             Col.BOAT_NAME,
-# # #             Col.CLASS,
-# # #         ]]
-
-#     def cross_validate(self):
-#         """Check competitor and yardstick data is consistent.
-#         :returns:
-#         """
-#         context: dict[str, Sheet] = {
-#             "competitors": self,
-#             "yardsticks": self.yardsticks,
-#         }
-
-#         rules = []
-#         # if self.yardsticks:
-#         #     # Check competitor and yardstick data is consistent.
-#         #     rules.append(
-#         #         CrossRule(
-#         #             id="MISSING_YARDSTICK",
-#         #             check=self.missing_yardsticks_rule,
-#         #             issue="No yardstick found for competitor class.",
-#         #         )
-#         #     )
-#         run_cross_validation(context, rules)
-#         return

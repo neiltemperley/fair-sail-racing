@@ -493,7 +493,7 @@ class Series:
         time_col = canonical(
             Col.RACE_HANDICAP_CORRECTED_ELAPSED,
             FleetType.HANDICAP) if fleet is FleetType.HANDICAP else canonical(
-                Col.ELAPSED, FleetType.SCRATCH)
+                Col.RACE_YARDSTICK_CORRECTED_ELAPSED, FleetType.SCRATCH)
         # result_prefix = "Handicap " if is_handicap else ""
 
         df = self.df_races.copy()

@@ -83,12 +83,31 @@ class ExcelSanityExporter(Exporter):
                                                       sheet_name="Competitors",
                                                       index=False)
             # ==============================================================
-            competitor_hcp_cols = ("G", "L", "M", "N", "O", "P", "Q")
+            competitor_fmts: dict = {
+                "dp0": {"fmt": "0.",
+                        "cols": ("M"),
+                        },
+                "dp4": {"fmt": "0.0000",
+                        "cols": ("H", "N", "O", "P", "Q", "R", "S"),
+                        },
+            }
+            # competitor_hcp_cols = ("H", "N", "O", "P", "Q", "R", "S")
+            # competitor_dp0_cols = ("M")
+
             ws = writer.sheets["Competitors"]
-            for col in competitor_hcp_cols:
-                for row in range(2, ws.max_row + 1):
-                    cell = ws[f"{col}{row}"]
-                    cell.number_format = "0.0000"  # 4 decimal places
+            for val in competitor_fmts.values():
+                for col in val["cols"]:
+                    for row in range(2, ws.max_row + 1):
+                        cell = ws[f"{col}{row}"]
+                        cell.number_format = val["fmt"]
+            # for col in competitor_hcp_cols:
+            #     for row in range(2, ws.max_row + 1):
+            #         cell = ws[f"{col}{row}"]
+            #         cell.number_format = "0.0000"  # 4 decimal places
+            # for col in competitor_dp0_cols:
+            #     for row in range(2, ws.max_row + 1):
+            #         cell = ws[f"{col}{row}"]
+            #         cell.number_format = "0."  # 0 decimal places
             # ==============================================================
             ws = writer.sheets["Races"]
             # Turn on word wrapping on column headers:
@@ -96,32 +115,35 @@ class ExcelSanityExporter(Exporter):
                 cell.alignment = Alignment(wrap_text=True)
             ws.row_dimensions[1].height = 40
             # --------------------------------------------------------------
-            # Fix float formats:
-            dp4_cols = ("V", "W", "X", "Z", "AA", "AC", "AD", "AG", "AH", "AI",
-                        "AJ", "AK", "AL", "AM", "AN", "AO")  # 4 decimal places
-            dp1_cols = ("J", "O", "P", "Q", "T", "U", "AB"
-                        )  # one decimal place
-            for col in dp4_cols:
-                for row in range(2, ws.max_row + 1):
-                    cell = ws[f"{col}{row}"]
-                    cell.number_format = "0.0000"  # 4 decimal places
-            for col in dp1_cols:
-                for row in range(2, ws.max_row + 1):
-                    cell = ws[f"{col}{row}"]
-                    cell.number_format = "0.0"  # 1 decimal places
-            # for row in ws.iter_rows(min_row=2):   # skip header if needed
-            #     for cell in row:
-            #         if isinstance(cell.value, float):
-            #             cell.number_format = "0.0000"   # 4 decimal places
-            # if isinstance(cell.value, int):
-            #     cell.number_format = "0."   # 2 decimal places
+            # Fix number formats:
+            race_fmts: dict = {
+                "dp0": {"fmt": "0.",
+                        "cols": ("G"),
+                        },
+                "dp1": {"fmt": "0.0",
+                        "cols": ("L", "M", "R", "S", "T", "U", "AB"
+                             ),
+                        },
+                "dp4": {"fmt": "0.0000",
+                        "cols": ("AA", "AC", "AF", "AH", "AI",
+                                 "AJ", "AK", "AL", "AM", "AN", "AO"),
+                        },
+                "time": {"fmt": "hh:mm:ss",
+                         "cols": ("I", "J", "K"),
+                         },
+            }
+            for val in race_fmts.values():
+                for col in val["cols"]:
+                    for row in range(2, ws.max_row + 1):
+                        cell = ws[f"{col}{row}"]
+                        cell.number_format = val["fmt"]
             # --------------------------------------------------------------
             # Fix time formats:
-            time_cols = ("G", "H", "I")
-            for col in time_cols:
-                for row in range(2, ws.max_row + 1):
-                    cell = ws[f"{col}{row}"]
-                    cell.number_format = "hh:mm:ss"
+            # time_cols = ("I", "J", "K")
+            # for col in time_cols:
+            #     for row in range(2, ws.max_row + 1):
+            #         cell = ws[f"{col}{row}"]
+            #         cell.number_format = "hh:mm:ss"
             # --------------------------------------------------------------
             # Set Font size:
             for row in ws.iter_rows():
@@ -146,7 +168,7 @@ class ExcelSanityExporter(Exporter):
                                      color=colour)
             # --------------------------------------------------------------
             # Colour the boolean columns:
-            boolean_cols = ("M", "R", "Y", "AP", "AQ")
+            boolean_cols = ("P", "V", "Y", "AP", "AQ")
             green_fill = PatternFill(fill_type="solid",
                                      fgColor="C6EFCE")  # pale red
             red_fill = PatternFill(fill_type="solid",

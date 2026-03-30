@@ -297,7 +297,7 @@ def validate_ID_rules():
     #     logger.debug(f'self.df \t= \n{self.df}')
     rules = [
         ValidationRule(
-            id=Col.ID + "_Duplicate",
+            id=Col.ID + " DUPLICATE",
             mask=lambda df:
             (df.index.duplicated(keep=False)),  # type: ignore 
             issue=f'Duplicate "{Col.ID}".',
@@ -305,7 +305,7 @@ def validate_ID_rules():
             severity=Severity.ERROR,
         ),
         ValidationRule(
-            id=Col.ID + "_Missing",
+            id=Col.ID + " MISSING",
             mask=lambda df: (df.index.isna()),  # type: ignore 
             issue=f'Internal Issue! Missing "{Col.ID}".',
             report_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW],

@@ -1,5 +1,4 @@
-# validation/rules.py
-
+"""Rules to validate and fix worksheet data."""
 from dataclasses import dataclass
 from enum import Enum, auto
 from typing import Callable

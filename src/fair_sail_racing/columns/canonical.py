@@ -37,6 +37,11 @@ class Code(StrEnum):
     # TODO Add RRS Codes
 
 
+# Yardstick factor is Col.RACE_YARDSTICK_CORRECTED_ELAPSED = Col.ELAPSED_TIME * (Col.YARDSTICK / YARDSTICK_REFERENCE)
+YARDSTICK_REFERENCE = 1000.
+UNKNOWN_CLASS = "Unknown"
+
+
 @unique
 class Col(StrEnum):
     """Unique identifiers for all DataFrame column types.
@@ -75,6 +80,14 @@ class Col(StrEnum):
     RACE_RANDOMNESS = "Race Randomness"
     VARIANCE = "Variance"  # FIXME: what is this?
     # --------------------------------------------------------------
+    # TODO: 2026-03-30 10:48. Implement.
+    RACE_SCRATCH_TIME_LAG = "Time Lag"  # HH:MM:SS after winner
+    RACE_SCRATCH_TIME_GAPS = "Time Gaps"  # HH:MM:SS between finishing boats
+    RACE_SCRATCH_PERFORMANCE_LAG_PCT = "Performance Lag %"  # % performance behind winner
+    RACE_HANDICAP_TIME_LAG = "Hcp Time Lag"  # HH:MM:SS after winner
+    RACE_HANDICAP_TIME_GAPS = "Hcp Time Gaps"  # HH:MM:SS between finishing boats
+    RACE_HANDICAP_PERFORMANCE_LAG_PCT = "Hcp Performance Lag %"  # % performance behind winner
+    # --------------------------------------------------------------
     RACE_CORRECTED_ELAPSED_HARMONIC_MEAN = "Corrected Elapsed Harmonic Mean"
     RACE_HANDICAP_COMPACT_POINTS = "Compact Handicap Points"
     RACE_HANDICAP_CORRECTED_ELAPSED = "Corrected Elapsed"
@@ -90,7 +103,7 @@ class Col(StrEnum):
     RACE_SCRATCH_PLACE = "Scratch Place"
     RACE_SCRATCH_POINTS = "Raw Scratch Points"  # FIXME 2026-02-17 14:25 Raw Points
     RACE_SCRATCH_RANK = "Scratch Rank"
-    RACE_YARDSTICK_CORRECTED_ELAPSED = "Yarkstick Corrected Elapsed"
+    RACE_YARDSTICK_CORRECTED_ELAPSED = "Yardstick Corrected Elapsed"
     SERIES_SCRATCH_RANK = "Series Rank"
     SERIES_HANDICAP_RANK = "Series Handicap Rank"
     STATUS = "Status"

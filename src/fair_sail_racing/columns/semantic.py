@@ -7,6 +7,10 @@ from enum import Enum, auto
 
 # These have Handicap versions and Scratch versions:
 class SemanticCol(Enum):
+    RACE_TIME_LAG = auto()
+    RACE_TIME_GAPS = auto()
+    RACE_PERFORMANCE_LAG_PCT = auto()
+
     RACE_DISCARD = auto()
     NET_POINTS = auto()
     TOTAL_POINTS = auto()
@@ -27,6 +31,18 @@ class SemanticCol(Enum):
 
 # Mapping dictionary:
 SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
+    SemanticCol.RACE_TIME_LAG: {
+        FleetType.SCRATCH: Col.RACE_SCRATCH_TIME_LAG,
+        FleetType.HANDICAP: Col.RACE_HANDICAP_TIME_LAG,
+    },
+    SemanticCol.RACE_TIME_GAPS: {
+        FleetType.SCRATCH: Col.RACE_SCRATCH_TIME_GAPS,
+        FleetType.HANDICAP: Col.RACE_HANDICAP_TIME_GAPS,
+    },
+    SemanticCol.RACE_PERFORMANCE_LAG_PCT: {
+        FleetType.SCRATCH: Col.RACE_SCRATCH_PERFORMANCE_LAG_PCT,
+        FleetType.HANDICAP: Col.RACE_HANDICAP_PERFORMANCE_LAG_PCT,
+    },
     SemanticCol.RACE_DISCARD: {
         FleetType.SCRATCH: Col.RACE_SCRATCH_DISCARD,
         FleetType.HANDICAP: Col.RACE_HANDICAP_DISCARD,
