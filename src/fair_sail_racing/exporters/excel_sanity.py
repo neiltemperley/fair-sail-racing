@@ -7,9 +7,10 @@ import pandas as pd
 from openpyxl.formatting.rule import FormulaRule
 from openpyxl.styles import Alignment, Font, PatternFill
 
-from ..columns.canonical import Col
+from ..columns.canonical import YARDSTICK_REFERENCE, Col
 from ..series import Series
 from .base import Exporter
+from ..utils import race_cols_order
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -18,8 +19,42 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.ERROR)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
+
+
+def column_number_to_excel(n: int) -> str:
+    """Convert a number 1,2... to Excel A, B...
+    :param n: column number
+    :returns: 
+
+    """
+    result = ""
+    while n > 0:
+        n -= 1
+        n, r = divmod(n, 26)
+        result = chr(65 + r) + result
+    return result
+
+
+def columns_to_excel_map(df: pd.DataFrame,
+                         columns: list[Col],
+                         offset: int = 0) -> dict[Col, str]:
+    """Map a list of column names to Excel column letters in the
+    order they appear in df.
+    :param columns: column names matching a dataframe that will be written to Excel.
+    :param offset: Offset of first DataFrame data column when in Excel.
+                   Allows for indexes being converted to an Excel column
+    :returns: 
+
+    """
+    col_lookup = {str(c): c for c in columns}
+    mapping: dict[Col, str] = {}
+    for i, col in enumerate(df.columns):
+        if col in col_lookup:
+            mapping[col_lookup[col]] = column_number_to_excel(offset + i + 1)
+    # logger.debug(f'mapping \t= \n{mapping}')
+    return mapping
 
 
 @dataclass
@@ -27,7 +62,12 @@ class ExcelSanityExporter(Exporter):
     """Exports all series data for cross-checking and sanity review."""
     filename: str = "sanity_check.xlsx"
 
-    def export(self, series: Series):
+    def export(
+            self,
+            series: Series,
+            table_key: str = "",  # not used
+            is_copy_to_excel: bool = False,  # not used
+    ):
         """Warning: Most of the formating depends on the column order,
         If you change columns the formatting will be on the wrong columns.
         :param series: 
@@ -115,35 +155,66 @@ class ExcelSanityExporter(Exporter):
                 cell.alignment = Alignment(wrap_text=True)
             ws.row_dimensions[1].height = 40
             # --------------------------------------------------------------
-            # Fix number formats:
-            race_fmts: dict = {
+            race_map = columns_to_excel_map(df_races_annotated, race_cols_order, offset=2)
+            race_number_fmts: dict[str, dict] = {
                 "dp0": {"fmt": "0.",
-                        "cols": ("G"),
+                        "cols": [Col.YARDSTICK, Col.RANK_RACE_HANDICAP, Col.RANK_RACE_SCRATCH,]
                         },
                 "dp1": {"fmt": "0.0",
-                        "cols": ("L", "M", "R", "S", "T", "U", "AB"
-                             ),
+                        "cols": [Col.TIME_ELAPSED, Col.TIME_YARDSTICK, Col.TIME_HANDICAP,
+                                 Col.TIME_HANDICAP_HARMONIC_MEAN,
+                                 Col.POINTS_RACE_HANDICAP, Col.POINTS_RACE_SCRATCH,
+                                 Col.POINTS_RACE_HANDICAP_CORRECTED, Col.POINTS_RACE_SCRATCH_CORRECTED,
+                                ],
+                        },
+                "dp2": {"fmt": "0.00",
+                        "cols": [Col.BLEND_FACTOR, Col.NOMINAL_BLEND_FACTOR, Col.RACE_CHAOS_PCT, Col.RISK_APPETITE_PCT, Col.PERFORMANCE_FLEET_RACE_PCT],
                         },
                 "dp4": {"fmt": "0.0000",
-                        "cols": ("AA", "AC", "AF", "AH", "AI",
-                                 "AJ", "AK", "AL", "AM", "AN", "AO"),
+                        "cols": [Col.PERFORMANCE_RACE_SCRATCH, Col.PERFORMANCE_RACE_SCRATCH_MEAN, Col.PERFORMANCE_RACE_SCRATCH_STD_DEV, Col.PERFORMANCE_RACE_SCRATCH_MEAN_ABS_DEVN,
+                                 Col.PERFORMANCE_RACE_HANDICAP, Col.PERFORMANCE_RACE_HANDICAP_MEAN, Col.PERFORMANCE_RACE_HANDICAP_STD_DEV,
+                                 Col.PERFORMANCE_INCREASE,
+                                 Col.HANDICAP_PRE_RACE, Col.HANDICAP_PRE_RACE_MEAN,  Col.HANDICAP_PRE_RACE_STD_DEV,
+                                 Col.HANDICAP_POST_RACE, Col.HANDICAP_POST_RACE_MEAN,  Col.HANDICAP_POST_RACE_STD_DEV,
+                                 Col.PERFORMANCE_FLEET_RACE,
+                                 Col.RACE_CHAOS, Col.RISK_APPETITE,
+                                 Col.PERFORMANCE_FIT_LOG_INITIAL_CAPABILITY,
+                                 Col.PERFORMANCE_FIT_LOG_IMPROVEMENT_PER_RACE,
+                                 Col.RACE_RANDOMNESS,
+                                 # Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_STD_DEVN,
+                                 ],
                         },
                 "time": {"fmt": "hh:mm:ss",
-                         "cols": ("I", "J", "K"),
+                         "cols": [Col.TIME_START_HMS, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS],
                          },
-            }
-            for val in race_fmts.values():
-                for col in val["cols"]:
-                    for row in range(2, ws.max_row + 1):
-                        cell = ws[f"{col}{row}"]
-                        cell.number_format = val["fmt"]
-            # --------------------------------------------------------------
-            # Fix time formats:
-            # time_cols = ("I", "J", "K")
-            # for col in time_cols:
-            #     for row in range(2, ws.max_row + 1):
-            #         cell = ws[f"{col}{row}"]
-            #         cell.number_format = "hh:mm:ss"
+                "bool": {"fmt": "",
+                         "cols": [Col.VALID, Col.NOMINAL_HER, Col.FIRST_VALID_PRE_RACE_HANDICAP, Col.DISCARD_SCRATCH, Col.DISCARD_HANDICAP, Col.AVERAGING],
+                },
+
+            } # yapf: disable
+            max_row = ws.max_row
+            green_fill = PatternFill(fill_type="solid",
+                                     fgColor="C6EFCE")  # pale red
+            red_fill = PatternFill(fill_type="solid",
+                                   fgColor="FFC7CE")  # pale green
+            for key, val in race_number_fmts.items():
+                if key == "bool":
+                    for col in val["cols"]:
+                        c = race_map[col]
+                        rng = f"{c}2:{c}{max_row}"
+                        ws.conditional_formatting.add(
+                            rng, FormulaRule(formula=[f"{c}2=TRUE"],
+                                             fill=green_fill))
+                        ws.conditional_formatting.add(
+                            rng, FormulaRule(formula=[f"{c}2=FALSE"], fill=red_fill))
+                else:
+                    for col in val["cols"]:
+                        if col not in race_map.keys():
+                            logger.error(f'{col!r} not found in race_map \t= \n{race_map.keys()}')
+                            continue
+                        for row in range(2, ws.max_row + 1):
+                            cell = ws[f"{race_map[col]}{row}"]
+                            cell.number_format = val["fmt"]
             # --------------------------------------------------------------
             # Set Font size:
             for row in ws.iter_rows():
@@ -152,7 +223,7 @@ class ExcelSanityExporter(Exporter):
             for cell in ws[1]:  # row 1 = first row
                 cell.font = Font(name="Arial", size=10, bold=True)
             # Colour bands:
-            N = len(df_competitors)
+            N = len(df_competitors) # pyright: ignore
             max_row = ws.max_row
             #max_col = wsr.max_column
             for row in range(2, max_row + 1):  # skip header row
@@ -167,19 +238,19 @@ class ExcelSanityExporter(Exporter):
                                      bold=False,
                                      color=colour)
             # --------------------------------------------------------------
-            # Colour the boolean columns:
-            boolean_cols = ("P", "V", "Y", "AP", "AQ")
-            green_fill = PatternFill(fill_type="solid",
-                                     fgColor="C6EFCE")  # pale red
-            red_fill = PatternFill(fill_type="solid",
-                                   fgColor="FFC7CE")  # pale green
-            for col in boolean_cols:
-                rng = f"{col}2:{col}{max_row}"
-                ws.conditional_formatting.add(
-                    rng, FormulaRule(formula=[f"{col}2=TRUE"],
-                                     fill=green_fill))
-                ws.conditional_formatting.add(
-                    rng, FormulaRule(formula=[f"{col}2=FALSE"], fill=red_fill))
+            # # Colour the boolean columns:
+            # boolean_cols = ("P", "V", "Y", "AP", "AQ")
+            # green_fill = PatternFill(fill_type="solid",
+            #                          fgColor="C6EFCE")  # pale red
+            # red_fill = PatternFill(fill_type="solid",
+            #                        fgColor="FFC7CE")  # pale green
+            # for col in boolean_cols:
+            #     rng = f"{col}2:{col}{max_row}"
+            #     ws.conditional_formatting.add(
+            #         rng, FormulaRule(formula=[f"{col}2=TRUE"],
+            #                          fill=green_fill))
+            #     ws.conditional_formatting.add(
+            #         rng, FormulaRule(formula=[f"{col}2=FALSE"], fill=red_fill))
             # --------------------------------------------------------------
             ws.freeze_panes = "C2"  # top left corner of unfrozen section
             # ==============================================================

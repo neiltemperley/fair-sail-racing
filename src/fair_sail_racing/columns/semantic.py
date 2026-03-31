@@ -57,15 +57,15 @@ SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
     },
     SemanticCol.NET_POINTS: {
         FleetType.SCRATCH: Col.POINTS_SERIES_SCRATCH_NET,
-        FleetType.HANDICAP: Col.SERIES_HANDICAP_NET_POINTS,
+        FleetType.HANDICAP: Col.POINTS_SERIES_HANDICAP_NET,
     },
     SemanticCol.TOTAL_POINTS: {
-        FleetType.SCRATCH: Col.TOTAL_POINTS,
-        FleetType.HANDICAP: Col.HANDICAP_TOTAL_POINTS,
+        FleetType.SCRATCH: Col.POINTS_SCRATCH_TOTAL,
+        FleetType.HANDICAP: Col.POINTS_HANDICAP_TOTAL,
     },
     SemanticCol.TEAM_POINTS: {
-        FleetType.SCRATCH: Col.TEAM_POINTS,
-        FleetType.HANDICAP: Col.HANDICAP_TEAM_POINTS,
+        FleetType.SCRATCH: Col.POINTS_TEAM_SCRATCH,
+        FleetType.HANDICAP: Col.POINTS_TEAM_HANDICAP,
     },
     SemanticCol.RACE_PLACE: {
         FleetType.SCRATCH: Col.PLACE_RACE_SCRATCH,
@@ -100,8 +100,8 @@ SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
         FleetType.HANDICAP: Col.HANDICAP_A81_SAILBOARD_TIE_BREAK,
     },
     SemanticCol.ALL_NET_SCORES: {
-        FleetType.SCRATCH: Col.ALL_NET_SCORES,
-        FleetType.HANDICAP: Col.HANDICAP_ALL_NET_SCORES,
+        FleetType.SCRATCH: Col.SCORES_SCRATCH_NET_ALL,
+        FleetType.HANDICAP: Col.SCORES_HANDICAP_NET_ALL,
     },
 }
 

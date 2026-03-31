@@ -347,7 +347,7 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
             # resolve_col(SemanticCol.RACE_POINTS, fleet=FleetType.HANDICAP),
             # resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=FleetType.HANDICAP),
             canonical(SemanticCol.COMPACT_RACE_POINTS, fleet=FleetType.HANDICAP),
-            Col.PERFORMANCE_RACE,
+            Col.PERFORMANCE_RACE_SCRATCH,
             Col.BLEND_FACTOR,
             Col.HANDICAP_POST_RACE,
             canonical(SemanticCol.RACE_RANK, fleet=FleetType.HANDICAP),
@@ -399,7 +399,7 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
     HtmlTableSpec(fleet=FleetType.HANDICAP,
                   competitor_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW],
                   race_cols=[#
-                      Col.PERFORMANCE_RACE,
+                      Col.PERFORMANCE_RACE_SCRATCH,
                       Col.HANDICAP_POST_RACE,
                       # resolve_col(SemanticCol.RACE_PLACE, fleet=FleetType.HANDICAP),
                       # resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=FleetType.HANDICAP),
@@ -420,7 +420,7 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
     "race_analytics_med_detail":
     HtmlTableSpec(fleet=FleetType.HANDICAP,
                   competitor_cols=[],
-                  race_cols=[Col.RACE_CHAOS, Col.RACE_FLEET_PERFORMANCE],
+                  race_cols=[Col.RACE_CHAOS, Col.PERFORMANCE_FLEET_RACE],
                   series_cols=[],
                   caption="Analytics", # window title
     ),

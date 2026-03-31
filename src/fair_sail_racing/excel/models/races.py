@@ -88,7 +88,8 @@ class RaceSheet(Sheet):
         all_codes = scoring_codes(is_RRS_only=False)
         df_masks_timedelta = mask_timedeltas_pre_normalisation(
             self.df_raw,
-            [Col.START_TIME, Col.FINISH_TIME, Col.TIME_ELAPSED_HMS], all_codes)
+            [Col.TIME_START_HMS, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS],
+            all_codes)
         df_masks_numeric = mask_numeric_pre_normalisation(
             self.df_raw, [Col.SCORING_PENALTY_OR_REDRESS], all_codes)
         # --------------------------------------------------------------
@@ -100,7 +101,7 @@ class RaceSheet(Sheet):
                                  duplicated(keep=False)),
                 issue=f'Duplicate "{Col.SAIL_NO}".',
                 report_cols=[
-                    Col.SAIL_NO, Col.FINISH_TIME, Col.TIME_ELAPSED_HMS,
+                    Col.SAIL_NO, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS,
                     Col.SCORING_CODE, Col.SCORING_PENALTY_OR_REDRESS
                 ],
                 severity=Severity.ERROR,
@@ -110,7 +111,7 @@ class RaceSheet(Sheet):
                 mask=lambda df: (pd.Series(df[Col.SAIL_NO].isna())),
                 issue=f'Missing "{Col.SAIL_NO}".',
                 report_cols=[
-                    Col.SAIL_NO, Col.FINISH_TIME, Col.TIME_ELAPSED_HMS,
+                    Col.SAIL_NO, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS,
                     Col.SCORING_CODE, Col.SCORING_PENALTY_OR_REDRESS
                 ],
                 severity=Severity.ERROR,
@@ -118,15 +119,15 @@ class RaceSheet(Sheet):
             ValidationRule(
                 id=f"{Col.SCORING_CODE}_WRONG_COLUMN",
                 mask=lambda df:
-                ((df_masks_timedelta[Col.START_TIME] == "SCORING_CODE") |
-                 (df_masks_timedelta[Col.FINISH_TIME] == "SCORING_CODE") |
+                ((df_masks_timedelta[Col.TIME_START_HMS] == "SCORING_CODE") |
+                 (df_masks_timedelta[Col.TIME_FINISH_HMS] == "SCORING_CODE") |
                  (df_masks_timedelta[Col.TIME_ELAPSED_HMS] == "SCORING_CODE"
                   ) |  #
                  (df_masks_numeric[Col.SCORING_PENALTY_OR_REDRESS] ==
                   "SCORING_CODE")),
                 issue=f'"{Col.SCORING_CODE}" found in wrong column!',
                 report_cols=[
-                    Col.SAIL_NO, Col.START_TIME, Col.FINISH_TIME,
+                    Col.SAIL_NO, Col.TIME_START_HMS, Col.TIME_FINISH_HMS,
                     Col.TIME_ELAPSED_HMS, Col.SCORING_CODE,
                     Col.SCORING_PENALTY_OR_REDRESS
                 ],
@@ -135,17 +136,18 @@ class RaceSheet(Sheet):
             ValidationRule(
                 id=f"INVALID_STRING",
                 mask=lambda df:
-                ((df_masks_timedelta[Col.START_TIME] == "INVALID_STRING") |
-                 (df_masks_timedelta[Col.FINISH_TIME] == "INVALID_STRING") |  #
+                ((df_masks_timedelta[Col.TIME_START_HMS] == "INVALID_STRING") |
+                 (df_masks_timedelta[Col.TIME_FINISH_HMS] == "INVALID_STRING"
+                  ) |  #
                  (df_masks_timedelta[Col.TIME_ELAPSED_HMS] == "INVALID_STRING"
                   ) | (df_masks_numeric[Col.SCORING_PENALTY_OR_REDRESS] ==
                        "INVALID_STRING")),
                 issue=
-                f'Unrecognised value in "{Col.START_TIME}" or "{Col.FINISH_TIME}"\nor "{Col.TIME_ELAPSED_HMS}" or "{Col.SCORING_PENALTY_OR_REDRESS}"!',
+                f'Unrecognised value in "{Col.TIME_START_HMS}" or "{Col.TIME_FINISH_HMS}"\nor "{Col.TIME_ELAPSED_HMS}" or "{Col.SCORING_PENALTY_OR_REDRESS}"!',
                 report_cols=[
                     Col.SAIL_NO,
-                    Col.START_TIME,
-                    Col.FINISH_TIME,
+                    Col.TIME_START_HMS,
+                    Col.TIME_FINISH_HMS,
                     Col.TIME_ELAPSED_HMS,
                     Col.SCORING_PENALTY_OR_REDRESS,
                 ],
@@ -165,7 +167,7 @@ class RaceSheet(Sheet):
                 report_cols=[
                     Col.SAIL_NO,
                     Col.START_DATE,
-                    Col.START_TIME,
+                    Col.TIME_START_HMS,
                 ],
                 severity=Severity.WARNING,
             ),
@@ -184,7 +186,7 @@ class RaceSheet(Sheet):
                 report_cols=[
                     Col.SAIL_NO,
                     Col.START_DATE,
-                    Col.START_TIME,
+                    Col.TIME_START_HMS,
                 ],
                 severity=Severity.WARNING,
             ),
@@ -290,13 +292,14 @@ class RaceSheet(Sheet):
     def valid_time(self, df):
         """Series of valid time combinations.
         Helper to reduce duplication."""
-        return ((df[Col.START_TIME].notna() & df[Col.FINISH_TIME].notna())
-                | df[Col.TIME_ELAPSED_HMS].notna())
+        return (
+            (df[Col.TIME_START_HMS].notna() & df[Col.TIME_FINISH_HMS].notna())
+            | df[Col.TIME_ELAPSED_HMS].notna())
 
     def validate_scoring_codes_penalties_times(
             self, df_validated: pd.DataFrame) -> pd.DataFrame:
         """Ensure the SCORING_CODE and SCORING_PENALTY_OR_REDRESS and
-        Col.FINISH_TIME OR `Col.TIME_ELAPSED_HMS` are a valid match.
+        Col.TIME_FINISH_HMS OR `Col.TIME_ELAPSED_HMS` are a valid match.
         Assumes data is normalised, e.g. blank times are pd.NaT, blanks are pd.NA
         Assumes codes are valid.
         """
@@ -307,14 +310,14 @@ class RaceSheet(Sheet):
             Col.RACE_NAME].bfill().ffill()
         df_validated[Col.START_DATE] = df_validated[
             Col.START_DATE].bfill().ffill()
-        first = df_validated[Col.START_TIME].iloc[0]
+        first = df_validated[Col.TIME_START_HMS].iloc[0]
         if pd.notna(first):  # ensure type doesn't change to datetime on fill.
-            df_validated[Col.START_TIME] = first
-        df_validated[Col.START_TIME] = pd.to_timedelta(
-            df_validated[Col.START_TIME],  # type: ignore 
+            df_validated[Col.TIME_START_HMS] = first
+        df_validated[Col.TIME_START_HMS] = pd.to_timedelta(
+            df_validated[Col.TIME_START_HMS],  # type: ignore 
             errors="coerce")
-        df_validated[Col.FINISH_TIME] = pd.to_timedelta(
-            df_validated[Col.FINISH_TIME],  # type: ignore 
+        df_validated[Col.TIME_FINISH_HMS] = pd.to_timedelta(
+            df_validated[Col.TIME_FINISH_HMS],  # type: ignore 
             errors="coerce")
         df_validated[Col.TIME_ELAPSED_HMS] = pd.to_timedelta(
             df_validated[Col.TIME_ELAPSED_HMS],  # type: ignore 
@@ -345,7 +348,7 @@ class RaceSheet(Sheet):
         ]
 
         # # Note: We expect Col.START_TIME has been filled!
-        # mask_valid_time = ((self.df[Col.FINISH_TIME].notna()
+        # mask_valid_time = ((self.df[Col.TIME_FINISH_HMS].notna()
         #                     & self.df[Col.START_TIME].notna())
         #                    | self.df[Col.TIME_ELAPSED_HMS].notna())
         # ==============================================================
@@ -363,13 +366,13 @@ class RaceSheet(Sheet):
                         id=f"{code}_FORBIDDEN_TIME",
                         mask=lambda df, code=code: (
                             (df[Col.SCORING_CODE] == code)
-                            & (df[Col.FINISH_TIME].notna()
+                            & (df[Col.TIME_FINISH_HMS].notna()
                                | df[Col.TIME_ELAPSED_HMS].notna())),
                         issue=
-                        f'"{code}" requires blank "{Col.FINISH_TIME}" and "{Col.TIME_ELAPSED_HMS}"!',
+                        f'"{code}" requires blank "{Col.TIME_FINISH_HMS}" and "{Col.TIME_ELAPSED_HMS}"!',
                         report_cols=[
-                            Col.SAIL_NO, Col.FINISH_TIME, Col.TIME_ELAPSED_HMS,
-                            Col.SCORING_CODE
+                            Col.SAIL_NO, Col.TIME_FINISH_HMS,
+                            Col.TIME_ELAPSED_HMS, Col.SCORING_CODE
                         ],
                         severity=Severity.WARNING,
                     ))
@@ -381,10 +384,11 @@ class RaceSheet(Sheet):
                             (df[Col.SCORING_CODE] == code)
                             & ~self.valid_time(df)),
                         issue=
-                        f'"{code}" requires a "{Col.START_TIME}" and "{Col.FINISH_TIME}"\nOR an "{Col.TIME_ELAPSED_HMS}"!',
+                        f'"{code}" requires a "{Col.TIME_START_HMS}" and "{Col.TIME_FINISH_HMS}"\nOR an "{Col.TIME_ELAPSED_HMS}"!',
                         report_cols=[
-                            Col.SAIL_NO, Col.START_TIME, Col.FINISH_TIME,
-                            Col.TIME_ELAPSED_HMS, Col.SCORING_CODE
+                            Col.SAIL_NO, Col.TIME_START_HMS,
+                            Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS,
+                            Col.SCORING_CODE
                         ],
                         severity=Severity.WARNING,
                     ))
@@ -397,9 +401,9 @@ class RaceSheet(Sheet):
                 mask=lambda df: (df[Col.SCORING_CODE].isna()
                                  & ~self.valid_time(df)),
                 issue=f'This entry requires a proper:\n'
-                f'"{Col.START_TIME}" and "{Col.FINISH_TIME}"; OR "{Col.TIME_ELAPSED_HMS}";\nOR a "DNC", "DNF" or similar "{Col.SCORING_CODE}"!',
+                f'"{Col.TIME_START_HMS}" and "{Col.TIME_FINISH_HMS}"; OR "{Col.TIME_ELAPSED_HMS}";\nOR a "DNC", "DNF" or similar "{Col.SCORING_CODE}"!',
                 report_cols=[
-                    Col.SAIL_NO, Col.START_TIME, Col.FINISH_TIME,
+                    Col.SAIL_NO, Col.TIME_START_HMS, Col.TIME_FINISH_HMS,
                     Col.TIME_ELAPSED_HMS, Col.SCORING_CODE,
                     Col.SCORING_PENALTY_OR_REDRESS
                 ],
@@ -430,14 +434,14 @@ class RaceSheet(Sheet):
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'self.df \t= \n{self.df}')
         # --------------------------------------------------------------
-        # If FINISH_TIME and TIME_ELAPSED_HMS, data TIME_ELAPSED_HMS takes precedence:
-        mask_finish = (df_validated[Col.FINISH_TIME].notna()
-                       & df_validated[Col.START_TIME].notna()
+        # If TIME_FINISH_HMS and TIME_ELAPSED_HMS, data TIME_ELAPSED_HMS takes precedence:
+        mask_finish = (df_validated[Col.TIME_FINISH_HMS].notna()
+                       & df_validated[Col.TIME_START_HMS].notna()
                        & df_validated[Col.TIME_ELAPSED_HMS].isna())
 
         df_validated.loc[mask_finish, Col.TIME_ELAPSED_HMS] = (
-            df_validated.loc[mask_finish, Col.FINISH_TIME] -
-            df_validated.loc[mask_finish, Col.START_TIME])
+            df_validated.loc[mask_finish, Col.TIME_FINISH_HMS] -
+            df_validated.loc[mask_finish, Col.TIME_START_HMS])
         # self.df.loc[mask_finish, [Col.VALID, Col.STATUS]] = [True, "OK"]
         # --------------------------------------------------------------
         mask_elapsed_valid = df_validated[Col.TIME_ELAPSED_HMS].notna(
@@ -446,9 +450,9 @@ class RaceSheet(Sheet):
         df_validated.loc[mask_elapsed_valid, Col.VALID] = True
         # --------------------------------------------------------------
         mask_elapsed_and_start = (df_validated[Col.TIME_ELAPSED_HMS].notna()
-                                  & df_validated[Col.START_TIME].notna())
-        df_validated.loc[mask_elapsed_and_start, Col.FINISH_TIME] = (
-            df_validated.loc[mask_elapsed_and_start, Col.START_TIME] +
+                                  & df_validated[Col.TIME_START_HMS].notna())
+        df_validated.loc[mask_elapsed_and_start, Col.TIME_FINISH_HMS] = (
+            df_validated.loc[mask_elapsed_and_start, Col.TIME_START_HMS] +
             df_validated.loc[mask_elapsed_and_start, Col.TIME_ELAPSED_HMS])
         # --------------------------------------------------------------
         mask_elapsed_present = df_validated[Col.TIME_ELAPSED_HMS].notna()
@@ -498,7 +502,7 @@ class RaceSheet(Sheet):
         df_races_meta = (
             df_validated.reset_index()[[
                 Col.RACE_NO, Col.SHEET, Col.RACE_NAME, Col.START_DATE,
-                Col.START_TIME
+                Col.TIME_START_HMS
             ]].drop_duplicates(subset=[Col.RACE_NO])  # pyright: ignore
             .set_index(Col.RACE_NO))
         # ==============================================================
@@ -568,7 +572,7 @@ class RaceSheet(Sheet):
                     Col.SHEET: race_meta[Col.SHEET],
                     Col.RACE_NAME: race_meta[Col.RACE_NAME],
                     Col.START_DATE: race_meta[Col.START_DATE],
-                    Col.START_TIME: race_meta[Col.START_TIME],
+                    Col.TIME_START_HMS: race_meta[Col.TIME_START_HMS],
                     Col.SAIL_NO: sail_nos,
                     Col.CLASS: UNKNOWN_CLASS,
                     Col.YARDSTICK: YARDSTICK_REFERENCE,
@@ -655,7 +659,7 @@ class RaceSheet(Sheet):
         return df_validated
 
     def process(self) -> pd.DataFrame:
-        """Calc Col.RACE_YARDSTICK_CORRECTED_ELAPSED
+        """Calc Col.TIME_YARDSTICK
         If no yardsticks where provided all yardsticks = YARDSTICK_REFERENCE so
         Col.RACE_YARDSTICK_CORRECTED_ELAPSED = Col.TIME_ELAPSED
         Final processing specific to race sheet ready for calculating, placings and performance etc.

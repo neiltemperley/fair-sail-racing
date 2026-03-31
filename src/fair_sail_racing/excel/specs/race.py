@@ -64,8 +64,8 @@ RACE = SheetSpec(
                 [edv("01/02/2027"), None, None, None, None, None,],
             ],
         ),
-        Col.START_TIME: ColumnSpec(
-            name=Col.START_TIME, # "Start Time",
+        Col.TIME_START_HMS: ColumnSpec(
+            name=Col.TIME_START_HMS, # "Start Time",
             pattern=re.compile(r"^(Start\s+Time).*", re.I),
             normalise_data_fn=Normalise.excel_time_value,
             cell_number_format="hh:mm:ss",
@@ -89,8 +89,8 @@ RACE = SheetSpec(
                       ["AUS 1885", "5678", "AUS 98765", "1234", "IRL 1982", "2872",],
                       ],
         ),
-        Col.FINISH_TIME: ColumnSpec(
-        name=Col.FINISH_TIME, # "Finish Time",
+        Col.TIME_FINISH_HMS: ColumnSpec(
+        name=Col.TIME_FINISH_HMS, # "Finish Time",
             pattern=re.compile(r"^(Fin|Finish)\s*(T|Time).*", re.I),
             normalise_data_fn=Normalise.finish_or_elapsed_time_value,
             validate_data_fn=Validator.finish_or_elapsed_time_value,
@@ -117,7 +117,7 @@ RACE = SheetSpec(
             column_width=10,
             help=
             ("Elapsed times in any accepted Excel Time format, e.g. HH:MM:SS\n\n"
-             f"Have an entry in this column OR in \"{Col.FINISH_TIME}\" but not in both!\n"
+             f"Have an entry in this column OR in \"{Col.TIME_FINISH_HMS}\" but not in both!\n"
              ),
             examples=[
                 [td("00:45:00"), td("00:45:30"), td("00:46:00"), td("00:46:25"), td("00:46:30"), td("00:46:30"),],

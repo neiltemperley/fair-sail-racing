@@ -45,8 +45,8 @@ class SailWaveImportExporter(Exporter):
                 Col.CLUB: "Club",
                 Col.RACE_NO: "RaceNo",
                 Col.START_DATE: "RaceDate",
-                Col.START_TIME: "Start",
-                Col.FINISH_TIME: "Finish",
+                Col.TIME_START_HMS: "Start",
+                Col.TIME_FINISH_HMS: "Finish",
                 Col.SCORING_CODE: "ScoringCode",
             })
         # Add columns:

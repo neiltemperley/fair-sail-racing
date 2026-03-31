@@ -41,8 +41,8 @@ class HandicapModel:
 
         # --------------------------------------------------------------
         # Fleet-relative log performance
-        df_races[Col.LOG_RACE_PERFORMANCE] = np.log(
-            df_races[Col.PERFORMANCE_RACE])
+        df_races[Col.PERFORMANCE_RACE_SCRATCH_LOG] = np.log(
+            df_races[Col.PERFORMANCE_RACE_SCRATCH])
         # mask_valid_performance = ~df_races[Col.NOMINAL_HER]
         # df_P = df_races.loc[mask_valid_performance, Col.LOG_RACE_PERFORMANCE]
 
@@ -51,12 +51,12 @@ class HandicapModel:
 
         # Only consider races with valid performance
         # That's all we need. An alternative is Col.VALD and not Col.HER which is fewer races but has valid reference.
-        valid_mask = df[Col.LOG_RACE_PERFORMANCE].notna()
+        valid_mask = df[Col.PERFORMANCE_RACE_SCRATCH_LOG].notna()
         df_valid = df[valid_mask].copy()
 
         # Extract x (race number) and y (performance)
         xs = df_valid.index.get_level_values(Col.RACE_NO)
-        ys = df_valid[Col.LOG_RACE_PERFORMANCE]
+        ys = df_valid[Col.PERFORMANCE_RACE_SCRATCH_LOG]
 
         df_valid["_x"] = xs
         df_valid["_y"] = ys
@@ -84,12 +84,15 @@ class HandicapModel:
         intercept = intercept.where(enough_races, other=float("nan"))
 
         # Assign to original df_races (NaNs go to unmasked/invalid cols.)
-        df_races[Col.LOG_CAPABILITY] = intercept.reindex(df_races.index)
-        df_races[Col.LOG_IMPROVEMENT_PER_RACE] = slope.reindex(df_races.index)
+        df_races[
+            Col.PERFORMANCE_FIT_LOG_INITIAL_CAPABILITY] = intercept.reindex(
+                df_races.index)
+        df_races[Col.PERFORMANCE_FIT_LOG_IMPROVEMENT_PER_RACE] = slope.reindex(
+            df_races.index)
 
         # Compute single series-wide std dev of improvement (on original scale)
         fleet_improvement_std = np.exp(
-            df_races[Col.LOG_IMPROVEMENT_PER_RACE]).std()
+            df_races[Col.PERFORMANCE_FIT_LOG_IMPROVEMENT_PER_RACE]).std()
         # Assign the scalar to all rows
         # df_races[Col.IMPROVEMENT_PER_RACE_STD_DEVN] = improvement_std
 
@@ -102,13 +105,14 @@ class HandicapModel:
             Col.RACE_NO)
 
         # Compute residuals (NaN if performance missing or not enough races)
-        df_races[Col.LOG_RESIDUAL] = df_races[Col.LOG_RACE_PERFORMANCE] - y_fit
+        df_races[Col.HANDICAP_LOG_RESIDUAL] = df_races[
+            Col.PERFORMANCE_RACE_SCRATCH_LOG] - y_fit
 
         # --------------------------------------------------------------
         # Boat residual variance
 
         boat_residual_var = (df_races.groupby(
-            level=Col.ID)[Col.LOG_RESIDUAL].var(ddof=1))
+            level=Col.ID)[Col.HANDICAP_LOG_RESIDUAL].var(ddof=1))
 
         # Assume luck variance is common to all.
         # So the best estimate is the lowest variance.
@@ -125,7 +129,7 @@ class HandicapModel:
         # Race randomness (scatter of boats)
 
         race_variance = (df_races.groupby(
-            level=Col.RACE_NO)[Col.LOG_RESIDUAL].var(ddof=1))
+            level=Col.RACE_NO)[Col.HANDICAP_LOG_RESIDUAL].var(ddof=1))
 
         race_randomness = np.sqrt(race_variance)
 
@@ -143,10 +147,11 @@ class HandicapModel:
         # ==============================================================
         # Build residual matrix (boats × races)
         # Note: Col.RESIDUAL is after capability is removed so it is a handicap residual.
-        Residuals = df_races[Col.LOG_RESIDUAL].unstack(Col.RACE_NO)
+        Residuals = df_races[Col.HANDICAP_LOG_RESIDUAL].unstack(Col.RACE_NO)
 
         # Count valid residuals per boat
-        boat_counts = df_races.groupby(level=Col.ID)[Col.LOG_RESIDUAL].count()
+        boat_counts = df_races.groupby(
+            level=Col.ID)[Col.HANDICAP_LOG_RESIDUAL].count()
         # Minimum number of races to compute risk
         MIN_RACES_FOR_RISK = 2
         valid_boats_mask = boat_counts >= MIN_RACES_FOR_RISK
@@ -198,7 +203,7 @@ class HandicapModel:
         boat_risk_appetite_absolute = boat_risk_appetite * race_std.mean()
 
         # Map race metrics to df_races by RACE_NO:
-        df_races[Col.RACE_FLEET_PERFORMANCE] = df_races.index.get_level_values(
+        df_races[Col.PERFORMANCE_FLEET_RACE] = df_races.index.get_level_values(
             Col.RACE_NO).map(fleet_performance)
         df_races[Col.RACE_CHAOS] = df_races.index.get_level_values(
             Col.RACE_NO).map(race_chaos_absolute)
@@ -208,22 +213,22 @@ class HandicapModel:
             Col.ID).map(boat_risk_appetite_absolute)
 
         # ==============================================================
-        df_races[Col.RACE_FLEET_PERFORMANCE +
-                 " PCT"] = (np.exp(df_races[Col.RACE_FLEET_PERFORMANCE]) -
-                            1) * 100
-        df_races[Col.RACE_CHAOS +
-                 " PCT"] = (np.exp(df_races[Col.RACE_CHAOS]) - 1) * 100
-        df_races[Col.RISK_APPETITE +
-                 " PCT"] = (np.exp(df_races[Col.RISK_APPETITE]) - 1) * 100
+        df_races[Col.PERFORMANCE_FLEET_RACE_PCT] = (
+            np.exp(df_races[Col.PERFORMANCE_FLEET_RACE]) - 1) * 100
+        df_races[Col.RACE_CHAOS_PCT] = (np.exp(df_races[Col.RACE_CHAOS]) -
+                                        1) * 100
+        df_races[Col.RISK_APPETITE_PCT] = (
+            np.exp(df_races[Col.RISK_APPETITE]) - 1) * 100
 
         # --------------------------------------------------------------
         # Boat summary table (Index is Col.ID):
         df_results = pd.DataFrame({
-            Col.LOG_CAPABILITY:
-            df_races.groupby(level=Col.ID)[Col.LOG_CAPABILITY].first(),
-            Col.LOG_IMPROVEMENT_PER_RACE:
-            df_races.groupby(
-                level=Col.ID)[Col.LOG_IMPROVEMENT_PER_RACE].first(),
+            Col.PERFORMANCE_FIT_LOG_INITIAL_CAPABILITY:
+            df_races.groupby(level=Col.ID)[
+                Col.PERFORMANCE_FIT_LOG_INITIAL_CAPABILITY].first(),
+            Col.PERFORMANCE_FIT_LOG_IMPROVEMENT_PER_RACE:
+            df_races.groupby(level=Col.ID)[
+                Col.PERFORMANCE_FIT_LOG_IMPROVEMENT_PER_RACE].first(),
             Col.VARIANCE:
             boat_residual_var,
             Col.RISK_APPETITE:
@@ -234,8 +239,8 @@ class HandicapModel:
         #     logger.debug(f'df_results \t= \n{df_results}')
         # --------------------------------------------------------------
         # Any left over residuals are luck!
-        total_var = df_races[Col.LOG_RACE_PERFORMANCE].var()
-        residual_var = df_races[Col.LOG_RESIDUAL].var()
+        total_var = df_races[Col.PERFORMANCE_RACE_SCRATCH_LOG].var()
+        residual_var = df_races[Col.HANDICAP_LOG_RESIDUAL].var()
         skill_fraction = 1 - residual_var / total_var
         luck_std = np.sqrt(residual_var)
 
@@ -322,7 +327,7 @@ class HandicapModel:
 
         """
         # Expected vs Predicted
-        deviations = df_race[Col.PERFORMANCE_RACE] - df_race[Col.HANDICAP_PRE_RACE]
+        deviations = df_race[Col.PERFORMANCE_RACE_SCRATCH] - df_race[Col.HANDICAP_PRE_RACE]
         mad = deviations.abs().mean()
         # Alternative [more robust in large fleets.]
         #median_residual = deviations.median()
@@ -681,8 +686,8 @@ class ProgressiveEMAHandicap(HandicapModel):
             # -----------------------------
             # Assign back (single write per column)
             df_races.loc[race_n, Col.TIME_HANDICAP] = corrected_elapsed.values
-            df_races.loc[race_n, Col.RACE_CORRECTED_ELAPSED_HARMONIC_MEAN] = harmonic_mean_series.values
-            df_races.loc[race_n, Col.PERFORMANCE_RACE] = race_performance.values
+            df_races.loc[race_n, Col.TIME_HANDICAP_HARMONIC_MEAN] = harmonic_mean_series.values
+            df_races.loc[race_n, Col.PERFORMANCE_RACE_SCRATCH] = race_performance.values
             df_races.loc[race_n, Col.PERFORMANCE_RACE_HANDICAP] = handicap_performance.values
             df_races.loc[race_n, Col.BLEND_FACTOR] = blend_factor.values
             df_races.loc[race_n, Col.HANDICAP_POST_RACE] = post_race_handicap.values
@@ -707,7 +712,7 @@ class ProgressiveEMAHandicap(HandicapModel):
 
         # -----------------------------
         stats_cols = [
-            Col.PERFORMANCE_RACE,
+            Col.PERFORMANCE_RACE_SCRATCH,
             Col.PERFORMANCE_RACE_HANDICAP,
             Col.HANDICAP_PRE_RACE,
             Col.HANDICAP_POST_RACE
@@ -752,7 +757,7 @@ class ProgressiveEMAHandicap(HandicapModel):
         # Create a column with the mean performance absolute deviation
         mpd_per_race = df_races.groupby(level=Col.RACE_NO).apply(
             self.performance_mean_abs_deviation)
-        df_races[Col.PERFORMANCE_MEAN_ABS_DEVN] = (
+        df_races[Col.PERFORMANCE_RACE_SCRATCH_MEAN_ABS_DEVN] = (
             df_races.index.get_level_values(Col.RACE_NO).map(mpd_per_race))
         # logger.debug(f'df_races.types \t= {df_races.dtypes}') # or omit ["A"]
         # --------------------------------------------------------------
@@ -794,10 +799,10 @@ class ProgressiveEMAHandicap(HandicapModel):
         # --------------------------------------------------------------
 
         df_races = df_races.copy()
-        df_races[Col.LOG_RACE_PERFORMANCE] = np.log(df_races[Col.PERFORMANCE_RACE])
+        df_races[Col.PERFORMANCE_RACE_SCRATCH_LOG] = np.log(df_races[Col.PERFORMANCE_RACE_SCRATCH])
 
         # --- Capability regression (vectorized) ---
-        P = df_races[Col.LOG_RACE_PERFORMANCE]
+        P = df_races[Col.PERFORMANCE_RACE_SCRATCH_LOG]
         n = P.shape[0]
         x = np.arange(n)
         X = np.vstack([np.ones(n), x]).T

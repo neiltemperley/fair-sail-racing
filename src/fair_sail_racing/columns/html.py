@@ -79,7 +79,7 @@ HTML_COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.TIME_YARDSTICK: ColumnSpec("_Race", "Yardstick Corrected Elapsed [s]", kind="float", fmt="{:.1f}"),
     Col.HANDICAP_POST_RACE:             ColumnSpec("_Race", "Post-Race Hcp",      kind="float",  fmt="{:.3f}", css_class="highlight_low"),
     Col.HANDICAP_PRE_RACE:              ColumnSpec("_Race", "Pre-Race Hcp",       kind="float",  fmt="{:.3f}", css_class="highlight_low"),
-    Col.PERFORMANCE_RACE:               ColumnSpec("_Race", Col.PERFORMANCE_RACE, kind="float",  fmt="{:.3f}"),
+    Col.PERFORMANCE_RACE_SCRATCH:               ColumnSpec("_Race", Col.PERFORMANCE_RACE_SCRATCH, kind="float",  fmt="{:.3f}"),
     Col.SCORING_CODE:                   ColumnSpec("_Race", Col.SCORING_CODE,     kind="string", fmt="{}"),
     Col.SCORING_PENALTY_OR_REDRESS:     ColumnSpec("_Race", "Penalty (or Redress)", kind="float", fmt="{:.1f}"),
     # --------------------------------------------------------------
@@ -97,11 +97,11 @@ HTML_COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.YARDSTICK:                      ColumnSpec("Class",      Col.YARDSTICK,  kind="int",    fmt="{:4d}"),
     # --------------------------------------------------------------
     Col.POINTS_SERIES_SCRATCH_NET:  ColumnSpec("Series", "Points",     kind="float", fmt="{:.1f}", css_class="highlight"),
-    Col.SERIES_HANDICAP_NET_POINTS: ColumnSpec("Series", "Hcp Points", kind="float", fmt="{:.1f}", css_class="highlight"), # FIXME
+    Col.POINTS_SERIES_HANDICAP_NET: ColumnSpec("Series", "Hcp Points", kind="float", fmt="{:.1f}", css_class="highlight"), # FIXME
     Col.RANK_SERIES_SCRATCH:        ColumnSpec("Series", "Rank",       kind="int", css_class="highlight"),
     Col.RANK_SERIES_HANDICAP:       ColumnSpec("Series", "Hcp Rank",   kind="int", css_class="highlight"),
     Col.RACE_CHAOS:                 ColumnSpec("Series", Col.RACE_CHAOS,             kind="float", fmt="{:.3f}", css_class="highlight_low"),
-    Col.RACE_FLEET_PERFORMANCE:     ColumnSpec("Series", Col.RACE_FLEET_PERFORMANCE, kind="float", fmt="{:.2f}", css_class="highlight_low"),
+    Col.PERFORMANCE_FLEET_RACE:     ColumnSpec("Series", Col.PERFORMANCE_FLEET_RACE, kind="float", fmt="{:.2f}", css_class="highlight_low"),
     Col.RISK_APPETITE:              ColumnSpec("Series", Col.RISK_APPETITE, kind="float", fmt="{:.3f}"),
     Col.HANDICAP_POST_SERIES:       ColumnSpec("Series", "Post-Series Hcp",      kind="float",  fmt="{:.3f}", css_class="highlight_low"),
     Col.HANDICAP_POST_SERIES_MEAN:  ColumnSpec("Series", "Post-Series Hcp Mean", kind="float",  fmt="{:.3f}"),
