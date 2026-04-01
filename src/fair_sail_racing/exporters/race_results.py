@@ -207,6 +207,11 @@ class HTMLRaceResultsExporter(Exporter):
         # --------------------------------------------------------------
         table_spec = HTML_TABLES[table_key]
         df_display = self.build_display_frame(series, table_spec)
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_display \t= \n{df_display}')
+        # logger.warning('FIXME: Remove PDB!')
+        # import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+
         _, styler = self.rename_and_build_styler(
             df_display,
             table_spec,
@@ -285,11 +290,11 @@ class HTMLRaceResultsExporter(Exporter):
         fleet = table_spec.fleet
 
         df_scores, df_races = self.score(series, table_spec)
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_races  \t= \n{df_races}')
-        #     logger.debug(f'df_scores \t= \n{df_scores}')
-        # logger.warning('FIXME: Remove PDB!')
-        # import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+        # from ..utils import FleetType
+        # if table_spec.fleet == FleetType.HANDICAP:
+        #     with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #         logger.debug(f'df_races  \t= \n{df_races}')
+        #         logger.debug(f'df_scores \t= \n{df_scores}')
         # ==============================================================
         # RESHAPE
         # --------------------------------------------------------------
@@ -299,12 +304,15 @@ class HTMLRaceResultsExporter(Exporter):
         df_competitors = series.df_competitors.copy()
         df_races = df_races.copy()
         # Only display registered competitors:
-        df_registered = df_competitors.loc[df_competitors[Col.REGISTERED]].copy()
+        df_registered = df_competitors.loc[df_competitors[
+            Col.REGISTERED]].copy()
         # --------------------------------------------------------------
-        df_display = self.build_competitors_races_frame(df_registered, df_races, table_spec)
+        df_display = self.build_competitors_races_frame(
+            df_registered, df_races, table_spec)
+
         # ==============================================================
         # Add series summary columns from df_scores
-        rank_colspec = html_colspec(Col.RANK_SERIES_SCRATCH)
+        rank_colspec = html_colspec(SemanticCol.RANK_SERIES, fleet=fleet)
         rank_col = (rank_colspec.group, rank_colspec.display_name)
 
         if Col.RANK_SERIES_SCRATCH.value in df_scores.columns:
@@ -314,12 +322,12 @@ class HTMLRaceResultsExporter(Exporter):
                 df_scores[Col.RANK_SERIES_SCRATCH],  # type: ignore
             )
         #  col_net_points = resolve_col(SemanticCol.NET_POINTS, fleet=fleet)
-        col_net_points = canonical(SemanticCol.NET_POINTS, fleet=fleet)
-        points_colspec = html_colspec(SemanticCol.NET_POINTS, fleet=fleet)
+        col_net_points = canonical(SemanticCol.POINTS_NET, fleet=fleet)
+        points_colspec = html_colspec(SemanticCol.POINTS_NET, fleet=fleet)
         points_col = (points_colspec.group, points_colspec.display_name)
         if col_net_points in df_scores.columns:
             df_display.insert(
-                len(df_display.columns), # RHS.
+                len(df_display.columns),  # RHS.
                 points_col,
                 df_scores[col_net_points],  # type: ignore
             )
@@ -329,13 +337,16 @@ class HTMLRaceResultsExporter(Exporter):
             df_display = df_display.sort_values(rank_col)
 
         # --------------------------------------------------------------
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_display  \t= \n{df_display }')
-        # logger.debug(f'df_display .types \t= \n{df_display .dtypes}') # or df.dtypes["A"]
-
+        # if table_spec.fleet == FleetType.HANDICAP:
+        #     with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #         logger.debug(f'df_display  \t= \n{df_display }')
+        #         logger.debug(f'df_display .types \t= \n{df_display .dtypes}')
+        #     logger.warning('FIXME: Remove PDB!')
+        #     import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
         return df_display
 
-    def rename_and_build_styler(self, # pyright: ignore 
+    def rename_and_build_styler(
+        self,  # pyright: ignore 
         df: pd.DataFrame,
         table_spec: HtmlTableSpec,
         table_attributes: str | None = None,
@@ -352,7 +363,11 @@ class HTMLRaceResultsExporter(Exporter):
         :returns: df_display and styler
         """
         # --------------------------------------------------------------
-        ctx = StylerContext.from_raw_df(df, table_spec, axis="columns", is_discard_brackets=is_discard_brackets)
+        ctx = StylerContext.from_raw_df(
+            df,
+            table_spec,
+            axis="columns",
+            is_discard_brackets=is_discard_brackets)
         apply_formatters(ctx)
         apply_discards(ctx)
         apply_race_positions(ctx)

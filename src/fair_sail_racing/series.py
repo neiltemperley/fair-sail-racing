@@ -277,12 +277,10 @@ class Series:
         # with pd.option_context("display.min_rows", 10, "display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'self.df_races \t= \n{self.df_races}')
         if self._df_races_placings is None:
-            df_scratch_placings = self._placer(fleet=FleetType.SCRATCH).compute_race_placings_and_rank()
-            # logger.warning('FIXME: FIXME: FIXME:Fix this later!')
-            # df_divisions_ranks_scratch, df_teams_scores_scratch  = (
-            #     self._placer(fleet=FleetType.SCRATCH).compute_group_placings(df_scratch_placings))
+            self._df_races_placings = self._placer(fleet=FleetType.SCRATCH).compute_race_placings_and_rank(self.df_races)
+            # Now do handicap placings:
+            self._df_races_placings = self._placer(fleet=FleetType.HANDICAP).compute_race_placings_and_rank(self._df_races_placings)
 
-            df_handicap_placings = self._placer(fleet=FleetType.HANDICAP).compute_race_placings_and_rank()
             # logger.warning('FIXME: FIXME: FIXME:Fix this later!')
             # df_divisions_ranks_handicap, df_teams_scores_handicap  = (
             #     self._placer(fleet=FleetType.HANDICAP).compute_group_placings(df_handicap_placings))
@@ -303,8 +301,8 @@ class Series:
             }
             # ==============================================================
             # Join all placings:
-            self._df_races_placings = (self.df_races.join(
-                df_scratch_placings).join(df_handicap_placings))
+            # self._df_races_placings = (self.df_races.join(
+            #     df_scratch_placings).join(df_handicap_placings))
 
             self._df_races_placings = order_columns(self._df_races_placings,
                                                     race_cols_order)  # tidy
@@ -421,10 +419,10 @@ class Series:
         #     logger.debug(f'series_scores_scratch.df_scores \t= \n{series_scores_scratch.df_scores}')
         #     logger.debug(f'series_scores_handicap.df_scores \t= \n{series_scores_handicap.df_scores}')
         # --------------------------------------------------------------
-        all_cols = [canonical(SemanticCol.NET_POINTS, fleet=FleetType.SCRATCH),
-                    canonical(SemanticCol.SERIES_RANK, fleet=FleetType.SCRATCH),
-                    canonical(SemanticCol.NET_POINTS, fleet=FleetType.HANDICAP),
-                    canonical(SemanticCol.SERIES_RANK, fleet=FleetType.HANDICAP),
+        all_cols = [canonical(SemanticCol.POINTS_NET, fleet=FleetType.SCRATCH),
+                    canonical(SemanticCol.RANK_SERIES, fleet=FleetType.SCRATCH),
+                    canonical(SemanticCol.POINTS_NET, fleet=FleetType.HANDICAP),
+                    canonical(SemanticCol.RANK_SERIES, fleet=FleetType.HANDICAP),
                     ]
 
         found_cols = [c for c in all_cols if c in series_scores_scratch.df_scores.columns]

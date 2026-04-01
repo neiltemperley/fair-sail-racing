@@ -12,14 +12,14 @@ class SemanticCol(Enum):
     RACE_PERFORMANCE_LAG_PCT = auto()
 
     RACE_DISCARD = auto()
-    NET_POINTS = auto()
+    POINTS_NET = auto()
     TOTAL_POINTS = auto()
     TEAM_POINTS = auto()
-    RACE_PLACE = auto()
-    RACE_POINTS = auto()
-    RACE_RANK = auto()
-    SERIES_RANK = auto()
-    CORRECTED_RACE_POINTS = auto()
+    PLACE_RACE = auto()
+    POINTS_RACE = auto()
+    RANK_RACE = auto()
+    RANK_SERIES = auto()
+    POINTS_RACE_CORRECTED = auto()
     COMPACT_RACE_POINTS = auto()
     PROGRESSIVE_POINTS = auto()
     A81_TIE_BREAK = auto()
@@ -47,15 +47,15 @@ SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
         FleetType.SCRATCH: Col.DISCARD_SCRATCH,
         FleetType.HANDICAP: Col.DISCARD_HANDICAP,
     },
-    SemanticCol.RACE_RANK: {
+    SemanticCol.RANK_RACE: {
         FleetType.SCRATCH: Col.RANK_RACE_SCRATCH,
         FleetType.HANDICAP: Col.RANK_RACE_HANDICAP,
     },
-    SemanticCol.SERIES_RANK: {
+    SemanticCol.RANK_SERIES: {
         FleetType.SCRATCH: Col.RANK_SERIES_SCRATCH,
         FleetType.HANDICAP: Col.RANK_SERIES_HANDICAP,
     },
-    SemanticCol.NET_POINTS: {
+    SemanticCol.POINTS_NET: {
         FleetType.SCRATCH: Col.POINTS_SERIES_SCRATCH_NET,
         FleetType.HANDICAP: Col.POINTS_SERIES_HANDICAP_NET,
     },
@@ -67,15 +67,15 @@ SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
         FleetType.SCRATCH: Col.POINTS_TEAM_SCRATCH,
         FleetType.HANDICAP: Col.POINTS_TEAM_HANDICAP,
     },
-    SemanticCol.RACE_PLACE: {
+    SemanticCol.PLACE_RACE: {
         FleetType.SCRATCH: Col.PLACE_RACE_SCRATCH,
         FleetType.HANDICAP: Col.PLACE_RACE_HANDICAP,
     },
-    SemanticCol.RACE_POINTS: {
+    SemanticCol.POINTS_RACE: {
         FleetType.SCRATCH: Col.POINTS_RACE_SCRATCH,
         FleetType.HANDICAP: Col.POINTS_RACE_HANDICAP,
     },
-    SemanticCol.CORRECTED_RACE_POINTS: {
+    SemanticCol.POINTS_RACE_CORRECTED: {
         FleetType.SCRATCH: Col.POINTS_RACE_SCRATCH_CORRECTED,
         FleetType.HANDICAP: Col.POINTS_RACE_HANDICAP_CORRECTED,
     },

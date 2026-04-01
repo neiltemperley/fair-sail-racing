@@ -63,7 +63,7 @@ class CodeSpec:
     description: Optional[str] = None
     help: Optional[str] = None
     is_RRS: bool = True  # Standard Racing Rules of Sailing code
-    is_placing_penalty: bool = False  # placing change after initial placing/ranking.
+    is_points_adjustment: bool = False  # True: code adjusts points, e.g. RDG or SCP, else maximum points.
 
 
 @dataclass(frozen=True)

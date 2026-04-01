@@ -8,13 +8,12 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from ...columns.canonical import YARDSTICK_REFERENCE, Code, Col, UNKNOWN_CLASS
+from ...columns.canonical import UNKNOWN_CLASS, YARDSTICK_REFERENCE, Code, Col
 from ...columns.semantic import canonical
 from ...placing.code_specs import (ALL_INPUT_CODE_SPECS, RRS_CODE_SPECS,
                                    scoring_codes, scoring_codes_selection)
-from ...utils import (SheetError, SheetWarning, create_unique_id_index,
-                      issue_table, order_columns, race_cols_order,
-                      sail_no_to_ID)
+from ...utils import (SheetWarning, create_unique_id_index, issue_table,
+                      order_columns, race_cols_order, sail_no_to_ID)
 from ..specs.base import ScoringPenaltyRequirement, ValidTimeRequirement
 from ..specs.race import RACE
 from ..validation.engine import (mask_numeric_pre_normalisation,
@@ -444,10 +443,16 @@ class RaceSheet(Sheet):
             df_validated.loc[mask_finish, Col.TIME_START_HMS])
         # self.df.loc[mask_finish, [Col.VALID, Col.STATUS]] = [True, "OK"]
         # --------------------------------------------------------------
-        mask_elapsed_valid = df_validated[Col.TIME_ELAPSED_HMS].notna(
-        ) & ~df_validated[Col.SCORING_CODE].isin(
-            scoring_codes_selection(is_placing_penalty=False))
+        mask_elapsed_valid = (
+            df_validated[Col.TIME_ELAPSED_HMS].notna() &
+            (df_validated[Col.SCORING_CODE].isin(
+                scoring_codes_selection(is_points_adjustment=True))
+             | df_validated[Col.SCORING_CODE].isna()))
         df_validated.loc[mask_elapsed_valid, Col.VALID] = True
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'mask_elapsed_valid \t= \n{mask_elapsed_valid}')
+        #     logger.debug(f'df_validated \t= \n{df_validated}')
+        #     logger.debug(f'df_validated.types \t= \n{df_validated.dtypes}')
         # --------------------------------------------------------------
         mask_elapsed_and_start = (df_validated[Col.TIME_ELAPSED_HMS].notna()
                                   & df_validated[Col.TIME_START_HMS].notna())
@@ -665,8 +670,11 @@ class RaceSheet(Sheet):
         Final processing specific to race sheet ready for calculating, placings and performance etc.
             """
         df = self.df_validated.copy()
+        # Note: With .map() unmatched get pd.NA:
+        df[Col.REGISTERED] = (df.index.get_level_values(Col.ID).map(self.competitors.df_validated[Col.REGISTERED]))
         # Map class and yardsticks:
         df[Col.CLASS] = (df.index.get_level_values(Col.ID).map(self.competitors.df_validated[Col.CLASS]))
         df[Col.YARDSTICK] = (df.index.get_level_values(Col.ID).map(self.competitors.df_validated[Col.YARDSTICK]))
         df[Col.TIME_YARDSTICK] = df[Col.TIME_ELAPSED] * YARDSTICK_REFERENCE / df[Col.YARDSTICK]
+
         return df

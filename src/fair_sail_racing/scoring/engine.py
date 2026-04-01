@@ -190,12 +190,12 @@ class SeriesScorer:
                 race_count=n_races)
         # --------------------------------------------------------------
         discard_col = canonical(SemanticCol.RACE_DISCARD, fleet=self.fleet)
-        points_col = canonical(SemanticCol.CORRECTED_RACE_POINTS, fleet=self.fleet)
+        points_col = canonical(SemanticCol.POINTS_RACE_CORRECTED, fleet=self.fleet)
         total_points_col = canonical(SemanticCol.TOTAL_POINTS, fleet=self.fleet)
-        net_points_col = canonical(SemanticCol.NET_POINTS, fleet=self.fleet)
+        net_points_col = canonical(SemanticCol.POINTS_NET, fleet=self.fleet)
         a81_tie_break_col = canonical(SemanticCol.A81_TIE_BREAK, fleet=self.fleet)
         a82_tie_break_col = canonical(SemanticCol.A82_TIE_BREAK, fleet=self.fleet)
-        rank_col = canonical(SemanticCol.SERIES_RANK, fleet=self.fleet)
+        rank_col = canonical(SemanticCol.RANK_SERIES, fleet=self.fleet)
         # --------------------------------------------------------------
 
         mask_discard_candidates = df_races_slice[Col.SCORING_CODE] != "DNE"
@@ -521,7 +521,7 @@ class SeriesScorer:
     def compare_series_rows_OLD(self, row_a, row_b):
         """Rows are dictionary keys."""
         # primary comparison: Net Points
-        net_points = f"{canonical(SemanticCol.NET_POINTS, fleet=self.fleet)}"
+        net_points = f"{canonical(SemanticCol.POINTS_NET, fleet=self.fleet)}"
         net_a = row_a[net_points]
         net_b = row_b[net_points]
 

@@ -39,7 +39,7 @@ def select_rank(ctx: StylerContext, race: str, placing):
     :returns: 
 
     """
-    rank_col_name = html_colspec(SemanticCol.RACE_RANK,
+    rank_col_name = html_colspec(SemanticCol.RANK_RACE,
                                  fleet=ctx.table_spec.fleet).display_name
 
     # points_col_name = html_colspec(SemanticCol.COMPACT_RACE_POINTS,
@@ -56,6 +56,7 @@ def select_rank(ctx: StylerContext, race: str, placing):
     key = (race, rank_col_name)
     # logger.debug(f'key  \t= {key}')
     # logger.debug(f'race \t= {race}')
+    # logger.debug(f'ctx.df.columns \t= \n{ctx.df.columns}')
     numeric = pd.to_numeric(
         ctx.df[key], errors="coerce")  # safely converts to numbers, NA → NaN
     mask = (numeric == placing)  # NaN compared to anything is False

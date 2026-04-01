@@ -188,7 +188,8 @@ class ExcelSanityExporter(Exporter):
                          "cols": [Col.TIME_START_HMS, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS],
                          },
                 "bool": {"fmt": "",
-                         "cols": [Col.VALID, Col.NOMINAL_HER, Col.FIRST_VALID_PRE_RACE_HANDICAP, Col.DISCARD_SCRATCH, Col.DISCARD_HANDICAP, Col.AVERAGING],
+                         "cols": [Col.VALID, Col.NOMINAL_HER, Col.FIRST_VALID_PRE_RACE_HANDICAP,
+                                  Col.DISCARD_SCRATCH, Col.DISCARD_HANDICAP, Col.AVERAGING, Col.REGISTERED],
                 },
 
             } # yapf: disable

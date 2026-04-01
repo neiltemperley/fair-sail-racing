@@ -109,7 +109,7 @@ class Exporter:
         scoring_code_col = Col.SCORING_CODE
         compact_points_col = canonical(SemanticCol.COMPACT_RACE_POINTS,
                                        fleet=fleet)
-        corrected_points_col = canonical(SemanticCol.CORRECTED_RACE_POINTS,
+        corrected_points_col = canonical(SemanticCol.POINTS_RACE_CORRECTED,
                                          fleet=fleet)
         mask_code = pd.Series(pd.notna(df_races_annotated[scoring_code_col]))
         # Initialise:
@@ -174,12 +174,16 @@ class Exporter:
         df_reset = df_races.reset_index()
         # dupes = df_reset.duplicated(subset=[Col.ID, Col.RACE_NO], keep=False)
         # logger.debug(f'Duplicates kill a pivot \t= \n{df_reset[dupes]}')
-
         # logger.debug(f'df_reset.types \t= \n{df_reset.dtypes}') # or df.dtypes["A"]
-        #df_pivot = df_reset.pivot(
+
         df_pivot = df_reset.pivot_table(
-            index=Col.ID, columns=Col.RACE_NO, values=races_cols, aggfunc="first"
+            index=Col.ID,
+            columns=Col.RACE_NO,
+            values=races_cols,
+            aggfunc="first",
+            dropna=False  # VITAL! preserve all columns
         )  # Now access by tuple (metric [e.g. Points], Col.RACE_NO)
+
 
         # WARNING: Some items will be coerced to object by pivot!! This may depend on column content!
         # Fix the typing of all columns after pivot:

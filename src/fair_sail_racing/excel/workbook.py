@@ -62,7 +62,17 @@ class ExcelWorkbook:
     help_str: str = field(init=False)
 
     def __post_init__(self):
-        self._xls = load_excel(self.path)
+        try:
+            self._xls = load_excel(self.path)
+        except FileNotFoundError as e:
+            p = Path(self.path)
+            cwd = Path.cwd()
+            raise FileNotFoundError(
+                f"Could not find Excel file.\n"
+                f"  File given : {self.path}\n"
+                f"  Interpreted as: {p.resolve() if p.is_absolute() else (cwd / p).resolve()}\n"
+                f"  Working directory: {cwd}\n") from e
+        # self._xls = load_excel(self.path)
         self.actual_sheet_names = self._xls.sheet_names
         self.name = str(self.path)
         self.help_str: str = "Note: Running the program with the option --help will show how to create a working template with correct sheet names."
