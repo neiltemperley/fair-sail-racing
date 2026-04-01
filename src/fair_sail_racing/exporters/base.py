@@ -65,7 +65,7 @@ class Exporter:
         :returns: df_display and styler
         """
         # --------------------------------------------------------------
-        ctx = StylerContext.from_raw_df(df, table_spec, axis=axis)
+        ctx = StylerContext.from_raw_df_renamed(df, table_spec, axis=axis)
         apply_formatters(ctx)
         ctx.finalise()
         if table_attributes:

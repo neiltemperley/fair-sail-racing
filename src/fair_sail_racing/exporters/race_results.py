@@ -77,8 +77,8 @@ def build_race_stats_frame_TODO_MAYBE(
     # )
     # race_stats.columns = [f"R{r}" for r in race_stats.columns]
 
-    race_rows = df_races[~df_races.index.get_level_values(Col.RACE_NO).
-                         duplicated()]
+    race_rows = df_races[~df_races.index.get_level_values(Col.RACE_NO)  #
+                         .duplicated()]
     df_display_all = (
         race_rows[all_race_level_cols].droplevel(Col.ID)  # pyright: ignore 
         .T  # transpose
@@ -206,7 +206,7 @@ class HTMLRaceResultsExporter(Exporter):
         logger.debug(f'self.filename \t= {self.filename}')
         # --------------------------------------------------------------
         table_spec = HTML_TABLES[table_key]
-        df_display = self.build_display_frame(series, table_spec)
+        df_display = self.build_canonical_display_frame(series, table_spec)
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_display \t= \n{df_display}')
         # logger.warning('FIXME: Remove PDB!')
@@ -275,17 +275,18 @@ class HTMLRaceResultsExporter(Exporter):
         # ==============================================================
         return path
 
-    def build_display_frame(self, series: Series,
+    def build_canonical_display_frame(self, series: Series,
                             table_spec: HtmlTableSpec) -> pd.DataFrame:
         """
         Series results for boats (not groups)
         Assemble full regatta-style DataFrame formatted table with metadata, race data,
         and summary columns.
-        NOTE: Changes from canonical to display names for all columns!!!
-        No formatting.
+        NOTE: Columns keep canoncial names.
+          No renaming of columns here!
+          No formatting.
         :param series: 
         :param table_spec: Specification for this table.
-        :returns: display DataFrame with display column names.
+        :returns: display DataFrame with canonical column names.
         """
         fleet = table_spec.fleet
 
@@ -312,16 +313,18 @@ class HTMLRaceResultsExporter(Exporter):
 
         # ==============================================================
         # Add series summary columns from df_scores
+        col_rank = canonical(SemanticCol.RANK_SERIES, fleet=fleet)
         rank_colspec = html_colspec(SemanticCol.RANK_SERIES, fleet=fleet)
         rank_col = (rank_colspec.group, rank_colspec.display_name)
 
-        if Col.RANK_SERIES_SCRATCH.value in df_scores.columns:
+        # Create a Rank column on far left:
+        if col_rank in df_scores.columns:
             df_display.insert(
-                0,
+                0,              # LHS
                 rank_col,
-                df_scores[Col.RANK_SERIES_SCRATCH],  # type: ignore
+                df_scores[col_rank],  # type: ignore
             )
-        #  col_net_points = resolve_col(SemanticCol.NET_POINTS, fleet=fleet)
+
         col_net_points = canonical(SemanticCol.POINTS_NET, fleet=fleet)
         points_colspec = html_colspec(SemanticCol.POINTS_NET, fleet=fleet)
         points_col = (points_colspec.group, points_colspec.display_name)
@@ -341,8 +344,6 @@ class HTMLRaceResultsExporter(Exporter):
         #     with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #         logger.debug(f'df_display  \t= \n{df_display }')
         #         logger.debug(f'df_display .types \t= \n{df_display .dtypes}')
-        #     logger.warning('FIXME: Remove PDB!')
-        #     import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
         return df_display
 
     def rename_and_build_styler(
@@ -363,7 +364,8 @@ class HTMLRaceResultsExporter(Exporter):
         :returns: df_display and styler
         """
         # --------------------------------------------------------------
-        ctx = StylerContext.from_raw_df(
+        # Get styler with renamed columns:
+        ctx = StylerContext.from_raw_df_renamed(
             df,
             table_spec,
             axis="columns",

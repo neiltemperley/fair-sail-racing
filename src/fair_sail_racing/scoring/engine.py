@@ -552,48 +552,48 @@ class SeriesScorer:
         return 0
 
 
-    def ranker_OLD(self, sorted_records: list[dict]) -> list[dict]:
-        """
-        Rank already-sorted records using competition ranking (e.g. 1,2,2,4).
-        Adds:
-            - Rank
-            - Tied (True only for true A8.3 ties)
-        """
+    # def ranker_OLD(self, sorted_records: list[dict]) -> list[dict]:
+    #     """
+    #     Rank already-sorted records using competition ranking (e.g. 1,2,2,4).
+    #     Adds:
+    #         - Rank
+    #         - Tied (True only for true A8.3 ties)
+    #     """
 
-        prev = None
-        rank = 0
-        position = 0
+    #     prev = None
+    #     rank = 0
+    #     position = 0
 
-        ranked_rows: list[dict] = []
+    #     ranked_rows: list[dict] = []
 
-        for rec in sorted_records:
-            position += 1
+    #     for rec in sorted_records:
+    #         position += 1
 
-            if prev is None:
-                rank = 1
-                tied = False
-            else:
-                cmp_result = self.compare_series_rows(prev, rec)
+    #         if prev is None:
+    #             rank = 1
+    #             tied = False
+    #         else:
+    #             cmp_result = self.compare_series_rows(prev, rec)
 
-                if cmp_result == 0:
-                    # True A8.3 tie
-                    tied = True
-                    # rank stays the same
-                else:
-                    rank = position  # competition ranking
-                    tied = False
+    #             if cmp_result == 0:
+    #                 # True A8.3 tie
+    #                 tied = True
+    #                 # rank stays the same
+    #             else:
+    #                 rank = position  # competition ranking
+    #                 tied = False
 
-            # Create new dict (don’t mutate original)
-            row = {
-                **rec,
-                Col.RANK_SERIES_SCRATCH: rank,
-                "Tied": tied,
-            }
+    #         # Create new dict (don’t mutate original)
+    #         row = {
+    #             **rec,
+    #             Col.RANK_SERIES_SCRATCH: rank,
+    #             "Tied": tied,
+    #         }
 
-            ranked_rows.append(row)
-            prev = rec
+    #         ranked_rows.append(row)
+    #         prev = rec
 
-        return ranked_rows
+    #     return ranked_rows
 
 @dataclass
 class HandicapScorer(SeriesScorer):

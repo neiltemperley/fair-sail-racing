@@ -162,6 +162,8 @@ def match_rows(df: pd.DataFrame, spec: ColumnSpec):
 def apply_formatters(ctx: StylerContext) -> None:
     """Apply formatting to columns or rows that specify it.
     Also track columns or rows that should be hidden.
+    WARNING: A column can disappear if its lowerest level group name matches
+    a Race column, e.g. "Rank"
     :param ctx: context variables.
     :returns: N/A
     """
@@ -171,6 +173,12 @@ def apply_formatters(ctx: StylerContext) -> None:
     label_specs: list[ColumnSpec] = [
         HTML_COLUMN_SPECS[col] for col in all_cols
     ]
+    # Used to protect "Series" Groups from accidentally being hidden:
+    if "Group" in ctx.df.columns.names:
+        series_mask = ctx.df.columns.get_level_values("Group") == "Series"
+    else:
+        series_mask = pd.Series(False, index=ctx.df.columns)
+
     # logger.debug(f'ctx.axis \t= {ctx.axis}')
     ctx.formatters = {}
     ctx.hidden_labels = []
@@ -206,11 +214,12 @@ def apply_formatters(ctx: StylerContext) -> None:
 
         if not label_spec.is_visible:
             if ctx.axis == "columns":
-                ctx.hidden_labels.extend(ctx.df.columns[mask])
+                ctx.hidden_labels.extend(ctx.df.columns[mask & ~series_mask])
             else:
                 ctx.hidden_labels.extend(ctx.df.index[mask])
     # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
     #     logger.debug(f'ctx.df_td_classes \t= \n{ctx.df_td_classes}')
+    # logger.debug(f'ctx.hidden_labels \t= \n{ctx.hidden_labels}')
     return
 
 

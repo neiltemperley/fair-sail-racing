@@ -353,6 +353,7 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
             canonical(SemanticCol.RANK_RACE, fleet=FleetType.HANDICAP),
             canonical(SemanticCol.RACE_DISCARD, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
         ],
+        series_cols=[canonical(SemanticCol.RANK_SERIES, fleet=FleetType.HANDICAP),],
         caption="Handicap",
     ),
     "handicap_club_med_detail":

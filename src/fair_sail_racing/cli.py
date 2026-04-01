@@ -138,6 +138,11 @@ def calc_series(
     # #     filename=f"{workbook_stem}-Competitor_Analytics-Med_Detail.html").export(
     # #         series, table_key="competitor_analytics_med_detail", is_copy_to_excel=True)
 
+    # get_exporter(
+    #     ExporterKind.HTML_RACE_RESULTS,
+    #     filename=f"{workbook_stem}-Handicap_Results-Max_Detail.html").export(
+    #         series, table_key="handicap_max_detail")
+    # exit(1)
     # --------------------------------------------------------------
     get_exporter(
         ExporterKind.SIGN_ON_OFF,

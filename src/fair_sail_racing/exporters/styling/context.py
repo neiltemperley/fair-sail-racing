@@ -64,7 +64,7 @@ class StylerContext:
         self.df_td_classes.loc[row_mask, col_mask] += f" {css_cls}"
 
     @classmethod
-    def from_raw_df(
+    def from_raw_df_renamed(
         cls,
         df: pd.DataFrame,
         table_spec: "HtmlTableSpec",

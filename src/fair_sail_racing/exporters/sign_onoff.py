@@ -137,7 +137,7 @@ class SignOnOffSheetExporter(Exporter):
                 multiindex_tuples.append(
                     ("", col))  # optional, for uncategorized columns
         df_display.columns = pd.MultiIndex.from_tuples(
-            multiindex_tuples, names=["Category", "Field"])
+            multiindex_tuples, names=["Group", "Field"])  # DON'T ALTER THESE!
 
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_display  \t= \n{df_display}')
