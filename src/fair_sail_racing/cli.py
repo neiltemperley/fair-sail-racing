@@ -52,14 +52,14 @@ pd.set_option("future.no_silent_downcasting", True)
 pd.set_option("mode.chained_assignment",
               "raise")  # pandas special warnings raise an error
 # ##############################################################
-# permissive (default):
-warnings.simplefilter("default", SheetWarning)  # warning message only.
 # strict:
 # warnings.simplefilter("error", SheetWarning)  # throw error with full stack trace yapf: disable
 # warnings.simplefilter("error", SheetError)  # throw error with full stack trace yapf: disable
 warnings.showwarning = simple_showwarning # my function.
 #
-# warnings.simplefilter("error", FutureWarning)  # force exit with traceback
+# permissive (default):
+#warnings.simplefilter("default", SheetWarning)  # warning message only.
+#warnings.simplefilter("error", FutureWarning)  # force exit with traceback
 warnings.simplefilter("default", FutureWarning) # just print and continue
 # ==============================================================
 app = App(

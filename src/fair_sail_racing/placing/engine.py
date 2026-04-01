@@ -202,7 +202,7 @@ class RacePlacings:
         # ==============================================================
         # Initialise:
         df_races[placing_col] = pd.Series(pd.NA, index=df_races.index, dtype="Int64")
-        df_races[pts_col] = max_penalty_pts
+        df_races[pts_col] = pd.Series(max_penalty_pts, index=df_races.index, dtype="float")
         df_races[rank_col] = pd.Series(pd.NA, index=df_races.index, dtype="Int64")
 
         # --- Log NA issues ---
