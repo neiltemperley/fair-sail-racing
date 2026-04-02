@@ -50,8 +50,8 @@ class RacePlacings:
         
         """
         TEAM_POINTS = canonical(SemanticCol.TEAM_POINTS, fleet=self.fleet)
-        corrected_pts_col = canonical(SemanticCol.POINTS_RACE_CORRECTED,
-                                      self.fleet)
+        pts_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED,
+                                     self.fleet)
 
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_placings \t= \n{df_placings}')
@@ -82,7 +82,7 @@ class RacePlacings:
         dfm_divisions_ranks = df_races_divs.copy()
         dfm_divisions_ranks["Rank"] = (dfm_divisions_ranks.groupby(
             [Col.RACE_NO, Col.GROUPING,
-             Col.GROUP])[corrected_pts_col].rank(method="min", ascending=True))
+             Col.GROUP])[pts_adjusted_col].rank(method="min", ascending=True))
 
         # ==============================================================
         # Teams
@@ -95,7 +95,7 @@ class RacePlacings:
 
         df_races_teams["_rank_in_team"] = (
             df_races_teams
-            .groupby(level=[Col.GROUPING, Col.GROUP, Col.RACE_NO])[corrected_pts_col]
+            .groupby(level=[Col.GROUPING, Col.GROUP, Col.RACE_NO])[pts_adjusted_col]
             .rank(method="first", ascending=True)
         )
 
@@ -103,9 +103,9 @@ class RacePlacings:
         # Score for race:
         def score_team(group):
             # sort by corrected points (low is good)
-            g = group.sort_values(corrected_pts_col)
+            g = group.sort_values(pts_adjusted_col)
             # take best N
-            top = g[corrected_pts_col].iloc[:team_best_n]
+            top = g[pts_adjusted_col].iloc[:team_best_n]
             # pad if needed
             if len(top) < team_best_n:
                 missing = team_best_n - len(top)
@@ -136,23 +136,23 @@ class RacePlacings:
         return dfm_divisions_ranks, dfm_teams_scores
 
 
-    def _compute_race_points_correction(self, df: pd.DataFrame,
+    def _compute_race_points_adjustment(self, df: pd.DataFrame,
                                          max_penalty: int) -> pd.DataFrame:
         """Make points adjustments for scoring penalties or redress.
         If a penaltiy is prevented from exceeding the max race penalty.
         :param df: has same shape as self.series.df_races
         """
         pts_col = canonical(SemanticCol.POINTS_RACE, self.fleet)
-        corrected_pts_col = canonical(SemanticCol.POINTS_RACE_CORRECTED,
+        pts_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED,
                                       self.fleet)
 
 
         scs = scoring_codes_selection(is_points_adjustment=True)
 
-        df[corrected_pts_col] = df[pts_col]  # initialise.
+        df[pts_adjusted_col] = df[pts_col]  # initialise.
         for code in scs:
             mask = self.series.df_races[Col.SCORING_CODE] == code
-            df.loc[mask, corrected_pts_col] = (
+            df.loc[mask, pts_adjusted_col] = (
                 df.loc[mask, pts_col] +
                 self.series.df_races.loc[mask, Col.SCORING_PENALTY_OR_REDRESS])
 
@@ -161,7 +161,7 @@ class RacePlacings:
         #
         # Clamp same for all races:
         max_penalty_per_race = max_penalty
-        df[corrected_pts_col] = df[corrected_pts_col].clip(
+        df[pts_adjusted_col] = df[pts_adjusted_col].clip(
             upper=max_penalty_per_race)
         # with pd.option_context("display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df \t= \n{df}')
@@ -181,7 +181,7 @@ class RacePlacings:
         time_col = canonical(Col.TIME_HANDICAP if self.fleet is FleetType.HANDICAP else Col.TIME_YARDSTICK)
         placing_col = canonical(SemanticCol.PLACE_RACE, self.fleet)
         pts_col = canonical(SemanticCol.POINTS_RACE, self.fleet)
-        corrected_pts_col = canonical(SemanticCol.POINTS_RACE_CORRECTED, self.fleet)
+        pts_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED, self.fleet)
         rank_col = canonical(SemanticCol.RANK_RACE, self.fleet)
         time_lag_col = canonical(SemanticCol.TIME_LAG_RACE, self.fleet)
         time_placing_col = canonical(SemanticCol.TIME_PLACING, self.fleet)
@@ -244,13 +244,13 @@ class RacePlacings:
         # )
 
         # --- Apply scoring corrections ---
-        df_races = self._compute_race_points_correction(df_races, max_penalty_pts)
+        df_races = self._compute_race_points_adjustment(df_races, max_penalty_pts)
 
         # --------------------------------------------------------------
         # Only rank valid races:
         df_races.loc[mask_scoring, rank_col] = (
             df_races.loc[mask_scoring]
-            .groupby(level=Col.RACE_NO)[corrected_pts_col]
+            .groupby(level=Col.RACE_NO)[pts_adjusted_col]
             .rank(method="min")
             .astype("Int64")
         )

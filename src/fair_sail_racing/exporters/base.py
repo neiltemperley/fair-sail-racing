@@ -109,12 +109,12 @@ class Exporter:
         scoring_code_col = Col.SCORING_CODE
         compact_points_col = canonical(SemanticCol.COMPACT_RACE_POINTS,
                                        fleet=fleet)
-        corrected_points_col = canonical(SemanticCol.POINTS_RACE_CORRECTED,
+        points_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED,
                                          fleet=fleet)
         mask_code = pd.Series(pd.notna(df_races_annotated[scoring_code_col]))
         # Initialise:
         df_races_annotated[compact_points_col] = df_races_annotated[
-            corrected_points_col].astype(str)
+            points_adjusted_col].astype(str)
         # Append scoring code:
         df_races_annotated.loc[
             mask_code, compact_points_col] += "<br>" + df_races_annotated.loc[

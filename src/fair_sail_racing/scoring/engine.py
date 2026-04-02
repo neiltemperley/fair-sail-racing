@@ -83,7 +83,7 @@ class SeriesScorer:
         logger.debug(f'n_discards \t= \n{n_discards}')
 
         discard_col = canonical(SemanticCol.RACE_DISCARD, fleet=self.fleet)
-        corrected_points_col = TEAM_POINTS  # canonical(SemanticCol.CORRECTED_RACE_POINTS, fleet=self.fleet)
+        points_adjusted_col = TEAM_POINTS  # canonical(SemanticCol.CORRECTED_RACE_POINTS, fleet=self.fleet)
 
         group_levels = [Col.GROUPING, Col.GROUP]
         # --- ensure sorted for deterministic ranking ---
@@ -101,15 +101,15 @@ class SeriesScorer:
 
         # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
         df[discard_col] = (df.groupby(
-            level=group_levels)[corrected_points_col].transform(mark_discards))
+            level=group_levels)[points_adjusted_col].transform(mark_discards))
 
         # --- net points ---
-        df["net_points"] = df[corrected_points_col].where(~df[discard_col], 0)
+        df["net_points"] = df[points_adjusted_col].where(~df[discard_col], 0)
 
         # --- series totals ---
         df_series = (df.groupby(level=group_levels).agg(
             total_points=("net_points", "sum"),
-            races=(corrected_points_col, "size"),
+            races=(points_adjusted_col, "size"),
             discards=(discard_col, "sum"),
         ))
 
@@ -194,7 +194,7 @@ class SeriesScorer:
                 race_count=n_races)
         # --------------------------------------------------------------
         discard_col = canonical(SemanticCol.RACE_DISCARD, fleet=self.fleet)
-        points_col = canonical(SemanticCol.POINTS_RACE_CORRECTED, fleet=self.fleet)
+        points_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED, fleet=self.fleet)
         total_points_col = canonical(SemanticCol.TOTAL_POINTS, fleet=self.fleet)
         net_points_col = canonical(SemanticCol.POINTS_NET, fleet=self.fleet)
         a81_tie_break_col = canonical(SemanticCol.A81_TIE_BREAK, fleet=self.fleet)
