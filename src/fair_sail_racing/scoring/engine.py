@@ -67,11 +67,15 @@ class SeriesScorer:
         #     logger.debug(f'df \t= \n{df}')
 
         n_races = df.index.get_level_values(0).nunique()
+
+        if not self.series.handicap_settings:
+            raise ValueError("Handicap settings are missing!")
+
         if self.fleet is FleetType.HANDICAP:
             n_discards, _ = self.series.handicap_settings.get_discards_allowed(
                 race_count=n_races)
         else:
-            n_discards = self.series.scratch_settings.get_discards_allowed(
+            n_discards = self.series.scratch_settings.get_discards_allowed( # pyright: ignore 
                 race_count=n_races)
 
         logger.warning('FIXME: Hardwired for testing!!!!!!')
@@ -150,11 +154,11 @@ class SeriesScorer:
         df_group = df_races.groupby([Col.RACE_NO, group])
         # --- Rank only registered boats
         df_races[RANK_WITHIN_GROUP] = (
-            df_races[Col.POINTS_RACE_SCRATCH_CORRECTED].where(mask_registered).groupby(
+            df_races[Col.POINTS_RACE_SCRATCH_ADJUSTED].where(mask_registered).groupby(
                 [race_level, df_races[group]]).rank(method="first").astype("Int64"))
 
         # --- Count only registered boats in top N
-        df_races[COUNTED] = df_races[Col.POINTS_RACE_SCRATCH_CORRECTED].where(
+        df_races[COUNTED] = df_races[Col.POINTS_RACE_SCRATCH_ADJUSTED].where(
             (df_races[RANK_WITHIN_GROUP] <= n_group_scored) & mask_registered)
         # --- Sum counted points
         group_score = df_group[COUNTED].sum(min_count=1)
@@ -320,203 +324,6 @@ class SeriesScorer:
              fleet=self.fleet)
         return sr
 
-    # def compute_progressive_scores_OLD(
-    #         self, df_races_slice: pd.DataFrame) -> ScoreResult:
-    #     """Calcs scores after n_races of a series factoring in discards.
-    #     Since Handicap Establishment Races (HER) are given maximum points,
-    #     they get dicarded naturally without special treatment.
-    #     Then does a count back score to break overall ties.
-    #     Complies with RRS: A2.1, A8.1 and A8.2
-    #     """
-    #     n_races = df_races_slice.index.get_level_values(0).nunique()
-    #     # logger.debug(f'n_races \t= {n_races}')
-    #     # self.fleet_prefix = "Handicap " if self.fleet == FleetType.HANDICAP else ""
-    #     if self.fleet is FleetType.HANDICAP:
-    #         n_discards, _ = self.series.handicap_settings.get_discards_allowed(
-    #             race_count=n_races)
-    #     else:
-    #         n_discards = self.series.scratch_settings.get_discards_allowed(
-    #             race_count=n_races)
-
-    #     # Make a new Multi-index annotation for later merging with df_races_annotated
-    #     # discard_col1 = f"{self.fleet_prefix}Discard"
-    #     discard_col = canonical(SemanticCol.RACE_DISCARD, fleet=self.fleet)
-
-
-
-    #     df_slice_discards = pd.DataFrame(index=df_races_slice.index)
-    #     df_slice_discards[discard_col] = False  # initialise all
-    #     results = []
-    #     # df_races_slice[f"{self.fleet_prefix}Discard"] = False  # initialise
-    #     for boat_id, df_boat in df_races_slice.groupby(level=Col.ID,
-    #                                                    sort=False):
-    #         total_points = df_boat[
-    #             f"{canonical(SemanticCol.CORRECTED_RACE_POINTS, fleet=self.fleet)}"].sum(
-    #                 min_count=1)  # without discards
-    #         #
-    #         # Want highest points then earliest races at end of the list! to comply with A2.1
-    #         # Then we discard from the end of the list.
-    #         dfb_sorted = df_boat.sort_values(
-    #             by=[
-    #                 f"{canonical(SemanticCol.CORRECTED_RACE_POINTS, fleet=self.fleet)}",
-    #                 Col.RACE_NO
-    #             ],
-    #             ascending=[True, False],
-    #         )
-
-    #         #all_race_points = df_boat[f"{self.fleet_prefix}Points"].tolist(
-    #         all_race_points = df_boat[
-    #             f"{canonical(SemanticCol.CORRECTED_RACE_POINTS, fleet=self.fleet)}"].tolist(
-    #             )  # points in race order.
-    #         all_handicaps = df_boat[
-    #             f"{canonical(Col.PRE_RACE_HANDICAP)}"].tolist(
-    #             )  # handicaps (.tolist() converts to float)
-    #         all_handicaps.append(
-    #             float(
-    #                 df_boat[f"{canonical(Col.POST_RACE_HANDICAP)}"].iloc[-1]))
-    #         # all_handicaps_str = [f'{h:.4f}' for h in all_handicaps]
-    #         all_handicaps = [round(h, 4) for h in all_handicaps]
-    #         all_race_performances = [
-    #             #                round(h, 4) for h in df_boat[f"Race Performance"].tolist()
-    #             round(h, 4) for h in
-    #             df_boat[f"{canonical(Col.RACE_PERFORMANCE)}"].tolist()
-    #         ]
-    #         all_handicap_performances = [
-    #             #round(h, 4) for h in df_boat[f"Handicap Performance"].tolist()
-    #             round(h, 4)
-    #             for h in df_boat[f"{canonical(Col.HANDICAP_RACE_PERFORMANCE)}"]
-    #             .tolist()
-    #         ]
-    #         #
-    #         # ##############################################################
-    #         # candidates (not DNE)
-    #         mask_discard_candidates = dfb_sorted[Col.SCORING_CODE] != "DNE"
-
-    #         # first n only
-    #         mask_discards = mask_discard_candidates & (
-    #             mask_discard_candidates.cumsum() <= n_discards
-    #         )
-    #         zdiscards = dfb_sorted.loc[mask_discards]
-    #         discarded_races_list = (
-    #             zdiscards.index.get_level_values(Col.RACE_NO).tolist()
-    #         )
-    #         race_points_col = f"{canonical(SemanticCol.CORRECTED_RACE_POINTS, fleet=self.fleet)}"
-    #         discarded_points_list = zdiscards[race_points_col].tolist()
-
-    #         zkeep = dfb_sorted.loc[~mask_discards]
-    #         keep_points_list = zkeep[race_points_col].tolist()
-    #         znet_points = zkeep[race_points_col].sum(min_count=1)
-
-
-    #         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #         #     logger.debug(f'mask_discards \t= \n{mask_discards}')
-
-    #         # mark discards
-    #         df_sdcopy = df_slice_discards.copy()
-    #         df_sdcopy.loc[dfb_sorted.index[mask_discards], discard_col] = True
-    #         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #         #     logger.debug(f'df_sdcopy \t= \n{df_sdcopy}')
-    #         #
-    #         # mask_discard_candidates = dfb_sorted.index.get_level_values(Col.RACE_NO)[Col.SCORING_CODE] != "DNE"
-    #         # mask_discards = mask_discard_candidates & (mask_discard_candidates.cumsum() <= n_discards)
-    #         # zdiscards = dfb_sorted.loc[mask_discards]
-
-    #         # dfb_sorted_dc = dfb_sorted.loc[mask_discard_candidates]
-    #         # dfb_sorted_notdc = dfb_sorted.loc[~mask_discard_candidates]
-
-    #         # zdiscarded_races = zdiscards.index.get_level_values(Col.RACE_NO).tolist()
-    #         # # Capture discards:
-    #         # mask_discards_dc = dfb_sorted.index.get_level_values(Col.RACE_NO).isin(zdiscarded_races)
-    #         # # Tag them in df_slice_discards
-    #         # df_sdcopy = df_slice_discards.copy().loc[dfb_sorted.index[mask_discards_dc],
-    #         #                       discard_col] = True
-    #         # race_points_col = f"{canonical(SemanticCol.CORRECTED_RACE_POINTS, fleet=self.fleet)}"
-
-    #         # Points
-    #         # zdiscarded_points = dfb_sorted_dc[race_points_col].iloc[
-    #         #     -n_discards:].tolist()
-    #         # ztie_break_races = dfb_sorted_notdc.index.get_level_values(
-    #         #     Col.RACE_NO)[:-n_discards].tolist()  # only early items
-    #         # ztie_break_points = dfb_sorted_notdc[
-    #         #     race_points_col].iloc[:-n_discards].tolist()
-    #         # zdf_kept = dfb_sorted.iloc[:-n_discards]  # only early items
-    #         # # net_points = df_kept[f"{self.fleet_prefix}Points"].sum(
-    #         # #     min_count=1)  # score on early (non drops)
-    #         # znet_points = df_kept[race_points_col].sum(
-    #         #     min_count=1)  # score on early (non drops)
-
-
-
-    #         discarded_races = dfb_sorted.index.get_level_values(
-    #             Col.RACE_NO)[-n_discards:].tolist()  # only last items
-    #         # Capture discards:
-    #         mask_discards = dfb_sorted.index.get_level_values(
-    #             Col.RACE_NO).isin(discarded_races)
-
-    #         df_slice_discards.loc[dfb_sorted.index[mask_discards],
-    #                               discard_col] = True
-
-    #         race_points_col = f"{canonical(SemanticCol.CORRECTED_RACE_POINTS, fleet=self.fleet)}"
-    #         discarded_points = dfb_sorted[race_points_col].iloc[
-    #             -n_discards:].tolist()
-    #         tie_break_races = dfb_sorted.index.get_level_values(
-    #             Col.RACE_NO)[:-n_discards].tolist()  # only early items
-    #         tie_break_points = dfb_sorted[
-    #             race_points_col].iloc[:-n_discards].tolist()
-    #         df_kept = dfb_sorted.iloc[:-n_discards]  # only early items
-    #         # net_points = df_kept[f"{self.fleet_prefix}Points"].sum(
-    #         #     min_count=1)  # score on early (non drops)
-    #         net_points = df_kept[race_points_col].sum(
-    #             min_count=1)  # score on early (non drops)
-    #         results.append({
-    #             Col.ID: boat_id,
-    #             "All Race Points": all_race_points,  # All races in order.  Same as A8.2 tie breaking.
-    #             f"{total_points_col}": total_points,
-    #             f"{net_points_col}": net_points,
-    #             "Dropped Races": discarded_races,
-    #             "Dropped Points": discarded_points,  # used for checking
-    #             "A8.1 Tie Break Races": tie_break_races,  # used for checking
-    #             "A8.1 Tie Break Points": tie_break_points,
-    #             "A8.2 Tie Break Points": all_race_points,  # used for A8.2 tie breaking
-    #             "EMA Handicaps": all_handicaps,  # All pre-race and final post-race handicaps
-    #             "All Handicap Performances": all_handicap_performances,
-    #             "All Race Performances": all_race_performances,
-    #         })                  # yapf: disable
-
-    #     df_series = pd.DataFrame(results)
-
-    #     # Sort breaking any ties according to A8.1 and A8.2
-    #     records = df_series.to_dict("records")
-    #     sorted_records = sorted(records,
-    #                             key=cmp_to_key(self.compare_series_rows))
-    #     ranked_records = self.ranker(sorted_records)
-    #     df_series_ranked = pd.DataFrame(ranked_records)
-
-    #     # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #     # logger.debug(f'df_series_sorted \t= \n{df_series_sorted}')
-
-    #     df_slice_scores = df_series_ranked.set_index(
-    #         Col.ID)  # set index for new frame.
-
-    #     # Since scores names may be fleet agnostic keep track!
-    #     df_slice_scores.attrs["fleet"] = self.fleet
-    #     df_slice_discards.attrs["fleet"] = self.fleet
-    #     with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #         logger.debug(f'df_slice_scores \t= \n{df_slice_scores}')
-    #         logger.debug(f'df_slice_discards \t= \n{df_slice_discards}')
-    #         logger.debug(f'df_slice_scores.attrs \t= {df_slice_scores.attrs}')
-    #     #     logger.debug(
-    #     #         f'df_slice_discards.attrs \t= {df_slice_discards.attrs}')
-
-    #     # logger.warning('FIXME: Under Construction!')
-    #     # self.compute_group_scores(df_races_slice, max_points=9)
-
-    #     sr = ScoreResult(
-    #         n_races_scored=n_races,
-    #         df_scores=df_slice_scores,  #
-    #         df_discards=df_slice_discards,
-    #         fleet=self.fleet)
-    #     return sr
 
     def compare_series_rows_OLD(self, row_a, row_b):
         """Rows are dictionary keys."""

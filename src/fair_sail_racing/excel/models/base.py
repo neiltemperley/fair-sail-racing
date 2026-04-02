@@ -1,18 +1,14 @@
 import logging
 import sys
-import warnings
 from dataclasses import dataclass, field
 from functools import partial
-from pprint import pformat
 
 import pandas as pd
 
-from ...utils import SheetWarning, SheetError
+from ...utils import SheetError
 from ..normalise import Normalise
 from ..specs.base import SheetSpec
 from ..validation.validation import Validator
-from ..validation.engine import run_validation
-from ..validation.rules import FixRule, ValidationRule
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -120,18 +116,3 @@ class Sheet:
                     f"  Note:\n"
                     f"  Columns\t= {df_validated.columns!r}\n") from exc
         return df_validated
-
-    # def validate_with_rules(self,
-    #                         rules: list[ValidationRule],
-    #                         fixes: list[FixRule] | None = None,
-    #                         strict: bool = False,
-    #                         classifier: dict | None = None) -> None:
-    #     """This applies predefined validation rules to a Sheet.
-
-    #     :param rules:
-    #     :param fixes:
-    #     :param strict: if true halt the program.
-    #     :returns: N/A
-
-    #     """
-    #     run_validation(self, rules, fixes, strict)

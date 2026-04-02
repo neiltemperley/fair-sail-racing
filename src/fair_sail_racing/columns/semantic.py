@@ -7,8 +7,9 @@ from enum import Enum, auto
 
 # These have Handicap versions and Scratch versions:
 class SemanticCol(Enum):
-    RACE_TIME_LAG = auto()
-    RACE_TIME_GAPS = auto()
+    TIME_LAG_RACE = auto()
+    TIME_GAPS_RACE = auto()
+    TIME_PLACING = auto()  # placings are based on this elapsed time
     RACE_PERFORMANCE_LAG_PCT = auto()
 
     RACE_DISCARD = auto()
@@ -31,12 +32,16 @@ class SemanticCol(Enum):
 
 # Mapping dictionary:
 SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
-    SemanticCol.RACE_TIME_LAG: {
-        FleetType.SCRATCH: Col.TIME_LAG_RACE_SCRATCH,
+    SemanticCol.TIME_PLACING: {
+        FleetType.SCRATCH: Col.TIME_YARDSTICK,
+        FleetType.HANDICAP: Col.TIME_HANDICAP,
+    },
+    SemanticCol.TIME_LAG_RACE: {
+        FleetType.SCRATCH: Col.TIME_LAG_RACE_YARDSTICK,
         FleetType.HANDICAP: Col.TIME_LAG_RACE_HANDICAP,
     },
-    SemanticCol.RACE_TIME_GAPS: {
-        FleetType.SCRATCH: Col.TIME_GAPS_RACE_SCRATCH,
+    SemanticCol.TIME_GAPS_RACE: {
+        FleetType.SCRATCH: Col.TIME_GAPS_RACE_YARDSTICK,
         FleetType.HANDICAP: Col.TIME_GAPS_RACE_HANDICAP,
     },
     SemanticCol.RACE_PERFORMANCE_LAG_PCT: {
@@ -76,8 +81,8 @@ SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
         FleetType.HANDICAP: Col.POINTS_RACE_HANDICAP,
     },
     SemanticCol.POINTS_RACE_CORRECTED: {
-        FleetType.SCRATCH: Col.POINTS_RACE_SCRATCH_CORRECTED,
-        FleetType.HANDICAP: Col.POINTS_RACE_HANDICAP_CORRECTED,
+        FleetType.SCRATCH: Col.POINTS_RACE_SCRATCH_ADJUSTED,
+        FleetType.HANDICAP: Col.POINTS_RACE_HANDICAP_ADJUSTED,
     },
     SemanticCol.COMPACT_RACE_POINTS: {
         FleetType.SCRATCH: Col.POINTS_RACE_SCRATCH_COMPACT,

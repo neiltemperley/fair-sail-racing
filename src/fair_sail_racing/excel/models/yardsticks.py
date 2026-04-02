@@ -42,7 +42,7 @@ class YardsticksSheet(Sheet):
     def from_workbook(cls, wb: ExcelWorkbook) -> YardsticksSheet | None:
         df = wb.get_sheet(YARDSTICKS.name)
         if df is None:
-            return None
+            return None  # flag no yardsticks provided.
         return cls(df, wb.name, sheet_name=YARDSTICKS.name, SPEC=YARDSTICKS)
 
     def validate_extra(self) -> pd.DataFrame:

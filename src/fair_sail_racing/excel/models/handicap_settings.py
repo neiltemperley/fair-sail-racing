@@ -39,10 +39,10 @@ class HandicapSettingsSheet(Sheet):
             self.print_discards()
 
     @classmethod
-    def from_workbook(cls, wb: ExcelWorkbook) -> HandicapSettingsSheet | None:
+    def from_workbook(cls, wb: ExcelWorkbook) -> HandicapSettingsSheet:
         df = wb.get_sheet(HANDICAP_SETTINGS.name)  # resolved canonical name
         if df is None:
-            return None
+            df = pd.DataFrame()
         return cls(df,
                    wb.name,
                    sheet_name=HANDICAP_SETTINGS.name,

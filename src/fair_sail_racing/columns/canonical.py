@@ -37,7 +37,7 @@ class Code(StrEnum):
     # TODO Add RRS Codes
 
 
-# Yardstick factor is Col.RACE_YARDSTICK_CORRECTED_ELAPSED = Col.ELAPSED_TIME * (Col.YARDSTICK / YARDSTICK_REFERENCE)
+# Yardstick factor is Col.TIME_YARDSTICK = Col.TIME_ELAPSED * (Col.YARDSTICK / YARDSTICK_REFERENCE)
 YARDSTICK_REFERENCE = 1000.
 UNKNOWN_CLASS = "Unknown"
 
@@ -71,9 +71,9 @@ class Col(StrEnum):
     # TODO: 2026-03-30 10:48. Implement.
     PERFORMANCE_LAG_RACE_SCRATCH_PCT = "Performance Lag %"  # % performance behind winner
     TIME_GAPS_RACE_HANDICAP = "Hcp Time Gaps"  # HH:MM:SS between finishing boats
-    TIME_GAPS_RACE_SCRATCH = "Time Gaps"  # HH:MM:SS between finishing boats
+    TIME_GAPS_RACE_YARDSTICK = "Yardstick Time Gaps"  # HH:MM:SS between finishing boats
     TIME_LAG_RACE_HANDICAP = "Hcp Time Lag"  # HH:MM:SS after winner
-    TIME_LAG_RACE_SCRATCH = "Time Lag"  # HH:MM:SS after winner
+    TIME_LAG_RACE_YARDSTICK = "Yardstick Time Lag"  # HH:MM:SS after winner
     PERFORMANCE_LAG_RACE_HANDICAP_PCT = "Hcp Performance Lag %"  # % performance behind winner
     # --------------------------------------------------------------
     DISCARD_HANDICAP = "Handicap Discard"
@@ -108,10 +108,10 @@ class Col(StrEnum):
     POINTS_HANDICAP_TOTAL = "Hcp Total Points"
     POINTS_RACE_HANDICAP = "Raw Handicap Points"
     POINTS_RACE_HANDICAP_COMPACT = "Compact Handicap Points"
-    POINTS_RACE_HANDICAP_CORRECTED = "Corrected Handicap Points"
+    POINTS_RACE_HANDICAP_ADJUSTED = "Corrected Handicap Points"
     POINTS_RACE_SCRATCH = "Raw Scratch Points"  # FIXME 2026-02-17 14:25 Raw Points
     POINTS_RACE_SCRATCH_COMPACT = "Compact Points"  # Combined CORRECTED_RACE_POINTS with SCORING CODE
-    POINTS_RACE_SCRATCH_CORRECTED = "Corrected Scratch Points"
+    POINTS_RACE_SCRATCH_ADJUSTED = "Corrected Scratch Points"
     POINTS_SCRATCH_PROGRESSIVE = "Progressive Points"
     POINTS_SCRATCH_TOTAL = "Total Points"
     POINTS_SERIES_HANDICAP_NET = "Hcp Net Points"  # Note: Handicap names in series scoring are identical with Scratch.

@@ -114,10 +114,10 @@ def per_race_mask(ctx: StylerContext,
         if row_mask_series is None:
             continue
 
-        row_mask = row_mask_series.fillna(False).astype(bool).to_numpy()
-        race_col_mask = (all_groups == group)
-        race_mask_2d = row_mask[:, None] & race_col_mask[None, :]
-        df_mask |= pd.DataFrame(race_mask_2d,
+        mask_row = row_mask_series.fillna(False).astype(bool).to_numpy()
+        mask_race_col = (all_groups == group)
+        mask_race_2d = mask_row[:, None] & mask_race_col[None, :]
+        df_mask |= pd.DataFrame(mask_race_2d,
                                 index=ctx.df.index,
                                 columns=ctx.df.columns)
     return df_mask
@@ -240,28 +240,28 @@ def apply_discards(ctx: StylerContext) -> None:
         ]
         # Mask of strings and object columns; these are safe to add discard brackets:
         df_str_cols = ctx.df.select_dtypes(include=["object", "string"])
-        str_cols_mask = ctx.df.columns.isin(df_str_cols.columns)
-        df_str_cols_mask = pd.DataFrame([str_cols_mask] * len(ctx.df),
+        mask_str_cols = ctx.df.columns.isin(df_str_cols.columns)
+        df_mask_str_cols = pd.DataFrame([mask_str_cols] * len(ctx.df),
                                         index=ctx.df.index, columns=ctx.df.columns)
-        df_per_race_mask = per_race_mask(ctx, select_discard, None) # pyright: ignore
+        df_mask_per_race = per_race_mask(ctx, select_discard, None) # pyright: ignore
         for label_spec in discard_label_specs:
             # logger.debug(
             #     f"Looking for display_name = {label_spec.display_name}")
             # logger.debug(
             #     f"Available FIELD values = {set(df.columns.get_level_values(Col.FIELD))}"
             # )
-            label_mask = match_last_level_columns(ctx.df, label_spec)
-            df_label_mask = pd.DataFrame([label_mask] * len(ctx.df), index=ctx.df.index, columns=ctx.df.columns)
-            df_final_mask = df_per_race_mask & df_label_mask
+            mask_label = match_last_level_columns(ctx.df, label_spec)
+            df_mask_label = pd.DataFrame([mask_label] * len(ctx.df), index=ctx.df.index, columns=ctx.df.columns)
+            df_mask_final = df_mask_per_race & df_mask_label
             df_td_classes = ctx.df_td_classes.fillna("")
             ctx.df_td_classes = df_td_classes.where(
-                ~df_final_mask, df_td_classes + " discard")
+                ~df_mask_final, df_td_classes + " discard")
 
             if ctx.is_discard_brackets:
                 # Only on str columns; don't try and add brackets to timedelta for example:
-                df_col_mask_str = df_final_mask & df_str_cols_mask
+                df_mask_col_str = df_mask_final & df_mask_str_cols
                 ctx.df.where(
-                     ~df_col_mask_str, "(" + ctx.df.astype(str) + ")", inplace=True)
+                     ~df_mask_col_str, "(" + ctx.df.astype(str) + ")", inplace=True)
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'ctx.df_td_classes \t= \n{ctx.df_td_classes}')
         #     logger.debug(f'ctx.df \t= \n{ctx.df}')
@@ -277,9 +277,9 @@ def apply_race_positions(ctx: StylerContext) -> None:
     if ctx.axis == "columns":
         placing_css_classes: list[str] = ["race-1st", "race-2nd", "race-3rd"]
         for i, place in enumerate(placing_css_classes):
-            df_per_race_mask = per_race_mask(ctx, select_rank, criteria=i+1) # pyright: ignore
+            df_mask_per_race = per_race_mask(ctx, select_rank, criteria=i+1) # pyright: ignore
             ctx.df_td_classes = ctx.df_td_classes.where(
-                ~df_per_race_mask, ctx.df_td_classes + " " + place)
+                ~df_mask_per_race, ctx.df_td_classes + " " + place)
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(
         #         f'df_td_classes.loc[:, points_mask] \t= \n{df_td_classes.loc[:, points_mask]}'

@@ -78,7 +78,7 @@ class Series:
         self.run_context = run_context
         # --------------------------------------------------------------
         self.df_competitors: pd.DataFrame
-        self.df_races_raw: pd.DataFrame  # raw race input data.
+        self.df_races: pd.DataFrame  # raw race input data.
         # All series race data (handicaps and placings) without scoring:
         self.df_races: pd.DataFrame = None  # type: ignore multi-index [Col.RACE_NO, Col.ID] with handicap data.
 
@@ -123,12 +123,14 @@ class Series:
 
         #self.discards = DiscardsSheet.from_workbook(wb)
         #self.handicapping = HandicappingSheet.from_workbook(wb)
-        self.races_raw = RaceSheets.from_workbook(wb, self.competitors)
+        self.races = RaceSheets.from_workbook(wb, self.competitors)
         #
         self.df_competitors = self.competitors.df_validated
         # for Divisions and Teams
         self.df_group_memberships: pd.DataFrame = self.competitors.group_tracker.to_dataframe(self.df_competitors)
-        self.df_races_raw = self._join_races()  # multi-index all races.
+
+        # Multi-index DataFrame of validated races:
+        self.df_races = self._join_races()  # multi-index all races.
         self.df_table_performance: pd.DataFrame = pd.DataFrame() # Series performance results.
         # self.df_table_series: see property
         # --------------------------------------------------------------
@@ -155,7 +157,7 @@ class Series:
         dfs_races = [
             race.df_validated
             # .join(self.competitors.df[COMPETITOR_COLS], on=Col.ID)
-            for race in self.races_raw.races
+            for race in self.races.races
         ]
         # FIXME: Doesn't like if Col.START_TIME is empty: 2026-02-26 17:07
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
@@ -226,7 +228,7 @@ class Series:
         No scoring!
         Must CALL THIS AFTER CREATING A SERIES.
         """
-        df_races = self.df_races_raw.copy()
+        df_races = self.df_races.copy()
         n_races = df_races.index.get_level_values(Col.RACE_NO).nunique()
         _, n_her_required = self.handicap_settings.get_discards_allowed(race_count=n_races)
         df_races = handicap_model.assign_blend_factors(df_races, n_her_required)
@@ -248,7 +250,7 @@ class Series:
         :returns: 
 
         """
-        df = self.df_races_raw.copy()
+        df = self.df_races.copy()
 
         n_races = df.index.get_level_values(Col.RACE_NO).nunique()
         _, n_her_required = self.handicap_settings.get_discards_allowed(race_count=n_races)
@@ -518,15 +520,15 @@ class Series:
             invalid_pts = len(self.df_competitors) + 1
 
             # Subset of racers to score:
-            her_mask = df_race[Col.NOMINAL_HER]  #
-            valid_mask = df_race[Col.VALID]
+            mask_her = df_race[Col.NOMINAL_HER]  #
+            mask_valid = df_race[Col.VALID]
 
             if fleet is FleetType.HANDICAP:
-                df_places = df_race.loc[(valid_mask & ~her_mask)].sort_values(time_col).copy() # yapf: disable
-                df_non_places = df_race.loc[~(valid_mask & ~her_mask)].copy()
+                df_places = df_race.loc[(mask_valid & ~mask_her)].sort_values(time_col).copy() # yapf: disable
+                df_non_places = df_race.loc[~(mask_valid & ~mask_her)].copy()
             else:
-                df_places = df_race.loc[valid_mask].sort_values(time_col).copy() # yapf: disable
-                df_non_places = df_race.loc[~valid_mask].copy()
+                df_places = df_race.loc[mask_valid].sort_values(time_col).copy() # yapf: disable
+                df_non_places = df_race.loc[~mask_valid].copy()
 
             # Assign positions with ties handled (average position)
             if not df_places.empty:
@@ -543,9 +545,9 @@ class Series:
                 df_non_places[placing_col] = Col.NOMINAL_HER
                 df_non_places[pts_col] = her_points  # N competitors
             # Override with invalid races:
-            invalid_mask = ~df_non_places[Col.VALID]
-            df_non_places.loc[invalid_mask, placing_col] = df_non_places.loc[invalid_mask, Col.STATUS] # yapf: disable
-            df_non_places.loc[invalid_mask, pts_col] = invalid_pts
+            mask_invalid_non_places = ~df_non_places[Col.VALID]
+            df_non_places.loc[mask_invalid_non_places, placing_col] = df_non_places.loc[mask_invalid_non_places, Col.STATUS] # yapf: disable
+            df_non_places.loc[mask_invalid_non_places, pts_col] = invalid_pts
 
             # Reconstruct race results:
             upd = pd.concat([non_empty(df_places), non_empty(df_non_places)])

@@ -52,22 +52,22 @@ pd.set_option("future.no_silent_downcasting", True)
 pd.set_option("mode.chained_assignment",
               "raise")  # pandas special warnings raise an error
 # ##############################################################
-# strict:
-# warnings.simplefilter("error", SheetWarning)  # throw error with full stack trace yapf: disable
-# warnings.simplefilter("error", SheetError)  # throw error with full stack trace yapf: disable
-warnings.showwarning = simple_showwarning # my function.
+# My warnings:
+#warnings.simplefilter("default", SheetWarning)  # PRODUCTION warning message only.
+# warnings.simplefilter("error", SheetWarning)  # DEVELPOMENT throw error with full stack trace yapf: disable
+warnings.showwarning = simple_showwarning # DEVELPOMENT my function.
 #
-# permissive (default):
-#warnings.simplefilter("default", SheetWarning)  # warning message only.
-#warnings.simplefilter("error", FutureWarning)  # force exit with traceback
-warnings.simplefilter("default", FutureWarning) # just print and continue
+# Future warnings from pandas/python:
+warnings.simplefilter("error", FutureWarning)  # DEVELPOMENT. force exit with traceback
+# warnings.simplefilter("default", FutureWarning) # PRODUCTION just print and continue
 # ==============================================================
 app = App(
     name="FairSailRacing",  #
     help="""\
 Sailing Performance and Handicapping Software.\n
-Provides a fast way to enter sail racing results using Excel spreadsheets for input.  
-Calculates handicaps in a more robust and fair way than existing approaches:\n
+Processes scratch and handicap results and provides boat performance analysis.\n    
+Provides a fast way to enter sail racing results using Excel spreadsheets for input.\n  
+Calculates handicaps in a more robust and fair way than existing approaches particularly\nfor typical short regatta series:\n
   * By avoiding common bias in existing approaches, such as "Fast Boat Bias" when the
     fleet mix is unbalanced or when the series or regatta is short.
   * By avoiding random results due to overly aggressive handicap corrections.
@@ -123,7 +123,7 @@ def calc_series(
         ProgressiveEMAHandicap(
             series.df_competitors,
             series.handicap_settings.df_validated[Col.HANDICAP_BLENDING_BALANCE].iloc[0]))
-    #series.score_series()
+
     # ==============================================================
     # Basic exports
     # --------------------------------------------------------------

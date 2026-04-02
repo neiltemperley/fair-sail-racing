@@ -638,19 +638,19 @@ class ProgressiveEMAHandicap(HandicapModel):
 
             # -----------------------------
             # Corrected elapsed
-            corrected_elapsed = (elapsed * pre_race_handicap).where(valid)
+            time_handicap = (elapsed * pre_race_handicap).where(valid)
             #logger.debug(f'race_n = {race_n}. corrected_elapsed\t= \n{corrected_elapsed}')
 
             # Harmonic mean
             # Note:dropna() not needed because valid covers it....
-            corrected_valid = corrected_elapsed[valid].dropna()
+            time_handicap_valid = time_handicap[valid].dropna()
             #logger.debug(f'corrected_valid \t= \n{corrected_valid}')
-            harmonic_mean = hmean(corrected_valid) if not corrected_valid.empty else np.nan
-            harmonic_mean_series = pd.Series(harmonic_mean, index=df_race.index)
+            time_harmonic_mean = hmean(time_handicap_valid) if not time_handicap_valid.empty else np.nan
+            time_harmonic_mean_series = pd.Series(time_harmonic_mean, index=df_race.index)
 
             # Performance
-            race_performance = (harmonic_mean / elapsed).where(valid)
-            handicap_performance = (harmonic_mean / corrected_elapsed).where(valid)
+            race_performance = (time_harmonic_mean / elapsed).where(valid)
+            handicap_performance = (time_harmonic_mean / time_handicap).where(valid)
 
             # -----------------------------
             # Blend
@@ -685,8 +685,8 @@ class ProgressiveEMAHandicap(HandicapModel):
 
             # -----------------------------
             # Assign back (single write per column)
-            df_races.loc[race_n, Col.TIME_HANDICAP] = corrected_elapsed.values
-            df_races.loc[race_n, Col.TIME_HANDICAP_HARMONIC_MEAN] = harmonic_mean_series.values
+            df_races.loc[race_n, Col.TIME_HANDICAP] = time_handicap.values
+            df_races.loc[race_n, Col.TIME_HANDICAP_HARMONIC_MEAN] = time_harmonic_mean_series.values
             df_races.loc[race_n, Col.PERFORMANCE_RACE_SCRATCH] = race_performance.values
             df_races.loc[race_n, Col.PERFORMANCE_RACE_HANDICAP] = handicap_performance.values
             df_races.loc[race_n, Col.BLEND_FACTOR] = blend_factor.values
@@ -694,7 +694,7 @@ class ProgressiveEMAHandicap(HandicapModel):
             df_races.loc[race_n, Col.PERFORMANCE_INCREASE] = perf_increase.values
 
             #logger.debug(f'corrected_elapsed \t= \n{corrected_elapsed}')
-            #logger.debug(f'harmonic_mean \t= \n{harmonic_mean}')
+            #logger.debug(f'time_harmonic_mean \t= \n{time_harmonic_mean}')
             # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
             #     logger.debug(f'race n = {race_n}. \n df_races \t= \n{df_races}')
             # logger.warning('FIXME: Remove PDB!')

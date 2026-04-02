@@ -39,7 +39,7 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 @dataclass
 class CompetitorsSheet(Sheet):
-    yardsticks: YardsticksSheet
+    yardsticks: YardsticksSheet | None
     group_tracker: GroupTracker = field(init=False)
 
     def __post_init__(self):
@@ -63,10 +63,10 @@ class CompetitorsSheet(Sheet):
 
     @classmethod
     def from_workbook(cls, wb: ExcelWorkbook,
-                      yardsticks: YardsticksSheet) -> CompetitorsSheet | None:
+                      yardsticks: YardsticksSheet | None) -> CompetitorsSheet:
         df = wb.get_sheet(COMPETITORS.name)
         if df is None:
-            return None
+            df = pd.DataFrame()
         return cls(df,
                    wb.name,
                    sheet_name=COMPETITORS.name,

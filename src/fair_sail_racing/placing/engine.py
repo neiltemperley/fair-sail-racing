@@ -183,6 +183,8 @@ class RacePlacings:
         pts_col = canonical(SemanticCol.POINTS_RACE, self.fleet)
         corrected_pts_col = canonical(SemanticCol.POINTS_RACE_CORRECTED, self.fleet)
         rank_col = canonical(SemanticCol.RANK_RACE, self.fleet)
+        time_lag_col = canonical(SemanticCol.TIME_LAG_RACE, self.fleet)
+        time_placing_col = canonical(SemanticCol.TIME_PLACING, self.fleet)
 
         # --- Competitor count ---
         n_registered = self.series.df_competitors[Col.REGISTERED].sum()
@@ -202,8 +204,10 @@ class RacePlacings:
         # ==============================================================
         # Initialise:
         df_races[placing_col] = pd.Series(pd.NA, index=df_races.index, dtype="Int64")
-        df_races[pts_col] = pd.Series(max_penalty_pts, index=df_races.index, dtype="float")
+        df_races[pts_col] = pd.Series(max_penalty_pts, index=df_races.index, dtype="Float64")
         df_races[rank_col] = pd.Series(pd.NA, index=df_races.index, dtype="Int64")
+        df_races[time_lag_col] = pd.Series(pd.NA, index=df_races.index, dtype="timedelta64[ns]")
+        # --------------------------------------------------------------
 
         # --- Log NA issues ---
         na_mask = df_races[Col.VALID].isna()
@@ -250,9 +254,17 @@ class RacePlacings:
             .rank(method="min")
             .astype("Int64")
         )
+        # --------------------------------------------------------------
+
+        # Lag behind best yardstick or handicap elapsed time:
+        df_races.loc[mask_valid, time_lag_col] = (
+            pd.to_timedelta( #
+            df_races.loc[mask_valid, time_placing_col]
+            - df_races.loc[mask_valid].groupby(Col.RACE_NO)[time_placing_col].transform("min")
+            , unit="s")
+        )
 
         df_races = order_columns(df_races, race_cols_order)  # tidy
-
         return df_races
 
 
