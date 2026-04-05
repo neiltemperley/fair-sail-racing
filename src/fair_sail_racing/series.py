@@ -276,8 +276,9 @@ class Series:
                 f'Missing self.df_races. Call calc_races_with_handicap() first.'
             )
         # ==============================================================
+        logger.warning('FIXME: Tidy Div recognition.')
         # Map divisions across to races:
-        division_cols = [c for c in self.df_competitors.columns if c.startswith("Div:")]
+        division_cols = [c for c in self.df_competitors.columns if c.startswith("Division:")]
         df_races = self.df_races.join(
             self.df_competitors[division_cols],
             on=Col.ID,
