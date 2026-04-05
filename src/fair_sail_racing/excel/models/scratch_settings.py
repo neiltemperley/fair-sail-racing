@@ -21,7 +21,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -100,6 +100,31 @@ class ScratchSettingsSheet(Sheet):
         for col in required_numeric:
             df_validated[col] = pd.to_numeric(df_validated[col],
                                               errors="coerce")
+
+        logger.debug(type(required_numeric))
+        logger.debug(df_validated.columns.duplicated())
+
+        logger.debug(f'required_numeric \t= \n{required_numeric}')
+        logger.debug(f'df_validated.columns \t= \n{df_validated.columns}')
+        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df_validated \t= \n{df_validated}')
+            logger.debug(f'df_validated.types \t= \n{df_validated.dtypes}')
+
+        logger.debug(type(df_validated.columns))
+        logger.debug(df_validated.columns.nlevels)
+        logger.debug(
+            f'repr(df_validated.columns) \t= \n{repr(df_validated.columns)}')
+
+        for c in df_validated.columns:
+            print(c, type(c))
+
+        subset = df_validated[required_numeric]
+        logger.debug(f'df_validated[required_numeric] \t= \n{subset}')
+
+        logger.debug(
+            f'df_validated[required_numeric] \t= \n{df_validated[required_numeric]}'
+        )
+
         # Convert only numeric columns
         df_validated[required_numeric] = df_validated[required_numeric].astype(
             int)

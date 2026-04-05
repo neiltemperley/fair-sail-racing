@@ -7,31 +7,35 @@ from enum import Enum, auto
 
 # These have Handicap versions and Scratch versions:
 class SemanticCol(Enum):
-    TIME_LAG_RACE = auto()
-    TIME_GAPS_RACE = auto()
-    TIME_PLACING = auto()  # placings are based on this elapsed time
-    RACE_PERFORMANCE_LAG_PCT = auto()
 
-    RACE_DISCARD = auto()
-    POINTS_NET = auto()
-    TOTAL_POINTS = auto()
-    TEAM_POINTS = auto()
-    PLACE_RACE = auto()
-    POINTS_RACE = auto()
-    RANK_RACE = auto()
-    RANK_SERIES = auto()
-    POINTS_RACE_ADJUSTED = auto()
-    COMPACT_RACE_POINTS = auto()
-    PROGRESSIVE_POINTS = auto()
+    A81_SAILBOARD_TIE_BREAK = auto()
     A81_TIE_BREAK = auto()
     A82_TIE_BREAK = auto()
-    A81_SAILBOARD_TIE_BREAK = auto()
     ALL_NET_SCORES = auto()
+    DISCARD_RACE = auto()
     HANDICAP_ALL_NET_SCORES = auto()
+    PERFORMANCE_LAG_RACE_PCT = auto()
+    PLACE_RACE = auto()
+    POINTS_RACE = auto()
+    POINTS_RACE_ADJUSTED = auto()
+    POINTS_RACE_COMPACT = auto()
+    POINTS_SERIES_NET = auto()
+    POINTS_SERIES_TOTAL = auto()
+    PROGRESSIVE_POINTS = auto()
+    RANK_RACE = auto()
+    RANK_SERIES = auto()
+    TEAM_POINTS = auto()
+    TIME_GAPS_RACE = auto()
+    TIME_LAG_RACE = auto()
+    TIME_PLACING = auto()  # placings are based on this elapsed time
 
 
 # Mapping dictionary:
 SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
+    SemanticCol.DISCARD_RACE: {
+        FleetType.SCRATCH: Col.DISCARD_SCRATCH,
+        FleetType.HANDICAP: Col.DISCARD_HANDICAP,
+    },
     SemanticCol.TIME_PLACING: {
         FleetType.SCRATCH: Col.TIME_YARDSTICK,
         FleetType.HANDICAP: Col.TIME_HANDICAP,
@@ -44,13 +48,9 @@ SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
         FleetType.SCRATCH: Col.TIME_GAPS_RACE_YARDSTICK,
         FleetType.HANDICAP: Col.TIME_GAPS_RACE_HANDICAP,
     },
-    SemanticCol.RACE_PERFORMANCE_LAG_PCT: {
+    SemanticCol.PERFORMANCE_LAG_RACE_PCT: {
         FleetType.SCRATCH: Col.PERFORMANCE_LAG_RACE_SCRATCH_PCT,
         FleetType.HANDICAP: Col.PERFORMANCE_LAG_RACE_HANDICAP_PCT,
-    },
-    SemanticCol.RACE_DISCARD: {
-        FleetType.SCRATCH: Col.DISCARD_SCRATCH,
-        FleetType.HANDICAP: Col.DISCARD_HANDICAP,
     },
     SemanticCol.RANK_RACE: {
         FleetType.SCRATCH: Col.RANK_RACE_SCRATCH,
@@ -60,13 +60,9 @@ SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
         FleetType.SCRATCH: Col.RANK_SERIES_SCRATCH,
         FleetType.HANDICAP: Col.RANK_SERIES_HANDICAP,
     },
-    SemanticCol.POINTS_NET: {
-        FleetType.SCRATCH: Col.POINTS_SERIES_SCRATCH_NET,
-        FleetType.HANDICAP: Col.POINTS_SERIES_HANDICAP_NET,
-    },
-    SemanticCol.TOTAL_POINTS: {
-        FleetType.SCRATCH: Col.POINTS_SCRATCH_TOTAL,
-        FleetType.HANDICAP: Col.POINTS_HANDICAP_TOTAL,
+    SemanticCol.POINTS_SERIES_TOTAL: {
+        FleetType.SCRATCH: Col.POINTS_SERIES_SCRATCH_TOTAL,
+        FleetType.HANDICAP: Col.POINTS_SERIES_HANDICAP_TOTAL,
     },
     SemanticCol.TEAM_POINTS: {
         FleetType.SCRATCH: Col.POINTS_TEAM_SCRATCH,
@@ -84,9 +80,14 @@ SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
         FleetType.SCRATCH: Col.POINTS_RACE_SCRATCH_ADJUSTED,
         FleetType.HANDICAP: Col.POINTS_RACE_HANDICAP_ADJUSTED,
     },
-    SemanticCol.COMPACT_RACE_POINTS: {
+    SemanticCol.POINTS_RACE_COMPACT: {
         FleetType.SCRATCH: Col.POINTS_RACE_SCRATCH_COMPACT,
         FleetType.HANDICAP: Col.POINTS_RACE_HANDICAP_COMPACT,
+    },
+    # Theses are progressive and end-of-series:
+    SemanticCol.POINTS_SERIES_NET: {
+        FleetType.SCRATCH: Col.POINTS_SERIES_SCRATCH_NET,
+        FleetType.HANDICAP: Col.POINTS_SERIES_HANDICAP_NET,
     },
     SemanticCol.PROGRESSIVE_POINTS: {
         FleetType.SCRATCH: Col.POINTS_SCRATCH_PROGRESSIVE,

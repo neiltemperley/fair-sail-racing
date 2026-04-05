@@ -300,11 +300,11 @@ def create_unique_id_index(df: pd.DataFrame,
     df = df.copy()  # necessary!
     df[Col.ID] = df[Col.SAIL_NO].apply(sail_no_to_ID)
     # Find missing Sail Numbers
-    missing_mask = df[Col.SAIL_NO].isna() | (df[Col.ID] == "")
-    if missing_mask.any():
+    mask_missing = df[Col.SAIL_NO].isna() | (df[Col.ID] == "")
+    if mask_missing.any():
         warnings.warn(SheetWarning(
             f'Missing Sail Numbers!'
-            f'{df.loc[missing_mask, :]}',
+            f'{df.loc[mask_missing, :]}',
             workbook_name=workbook_name,
             sheet_name=sheet_name),
                       stacklevel=2)

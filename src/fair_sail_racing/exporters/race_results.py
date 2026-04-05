@@ -4,6 +4,7 @@ import sys
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
+from typing import Literal
 
 import numpy as np
 import pandas as pd
@@ -313,26 +314,26 @@ class HTMLRaceResultsExporter(Exporter):
 
         # ==============================================================
         # Add series summary columns from df_scores
-        col_rank = canonical(SemanticCol.RANK_SERIES, fleet=fleet)
+        rank_scores_col = canonical(SemanticCol.RANK_SERIES, fleet=fleet)
         rank_colspec = html_colspec(SemanticCol.RANK_SERIES, fleet=fleet)
         rank_col = (rank_colspec.group, rank_colspec.display_name)
 
         # Create a Rank column on far left:
-        if col_rank in df_scores.columns:
+        if rank_scores_col in df_scores.columns:
             df_display.insert(
                 0,              # LHS
                 rank_col,
-                df_scores[col_rank],  # type: ignore
+                df_scores[rank_scores_col],  # type: ignore
             )
 
-        col_net_points = canonical(SemanticCol.POINTS_NET, fleet=fleet)
-        points_colspec = html_colspec(SemanticCol.POINTS_NET, fleet=fleet)
+        points_net_scores_col = canonical(SemanticCol.POINTS_SERIES_NET, fleet=fleet)
+        points_colspec = html_colspec(SemanticCol.POINTS_SERIES_NET, fleet=fleet)
         points_col = (points_colspec.group, points_colspec.display_name)
-        if col_net_points in df_scores.columns:
+        if points_net_scores_col in df_scores.columns:
             df_display.insert(
                 len(df_display.columns),  # RHS.
                 points_col,
-                df_scores[col_net_points],  # type: ignore
+                df_scores[points_net_scores_col],  # type: ignore
             )
 
         # Sort by rank if available
@@ -350,6 +351,7 @@ class HTMLRaceResultsExporter(Exporter):
         self,  # pyright: ignore 
         df: pd.DataFrame,
         table_spec: HtmlTableSpec,
+        axis: Literal["columns", "rows"] = "columns", # unused
         table_attributes: str | None = None,
         is_discard_brackets=True,
     ) -> tuple[pd.DataFrame, Styler]:
