@@ -50,8 +50,9 @@ class Exporter:
         self,
         df: pd.DataFrame,
         table_spec: HtmlTableSpec,
-        axis: Literal["columns", "rows"],
+        axis: Literal["columns", "rows"] = "columns",
         table_attributes: str | None = None,
+        is_discard_brackets=True,
     ) -> tuple[pd.DataFrame, Styler]:
         """
         Rename the ``df`` frame columns for display and 
@@ -107,7 +108,7 @@ class Exporter:
 
         """
         scoring_code_col = Col.SCORING_CODE
-        compact_points_col = canonical(SemanticCol.COMPACT_RACE_POINTS,
+        compact_points_col = canonical(SemanticCol.POINTS_RACE_COMPACT,
                                        fleet=fleet)
         points_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED,
                                          fleet=fleet)

@@ -36,7 +36,6 @@ formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
-
 # ##############################################################
 
 
@@ -47,8 +46,8 @@ class ScoreSeriesResults:
     To force recalc preceed with self.clear_cache()"""
     series_scores_scratch: ScoreResult
     series_scores_handicap: ScoreResult
-    df_races_scored: pd.DataFrame
-    df_table_series: pd.DataFrame
+    df_races_scored: pd.DataFrame  # final scored races DataFrame before presentation.
+    df_table_series: pd.DataFrame  # for presentation
 
 
 class Series:
@@ -78,9 +77,10 @@ class Series:
         self.run_context = run_context
         # --------------------------------------------------------------
         self.df_competitors: pd.DataFrame
-        self.df_races: pd.DataFrame  # raw race input data.
+        # self.df_races: pd.DataFrame  # raw race input data.
         # All series race data (handicaps and placings) without scoring:
-        self.df_races: pd.DataFrame = None  # type: ignore multi-index [Col.RACE_NO, Col.ID] with handicap data.
+        # Validated all races multi-index [Col.RACE_NO, Col.ID] with handicap data.
+        self.df_races: pd.DataFrame = None  # type: ignore
 
         # Cache for df_races with extra placings and scoring columns:
         self._df_races_placings: pd.DataFrame | None = None  # race placings
@@ -267,7 +267,7 @@ class Series:
     @property
     def df_races_placings(self) -> pd.DataFrame:
         """Use _df_races_placings as a cache.
-        It has basic df_races with placing columns added.
+        It has basic df_races with placing columns added but not series scoring.
         :returns: self._df_races_placings.copy(
 
         """
@@ -275,13 +275,58 @@ class Series:
             raise ValueError(
                 f'Missing self.df_races. Call calc_races_with_handicap() first.'
             )
+        # ==============================================================
+        # Map divisions across to races:
+        division_cols = [c for c in self.df_competitors.columns if c.startswith("Div:")]
+        df_races = self.df_races.join(
+            self.df_competitors[division_cols],
+            on=Col.ID,
+            how="left",
+            validate="many_to_one",
+        )
+        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'self.df_competitors \t= \n{self.df_competitors}')
+            logger.debug(f'division_cols \t= \n{division_cols}')
+            logger.debug(f'df_races \t= \n{df_races}')
+        # FIXME: This might be useful by division to test someone is a member everywhere:
+        #mask_no_div = df_competitors[div_cols].isna().all(axis=1)
+        missing = pd.Series(self.df_races[division_cols].isna().all(axis=1))
+        if missing.any():
+            logger.error("Some boats in df_races are missing division data")
+            #raise ValueError("Some boats in df_races are missing division data")
+        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df_races \t= \n{df_races}')
+        logger.warning('FIXME: Remove PDB!')
+        import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+
+        # ==============================================================
 
         # with pd.option_context("display.min_rows", 10, "display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'self.df_races \t= \n{self.df_races}')
+
+
         if self._df_races_placings is None:
-            self._df_races_placings = self._placer(fleet=FleetType.SCRATCH).compute_race_placings_and_rank(self.df_races)
-            # Now do handicap placings:
-            self._df_races_placings = self._placer(fleet=FleetType.HANDICAP).compute_race_placings_and_rank(self._df_races_placings)
+            groups = {
+                'Fleet': self.df_races,
+                **{div: g for div, g in self.df_races.groupby(Col.DIVISION)}
+            }
+            dfs = []
+            for name, df_group in groups.items():
+                df_result = self._placer(fleet=FleetType.SCRATCH).compute_race_placings_and_rank(self.df_races)
+                df_result.columns = pd.MultiIndex.from_product([[name], df_result.columns])
+                dfs.append(df_result)
+                df_result = self._placer(fleet=FleetType.HANDICAP).compute_race_placings_and_rank(self.df_races)
+                df_result.columns = pd.MultiIndex.from_product([[name], df_result.columns])
+                dfs.append(df_result)
+            self._df_races_placings = pd.concat(dfs, axis=1)
+
+            # if self._df_races_placings is None:
+            #     self._df_races_placings = self._placer(fleet=FleetType.SCRATCH).compute_race_placings_and_rank(self.df_races)
+            #     # Now do handicap placings:
+            #     self._df_races_placings = self._placer(fleet=FleetType.HANDICAP).compute_race_placings_and_rank(self._df_races_placings)
+
+
+
 
             # logger.warning('FIXME: FIXME: FIXME:Fix this later!')
             # df_divisions_ranks_handicap, df_teams_scores_handicap  = (
@@ -318,6 +363,15 @@ class Series:
         return self._df_races_placings.copy()
 
 
+    @property
+    def df_races_scored(self):
+        """This triggers series calc or uses the cache
+        To force recalc preceed with self.clear_cache()
+        This is the final scored races DataFrame to use for display etc.
+        """
+        return self._score_series_results.df_races_scored
+
+
     @cached_property
     def _score_series_results(self) -> ScoreSeriesResults:
         """Calculate and cache results.
@@ -325,7 +379,8 @@ class Series:
         :returns: Complete scoring results.
         """
         logger.debug("Calculating score series")
-        (series_scores_scratch, series_scores_handicap, df_races_scored, df_table_series) = self._score_series()
+        (series_scores_scratch, series_scores_handicap, df_races_scored, df_table_series) = (
+            self._score_series())
         return ScoreSeriesResults(
             series_scores_scratch=series_scores_scratch,
             series_scores_handicap=series_scores_handicap,
@@ -346,14 +401,6 @@ class Series:
         To force recalc preceed with self.clear_cache()
         """
         return self._score_series_results.series_scores_handicap
-
-
-    @property
-    def df_races_scored(self):
-        """This triggers series calc or uses the cache
-        To force recalc preceed with self.clear_cache()
-        """
-        return self._score_series_results.df_races_scored
 
 
     @property
@@ -387,22 +434,20 @@ class Series:
         Returns:
         scratch_scores: ScoreResult
         handicap_scores: ScoreResult
-        df_races_scored: pd.DataFrame with discard annotations
+        df_races_scored: pd.DataFrame final scored races DataFrame (includes discard info)
         df_series_summary: Summary data from ScoreResults
         """
-        # Calc race placings:
-        logger.debug(f'### Called!')
-        df_races_placings = self.df_races_placings  # calcs race placings (property call)
-        rp = RacePlacings(self)
-        # df_group_races_scored = rp.compute_group_placings(df_races_scored)
-
+        # --------------------------------------------------------------
+        # Calcs race placings (via property call)
+        df_races_placings = self.df_races_placings
+        # --------------------------------------------------------------
         # Score series:
         series_scores_scratch = self._scorer(
             fleet=FleetType.SCRATCH).compute_series_scores(
-                self.df_races_placings)
+                df_races_placings)
         series_scores_handicap = self._scorer(
             fleet=FleetType.HANDICAP).compute_series_scores(
-                self.df_races_placings)
+                df_races_placings)
 
 
         logger.debug('FIXME: Group code not yet activated!')
@@ -421,9 +466,9 @@ class Series:
         #     logger.debug(f'series_scores_scratch.df_scores \t= \n{series_scores_scratch.df_scores}')
         #     logger.debug(f'series_scores_handicap.df_scores \t= \n{series_scores_handicap.df_scores}')
         # --------------------------------------------------------------
-        all_cols = [canonical(SemanticCol.POINTS_NET, fleet=FleetType.SCRATCH),
+        all_cols = [canonical(SemanticCol.POINTS_SERIES_NET, fleet=FleetType.SCRATCH),
                     canonical(SemanticCol.RANK_SERIES, fleet=FleetType.SCRATCH),
-                    canonical(SemanticCol.POINTS_NET, fleet=FleetType.HANDICAP),
+                    canonical(SemanticCol.POINTS_SERIES_NET, fleet=FleetType.HANDICAP),
                     canonical(SemanticCol.RANK_SERIES, fleet=FleetType.HANDICAP),
                     ]
 
@@ -449,7 +494,7 @@ class Series:
         #     logger.debug(f'df_table_series \t= \n{df_table_series}')
         # --------------------------------------------------------------
 
-        # Add series scoring info to df_races:
+        # Add series discard info to df_races:
         df_races_scored = (df_races_placings.join(
             series_scores_scratch.df_discards).join(series_scores_handicap.df_discards))
 
@@ -475,17 +520,9 @@ class Series:
 
         Operates in-place on ``self.df_races``, which must have a MultiIndex with levels (Col.RACE_NO, Col.ID).
 
-        Positions and points are stored in new columns named f"{result_prefix}Position" and f"{result_prefix}Points".
-        If discard_count > 0, an additional column f"{result_prefix}Discard" is created.
-
         Ties are given equal positions and average points (e.g. two tied for 2nd each receive 2.5 points).
         Non-finishers (e.g. DNS, DNF, DSQ) receive points equal to number_of_finishers + 1.
 
-        
-
-        :param time_col: Name of the column containing race times (e.g. "Elapsed" or "Corrected Elapsed").
-        :param result_prefix: Prefix for output column names (e.g. "Scratch" or "Handicap").
-        :param discard_count: Number of worst results to discard per competitor.  Default is 0 (no discards).
 
         :return: None.  Updates self.df_races in place with calculated positions, points, and optional discard flags.
         """

@@ -51,8 +51,8 @@ class HandicapModel:
 
         # Only consider races with valid performance
         # That's all we need. An alternative is Col.VALD and not Col.HER which is fewer races but has valid reference.
-        valid_mask = df[Col.PERFORMANCE_RACE_SCRATCH_LOG].notna()
-        df_valid = df[valid_mask].copy()
+        mask_valid = df[Col.PERFORMANCE_RACE_SCRATCH_LOG].notna()
+        df_valid = df[mask_valid].copy()
 
         # Extract x (race number) and y (performance)
         xs = df_valid.index.get_level_values(Col.RACE_NO)
@@ -747,7 +747,7 @@ class ProgressiveEMAHandicap(HandicapModel):
         #     Col.POST_RACE_HANDICAP
         # ]:
         #     # Group by race
-        #     for race_n, group_idx in df_races[valid_mask].groupby(level=0).groups.items():
+        #     for race_n, group_idx in df_races[mask_valid].groupby(level=0).groups.items():
         #         self.race_statistics(df_races, race_n, group_idx, col, col)
 
 

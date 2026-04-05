@@ -307,8 +307,8 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
                       Col.TIME_ELAPSED_HMS,
                       # resolve_col(SemanticCol.RACE_PLACE, fleet=FleetType.SCRATCH),
                       # resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=FleetType.SCRATCH),
-                      canonical(SemanticCol.COMPACT_RACE_POINTS, fleet=FleetType.SCRATCH),
-                      canonical(SemanticCol.RACE_DISCARD, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
+                      canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=FleetType.SCRATCH),
+                      canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
                       canonical(SemanticCol.RANK_RACE, fleet=FleetType.SCRATCH),
                   ],
                   caption="Scratch",
@@ -320,8 +320,8 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
                       Col.TIME_ELAPSED_HMS,
                       # resolve_col(SemanticCol.RACE_PLACE, fleet=FleetType.SCRATCH),
                       # resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=FleetType.SCRATCH),
-                      canonical(SemanticCol.COMPACT_RACE_POINTS, fleet=FleetType.SCRATCH),
-                      canonical(SemanticCol.RACE_DISCARD, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
+                      canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=FleetType.SCRATCH),
+                      canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
                       canonical(SemanticCol.RANK_RACE, fleet=FleetType.SCRATCH),
                   ],
                   caption="Scratch",
@@ -330,8 +330,8 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
     HtmlTableSpec(fleet=FleetType.SCRATCH,
                   competitor_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW],
                   race_cols=[#
-                      canonical(SemanticCol.COMPACT_RACE_POINTS, fleet=FleetType.SCRATCH),
-                      canonical(SemanticCol.RACE_DISCARD, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
+                      canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=FleetType.SCRATCH),
+                      canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
                       canonical(SemanticCol.RANK_RACE, fleet=FleetType.SCRATCH),
                   ],
                   caption="Scratch",
@@ -346,12 +346,12 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
             canonical(SemanticCol.PLACE_RACE, fleet=FleetType.HANDICAP),
             # resolve_col(SemanticCol.RACE_POINTS, fleet=FleetType.HANDICAP),
             # resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=FleetType.HANDICAP),
-            canonical(SemanticCol.COMPACT_RACE_POINTS, fleet=FleetType.HANDICAP),
+            canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=FleetType.HANDICAP),
             Col.PERFORMANCE_RACE_SCRATCH,
             Col.BLEND_FACTOR,
             Col.HANDICAP_POST_RACE,
             canonical(SemanticCol.RANK_RACE, fleet=FleetType.HANDICAP),
-            canonical(SemanticCol.RACE_DISCARD, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
+            canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
         ],
         series_cols=[canonical(SemanticCol.RANK_SERIES, fleet=FleetType.HANDICAP),],
         caption="Handicap",
@@ -361,12 +361,12 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
         fleet=FleetType.HANDICAP,
         competitor_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.CLUB, Col.HANDICAP_PRE_SERIES, Col.HANDICAP_CONFIDENCE_PRE_SERIES],
         race_cols=[             #
-            canonical(SemanticCol.COMPACT_RACE_POINTS, fleet=FleetType.HANDICAP),
+            canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=FleetType.HANDICAP),
             #Col.RACE_PERFORMANCE,
             #Col.BLEND_FACTOR,
             Col.HANDICAP_POST_RACE,
             canonical(SemanticCol.RANK_RACE, fleet=FleetType.HANDICAP),
-            canonical(SemanticCol.RACE_DISCARD, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
+            canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
         ],
         caption="Handicap",
     ),
@@ -375,12 +375,12 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
         fleet=FleetType.HANDICAP,
         competitor_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.HANDICAP_PRE_SERIES, Col.HANDICAP_CONFIDENCE_PRE_SERIES],
         race_cols=[             #
-            canonical(SemanticCol.COMPACT_RACE_POINTS, fleet=FleetType.HANDICAP),
+            canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=FleetType.HANDICAP),
             #Col.RACE_PERFORMANCE,
             #Col.BLEND_FACTOR,
             Col.HANDICAP_POST_RACE,
             canonical(SemanticCol.RANK_RACE, fleet=FleetType.HANDICAP),
-            canonical(SemanticCol.RACE_DISCARD, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
+            canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
         ],
         caption="Handicap",
     ),
@@ -390,9 +390,9 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
         competitor_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW],
         #competitor_cols=[Col.SAIL_NO, Col.BOAT_NAME],
         race_cols=[#
-            canonical(SemanticCol.COMPACT_RACE_POINTS, fleet=FleetType.HANDICAP),
+            canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=FleetType.HANDICAP),
             canonical(SemanticCol.RANK_RACE, fleet=FleetType.HANDICAP),
-            canonical(SemanticCol.RACE_DISCARD, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
+            canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
         ],
         caption="Handicap",
     ),
@@ -406,7 +406,7 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
                       # resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=FleetType.HANDICAP),
                       # resolve_col(SemanticCol.COMPACT_RACE_POINTS, fleet=FleetType.HANDICAP),
                       canonical(SemanticCol.RANK_RACE, fleet=FleetType.HANDICAP),
-                      canonical(SemanticCol.RACE_DISCARD, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
+                      canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
                   ],
                   series_cols=[Col.HANDICAP_POST_SERIES,Col.RISK_APPETITE],
                   caption="Performance",
@@ -443,195 +443,3 @@ def rank_style_OLD(rank) -> str:
     elif rank in [3]:
         return "race-3rd"
     return ""
-
-
-# def rename_and_build_styler_OLD(
-#     df: pd.DataFrame,
-#     table_spec: HtmlResultTableSpec,
-#     axis: Literal["columns", "rows"],
-#     is_discard_brackets=True,
-# ) -> tuple[pd.DataFrame, Styler]:
-#     """
-#     Rename the ``df``Frame columns for display and
-#     build a Pandas Styler for a display DataFrame.
-#     This is a universal styler that works on columns-based OR rows-based dataframes.
-#     Automatically detects race columns using regex.
-#     We rename columns here.  You can't rename styled columns.
-#     :param df:
-#     :param table_spec:
-#     :param axis: Whether main labels are "columns", e.g. Race results or "rows" e.g. Race analytics.
-#     :param is_discard_brackets: if True add real brackets to discard columns which are objects or sting types (not timedeltas)
-#     :returns: df_display and styler
-#     """
-#     # --------------------------------------------------------------
-#     # Only these columns get the discard style applied:
-#     discard_label_specs: list[ColumnSpec] = [
-#         # HTML_COLUMN_SPECS[canonical(SemanticCol.RACE_POINTS,
-#         #                             fleet=table_spec.fleet)],
-#         # HTML_COLUMN_SPECS[canonical(SemanticCol.CORRECTED_RACE_POINTS,
-#         #                             fleet=table_spec.fleet)],
-#         HTML_COLUMN_SPECS[canonical(SemanticCol.COMPACT_RACE_POINTS,
-#                                     fleet=table_spec.fleet)],
-#         # HTML_COLUMN_SPECS[canonical(Col.ELAPSED_TIME)],
-#     ]
-#     # --------------------------------------------------------------
-#     place_col = canonical(Col.RACE_POINTS, table_spec.fleet)
-#     all_cols: list[Col] = ((table_spec.competitor_cols or []) +
-#                            (table_spec.race_cols or []) +
-#                            (table_spec.series_cols or []))
-
-#     label_specs: list[ColumnSpec] = [
-#         HTML_COLUMN_SPECS[col] for col in all_cols
-#     ]
-#     # --------------------------------------------------------------
-#     discard_col: str = html_colspec(SemanticCol.RACE_DISCARD,
-#                                     fleet=table_spec.fleet).display_name
-#     # ==============================================================
-#     # Rename (must rename BEFORE styling)!
-#     df_display = df.copy()
-#     rename_map = rename_canonical_to_display(all_cols)
-#     df_display = rename_labels(df_display, rename_map, axis=axis)
-
-#     styler: Styler = df_display.style
-#     hidden_labels: list[tuple[str, str]] = []
-#     # --------------------------------------------------------------
-#     # IMPORTANT: collect ALL formatters first (Styler.format is NOT additive)
-#     formatters: dict[tuple[str, str], str] = {}
-
-#     # Holder for cell (table data) css class strings.
-#     df_td_classes = pd.DataFrame("",
-#                                  index=df_display.index,
-#                                  columns=df_display.columns)
-#     labels = df_display.columns if axis == "columns" else df_display.index
-
-#     # ==============================================================
-#     # Find which label_specs match DataFrame cols/rows headers/labels:
-#     for label_spec in label_specs:
-#         mask = match_labels(labels, label_spec)
-#         if not mask.any():
-#             continue
-#         if label_spec.css_class:
-#             if axis == "columns":
-#                 df_td_classes.loc[:, mask] = (
-#                     df_td_classes.loc[:, mask].astype(str) +
-#                     f" {label_spec.css_class}")
-#             else:
-#                 df_td_classes.loc[mask, :] = (
-#                     df_td_classes.loc[mask, :].astype(str) +
-#                     f" {label_spec.css_class}")
-
-#         if label_spec.fmt:
-#             # Apply a format to matching columns/rows:
-#             if axis == "columns":
-#                 for col in df_display.columns[mask]:
-#                     formatters[col] = label_spec.fmt  # type: ignore
-#             else:
-#                 for row in df_display.index[mask]:
-#                     formatters[row] = label_spec.fmt  # type: ignore
-
-#         if not label_spec.is_visible:
-#             if axis == "columns":
-#                 hidden_labels.extend(df_display.columns[mask])
-#             else:
-#                 hidden_labels.extend(df_display.index[mask])
-
-#     # ==============================================================
-#     if axis == "columns":
-#         # Style the top few boats:
-#         points_col_name = html_colspec(SemanticCol.COMPACT_RACE_POINTS,
-#                                        fleet=table_spec.fleet).display_name
-#         points_colspec = html_colspec(SemanticCol.COMPACT_RACE_POINTS,
-#                                       fleet=table_spec.fleet)
-#         points_mask = match_labels(labels, points_colspec)
-#         logger.debug(f'points_mask \t= \n{points_mask}')
-#         # points_mask = (df_display.columns.get_level_values(
-#         #     Col.GROUP).str.match(RACE_PATTERN) &
-#         #                (df_display.columns.get_level_values(Col.FIELD)
-#         #                 == points_col_name))
-
-#         # Kill any html on a condensed score e.g. "1.05<br>DNS""
-#         df_points_numeric = (df_display.loc[:,
-#                                             points_mask].astype(str).replace(
-#                                                 r"<.*", "",
-#                                                 regex=True).astype(float))
-
-#         # logger.debug(
-#         #     f'df.loc[:, points_mask] \t= \n{df_display.loc[:, points_mask]}')
-#         # logger.debug(f'points_numeric \t= \n{df_points_numeric}')
-#         if not df_points_numeric.empty:
-#             df_td_classes.loc[:, points_mask] += np.select([
-#                 df_points_numeric.eq(1),
-#                 df_points_numeric.eq(2),
-#                 df_points_numeric.eq(3),
-#             ], [
-#                 " race-1st",
-#                 " race-2nd",
-#                 " race-3rd",
-#             ],
-#                                                            default="")
-
-#         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-#         #     logger.debug(
-#         #         f'df_td_classes.loc[:, points_mask] \t= \n{df_td_classes.loc[:, points_mask]}'
-#         #     )
-
-#         # --------------------------------------------------------------
-#         # Mark discard columns:
-#         all_groups = df_display.columns.get_level_values(Col.GROUP)
-#         # Mask of strings and object columns (safe to add discard brackets):
-#         df_str_cols = df_display.select_dtypes(include=["object", "string"])
-#         str_cols_mask = df_display.columns.isin(df_str_cols.columns)
-
-#         for label_spec in discard_label_specs:
-#             # logger.debug(
-#             #     f"Looking for display_name = {label_spec.display_name}")
-#             # logger.debug(
-#             #     f"Available FIELD values = {set(df.columns.get_level_values(Col.FIELD))}"
-#             # )
-#             labels_mask = match_labels(labels, label_spec)
-#             for race in all_groups.unique():
-#                 discard_key = (race, discard_col)
-#                 if discard_key not in df_display.columns:
-#                     continue
-#                 row_mask = (df_display[discard_key] == True)
-#                 race_col_mask = (all_groups == race)
-#                 col_mask = race_col_mask & labels_mask
-#                 df_td_classes.loc[row_mask, col_mask] += " discard"
-#                 # Maybe add real brackets (better for cut-and-paste of final HTML table):
-#                 if is_discard_brackets:
-#                     # Only on str columns; don't try and add brackets to timedelta for example:
-#                     col_mask_str = col_mask & str_cols_mask
-#                     df_display.loc[row_mask,
-#                                    col_mask_str] = "(" + df_display.loc[
-#                                        row_mask,
-#                                        col_mask_str].astype(str) + ")"
-
-#     # ==============================================================
-#     # logger.debug("Formatter keys:\n%s", list(formatters.keys()))
-#     # logger.debug(f'formatters \t= \n{formatters}')
-#     # Apply Formatters ONCE for whole dataframe (critical fix)
-#     if axis == "columns":
-#         styler.format(formatters, na_rep="")  # type: ignore
-#     else:
-#         idx = pd.IndexSlice
-#         for label, fmt in formatters.items():
-#             styler.format(fmt, subset=idx[label, :], na_rep="")
-
-#     # Apply classes:
-#     styler.set_td_classes(df_td_classes)
-
-#     if hidden_labels:
-#         styler.hide(subset=hidden_labels, axis=1 if axis == "columns" else 0)
-
-#     # Hide the index column in rendered output
-#     if axis == "columns":
-#         styler.hide(axis="index")
-
-#     # It's probably best to set table styles in each template
-#     # instead of this!
-#     styler.set_table_styles(TABLE_STYLES)  # type: ignore
-
-#     # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-#     #     logger.debug(f'Styling Classes: df_td_classes \t= \n{df_td_classes}')
-#     #     logger.debug(f'df \t= \n{df_display}')
-#     return df_display, styler

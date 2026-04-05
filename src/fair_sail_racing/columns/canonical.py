@@ -45,7 +45,7 @@ UNKNOWN_CLASS = "Unknown"
 @unique
 class Col(StrEnum):
     """Unique identifiers for all DataFrame column types.
-    These are also the canonical column names that appear in DataFrames.
+    These are also the canonical column names that appear in DataFrames and diagnostic Excel workbooks.
     HTML table names may be different."""
     #
     # Derived data OUTPUT column names (not inputs):
@@ -105,15 +105,15 @@ class Col(StrEnum):
     PLACE_RACE_HANDICAP = "Handicap Place"
     PLACE_RACE_SCRATCH = "Scratch Place"
     POINTS_HANDICAP_PROGRESSIVE = "Handicap Progressive Points"
-    POINTS_HANDICAP_TOTAL = "Hcp Total Points"
     POINTS_RACE_HANDICAP = "Raw Handicap Points"
     POINTS_RACE_HANDICAP_COMPACT = "Compact Handicap Points"
-    POINTS_RACE_HANDICAP_ADJUSTED = "Corrected Handicap Points"
+    POINTS_RACE_HANDICAP_ADJUSTED = "Adjusted Handicap Points"
     POINTS_RACE_SCRATCH = "Raw Scratch Points"  # FIXME 2026-02-17 14:25 Raw Points
-    POINTS_RACE_SCRATCH_COMPACT = "Compact Points"  # Combined CORRECTED_RACE_POINTS with SCORING CODE
-    POINTS_RACE_SCRATCH_ADJUSTED = "Corrected Scratch Points"
+    POINTS_RACE_SCRATCH_COMPACT = "Compact Points"  # Combined ADJUSTED_RACE_POINTS with SCORING CODE
+    POINTS_RACE_SCRATCH_ADJUSTED = "Adjusted Scratch Points"
     POINTS_SCRATCH_PROGRESSIVE = "Progressive Points"
-    POINTS_SCRATCH_TOTAL = "Total Points"
+    POINTS_SERIES_HANDICAP_TOTAL = "Hcp Total Points"
+    POINTS_SERIES_SCRATCH_TOTAL = "Total Points"
     POINTS_SERIES_HANDICAP_NET = "Hcp Net Points"  # Note: Handicap names in series scoring are identical with Scratch.
     POINTS_SERIES_SCRATCH_NET = "Net Points"
     RANK_POST_SERIES_HANDICAP = "Post-Series Handicap Rank"
@@ -123,8 +123,8 @@ class Col(StrEnum):
     RANK_SERIES_SCRATCH = "Series Rank"
     TIME_ELAPSED = "Elapsed"  # [s] raw
     TIME_ELAPSED_HMS = "Elapsed Time"  # [HH:MM:SS timedelta] raw
-    TIME_HANDICAP = "Corrected Elapsed"  # [s] after yardstick and handicap corrections
-    TIME_HANDICAP_HARMONIC_MEAN = "Corrected Elapsed Harmonic Mean"
+    TIME_HANDICAP = "Handicap Corrected Elapsed"  # [s] after yardstick and handicap corrections
+    TIME_HANDICAP_HARMONIC_MEAN = "Adjusted Elapsed Harmonic Mean"
     TIME_YARDSTICK = "Yardstick Corrected Elapsed"  # [s] after yardstick correction
     # --------------------------------------------------------------
     STATUS = "Status"
@@ -178,14 +178,16 @@ class Col(StrEnum):
     # Stats
     HANDICAP_CHANGE = "Handicap Change"
     # --------------------------------------------------------------
+    # Internal
     # Grouped columns for output:
     COMPETITOR_GROUP = "Competitor"
     SERIES_GROUP = "Series"
     RACE_GROUP = "Race"  # FIXME: Not sure if needed.
     # --------------------------------------------------------------
-    # Internal
+    # Internal Multi-index Column Level Names:
     GROUP = "Group"  # multi-index parent level name
     FIELD = "Field"  # multi-index lowest level name
+    # --------------------------------------------------------------
     GROUPING = "Grouping"  # Unique column name, e.g. Team: Club
     GROUP_TYPE = "GroupType"  # e.g. GroupType.TEAM, GroupType.DIVISION
 

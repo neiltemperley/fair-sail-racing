@@ -33,8 +33,8 @@ RACE_AND_SERIES_PATTERN = r"^(?:(?:R|Race)\s*\d+)"
 
 def select_rank(ctx: StylerContext, race: str, placing):
     """
-
-    :param df: 
+    Mask rank data matching placing.
+    :param ctx: 
     :param race: 
     :returns: 
 
@@ -71,7 +71,7 @@ def select_discard(ctx: StylerContext, race: str, _criteria=None):
     :returns: 
 
     """
-    discard_col: str = html_colspec(SemanticCol.RACE_DISCARD,
+    discard_col: str = html_colspec(SemanticCol.DISCARD_RACE,
                                     fleet=ctx.table_spec.fleet).display_name
     key = (race, discard_col)
     if key not in ctx.df.columns:
@@ -85,7 +85,7 @@ def per_race_mask(ctx: StylerContext,
     """
     Build a per-cell boolean mask based on a per-race row selection rule.
 
-    :param df: DataFrame with MultiIndex columns (GROUP, FIELD)
+    :param ctx: shared StylerContext data, including DataFrame with MultiIndex columns (GROUP, FIELD)
     :param row_selector: function (df, race) -> boolean Series indexed like df.index
     :return: Boolean DataFrame mask
     """
@@ -98,23 +98,23 @@ def per_race_mask(ctx: StylerContext,
     for group in pd.unique(all_groups):
 
         if isinstance(group, str) and pattern.fullmatch(group):
-            row_mask_series = row_selector(ctx, group,
+            mask_series_row = row_selector(ctx, group,
                                            criteria)  # pyright: ignore
         else:
-            row_mask_series = pd.Series(False, index=ctx.df.index, dtype=bool)
+            mask_series_row = pd.Series(False, index=ctx.df.index, dtype=bool)
 
         #     for group in pd.unique(all_groups):
 
         # if re.search(RACE_AND_SERIES_PATTERN, group):
-        #     row_mask_series = row_selector(ctx, group,
+        #     mask_series_row = row_selector(ctx, group,
         #                                    criteria)  # pyright: ignore
         # else:
-        #     row_mask_series = pd.Series(False, index=ctx.df.index)
+        #     mask_series_row = pd.Series(False, index=ctx.df.index)
 
-        if row_mask_series is None:
+        if mask_series_row is None:
             continue
 
-        mask_row = row_mask_series.fillna(False).astype(bool).to_numpy()
+        mask_row = mask_series_row.fillna(False).astype(bool).to_numpy()
         mask_race_col = (all_groups == group)
         mask_race_2d = mask_row[:, None] & mask_race_col[None, :]
         df_mask |= pd.DataFrame(mask_race_2d,
@@ -175,9 +175,9 @@ def apply_formatters(ctx: StylerContext) -> None:
     ]
     # Used to protect "Series" Groups from accidentally being hidden:
     if "Group" in ctx.df.columns.names:
-        series_mask = ctx.df.columns.get_level_values("Group") == "Series"
+        mask_series = ctx.df.columns.get_level_values("Group") == "Series"
     else:
-        series_mask = pd.Series(False, index=ctx.df.columns)
+        mask_series = pd.Series(False, index=ctx.df.columns)
 
     # logger.debug(f'ctx.axis \t= {ctx.axis}')
     ctx.formatters = {}
@@ -214,7 +214,7 @@ def apply_formatters(ctx: StylerContext) -> None:
 
         if not label_spec.is_visible:
             if ctx.axis == "columns":
-                ctx.hidden_labels.extend(ctx.df.columns[mask & ~series_mask])
+                ctx.hidden_labels.extend(ctx.df.columns[mask & ~mask_series])
             else:
                 ctx.hidden_labels.extend(ctx.df.index[mask])
     # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
@@ -234,7 +234,7 @@ def apply_discards(ctx: StylerContext) -> None:
             #                             fleet=table_spec.fleet)],
             # HTML_COLUMN_SPECS[canonical(SemanticCol.CORRECTED_RACE_POINTS,
             #                             fleet=table_spec.fleet)],
-            HTML_COLUMN_SPECS[canonical(SemanticCol.COMPACT_RACE_POINTS,
+            HTML_COLUMN_SPECS[canonical(SemanticCol.POINTS_RACE_COMPACT,
                                         fleet=ctx.table_spec.fleet)],
             # HTML_COLUMN_SPECS[canonical(Col.ELAPSED_TIME)],
         ]
