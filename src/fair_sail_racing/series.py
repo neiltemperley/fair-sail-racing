@@ -31,7 +31,7 @@ from .utils import FleetType, order_columns, race_cols_order
 # ##############################################################
 logger = logging.getLogger(__name__)
 handler = logging.StreamHandler(sys.stdout)
-formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
+formatter_str: str = '%(levelname)-8s:%(pathname)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
@@ -284,18 +284,18 @@ class Series:
             how="left",
             validate="many_to_one",
         )
-        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'self.df_competitors \t= \n{self.df_competitors}')
-            logger.debug(f'division_cols \t= \n{division_cols}')
-            logger.debug(f'df_races \t= \n{df_races}')
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'self.df_competitors \t= \n{self.df_competitors}')
+        #     logger.debug(f'division_cols \t= \n{division_cols}')
+        #     logger.debug(f'df_races \t= \n{df_races}')
         # FIXME: This might be useful by division to test someone is a member everywhere:
         #mask_no_div = df_competitors[div_cols].isna().all(axis=1)
-        missing = pd.Series(self.df_races[division_cols].isna().all(axis=1))
+        missing = pd.Series(df_races[division_cols].isna().all(axis=1))
         if missing.any():
             logger.error("Some boats in df_races are missing division data")
             #raise ValueError("Some boats in df_races are missing division data")
-        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df_races \t= \n{df_races}')
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_races \t= \n{df_races}')
         logger.warning('FIXME: Remove PDB!')
         import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
 
@@ -307,59 +307,41 @@ class Series:
 
         if self._df_races_placings is None:
             groups = {
-                'Fleet': self.df_races,
-                **{div: g for div, g in self.df_races.groupby(Col.DIVISION)}
+                'Fleet': df_races,
+                **{div: g for div, g in df_races.groupby("Div: Age")}
             }
             dfs = []
             for name, df_group in groups.items():
-                df_result = self._placer(fleet=FleetType.SCRATCH).compute_race_placings_and_rank(self.df_races)
+                df_races, df_result = self._placer(fleet=FleetType.SCRATCH).compute_race_placings_and_rank(df_races)
                 df_result.columns = pd.MultiIndex.from_product([[name], df_result.columns])
                 dfs.append(df_result)
-                df_result = self._placer(fleet=FleetType.HANDICAP).compute_race_placings_and_rank(self.df_races)
+                df_races, df_result = self._placer(fleet=FleetType.HANDICAP).compute_race_placings_and_rank(df_races)
                 df_result.columns = pd.MultiIndex.from_product([[name], df_result.columns])
                 dfs.append(df_result)
+                if name == "Fleet":
+                    self.df_races = df_races
             self._df_races_placings = pd.concat(dfs, axis=1)
 
-            # if self._df_races_placings is None:
-            #     self._df_races_placings = self._placer(fleet=FleetType.SCRATCH).compute_race_placings_and_rank(self.df_races)
-            #     # Now do handicap placings:
-            #     self._df_races_placings = self._placer(fleet=FleetType.HANDICAP).compute_race_placings_and_rank(self._df_races_placings)
-
-
-
-
-            # logger.warning('FIXME: FIXME: FIXME:Fix this later!')
-            # df_divisions_ranks_handicap, df_teams_scores_handicap  = (
-            #     self._placer(fleet=FleetType.HANDICAP).compute_group_placings(df_handicap_placings))
-
-            # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            #     logger.debug(f'df_handicap_placings \t= \n{df_handicap_placings}')
-
-            # Save results for all groups:
-            self.all_groups_races = {
-                FleetType.SCRATCH: {
-                    #GroupType.DIVISION: df_divisions_ranks_scratch,
-                    #GroupType.TEAM: df_teams_scores_scratch,
-                },
-                FleetType.HANDICAP: {
-                    #GroupType.DIVISION: df_divisions_ranks_handicap,
-                    #GroupType.TEAM: df_teams_scores_handicap,
-                },
-            }
+            # # Save results for all groups:
+            # self.all_groups_races = {
+            #     FleetType.SCRATCH: {
+            #         #GroupType.DIVISION: df_divisions_ranks_scratch,
+            #         #GroupType.TEAM: df_teams_scores_scratch,
+            #     },
+            #     FleetType.HANDICAP: {
+            #         #GroupType.DIVISION: df_divisions_ranks_handicap,
+            #         #GroupType.TEAM: df_teams_scores_handicap,
+            #     },
+            # }
             # ==============================================================
-            # Join all placings:
-            # self._df_races_placings = (self.df_races.join(
-            #     df_scratch_placings).join(df_handicap_placings))
-
             self._df_races_placings = order_columns(self._df_races_placings,
                                                     race_cols_order)  # tidy
 
-            # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            #     logger.debug(
-            #         f'df_scratch_placings \t= \n{df_scratch_placings}')
-            #     logger.debug(
-            #         f'df_handicap_placings \t= \n{df_handicap_placings}')
 
+        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'self._df_races_placings \t= \n{self._df_races_placings}')
+        logger.warning('FIXME: Remove PDB!')
+        import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
         return self._df_races_placings.copy()
 
 

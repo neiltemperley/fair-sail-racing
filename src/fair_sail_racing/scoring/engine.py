@@ -83,6 +83,9 @@ class SeriesScorer:
                 mask = race_levels <= race_no
                 df_slice = df_all_races.loc[mask]
 
+                with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+                    logger.debug(f'df_slice \t= \n{df_slice}')
+
                 # compute progressive scores for this slice
                 score_result = self.compute_progressive_scores(df_slice)
 
