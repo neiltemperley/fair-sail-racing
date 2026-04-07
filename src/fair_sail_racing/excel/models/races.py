@@ -302,6 +302,9 @@ class RaceSheet(Sheet):
         Assumes data is normalised, e.g. blank times are pd.NaT, blanks are pd.NA
         Assumes codes are valid.
         """
+        # A fully empty column is NaN not pd.NA so we ensure pd.NAs:
+        df_validated[Col.SCORING_CODE] = df_validated[Col.SCORING_CODE].astype(
+            "string")
         # ==============================================================
         # Fill times and ensure correct types:
         # Force fill whole column:
@@ -393,7 +396,7 @@ class RaceSheet(Sheet):
                     ))
 
         # ==============================================================
-        # Check Blank field for Col.SCORING_CODE has valid time data:
+        # Check Blank field for Col.SCORING_CODE has matching valid time data:
         rules.append(
             ValidationRule(
                 id="NA",
@@ -624,7 +627,7 @@ class RaceSheet(Sheet):
             )
 
             # Score as Not Counted.
-            df_validated.loc[mask_unknown_ids, Col.SCORING_CODE] = Code.DID_NOT_REGISTER  # Not Registered so not counted
+            df_validated.loc[mask_unknown_ids, Col.SCORING_CODE] = Code.DID_NOT_REGISTER.value  # Not Registered so not counted
             df_validated.loc[mask_unknown_ids, Col.VALID] = False
             # --------------------------------------------------------------
             # Create matching entry in self.competitors.df

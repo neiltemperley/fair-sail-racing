@@ -94,49 +94,49 @@ class Col(StrEnum):
     PERFORMANCE_FLEET_RACE = "Fleet Performance"  # relative to expected from straight line fits to boats
     PERFORMANCE_FLEET_RACE_PCT = "Fleet Performance %"  # relative to expected from straight line fits to boats
     PERFORMANCE_INCREASE = "Performance Increase"
-    PERFORMANCE_RACE_HANDICAP = "Handicap Performance"
-    PERFORMANCE_RACE_HANDICAP_MEAN = "Handicap Performance Mean"
-    PERFORMANCE_RACE_HANDICAP_STD_DEV = "Handicap Performance Std Devn"
+    PERFORMANCE_RACE_HANDICAP = "Hcp Performance"
+    PERFORMANCE_RACE_HANDICAP_MEAN = "Hcp Performance Mean"
+    PERFORMANCE_RACE_HANDICAP_STD_DEV = "Hcp Performance Std Devn"
     PERFORMANCE_RACE_SCRATCH = "Race Performance"
     PERFORMANCE_RACE_SCRATCH_LOG = "Log Race Performance"
     PERFORMANCE_RACE_SCRATCH_MEAN = "Race Performance Mean"
     PERFORMANCE_RACE_SCRATCH_MEAN_ABS_DEVN = "Race Performance Mean Abs Devn"
     PERFORMANCE_RACE_SCRATCH_STD_DEV = "Race Performance Std Devn"
-    PLACE_RACE_HANDICAP = "Handicap Place"
-    PLACE_RACE_SCRATCH = "Scratch Place"
-    POINTS_PROGRESSIVE_HANDICAP_NET = "Handicap Progressive Points"
-    POINTS_PROGRESSIVE_SCRATCH_NET = "Progressive Points"
-    POINTS_RACE_HANDICAP = "Raw Handicap Points"
-    POINTS_RACE_HANDICAP_ADJUSTED = "Adjusted Handicap Points"
-    POINTS_RACE_HANDICAP_COMPACT = "Compact Handicap Points"
-    POINTS_RACE_SCRATCH = "Raw Scratch Points"  # FIXME 2026-02-17 14:25 Raw Points
-    POINTS_RACE_SCRATCH_ADJUSTED = "Adjusted Scratch Points"
-    POINTS_RACE_SCRATCH_COMPACT = "Compact Points"  # Combined ADJUSTED_RACE_POINTS with SCORING CODE
-    POINTS_SERIES_HANDICAP_NET = "Hcp Net Points"  # Note: Handicap names in series scoring are identical with Scratch.
-    POINTS_SERIES_HANDICAP_TOTAL = "Hcp Total Points"
-    POINTS_SERIES_SCRATCH_NET = "Net Points"
-    POINTS_SERIES_SCRATCH_TOTAL = "Total Points"
+    PLACE_RACE_HANDICAP = "Hcp Place"
+    PLACE_RACE_SCRATCH = "Scr Place"
+    POINTS_PROGRESSIVE_HANDICAP_NET = "Progressive Hcp Pts"
+    POINTS_PROGRESSIVE_SCRATCH_NET = "Progressive Scr Pts"
+    POINTS_RACE_HANDICAP = "Raw Hcp Pts"
+    POINTS_RACE_HANDICAP_ADJUSTED = "Adjusted Hcp Pts"
+    POINTS_RACE_HANDICAP_COMPACT = "Compact Hcp Pts"
+    POINTS_RACE_SCRATCH = "Raw Scr Pts"  # FIXME 2026-02-17 14:25 Raw Points
+    POINTS_RACE_SCRATCH_ADJUSTED = "Adjusted Scr Pts"
+    POINTS_RACE_SCRATCH_COMPACT = "Compact Scr Pts"  # Combined ADJUSTED_RACE_POINTS with SCORING CODE
+    POINTS_SERIES_HANDICAP_NET = "Hcp Net Pts"  # Note: Handicap names in series scoring are identical with Scratch.
+    POINTS_SERIES_HANDICAP_TOTAL = "Hcp Total Pts"
+    POINTS_SERIES_SCRATCH_NET = "Net Pts"
+    POINTS_SERIES_SCRATCH_TOTAL = "Total Pts"
     RANK_POST_SERIES_HANDICAP = "Post-Series Handicap Rank"
-    RANK_RACE_HANDICAP = "Handicap Rank"
-    RANK_RACE_SCRATCH = "Scratch Rank"
-    RANK_SERIES_HANDICAP = "Series Handicap Rank"
-    RANK_SERIES_SCRATCH = "Series Rank"
+    RANK_RACE_HANDICAP = "Hcp Rank"
+    RANK_RACE_SCRATCH = "Scr Rank"
+    RANK_SERIES_HANDICAP = "Series Hcp Rank"
+    RANK_SERIES_SCRATCH = "Series Scr Rank"
     TIME_ELAPSED = "Elapsed"  # [s] raw
     TIME_ELAPSED_HMS = "Elapsed Time"  # [HH:MM:SS timedelta] raw
-    TIME_HANDICAP = "Handicap Corrected Elapsed"  # [s] after yardstick and handicap corrections
+    TIME_HANDICAP = "Hcp Corrected Elapsed"  # [s] after yardstick and handicap corrections
     TIME_HANDICAP_HARMONIC_MEAN = "Adjusted Elapsed Harmonic Mean"
     TIME_YARDSTICK = "Yardstick Corrected Elapsed"  # [s] after yardstick correction
     # --------------------------------------------------------------
     STATUS = "Status"
     SHEET = "Sheet"
-    POINTS_TEAM_SCRATCH = "Team Points"
-    POINTS_TEAM_HANDICAP = "Handicap Team Points"
+    POINTS_TEAM_SCRATCH = "Team Scr Points"
+    POINTS_TEAM_HANDICAP = "Team Hcp Points"
     NOMINAL_HER = "HER"  # True its a Handicap Establishment Race.
     FIRST_VALID_PRE_RACE_HANDICAP = "First Valid Pre-Race Handicap"  # First value after Handicap Establishment Race
     VALID_COUNT = "Valid Count"  # count of valid races
     NOMINAL_BLEND_FACTOR = "Nominal Blend Factor"  # Nominal value is same for increasing and decreasing performance.
     AVERAGING = "Averaging Handicaps"  # True when using progressive blend factors to obtain an average.
-    VALID = "Valid"
+    VALID = "Valid"  # True if boat has a valid Elapsed time.
     EXCEL_ROW = "_excel_row"  # Used to write back to competitors sheet.
     A81_TIE_BREAK = "A8.1 Tie Break Key: Kept Scores Best to Worst"  # tuples for sorting
     A81_SAILBOARD_TIE_BREAK = "Sailboard A8.1 Tie Break Key: Discarded Scores Best to Worst"  # tuples for sorting
@@ -190,6 +190,11 @@ class Col(StrEnum):
     # --------------------------------------------------------------
     GROUPING = "Grouping"  # Unique column name, e.g. Team: Club
     GROUP_TYPE = "GroupType"  # e.g. GroupType.TEAM, GroupType.DIVISION
+
+    DIVISION_TYPE = "Div. Type"
+    DIVISION = "Div."
+    DIVISION_SIZE = "Div. Size"
+    TEAM = "Team"
 
 
 # Type alias:

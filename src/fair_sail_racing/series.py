@@ -27,7 +27,7 @@ from .runcontext import RunContext
 from .scoring.engine import HandicapScorer, ScratchScorer, SeriesScorer
 from .scoring.result import ScoreResult
 from .utils import FleetType, order_columns, race_cols_order
-
+from .competitors.competitor_data import CompetitorData
 # ##############################################################
 logger = logging.getLogger(__name__)
 handler = logging.StreamHandler(sys.stdout)
@@ -118,6 +118,9 @@ class Series:
         self.yardsticks = YardsticksSheet.from_workbook(wb)
         self.competitors = CompetitorsSheet.from_workbook(
             wb, yardsticks=self.yardsticks)
+        competitor_data = CompetitorData.from_dataframe(
+            self.competitors.df_validated)
+
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'self.competitors.df \t= \n{self.competitors.df}')
 
@@ -131,6 +134,11 @@ class Series:
 
         # Multi-index DataFrame of validated races:
         self.df_races = self._join_races()  # multi-index all races.
+        # df_races with division/team membership counts etc appended:
+        self.df_races_divs = competitor_data.expand_races_with_divisions(self.df_races)
+        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'self.df_races_divs \t= \n{self.df_races_divs}')
+
         self.df_table_performance: pd.DataFrame = pd.DataFrame() # Series performance results.
         # self.df_table_series: see property
         # --------------------------------------------------------------
@@ -279,7 +287,7 @@ class Series:
         logger.warning('FIXME: Tidy Div recognition.')
         # Map divisions across to races:
         division_cols = [c for c in self.df_competitors.columns if c.startswith("Division:")]
-        df_races = self.df_races.join(
+        df_group = self.df_races.join(
             self.df_competitors[division_cols],
             on=Col.ID,
             how="left",
@@ -291,7 +299,7 @@ class Series:
         #     logger.debug(f'df_races \t= \n{df_races}')
         # FIXME: This might be useful by division to test someone is a member everywhere:
         #mask_no_div = df_competitors[div_cols].isna().all(axis=1)
-        missing = pd.Series(df_races[division_cols].isna().all(axis=1))
+        missing = pd.Series(df_group[division_cols].isna().all(axis=1))
         if missing.any():
             logger.error("Some boats in df_races are missing division data")
             #raise ValueError("Some boats in df_races are missing division data")
@@ -308,20 +316,22 @@ class Series:
 
         if self._df_races_placings is None:
             groups = {
-                'Fleet': df_races,
-                **{div: g for div, g in df_races.groupby("Div: Age")}
+                'Fleet': df_group,
+                **{div: g for div, g in df_group.groupby("Division: Age")}
             }
+            df_races = self.df_races.copy()
             dfs = []
             for name, df_group in groups.items():
-                df_races, df_result = self._placer(fleet=FleetType.SCRATCH).compute_race_placings_and_rank(df_races)
+                df_group, df_result = self._placer(fleet=FleetType.SCRATCH).compute_race_placings_and_rank(df_group)
                 df_result.columns = pd.MultiIndex.from_product([[name], df_result.columns])
                 dfs.append(df_result)
-                df_races, df_result = self._placer(fleet=FleetType.HANDICAP).compute_race_placings_and_rank(df_races)
+                df_group, df_result = self._placer(fleet=FleetType.HANDICAP).compute_race_placings_and_rank(df_group)
                 df_result.columns = pd.MultiIndex.from_product([[name], df_result.columns])
                 dfs.append(df_result)
                 if name == "Fleet":
-                    self.df_races = df_races
-            self._df_races_placings = pd.concat(dfs, axis=1)
+                    self.df_races = df_group
+            df_races.columns = pd.MultiIndex.from_product([["Race"], df_races.columns])
+            self._df_races_placings = pd.concat([df_races] + dfs, axis=1)
 
             # # Save results for all groups:
             # self.all_groups_races = {
@@ -339,8 +349,9 @@ class Series:
                                                     race_cols_order)  # tidy
 
 
-        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
             logger.debug(f'self._df_races_placings \t= \n{self._df_races_placings}')
+            logger.debug(f'self._df_races_placings.dtypes \t= \n{self._df_races_placings.dtypes}') # or df.dtypes["A"]
         logger.warning('FIXME: Remove PDB!')
         import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
         return self._df_races_placings.copy()
