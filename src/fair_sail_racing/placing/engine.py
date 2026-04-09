@@ -136,7 +136,39 @@ class RacePlacings:
         return dfm_divisions_ranks, dfm_teams_scores
 
 
-    def _compute_race_points_adjustment(self, df: pd.DataFrame,
+    def _compute_race_points_adjustment(
+            self,
+            df: pd.DataFrame,
+            max_penalty: int,
+    ) -> pd.DataFrame:
+        """Points adjustment in LONG format."""
+
+        pts_col = canonical(SemanticCol.POINTS_RACE, self.fleet)
+        pts_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED,
+                                      self.fleet)
+
+        scs = scoring_codes_selection(is_points_adjustment=True)
+
+        # Initialise
+        df[pts_adjusted_col] = df[pts_col]
+
+        # Apply adjustments
+        mask = df[Col.SCORING_CODE].isin(scs)
+
+        df.loc[mask, pts_adjusted_col] = (
+            df.loc[mask, pts_col]
+            + df.loc[mask, Col.SCORING_PENALTY_OR_REDRESS]
+        )
+
+        # Clamp to [0, max_penalty]
+        df[pts_adjusted_col] = df[pts_adjusted_col].clip(
+            lower=0,
+            upper=max_penalty,
+        )
+
+        return df
+
+    def _compute_race_points_adjustment_OLD_WIDE(self, df: pd.DataFrame,
                                          max_penalty: int) -> pd.DataFrame:
         """Make points adjustments for scoring penalties or redress.
         If a penaltiy is prevented from exceeding the max race penalty.
@@ -169,8 +201,33 @@ class RacePlacings:
         #     logger.debug(f'df.types \t= \n{df.dtypes}')  # or df.dtypes["A"]
         return df
 
+    def get_fleet_size(self, df_races, group_cols: list[Col]):
+        """Get the fleet size based on division or whole of fleet.
+            :param df_races: 
+            :param group_cols: group_cols == [Col.RACE_NO] for fleet results.
+            :returns:
+            """
+        if len(group_cols) == 1 and group_cols[0] == Col.RACE_NO:
+            return df_races.groupby(Col.RACE_NO)[Col.ID].transform("count")
+        else:
+            return df_races[Col.DIVISION_SIZE]
 
-    def compute_race_placings_and_rank(self, df_races: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    # def get_fleet_size(self, df_races, group_cols):
+    #     """Get the fleet size based on division or whole of fleet.
+    #     :param df_races:
+    #     :param group_cols: group_cols == [Col.RACE_NO] for fleet results.
+    #     :returns:
+    #     """
+
+    #     if group_cols == [Col.RACE_NO]:
+    #         return df_races.groupby(Col.RACE_NO)[Col.ID].transform("count")
+    #     else:
+    #         return df_races[Col.DIVISION_SIZE]
+
+    def compute_race_placings_and_rank(self, df_races: pd.DataFrame,
+                                       # is_fleet: bool = True,
+                                       # group_cols: list[Col] = [Col.RACE_NO],
+                                       ) -> pd.DataFrame:
         """
         Assign positions and low-point scores for each race based on elapsed or corrected times.
         self.fleet determines if we calculate HANDICAP or SCRATCH values.
@@ -179,10 +236,50 @@ class RacePlacings:
         Non-finishers (e.g. DNS, DNF, DSQ) receive points equal to number_of_finishers + 1.
         Note: HERs are ignored.
         * Uses this for progressive placings by passing slice including some races.
-        * Use this for division results by masking a division of interest.
-        :param df_races: One or more races from series.  Maybe masked for a Col.DIVISION
+
+        Usage: compute_race_placings_and_rank(df_races, is_fleet=..., cols = ...)
+            Division progressive
+            cols = group_cols = [Col.RACE_NO, Col.DIVISION_TYPE, Col.DIVISION]
+            cols = series_group_cols = [Col.DIVISION_TYPE, Col.DIVISION, Col.ID]
+
+            Fleet Progressive     
+            cols = group_cols = [Col.RACE_NO]  # for race scoring
+            cols = series_group_cols = [Col.ID]
+
+        :param df_races: long format (many rows) for all division types OR short format with no divisions
+        when calculating for the whole fleet. 
+        :param is_fleet: True if calculating whole of fleet results, else Division.
+        :param group_cols: determine groupings (see Usage example)
+        :param df_races: all races of a series in long format with boats repeated
+        for each division.
         :return: Multi-index DataFrame matching shape of df_races with placings and points.
+        
         """
+        df_races = df_races.copy()
+        group_cols=[Col.RACE_NO, Col.DIVISION_TYPE, Col.DIVISION]
+
+        # if len(group_cols) == 1 and group_cols[0] == Col.RACE_NO:
+        #     if Col.DIVISION_TYPE in df_races.columns:
+        #         raise ValueError("Fleet scoring must use non-expanded df_races (not long format)!")
+
+        # if is_fleet:
+        #     if Col.DIVISION_TYPE in df_races.columns:
+        #         raise ValueError("Fleet scoring must use non-expanded df_races (not long format)!")
+        #     fleet_size = (
+        #         df_races
+        #         .groupby(level=Col.RACE_NO)
+        #         .size()
+        #         .reindex(df_races.index, level=Col.RACE_NO))
+        #     group_cols = [Col.RACE_NO]
+        # else:
+        #     if Col.DIVISION_SIZE not in df_races.columns:
+        #         raise ValueError("DIVISION_SIZE missing for division scoring")
+        #     fleet_size = df_races[Col.DIVISION_SIZE]
+
+        fleet_size = df_races[Col.DIVISION_SIZE]
+        max_penalty_pts = fleet_size + 1
+        her_points = fleet_size
+
         # --- Column setup ---
         time_col = canonical(Col.TIME_HANDICAP if self.fleet is FleetType.HANDICAP else Col.TIME_YARDSTICK)
         placing_col = canonical(SemanticCol.PLACE_RACE, self.fleet)
@@ -193,17 +290,18 @@ class RacePlacings:
         time_placing_col = canonical(SemanticCol.TIME_PLACING, self.fleet)
 
         # --- Competitor count ---
-        n_registered = self.series.df_competitors[Col.REGISTERED].sum()
-        # n_competitors_per_race = df_races.groupby(level=Col.RACE_NO)[Col.VALID].sum()
-        max_penalty_pts = n_registered + 1
-        her_points = n_registered
+        # n_registered = self.series.df_competitors[Col.REGISTERED].sum()
+        # # n_competitors_per_race = df_races.groupby(level=Col.RACE_NO)[Col.VALID].sum()
+        # max_penalty_pts = n_registered + 1
+        # her_points = n_registered
+
 
         # --------------------------------------------------------------
         # --- Flag NA issues ---
-        mask_na = df_races[Col.VALID].isna()
-        for race_no, df_na in df_races.loc[mask_na].groupby(level=Col.RACE_NO):
-            with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-                logger.warning(f"Found NAs in \"{Col.VALID}\" for race {race_no}:\n{df_na}")
+        # mask_na = df_races[Col.VALID].isna()
+        # for race_no, df_na in df_races.loc[mask_na].groupby(level=Col.RACE_NO):
+        #     with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #         logger.warning(f"Found NAs in \"{Col.VALID}\" for race {race_no}:\n{df_na}")
 
         # --- Masks ---
         mask_valid = (df_races[Col.VALID] == True) # NA and False are ignored.
@@ -216,65 +314,59 @@ class RacePlacings:
 
         # ==============================================================
         # Initialise:
-        df_results = pd.DataFrame(index=df_races.index)
-        df_results[placing_col] = pd.Series(pd.NA, index=df_races.index, dtype="Int64")
-        df_results[pts_col] = pd.Series(max_penalty_pts, index=df_races.index, dtype="Float64")
-        df_results[rank_col] = pd.Series(pd.NA, index=df_races.index, dtype="Int64")
-        df_results[time_lag_col] = pd.Series(pd.NA, index=df_races.index, dtype="timedelta64[ns]")
+        #df_races = pd.DataFrame(index=df_races.index)
+        df_races[placing_col] = pd.Series(pd.NA, index=df_races.index, dtype="Int64")
+        df_races[pts_col] = max_penalty_pts.astype("Float64") # max_penalty_pts is a Series!
+        df_races[rank_col] = pd.Series(pd.NA, index=df_races.index, dtype="Int64")
+        df_races[time_lag_col] = pd.Series(pd.NA, index=df_races.index, dtype="timedelta64[ns]")
+
         # --------------------------------------------------------------
 
         # --- Scoring boats (VALID and not HER)---
-        df_results.loc[mask_scoring, placing_col] = (
+        df_races.loc[mask_scoring, placing_col] = (
             df_races.loc[mask_scoring]
-            .groupby(level=Col.RACE_NO)[time_col]
+            .groupby(group_cols)[time_col]
             .rank(method="min")
             .astype("Int64")
         )
 
-        df_results.loc[mask_scoring, pts_col] = (
+        df_races.loc[mask_scoring, pts_col] = (
             df_races.loc[mask_scoring]
-            .groupby(level=Col.RACE_NO)[time_col]
+            .groupby(group_cols)[time_col]
             .rank(method="average")
             .astype(float)
         )
 
         if self.fleet == FleetType.HANDICAP:
-            df_results.loc[(mask_valid & mask_her), pts_col] = her_points
+            df_races.loc[(mask_valid & mask_her), pts_col] = her_points
 
-        # --- Invalid boats ---
-        #df_results.loc[mask_invalid, pts_col] = max_penalty_pts
-        # Put scoring code in placing.
-        # logger.warning('FIXME: Is this necessary???')
-        # df_results.loc[mask_invalid, placing_col] = (
-        #     df_results.loc[mask_invalid, Col.SCORING_CODE]
-        #     .astype("string")
-        # )
 
         # --- Apply scoring corrections ---
-        df_results = self._compute_race_points_adjustment(df_results, max_penalty_pts)
+        df_races = self._compute_race_points_adjustment(df_races, max_penalty_pts)
 
         # --------------------------------------------------------------
 
         # Only rank valid races
-        df_results.loc[mask_scoring, rank_col] = (
-            df_results.loc[mask_scoring]
-            .groupby(level=Col.RACE_NO)[pts_adjusted_col]
+        df_races.loc[mask_scoring, rank_col] = (
+            df_races.loc[mask_scoring]
+            .groupby(group_cols)[pts_adjusted_col]
             .rank(method="min")
             .astype("Int64")
         )
         # --------------------------------------------------------------
 
+        logger.warning('FIXME: Move lag calcs to handicapping....')
         # Lag behind best yardstick or handicap elapsed time:
-        df_races.loc[mask_valid, time_lag_col] = (
-            pd.to_timedelta( #
-            df_races.loc[mask_valid, time_placing_col]
-            - df_races.loc[mask_valid].groupby(Col.RACE_NO)[time_placing_col].transform("min")
-            , unit="s")
-        )
+        # df_races.loc[mask_valid, time_lag_col] = (
+        #     pd.to_timedelta( #
+        #     df_races.loc[mask_valid, time_placing_col]
+        #     - df_races.loc[mask_valid].groupby(group_cols)[time_placing_col].transform("min")
+        #     , unit="s")
+        # )
 
+        # df_races = order_columns(df_races, race_cols_order)  # tidy
         df_races = order_columns(df_races, race_cols_order)  # tidy
-        df_results = order_columns(df_results, race_cols_order)  # tidy
-        return df_races, df_results
+        return df_races #, df_races
 
 
 
@@ -375,6 +467,215 @@ class RacePlacings:
 
     #     df_races = order_columns(df_races, race_cols_order)  # tidy
     #     return df_races
+
+
+
+
+    # def compute_race_placings_and_rank_WIDE_GROUP(self, df_races: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    #     """
+    #     Assign positions and low-point scores for each race based on elapsed or corrected times.
+    #     self.fleet determines if we calculate HANDICAP or SCRATCH values.
+    #     #
+    #     Ties are given equal positions and average points (e.g. two tied for 2nd each receive 2.5 points).
+    #     Non-finishers (e.g. DNS, DNF, DSQ) receive points equal to number_of_finishers + 1.
+    #     Note: HERs are ignored.
+    #     * Uses this for progressive placings by passing slice including some races.
+    #     * Use this for division results by masking a division of interest.
+    #     :param df_races: One or more races from series.  Maybe masked for a Col.DIVISION
+    #     :return: Multi-index DataFrame matching shape of df_races with placings and points.
+    #     """
+    #     # --- Column setup ---
+    #     time_col = canonical(Col.TIME_HANDICAP if self.fleet is FleetType.HANDICAP else Col.TIME_YARDSTICK)
+    #     placing_col = canonical(SemanticCol.PLACE_RACE, self.fleet)
+    #     pts_col = canonical(SemanticCol.POINTS_RACE, self.fleet)
+    #     pts_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED, self.fleet)
+    #     rank_col = canonical(SemanticCol.RANK_RACE, self.fleet)
+    #     time_lag_col = canonical(SemanticCol.TIME_LAG_RACE, self.fleet)
+    #     time_placing_col = canonical(SemanticCol.TIME_PLACING, self.fleet)
+
+    #     # --- Competitor count ---
+    #     n_registered = self.series.df_competitors[Col.REGISTERED].sum()
+    #     # n_competitors_per_race = df_races.groupby(level=Col.RACE_NO)[Col.VALID].sum()
+    #     max_penalty_pts = n_registered + 1
+    #     her_points = n_registered
+
+    #     # --------------------------------------------------------------
+    #     # --- Flag NA issues ---
+    #     mask_na = df_races[Col.VALID].isna()
+    #     for race_no, df_na in df_races.loc[mask_na].groupby(level=Col.RACE_NO):
+    #         with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+    #             logger.warning(f"Found NAs in \"{Col.VALID}\" for race {race_no}:\n{df_na}")
+
+    #     # --- Masks ---
+    #     mask_valid = (df_races[Col.VALID] == True) # NA and False are ignored.
+
+    #     if self.fleet is FleetType.HANDICAP:
+    #         mask_her = df_races[Col.NOMINAL_HER].fillna(False).astype(bool)
+    #     else:
+    #         mask_her = pd.Series(False, index=df_races.index)
+    #     mask_scoring = mask_valid & ~mask_her
+
+    #     # ==============================================================
+    #     # Initialise:
+    #     df_results = pd.DataFrame(index=df_races.index)
+    #     df_results[placing_col] = pd.Series(pd.NA, index=df_races.index, dtype="Int64")
+    #     df_results[pts_col] = pd.Series(max_penalty_pts, index=df_races.index, dtype="Float64")
+    #     df_results[rank_col] = pd.Series(pd.NA, index=df_races.index, dtype="Int64")
+    #     df_results[time_lag_col] = pd.Series(pd.NA, index=df_races.index, dtype="timedelta64[ns]")
+    #     # --------------------------------------------------------------
+
+    #     # --- Scoring boats (VALID and not HER)---
+    #     df_results.loc[mask_scoring, placing_col] = (
+    #         df_races.loc[mask_scoring]
+    #         .groupby(level=Col.RACE_NO)[time_col]
+    #         .rank(method="min")
+    #         .astype("Int64")
+    #     )
+
+    #     df_results.loc[mask_scoring, pts_col] = (
+    #         df_races.loc[mask_scoring]
+    #         .groupby(level=Col.RACE_NO)[time_col]
+    #         .rank(method="average")
+    #         .astype(float)
+    #     )
+
+    #     if self.fleet == FleetType.HANDICAP:
+    #         df_results.loc[(mask_valid & mask_her), pts_col] = her_points
+
+    #     # --- Invalid boats ---
+    #     #df_results.loc[mask_invalid, pts_col] = max_penalty_pts
+    #     # Put scoring code in placing.
+    #     # logger.warning('FIXME: Is this necessary???')
+    #     # df_results.loc[mask_invalid, placing_col] = (
+    #     #     df_results.loc[mask_invalid, Col.SCORING_CODE]
+    #     #     .astype("string")
+    #     # )
+
+    #     # --- Apply scoring corrections ---
+    #     df_results = self._compute_race_points_adjustment_OLD_WIDE(df_results, max_penalty_pts)
+
+    #     # --------------------------------------------------------------
+
+    #     # Only rank valid races
+    #     df_results.loc[mask_scoring, rank_col] = (
+    #         df_results.loc[mask_scoring]
+    #         .groupby(level=Col.RACE_NO)[pts_adjusted_col]
+    #         .rank(method="min")
+    #         .astype("Int64")
+    #     )
+    #     # --------------------------------------------------------------
+
+    #     # Lag behind best yardstick or handicap elapsed time:
+    #     df_races.loc[mask_valid, time_lag_col] = (
+    #         pd.to_timedelta( #
+    #         df_races.loc[mask_valid, time_placing_col]
+    #         - df_races.loc[mask_valid].groupby(Col.RACE_NO)[time_placing_col].transform("min")
+    #         , unit="s")
+    #     )
+
+    #     df_races = order_columns(df_races, race_cols_order)  # tidy
+    #     df_results = order_columns(df_results, race_cols_order)  # tidy
+    #     return df_races, df_results
+
+
+
+    # # def compute_race_placings_and_rank_OLD(self, df_races: pd.DataFrame) -> pd.DataFrame:
+    # #     """
+    # #     Assign positions and low-point scores for each race based on elapsed or corrected times.
+
+    # #     Ties are given equal positions and average points (e.g. two tied for 2nd each receive 2.5 points).
+    # #     Non-finishers (e.g. DNS, DNF, DSQ) receive points equal to number_of_finishers + 1.
+    # #     :return: Multi-index DataFrame matching self.series.df_races with Col.PLACE and Col.POINTS
+    # #     """
+    # #     # --- Column setup ---
+    # #     time_col = canonical(Col.TIME_HANDICAP if self.fleet is FleetType.HANDICAP else Col.TIME_YARDSTICK)
+    # #     placing_col = canonical(SemanticCol.PLACE_RACE, self.fleet)
+    # #     pts_col = canonical(SemanticCol.POINTS_RACE, self.fleet)
+    # #     pts_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED, self.fleet)
+    # #     rank_col = canonical(SemanticCol.RANK_RACE, self.fleet)
+    # #     time_lag_col = canonical(SemanticCol.TIME_LAG_RACE, self.fleet)
+    # #     time_placing_col = canonical(SemanticCol.TIME_PLACING, self.fleet)
+
+    # #     # --- Competitor count ---
+    # #     n_registered = self.series.df_competitors[Col.REGISTERED].sum()
+    # #     # n_competitors_per_race = df_races.groupby(level=Col.RACE_NO)[Col.VALID].sum()
+    # #     max_penalty_pts = n_registered + 1
+    # #     her_points = n_registered
+
+    # #     # --- Masks ---
+    # #     mask_valid = df_races[Col.VALID].fillna(False).astype(bool)
+
+    # #     if self.fleet is FleetType.HANDICAP:
+    # #         mask_her = df_races[Col.NOMINAL_HER].fillna(False).astype(bool)
+    # #     else:
+    # #         mask_her = pd.Series(False, index=df_races.index)
+    # #     mask_scoring = mask_valid & ~mask_her
+
+    # #     # ==============================================================
+    # #     # Initialise:
+    # #     df_races[placing_col] = pd.Series(pd.NA, index=df_races.index, dtype="Int64")
+    # #     df_races[pts_col] = pd.Series(max_penalty_pts, index=df_races.index, dtype="Float64")
+    # #     df_races[rank_col] = pd.Series(pd.NA, index=df_races.index, dtype="Int64")
+    # #     df_races[time_lag_col] = pd.Series(pd.NA, index=df_races.index, dtype="timedelta64[ns]")
+    # #     # --------------------------------------------------------------
+
+    # #     # --- Log NA issues ---
+    # #     mask_na = df_races[Col.VALID].isna()
+    # #     for race_no, df_na in df_races.loc[mask_na].groupby(level=Col.RACE_NO):
+    # #         with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+    # #             logger.error(f"Found NAs in {Col.VALID} for race {race_no}:\n{df_na}")
+
+
+    # #     # --- Scoring boats (VALID and not HER)---
+    # #     df_races.loc[mask_scoring, placing_col] = (
+    # #         df_races.loc[mask_scoring]
+    # #         .groupby(level=Col.RACE_NO)[time_col]
+    # #         .rank(method="min")
+    # #         .astype("Int64")
+    # #     )
+
+    # #     df_races.loc[mask_scoring, pts_col] = (
+    # #         df_races.loc[mask_scoring]
+    # #         .groupby(level=Col.RACE_NO)[time_col]
+    # #         .rank(method="average")
+    # #         .astype(float)
+    # #     )
+
+    # #     if self.fleet == FleetType.HANDICAP:
+    # #         df_races.loc[(mask_valid & mask_her), pts_col] = her_points
+
+    # #     # --- Invalid boats ---
+    # #     #df_races.loc[mask_invalid, pts_col] = max_penalty_pts
+    # #     # Put scoring code in placing.
+    # #     logger.warning('FIXME: Is this necessary???')
+    # #     # df_races.loc[mask_invalid, placing_col] = (
+    # #     #     df_races.loc[mask_invalid, Col.SCORING_CODE]
+    # #     #     .astype("string")
+    # #     # )
+
+    # #     # --- Apply scoring corrections ---
+    # #     df_races = self._compute_race_points_adjustment(df_races, max_penalty_pts)
+
+    # #     # --------------------------------------------------------------
+    # #     # Only rank valid races:
+    # #     df_races.loc[mask_scoring, rank_col] = (
+    # #         df_races.loc[mask_scoring]
+    # #         .groupby(level=Col.RACE_NO)[pts_adjusted_col]
+    # #         .rank(method="min")
+    # #         .astype("Int64")
+    # #     )
+    # #     # --------------------------------------------------------------
+
+    # #     # Lag behind best yardstick or handicap elapsed time:
+    # #     df_races.loc[mask_valid, time_lag_col] = (
+    # #         pd.to_timedelta( #
+    # #         df_races.loc[mask_valid, time_placing_col]
+    # #         - df_races.loc[mask_valid].groupby(Col.RACE_NO)[time_placing_col].transform("min")
+    # #         , unit="s")
+    # #     )
+
+    # #     df_races = order_columns(df_races, race_cols_order)  # tidy
+    # #     return df_races
 
 
 

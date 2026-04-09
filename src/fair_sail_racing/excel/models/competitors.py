@@ -104,33 +104,6 @@ class CompetitorsSheet(Sheet):
         run_validation(self, self.df_raw, rules)
         return None
 
-    def process(self) -> pd.DataFrame:
-        """Create index ready for matching to Race Sheets
-        This is called after complete normalisation and validation
-        so we don't need to check the data.
-            """
-        df_validated = self.df_validated.copy()
-        # We'll use this to write back Post-Series Handicap to each competitor:
-        df_validated[Col.EXCEL_ROW] = range(2, 2 + len(df_validated))
-        # Remove rows with missing Sail No
-        df_validated = df_validated.dropna(subset=[Col.SAIL_NO])
-        df_validated = create_unique_id_index(df_validated,
-                                              workbook_name=self.workbook_name,
-                                              sheet_name=self.sheet_name)
-        self.validate_ID(df_validated)  # double check!
-
-        # Map yardsticks to competitors:
-        if self.yardsticks:
-            yardstick_map = (self.yardsticks.df_validated.set_index(
-                self.yardsticks.df_validated[Col.CLASS].str.upper())[
-                    Col.YARDSTICK])
-            df_validated[Col.YARDSTICK] = (
-                df_validated[Col.CLASS].str.upper().map(yardstick_map))
-        else:
-            df_validated[Col.YARDSTICK] = YARDSTICK_REFERENCE
-
-        return df_validated
-
     @staticmethod
     def update_workbook(
         series: "Series",
@@ -330,3 +303,35 @@ class CompetitorsSheet(Sheet):
         rules = validate_ID_rules()
         run_validation(self, df_validated, rules)
         return
+
+    def process(self) -> pd.DataFrame:
+        """Create index ready for matching to Race Sheets
+        This is called after complete normalisation and validation
+        so we don't need to check the data.
+            """
+        df_validated = self.df_validated.copy()
+        # We'll use this to write back Post-Series Handicap to each competitor:
+        df_validated[Col.EXCEL_ROW] = range(2, 2 + len(df_validated))
+        # Remove rows with missing Sail No
+        df_validated = df_validated.dropna(subset=[Col.SAIL_NO])
+        df_validated = create_unique_id_index(df_validated,
+                                              workbook_name=self.workbook_name,
+                                              sheet_name=self.sheet_name)
+        self.validate_ID(df_validated)  # double check!
+
+        logger.warning('FIXME: Tidy later. Maybe move?')
+        df_validated["Division: Fleet"] = pd.NA
+        mask = (df_validated[Col.REGISTERED] == True)  # Note: NA == False
+        df_validated.loc[mask, "Division: Fleet"] = "All"
+
+        # Map yardsticks to competitors:
+        if self.yardsticks:
+            yardstick_map = (self.yardsticks.df_validated.set_index(
+                self.yardsticks.df_validated[Col.CLASS].str.upper())[
+                    Col.YARDSTICK])
+            df_validated[Col.YARDSTICK] = (
+                df_validated[Col.CLASS].str.upper().map(yardstick_map))
+        else:
+            df_validated[Col.YARDSTICK] = YARDSTICK_REFERENCE
+
+        return df_validated

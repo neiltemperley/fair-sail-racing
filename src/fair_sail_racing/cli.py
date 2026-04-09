@@ -119,10 +119,10 @@ def calc_series(
 
     # try:
     series = Series(race_series_workbook=input, run_context=run_context)
-    series.calc_races_with_handicap(
-        ProgressiveEMAHandicap(
-            series.df_competitors,
-            series.handicap_settings.df_validated[Col.HANDICAP_BLENDING_BALANCE].iloc[0]))
+    # series.calc_races_with_handicap(
+    #     ProgressiveEMAHandicap(
+    #         series.df_competitors,
+    #         series.handicap_settings.df_validated[Col.HANDICAP_BLENDING_BALANCE].iloc[0]))
 
     # ==============================================================
     # Basic exports

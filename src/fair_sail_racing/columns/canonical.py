@@ -121,11 +121,11 @@ class Col(StrEnum):
     RANK_RACE_SCRATCH = "Scr Rank"
     RANK_SERIES_HANDICAP = "Series Hcp Rank"
     RANK_SERIES_SCRATCH = "Series Scr Rank"
-    TIME_ELAPSED = "Elapsed"  # [s] raw
+    TIME_ELAPSED = "Scr Elapsed"  # [s] raw
     TIME_ELAPSED_HMS = "Elapsed Time"  # [HH:MM:SS timedelta] raw
-    TIME_HANDICAP = "Hcp Corrected Elapsed"  # [s] after yardstick and handicap corrections
+    TIME_HANDICAP = "Hcp Elapsed"  # [s] after yardstick and handicap corrections
     TIME_HANDICAP_HARMONIC_MEAN = "Adjusted Elapsed Harmonic Mean"
-    TIME_YARDSTICK = "Yardstick Corrected Elapsed"  # [s] after yardstick correction
+    TIME_YARDSTICK = "Yardstick Elapsed"  # [s] after yardstick correction
     # --------------------------------------------------------------
     STATUS = "Status"
     SHEET = "Sheet"

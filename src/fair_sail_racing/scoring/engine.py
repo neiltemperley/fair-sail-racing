@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 # ##############################################################
 logger = logging.getLogger(__name__)
 handler = logging.StreamHandler(sys.stdout)
-formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
+formatter_str: str = '%(levelname)-8s:%(pathname)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
@@ -45,6 +45,80 @@ class SeriesScorer:
     @property
     def fleet_prefix(self):
         return "Handicap " if self.fleet == FleetType.HANDICAP else ""
+
+    def compute_series_scores_JUNK(
+        self,
+        df_all_races: pd.DataFrame,
+        is_progressive_scores: bool = True,
+    ) -> "ScoreResult":
+        """
+        Calc series scores and progressive scores for scratch or handicap based on self.fleet.
+        Mutates df_all_races by adding progressive series columns.
+
+        :param is_progressive_scores: True, do full progressive score calcs. False for debugging with less recomputes and printout.
+        """
+        # --------------------------------------------------------------
+        # Define series columns for fleet/divisions
+        pts_race_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED,
+                                          fleet=self.fleet)
+        pts_series_col = canonical(SemanticCol.POINTS_SERIES_NET,
+                                   fleet=self.fleet)
+        rank_series_col = canonical(SemanticCol.RANK_SERIES, fleet=self.fleet)
+
+        # Ensure df is sorted for cumulative calculations
+        df_all_races = df_all_races.sort_values([Col.ID, Col.RACE_NO])
+
+        # Initialise new columns
+        df_all_races[pts_series_col] = pd.Series(pd.NA,
+                                                 index=df_all_races.index,
+                                                 dtype="Float64")
+        df_all_races[rank_series_col] = pd.Series(pd.NA,
+                                                  index=df_all_races.index,
+                                                  dtype="Int64")
+
+        # --------------------------------------------------------------
+        logger.warning(
+            'FIXME: Needs work.  Ignore this method. See compute_progressive_scores'
+        )
+        # Compute progressive scores vectorized
+        if is_progressive_scores:
+            # Progressive (cumulative) points per competitor per group
+            df_all_races[pts_series_col] = (df_all_races.groupby(
+                [Col.ID, Col.DIVISION_TYPE,
+                 Col.DIVISION])[pts_race_adjusted_col].cumsum())
+
+        # --------------------------------------------------------------
+        # Compute ranks per race, per group
+        # Low points = better rank
+        df_all_races[rank_series_col] = (df_all_races.groupby([
+            Col.RACE_NO, Col.DIVISION_TYPE, Col.DIVISION
+        ])[pts_series_col].rank(method="min", ascending=True).astype("Int64"))
+
+        # --------------------------------------------------------------
+        # Optional: prepare df_progressive_scores for debug/inspection
+        df_progressive_scores = df_all_races.copy()
+        df_progressive_scores.set_index([Col.RACE_NO, Col.ID], inplace=True)
+        # Shift POINTS_RACE_ADJUSTED to far left for context
+        pts_race_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED,
+                                          fleet=self.fleet)
+        cols = [pts_race_adjusted_col] + [
+            c for c in df_progressive_scores.columns
+            if c != pts_race_adjusted_col
+        ]
+        df_progressive_scores = df_progressive_scores[cols]
+
+        with pd.option_context("display.max_rows", None, "display.max_columns",
+                               None, "display.width", 0,
+                               "display.max_colwidth", None,
+                               "display.precision", 3,
+                               "display.expand_frame_repr", False):
+            logger.debug(
+                f'df_progressive_scores \t= \n{df_progressive_scores}')
+
+        # --------------------------------------------------------------
+        # Return final series scores object
+        final_result = self.compute_progressive_scores(df_all_races)
+        return final_result
 
     def compute_series_scores(
         self,
@@ -74,65 +148,123 @@ class SeriesScorer:
         df_list = []
         df_progressive_scores = pd.DataFrame()
 
-        if is_progressive_scores:
-            race_levels = df_all_races.index.get_level_values(Col.RACE_NO)
-            race_nos = race_levels.unique()
-
-            for race_no in race_nos:
-                # slice up to and including this race
-                mask = race_levels <= race_no
-                df_slice = df_all_races.loc[mask]
-
-                with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-                    logger.debug(f'df_slice \t= \n{df_slice}')
-
-                # compute progressive scores for this slice
-                score_result = self.compute_progressive_scores(df_slice)
-
-                # Write back scores and ranks to df_all_races
-                idx = pd.IndexSlice[race_no, :]
-                ids = df_all_races.loc[idx].index.get_level_values(Col.ID)
-
-                # Reindex to match df_all_races order
-                df_all_races.loc[idx, pts_series_col] = score_result.df_scores[
-                    pts_series_col].reindex(ids)
-                df_all_races.loc[idx,
-                                 rank_series_col] = score_result.df_scores[
-                                     rank_series_col].reindex(ids)
-
-                # Prepare df for concatenation: add Race number as column
-                df_scores_copy = score_result.df_scores.copy()
-                df_scores_copy[Col.RACE_NO] = race_no
-                df_scores_copy[
-                    Col.ID] = df_scores_copy.index  # ensure ID is a column
-                df_list.append(df_scores_copy)
-
-                # Concatenate all slices and set MultiIndex
-                df_progressive_scores = pd.concat(df_list, ignore_index=True)
-                df_progressive_scores.set_index([Col.RACE_NO, Col.ID],
-                                                inplace=True)
-
         # --------------------------------------------------------------
         pts_race_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED,
                                           fleet=self.fleet)
-        # Include to see the points that progressive scores are based on:
-        df_progressive_scores = (df_progressive_scores.reset_index().merge(
-            df_all_races[[pts_race_adjusted_col]].reset_index(),
-            on=[Col.RACE_NO, Col.ID],
-            how="left").set_index([Col.RACE_NO, Col.ID]))
-        # Shift it to far left:
-        cols = [pts_race_adjusted_col] + [
-            c for c in df_progressive_scores.columns
-            if c != pts_race_adjusted_col
-        ]
-        df_progressive_scores = df_progressive_scores[cols]
-        # --------------------------------------------------------------
 
-        # Final result (explicit, not accidental)
-        final_result = self.compute_progressive_scores(df_all_races)
-        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(
-                f'df_progressive_scores \t= \n{df_progressive_scores}')
+        if is_progressive_scores:
+            # Keep RACE_NO and ID as columns
+            race_nos = df_all_races[Col.RACE_NO].unique()
+            df_list: list[pd.DataFrame] = []
+
+            for race_no in sorted(race_nos):
+                # Slice up to and including this race
+                df_slice = pd.DataFrame(
+                    df_all_races[df_all_races[Col.RACE_NO] <= race_no]).copy()
+
+                with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+                    logger.debug(f'df_slice for race {race_no} = \n{df_slice}')
+
+                # Compute progressive scores for this slice
+                score_result = self.compute_progressive_scores(df_slice)
+
+                # Write back progressive points and ranks to df_all_races
+                # Merge on RACE_NO and ID to align
+                df_all_races = df_all_races.merge(
+                    score_result.df_scores[[pts_series_col,
+                                            rank_series_col]].reset_index(),
+                    on=[Col.RACE_NO, Col.ID],
+                    how="left",
+                    suffixes=('', '_prog'))
+                df_all_races[pts_series_col] = df_all_races[pts_series_col +
+                                                            '_prog']
+                df_all_races[rank_series_col] = df_all_races[rank_series_col +
+                                                             '_prog']
+                df_all_races.drop(columns=[
+                    pts_series_col + '_prog', rank_series_col + '_prog'
+                ],
+                                  inplace=True)
+
+                # Prepare df for concatenation: keep RACE_NO and ID as columns
+                df_scores_copy = score_result.df_scores.reset_index()
+                df_list.append(df_scores_copy)
+
+            # Concatenate all slices for progressive scores
+            df_progressive_scores = pd.concat(df_list, ignore_index=True)
+
+            # Ensure points adjusted column is visible first
+            df_progressive_scores = df_progressive_scores.merge(
+                df_all_races[[Col.RACE_NO, Col.ID, pts_race_adjusted_col]],
+                on=[Col.RACE_NO, Col.ID],
+                how="left")
+            cols = [pts_race_adjusted_col] + [
+                c for c in df_progressive_scores.columns
+                if c != pts_race_adjusted_col
+            ]
+            df_progressive_scores = df_progressive_scores[cols]
+
+    # if is_progressive_scores:
+    #         race_levels = df_all_races.index.get_level_values(Col.RACE_NO)
+    #         race_nos = race_levels.unique()
+
+    #         for race_no in race_nos:
+    #             # slice up to and including this race
+    #             mask = race_levels <= race_no
+    #             df_slice = df_all_races.loc[mask]
+
+    #             with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+    #                 logger.debug(f'df_slice \t= \n{df_slice}')
+
+    #             # compute progressive scores for this slice
+    #             score_result = self.compute_progressive_scores(df_slice)
+
+    #             # Write back scores and ranks to df_all_races
+    #             idx = pd.IndexSlice[race_no, :]
+    #             ids = df_all_races.loc[idx].index.get_level_values(Col.ID)
+
+    #             # Reindex to match df_all_races order
+    #             df_all_races.loc[idx, pts_series_col] = score_result.df_scores[
+    #                 pts_series_col].reindex(ids)
+    #             df_all_races.loc[idx,
+    #                              rank_series_col] = score_result.df_scores[
+    #                                  rank_series_col].reindex(ids)
+
+    #             # Prepare df for concatenation: add Race number as column
+    #             df_scores_copy = score_result.df_scores.copy()
+    #             df_scores_copy[Col.RACE_NO] = race_no
+    #             df_scores_copy[
+    #                 Col.ID] = df_scores_copy.index  # ensure ID is a column
+    #             df_list.append(df_scores_copy)
+
+    #             # Concatenate all slices and set MultiIndex
+    #             df_progressive_scores = pd.concat(df_list, ignore_index=True)
+    #             df_progressive_scores.set_index([Col.RACE_NO, Col.ID],
+    #                                             inplace=True)
+
+    #     # --------------------------------------------------------------
+    #     pts_race_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED,
+    #                                       fleet=self.fleet)
+    #     # Include to see the points that progressive scores are based on:
+    #     df_progressive_scores = (df_progressive_scores.reset_index().merge(
+    #         df_all_races[[pts_race_adjusted_col]].reset_index(),
+    #         on=[Col.RACE_NO, Col.ID],
+    #         how="left").set_index([Col.RACE_NO, Col.ID]))
+    #     # Shift it to far left:
+    #     cols = [pts_race_adjusted_col] + [
+    #         c for c in df_progressive_scores.columns
+    #         if c != pts_race_adjusted_col
+    #     ]
+    #     df_progressive_scores = df_progressive_scores[cols]
+    # --------------------------------------------------------------
+
+    # Final result for all races.
+        final_result = self.compute_progressive_scores(
+            df_all_races)
+        if is_progressive_scores:
+            with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+                logger.debug(f'df_progressive_scores \t= \n{df_progressive_scores}')
+        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'final_result \t= \n{final_result}')
         return final_result
 
     def compute_group_series_scores(
@@ -165,7 +297,7 @@ class SeriesScorer:
         discard_col = canonical(SemanticCol.DISCARD_RACE, fleet=self.fleet)
         points_adjusted_col = TEAM_POINTS  # canonical(SemanticCol.CORRECTED_RACE_POINTS, fleet=self.fleet)
 
-        group_levels = [Col.GROUPING, Col.GROUP]
+        group_levels = [Col.GROUPING, Col.DIVISION]
         # --- ensure sorted for deterministic ranking ---
         df = df.sort_index()
 
@@ -254,7 +386,318 @@ class SeriesScorer:
             logger.debug(f'missing    \t=\n{missing}')
         return df_races
 
+
     def compute_progressive_scores(
+            self, df_races_slice: pd.DataFrame) -> "ScoreResult":
+        """Calcs scores after n_races of a series factoring in discards.
+        Calc either scratch or handicap scores based on self.fleet.
+        Since Handicap Establishment Races (HER) are given maximum points,
+        they get discarded naturally without special treatment.
+        Then does a count back score to break overall ties.
+        Complies with RRS: A2.1, A8.1 and A8.2
+        :param df_races_slice: slice of N races or total.
+        """
+        df_races = df_races_slice.copy()
+
+        # --------------------------------------------------------------
+        # Total number of races in the series (constant for all)
+        n_races = int(df_races[Col.RACE_NO].nunique())
+
+        if self.fleet is FleetType.HANDICAP:
+            n_discards, _ = self.series.handicap_settings.get_discards_allowed(
+                race_count=n_races)
+        else:
+            n_discards = self.series.scratch_settings.get_discards_allowed(
+                race_count=n_races)
+
+        # --------------------------------------------------------------
+        # Canonical column names
+        discard_col = canonical(SemanticCol.DISCARD_RACE, fleet=self.fleet)
+        points_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED, fleet=self.fleet)
+        points_total_col = canonical(SemanticCol.POINTS_SERIES_TOTAL, fleet=self.fleet)
+        points_net_col = canonical(SemanticCol.POINTS_SERIES_NET, fleet=self.fleet)
+        a81_tie_break_col = canonical(SemanticCol.A81_TIE_BREAK, fleet=self.fleet)
+        a82_tie_break_col = canonical(SemanticCol.A82_TIE_BREAK, fleet=self.fleet)
+        rank_col = canonical(SemanticCol.RANK_SERIES, fleet=self.fleet)
+
+        # --------------------------------------------------------------
+        # Compute discard order per competitor per division
+        mask_discard_candidates = df_races[Col.SCORING_CODE] != "DNE"
+
+        logger.warning('FIXME: NEW WAY...')
+        # Rank scores descending per competitor/division
+        df_races["_point_rank"] = df_races[mask_discard_candidates].groupby(
+            [Col.ID, Col.DIVISION_TYPE, Col.DIVISION]
+        )[points_col].rank(method="first", ascending=False)
+
+        # Mark discard: points_rank <= n_discards
+        df_races[discard_col] = False
+        df_races.loc[mask_discard_candidates, discard_col] = (
+            df_races.loc[mask_discard_candidates, "_point_rank"] <= n_discards
+        )
+
+        logger.warning('FIXME: OLD WAY...')
+        df_races["_discard_order"] = (
+            df_races.loc[mask_discard_candidates]
+            .sort_values(
+                by=[Col.ID, Col.DIVISION_TYPE, Col.DIVISION, points_col, Col.RACE_NO],
+                ascending=[True, True, True, False, True]
+            )
+            .groupby([Col.ID, Col.DIVISION_TYPE, Col.DIVISION])
+            .cumcount()
+        )
+
+        # df_races[discard_col] = False
+        # df_races.loc[mask_discard_candidates, discard_col] = \
+        #     df_races.loc[mask_discard_candidates, "_discard_order"] < n_discards
+
+        # ==============================================================
+        # Tie-break lists as pd.Series
+        kept_scores_best_to_worst = (
+            df_races[~df_races[discard_col]]
+            .sort_values(
+                by=[Col.ID, Col.DIVISION_TYPE, Col.DIVISION, points_col, Col.RACE_NO],
+                ascending=[True, True, True, True, True]
+            )
+            .groupby([Col.ID, Col.DIVISION_TYPE, Col.DIVISION])[points_col]
+            .agg(lambda s: list(map(float, s)))
+        )
+
+        discarded_scores_best_to_worst = (
+            df_races[df_races[discard_col]]
+            .sort_values(
+                by=[Col.ID, Col.DIVISION_TYPE, Col.DIVISION, points_col, Col.RACE_NO],
+                ascending=[True, True, True, True, True]
+            )
+            .groupby([Col.ID, Col.DIVISION_TYPE, Col.DIVISION])[points_col]
+            .agg(lambda s: list(map(float, s)))
+        )
+
+        all_scores_last_to_first = (
+            df_races
+            .sort_values(
+                by=[Col.ID, Col.DIVISION_TYPE, Col.DIVISION, Col.RACE_NO, points_col],
+                ascending=[True, True, True, False, True]
+            )
+            .groupby([Col.ID, Col.DIVISION_TYPE, Col.DIVISION])[points_col]
+            .agg(lambda s: list(map(float, s)))
+        )
+
+        all_net_scores = (
+            df_races[~df_races[discard_col]]
+            .sort_values(
+                by=[Col.ID, Col.DIVISION_TYPE, Col.DIVISION, Col.RACE_NO, points_col],
+                ascending=[True, True, True, True, True]
+            )
+            .groupby([Col.ID, Col.DIVISION_TYPE, Col.DIVISION])[points_col]
+            .agg(lambda s: list(map(float, s)))
+        )
+
+        # ==============================================================
+        # Total and net points
+        total_points = df_races.groupby([Col.ID, Col.DIVISION_TYPE, Col.DIVISION])[points_col].sum()
+        net_points = df_races[~df_races[discard_col]].groupby(
+            [Col.ID, Col.DIVISION_TYPE, Col.DIVISION])[points_col].sum()
+
+        # ==============================================================
+        # Build df_slice_scores
+        idx = total_points.index  # MultiIndex (ID, DIVISION_TYPE, DIVISION)
+        all_net_scores_col = canonical(SemanticCol.ALL_NET_SCORES, fleet=self.fleet)
+
+        df_slice_scores = pd.DataFrame({
+            points_total_col: total_points,
+            points_net_col: net_points,
+            all_net_scores_col: [tuple(all_net_scores.get(i, [])) for i in idx],
+            a81_tie_break_col: [tuple(kept_scores_best_to_worst.get(i, [])) for i in idx],
+            a82_tie_break_col: [tuple(all_scores_last_to_first.get(i, [])) for i in idx],
+            canonical(SemanticCol.A81_SAILBOARD_TIE_BREAK, fleet=self.fleet):
+                [tuple(discarded_scores_best_to_worst.get(i, [])) for i in idx],
+        }, index=idx)
+
+        # Optional debug columns
+        df_slice_scores["_discarded_count"] = df_slice_scores[a81_tie_break_col].apply(len)
+        logger.warning('FIXME: Uncomment')
+        # df_slice_scores["_counted_count"] = df_races.groupby(
+        #     [Col.ID, Col.DIVISION_TYPE, Col.DIVISION])[~df_races[discard_col]].sum()
+
+        # ==============================================================
+        # Rank by net points + tie-breaks
+        df_slice_scores = df_slice_scores.sort_values(
+            by=[points_net_col, a81_tie_break_col, a82_tie_break_col]
+        )
+        df_slice_scores[rank_col] = (
+            list(zip(df_slice_scores[points_net_col],
+                     df_slice_scores[a81_tie_break_col],
+                     df_slice_scores[a82_tie_break_col]))
+        )
+        # --------------------------------------------------------------
+        # # Sort by index first (ID, DIVISION_TYPE, DIVISION) to stabilize order
+        # df_slice_scores = df_slice_scores.sort_index()
+
+        # # Then sort by points and tie-breaks
+        # df_slice_scores = df_slice_scores.sort_values(
+        #     by=[points_net_col, a81_tie_break_col, a82_tie_break_col],
+        #     ascending=[True, True, True]  # lowest points first
+        # )
+        # Sort for diagnostic viewing
+        df_slice_scores = df_slice_scores.sort_values(
+            by=[Col.DIVISION_TYPE, Col.DIVISION, points_net_col, a81_tie_break_col, a82_tie_break_col],
+            ascending=[True, True, True, True, True]  # lowest points first
+        )
+        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df_slice_scores \t= \n{df_slice_scores}')
+            logger.debug(f'n_races \t= {n_races}')
+        logger.warning('FIXME: Remove PDB!')
+        import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+
+        logger.warning('FIXME: Uncomment/..')
+        # df_slice_scores[rank_col] = pd.Series(df_slice_scores[rank_col]).rank(method="min").astype(int)
+
+        # ==============================================================
+        # Attach fleet info
+        df_slice_scores.attrs["fleet"] = self.fleet
+
+        # Return ScoreResult
+        sr = ScoreResult(
+             n_races_scored=n_races,
+             df_scores=df_slice_scores,
+             df_discards=pd.DataFrame(df_races[[discard_col]]),
+             fleet=self.fleet
+        )
+        return sr
+
+    # def compute_progressive_scores(
+    #         self, df_races: pd.DataFrame) -> "ScoreResult":
+    #     """Calcs scores after n_races of a series factoring in discards.
+    #     Calc either scratch or handicap scores based on self.fleet
+    #     Since Handicap Establishment Races (HER) are given maximum points,
+    #     they get discarded naturally without special treatment.
+    #     Then does a count back score to break overall ties.
+    #     Complies with RRS: A2.1, A8.1 and A8.2
+    #     """
+    #     df_races = df_races.copy()
+
+    #     # Long format: count races per competitor per group
+    #     n_races = df_races.groupby([Col.ID, Col.DIVISION_TYPE, Col.DIVISION])[Col.RACE_NO].nunique().max()
+
+    #     if self.fleet is FleetType.HANDICAP:
+    #         n_discards, _ = self.series.handicap_settings.get_discards_allowed(
+    #             race_count=n_races)
+    #     else:
+    #         n_discards = self.series.scratch_settings.get_discards_allowed(
+    #             race_count=n_races)
+
+    #     # --------------------------------------------------------------
+    #     discard_col = canonical(SemanticCol.DISCARD_RACE, fleet=self.fleet)
+    #     points_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED, fleet=self.fleet)
+    #     points_total_col = canonical(SemanticCol.POINTS_SERIES_TOTAL, fleet=self.fleet)
+    #     points_net_col = canonical(SemanticCol.POINTS_SERIES_NET, fleet=self.fleet)
+    #     a81_tie_break_col = canonical(SemanticCol.A81_TIE_BREAK, fleet=self.fleet)
+    #     a82_tie_break_col = canonical(SemanticCol.A82_TIE_BREAK, fleet=self.fleet)
+    #     rank_col = canonical(SemanticCol.RANK_SERIES, fleet=self.fleet)
+    #     # --------------------------------------------------------------
+
+    #     # ------------------------
+    #     # Compute discard order per competitor per group
+    #     mask_discard_candidates = df_races[Col.SCORING_CODE] != "DNE"
+    #     df_races["_discard_order"] = (
+    #         df_races[mask_discard_candidates]
+    #         .sort_values(by=[Col.ID, Col.DIVISION_TYPE, Col.DIVISION, points_col, Col.RACE_NO],
+    #                      ascending=[True, True, True, False, True])
+    #         .groupby([Col.ID, Col.DIVISION_TYPE, Col.DIVISION])
+    #         .cumcount()
+    #     ) # yapf: disable
+    #     df_races[discard_col] = False
+    #     df_races.loc[mask_discard_candidates, discard_col] = \
+    #         df_races.loc[mask_discard_candidates, "_discard_order"] < n_discards
+
+    #     # ==============================================================
+    #     # Tie-break lists as pd.Series
+    #     kept_scores_best_to_worst = (
+    #         df_races[~df_races[discard_col]]
+    #         .sort_values(by=[Col.ID, Col.DIVISION_TYPE, Col.DIVISION, points_col, Col.RACE_NO],
+    #                      ascending=[True, True, True, True, True])
+    #         .groupby([Col.ID, Col.DIVISION_TYPE, Col.DIVISION])[points_col]
+    #         .agg(lambda s: list(map(float, s)))
+    #     ) # yapf: disable
+
+    #     discarded_scores_best_to_worst = (
+    #         df_races[df_races[discard_col]]
+    #         .sort_values(by=[Col.ID, Col.DIVISION_TYPE, Col.DIVISION, points_col, Col.RACE_NO],
+    #                      ascending=[True, True, True, True, True])
+    #         .groupby([Col.ID, Col.DIVISION_TYPE, Col.DIVISION])[points_col]
+    #         .agg(lambda s: list(map(float, s)))
+    #     ) # yapf: disable
+
+    #     all_scores_last_to_first = (
+    #         df_races
+    #         .sort_values(by=[Col.ID, Col.DIVISION_TYPE, Col.DIVISION, Col.RACE_NO, points_col],
+    #                      ascending=[True, True, True, False, True])
+    #         .groupby([Col.ID, Col.DIVISION_TYPE, Col.DIVISION])[points_col]
+    #         .agg(lambda s: list(map(float, s)))
+    #     ) # yapf: disable
+
+    #     all_net_scores = (
+    #         df_races[~df_races[discard_col]]
+    #         .sort_values(by=[Col.ID, Col.DIVISION_TYPE, Col.DIVISION, Col.RACE_NO, points_col],
+    #                      ascending=[True, True, True, True, True])
+    #         .groupby([Col.ID, Col.DIVISION_TYPE, Col.DIVISION])[points_col]
+    #         .agg(lambda s: list(map(float, s)))
+    #     ) # yapf: disable
+
+    #     # ==============================================================
+    #     # Total and net points
+    #     total_points = df_races.groupby([Col.ID, Col.DIVISION_TYPE, Col.DIVISION])[points_col].sum()
+    #     net_points = df_races[~df_races[discard_col]].groupby(
+    #         [Col.ID, Col.DIVISION_TYPE, Col.DIVISION])[points_col].sum()
+
+    #     # ==============================================================
+    #     # Build df_slice_scores
+    #     idx = total_points.index  # MultiIndex (ID, DIVISION_TYPE, DIVISION)
+    #     all_net_scores_col = canonical(SemanticCol.ALL_NET_SCORES, fleet=self.fleet)
+
+    #     df_slice_scores = pd.DataFrame({
+    #         points_total_col: total_points,
+    #         points_net_col: net_points,
+    #         all_net_scores_col: [tuple(all_net_scores.get(i, [])) for i in idx],
+    #         a81_tie_break_col: [tuple(kept_scores_best_to_worst.get(i, [])) for i in idx],
+    #         a82_tie_break_col: [tuple(all_scores_last_to_first.get(i, [])) for i in idx],
+    #         canonical(SemanticCol.A81_SAILBOARD_TIE_BREAK, fleet=self.fleet):
+    #             [tuple(discarded_scores_best_to_worst.get(i, [])) for i in idx],
+    #     }, index=idx) # yapf: disable
+
+    #     # Optional debug columns
+    #     df_slice_scores["_discarded_count"] = df_slice_scores[a81_tie_break_col].apply(len)
+    #     df_slice_scores["_counted_count"] = df_races.groupby(
+    #         [Col.ID, Col.DIVISION_TYPE, Col.DIVISION])[~df_races[discard_col]].sum()
+
+    #     # ==============================================================
+    #     # Rank by net points + tie-breaks
+    #     df_slice_scores = df_slice_scores.sort_values(
+    #         by=[points_net_col, a81_tie_break_col, a82_tie_break_col]
+    #     )
+    #     df_slice_scores[rank_col] = (
+    #         list(zip(df_slice_scores[points_net_col],
+    #                  df_slice_scores[a81_tie_break_col],
+    #                  df_slice_scores[a82_tie_break_col]))
+    #     )
+    #     df_slice_scores[rank_col] = pd.Series(df_slice_scores[rank_col]).rank(method="min").astype(int)
+
+    #     # ==============================================================
+    #     # Attach fleet info
+    #     df_slice_scores.attrs["fleet"] = self.fleet
+
+    #     # Return
+    #     sr = ScoreResult(
+    #          n_races_scored=n_races,
+    #          df_scores=df_slice_scores,
+    #          df_discards=pd.DataFrame(df_races[[discard_col]]),
+    #          fleet=self.fleet
+    #     )
+    #     return sr
+
+
+    def compute_progressive_scores_OLD_WIDE_GROUPS(
             self, df_races_slice: pd.DataFrame) -> ScoreResult:
         """Calcs scores after n_races of a series factoring in discards.
         Calc either scratch or handicap scores based on self.fleet
