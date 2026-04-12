@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import logging
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import pandas as pd
 
-from ..utils import FleetType
+from fair_sail_racing.utils import FleetType
 
 # from typing import Callable, Optional, Pattern, Sequence, Union
 
@@ -24,9 +24,51 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 
 @dataclass(frozen=True)
-class ScoreResult:
-    """Scores for a slice of full df_races."""
-    n_races_scored: int
-    df_scores: pd.DataFrame
-    df_discards: pd.DataFrame
-    fleet: FleetType = FleetType.SCRATCH  # OR FleetType.HANDICAP
+class ProgressiveScoreStep:
+    """This is a scratch or handicap scoring result. NOT MIXED.
+    """
+    fleet: FleetType  # indicates scratch or handicap data
+    n_races: int  # no. of races scored
+    df_scores: pd.DataFrame  # progressive aggregated for n_races
+    df_races_scored: pd.DataFrame  # with discard annotations
+    # df_discards: pd.DataFrame
+
+
+@dataclass
+class ScoreResults:
+    """
+    All progressive scratch or handicap score results including final result.
+    Only use this for display data.
+    Progressive scoring results for a single scoring system.
+    NOT MIXED (scratch OR handicap).
+    """
+    # Track all progressive score steps:
+    fleet: FleetType  # indicates scratch or handicap data
+    _steps: dict[int, ProgressiveScoreStep] = field(default_factory=dict)
+
+    def add(self, step: ProgressiveScoreStep):
+        if step.fleet != self.fleet:
+            raise ValueError(f"Fleet mismatch: {step.fleet} != {self.fleet}!")
+
+        if step.n_races in self._steps:
+            raise ValueError(f"Step for {step.n_races} already exists")
+
+        self._steps[step.n_races] = step
+
+    def get(self, n_races: int) -> ProgressiveScoreStep:
+        return self._steps[n_races]
+
+    def final(self) -> ProgressiveScoreStep:
+        if not self._steps:
+            raise ValueError("No score steps available!")
+        return self._steps[max(self._steps)]
+
+    def all_steps(self):
+        return [self._steps[n] for n in sorted(self._steps)]
+
+
+@dataclass
+class SeriesResults:
+    scratch: ScoreResults
+    handicap: ScoreResults
+    df_table_series: pd.DataFrame  # series performance

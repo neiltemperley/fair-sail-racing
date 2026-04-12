@@ -25,7 +25,7 @@ from .group_spec import GroupType
 from .placing.engine import HandicapPlacings, RacePlacings, ScratchPlacings
 from .runcontext import RunContext
 from .scoring.engine import HandicapScorer, ScratchScorer, SeriesScorer
-from .scoring.result import ScoreResult
+from .scoring.result import ScoreResults, SeriesResults
 from .utils import FleetType, order_columns, race_cols_order
 from .competitors.competitor_data import CompetitorData
 from .ema_handicap import ProgressiveEMAHandicap
@@ -46,8 +46,8 @@ class ScoreSeriesResults:
     """Value here will be cached if referenced by
     @property see below.
     To force recalc preceed with self.clear_cache()"""
-    series_scores_scratch: ScoreResult
-    series_scores_handicap: ScoreResult
+    series_scores_scratch: ScoreResults
+    series_scores_handicap: ScoreResults
     df_races_scored: pd.DataFrame  # final scored races DataFrame before presentation.
     df_table_series: pd.DataFrame  # for presentation
 
@@ -529,7 +529,7 @@ class Series:
     #     return self._score_series_cache
 
 
-    def _score_series(self) -> tuple[ScoreResult, ScoreResult, pd.DataFrame, pd.DataFrame]:
+    def _score_series(self) -> tuple[ScoreResults, ScoreResults, pd.DataFrame, pd.DataFrame]:
         """Score a complete series: Scratch and Handicap
         TODO: Check caching for this.
         Returns:
@@ -549,6 +549,10 @@ class Series:
         series_scores_handicap = self._scorer(
             fleet=FleetType.HANDICAP).compute_series_scores(
                 df_races_placings, is_progressive_scores=False)
+
+
+        logger.warning('FIXME: Remove PDB!')
+        import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
 
 
         logger.debug('FIXME: Group code not yet activated!')

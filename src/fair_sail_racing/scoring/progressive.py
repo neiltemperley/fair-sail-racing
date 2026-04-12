@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import pandas as pd
 
 #from ..utils import FleetType
-from .result import ScoreResult
+from .result import ScoreResults
 
 # ##############################################################
 
@@ -15,7 +15,7 @@ from .result import ScoreResult
 @dataclass(frozen=True)
 class ProgressiveScoreResult:
     n_races_included: int
-    result: ScoreResult
+    result: ScoreResults
 
     # def write_to_sheet(self, ws: Worksheet, start_row: int) -> int:
     #     """
