@@ -25,28 +25,29 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 @dataclass(frozen=True)
 class ProgressiveScoreStep:
-    """This is a scratch or handicap scoring result. NOT MIXED.
+    """
+    Progressive result after n races.
     """
     fleet: FleetType  # indicates scratch or handicap data
     n_races: int  # no. of races scored
+    # Points and ranks (gross and net):
     df_scores: pd.DataFrame  # progressive aggregated for n_races
-    df_races_scored: pd.DataFrame  # with discard annotations
+    # df_races( with divisions) with discard annotations added
+    df_races_scored: pd.DataFrame  # discards added for n_races
     # df_discards: pd.DataFrame
 
 
 @dataclass
 class ScoreResults:
     """
-    All progressive scratch or handicap score results including final result.
+    All progressive scratch OR handicap score results including final result.
     Only use this for display data.
-    Progressive scoring results for a single scoring system.
-    NOT MIXED (scratch OR handicap).
     """
-    # Track all progressive score steps:
     fleet: FleetType  # indicates scratch or handicap data
-    _steps: dict[int, ProgressiveScoreStep] = field(default_factory=dict)
+    _steps: dict[int, ProgressiveScoreStep] = field(
+        default_factory=dict)  # progressive score steps.
 
-    def add(self, step: ProgressiveScoreStep):
+    def add(self, step: ProgressiveScoreStep) -> None:
         if step.fleet != self.fleet:
             raise ValueError(f"Fleet mismatch: {step.fleet} != {self.fleet}!")
 
@@ -63,12 +64,16 @@ class ScoreResults:
             raise ValueError("No score steps available!")
         return self._steps[max(self._steps)]
 
-    def all_steps(self):
+    def all_steps(self) -> list:
         return [self._steps[n] for n in sorted(self._steps)]
 
 
 @dataclass
 class SeriesResults:
+    """
+    Usage: final_scratch = seriesresults.scratch.final()
+    """
     scratch: ScoreResults
     handicap: ScoreResults
-    df_table_series: pd.DataFrame  # series performance
+    df_event_results: pd.DataFrame  # end-of-series performance
+    df_table_series: pd.DataFrame  # FIXME DEPRECATED???

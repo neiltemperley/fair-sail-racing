@@ -22,10 +22,12 @@ from .excel.specs.settings import HANDICAP_SETTINGS, SCRATCH_SETTINGS
 from .excel.specs.yardsticks import YARDSTICKS
 from .excel.workbook import ExcelWorkbook
 from .group_spec import GroupType
-from .placing.engine import HandicapPlacings, RacePlacings, ScratchPlacings
+from .placing.engine import RacePlacings
 from .runcontext import RunContext
-from .scoring.engine import HandicapScorer, ScratchScorer, SeriesScorer
-from .scoring.result import ScoreResults, SeriesResults
+from .scoring.engine import SeriesScorer
+from .scoring.scoring_results import ProgressiveScoreStep, ScoreResults, SeriesResults
+from .placing.placing_results import PlacingResults
+
 from .utils import FleetType, order_columns, race_cols_order
 from .competitors.competitor_data import CompetitorData
 from .ema_handicap import ProgressiveEMAHandicap
@@ -42,7 +44,7 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 
 @dataclass
-class ScoreSeriesResults:
+class ScoreSeriesResults_DEPRECATED:
     """Value here will be cached if referenced by
     @property see below.
     To force recalc preceed with self.clear_cache()"""
@@ -85,8 +87,8 @@ class Series:
         self.df_races: pd.DataFrame = None  # type: ignore
 
         # Cache with placings and scoring columns for all divs:
-        self._df_placings: pd.DataFrame | None = None  # race placings
-        self._df_races_scored: pd.DataFrame | None = None  # With discard columns added.
+        self._df_races_scoring: pd.DataFrame | None = None  # race placings
+        # self._df_races_scored: pd.DataFrame | None = None  # With discard columns added.
 
         # self.group_specs = [
         #     GroupSpec(col=Col.CLUB, min_size=5, name="club"),
@@ -104,8 +106,8 @@ class Series:
         # self.group_races: dict[str, pd.DataFrame] = {
         # }  # something like this to hold groups.
         # All group results by race:
-        self.all_groups_races: dict[FleetType, dict[GroupType,
-                                                    pd.DataFrame]] = {}
+        # self.all_groups_races: dict[FleetType, dict[GroupType,
+        #                                             pd.DataFrame]] = {}
 
         # --------------------------------------------------------------
         wb = ExcelWorkbook(self.race_series_workbook)
@@ -134,7 +136,7 @@ class Series:
         # for Divisions and Teams
         self.df_group_memberships: pd.DataFrame = self.competitors.group_tracker.to_dataframe(self.df_competitors)
 
-        # Multi-index DataFrame of validated races (no divion-related data):
+        # Multi-index DataFrame of validated races (no division-related data):
         self.df_races = self._join_races()  # multi-index all races.
 
         self.calc_races_with_handicap(
@@ -143,9 +145,10 @@ class Series:
                 self.handicap_settings.df_validated[Col.HANDICAP_BLENDING_BALANCE].iloc[0]))
 
 
-        # df_races wide version with division/team membership counts etc appended:
-        # This is ready for placing.
-        self.df_races_divs = competitor_data.expand_races_with_divisions(self.df_races)
+        # df_races core data only for placings.
+        # Widened with division/team membership counts etc.
+        # This is ready for placing [triggered by @property calls].
+        self.df_races_placing_core = competitor_data.races_placing_with_divisions(self.df_races)
         self.df_table_performance: pd.DataFrame = pd.DataFrame() # Series performance results.
 
         # self.df_table_series: see property
@@ -177,12 +180,12 @@ class Series:
         self.df_races = pd.concat(dfs_races).sort_index()
         return self.df_races
 
-    def _placer(self, fleet: FleetType) -> RacePlacings:
-        """Factory: always create the correct placer."""
-        if fleet == FleetType.HANDICAP:
-            return HandicapPlacings(series=self)
-        else:
-            return ScratchPlacings(series=self)
+    # def _placer(self, fleet: FleetType) -> RacePlacings:
+    #     """Factory: always create the correct placer."""
+    #     if fleet == FleetType.HANDICAP:
+    #         return HandicapPlacings(series=self)
+    #     else:
+    #         return ScratchPlacings(series=self)
 
     def _scorer(self, fleet: FleetType) -> SeriesScorer:
         """Factory: always create the correct scorer."""
@@ -249,219 +252,202 @@ class Series:
         df_performance[Col.RISK_APPETITE] = df_performance2[Col.RISK_APPETITE]
         return df_races, df_performance
 
-    def calc_races_with_handicapOLD(
-        self,
-        handicap_model: HandicapModel,
-    ) -> pd.DataFrame:
-        """Raw race data with performance and handicap calcs added.
-        Applies the correct handicap model.
-        No scoring!
-        Must CALL THIS AFTER CREATING A SERIES.
-        :param handicap_model: 
-        :returns: 
+    # def calc_races_with_handicapOLD(
+    #     self,
+    #     handicap_model: HandicapModel,
+    # ) -> pd.DataFrame:
+    #     """Raw race data with performance and handicap calcs added.
+    #     Applies the correct handicap model.
+    #     No scoring!
+    #     Must CALL THIS AFTER CREATING A SERIES.
+    #     :param handicap_model:
+    #     :returns:
 
-        """
-        df = self.df_races.copy()
+    #     """
+    #     df = self.df_races.copy()
 
-        n_races = df.index.get_level_values(Col.RACE_NO).nunique()
-        _, n_her_required = self.handicap_settings.get_discards_allowed(race_count=n_races)
-        df = handicap_model.assign_blend_factors(df, n_her_required)
-        _, _, self.df_table_performance = handicap_model.calc_handicap_data(self.df_competitors, df)
+    #     n_races = df.index.get_level_values(Col.RACE_NO).nunique()
+    #     _, n_her_required = self.handicap_settings.get_discards_allowed(race_count=n_races)
+    #     df = handicap_model.assign_blend_factors(df, n_her_required)
+    #     _, _, self.df_table_performance = handicap_model.calc_handicap_data(self.df_competitors, df)
 
-        df, df_performance = handicap_model.calc_performance_data(self.df_competitors, df)
+    #     df, df_performance = handicap_model.calc_performance_data(self.df_competitors, df)
 
-        self.df_table_performance[Col.RISK_APPETITE] = df_performance[Col.RISK_APPETITE]
+    #     self.df_table_performance[Col.RISK_APPETITE] = df_performance[Col.RISK_APPETITE]
 
-        self.df_races = df
-        return self.df_races
+    #     self.df_races = df
+    #     return self.df_races
 
 
 
-    def aggregate_series_TODO(self, df_results, group_cols):
-        return (
-            df_results
-            .groupby(group_cols + [Col.ID])[Col.POINTS_RACE_ADJUSTED]
-            .sum()
-            .to_frame("series_points")
-        )
+    # def aggregate_series_TODO(self, df_results, group_cols):
+    #     return (
+    #         df_results
+    #         .groupby(group_cols + [Col.ID])[Col.POINTS_RACE_ADJUSTED]
+    #         .sum()
+    #         .to_frame("series_points")
+    #     )
 
-    def compute_progressive_results_TODO(self,
-        df_races: pd.DataFrame,
-        group_cols: list[str],
-        race_col: str,
-    ):
-        race_nos = sorted(df_races[race_col].unique())
 
-        results = []
-
-        for i, r in enumerate(race_nos, start=1):
-            races_subset = race_nos[:i]
-
-            df_subset = df_races[df_races[race_col].isin(races_subset)]
-
-            _, df_scored = self.compute_race_placings_and_rank(
-                df_subset,
-                group_cols=group_cols,
-            )
-
-            df_series = self.aggregate_series(df_scored, group_cols)
-
-            df_series["stage"] = i
-
-            results.append(df_series)
-
-        return pd.concat(results)
 
 
     @property
-    def df_placings(self) -> pd.DataFrame:
-        """Use _df_placings as a cache.
+    def races_scoring(self) -> PlacingResults:
+        """
+        Ready for scoring.
+        Uses _df__races_scoring as a cache.
+        Placing summary data.
         It has placing columns match all races but not series scoring.
-        :returns: (Col.RACE_NO, Col.ID) × (Division Group, Field) DataFrame
+        :returns: Single index race placings DataFrame
 
         """
         # Validated with division counts ready for placing calcs:
-        df_races_divs = self.df_races_divs.copy()
-        if df_races_divs is None:
+        df_races_placing_core = self.df_races_placing_core.copy()
+        if df_races_placing_core is None:
             raise ValueError(
                 f'Missing df_races. Call calc_races_with_handicap() first.'
             )
-        # ==============================================================
-        # logger.warning('FIXME: Tidy Div recognition.')
-        # # Map divisions across to races:
-        # division_cols = [c for c in self.df_competitors.columns if c.startswith("Division:")]
-        # df_group = df_races_divs.join(
-        #     self.df_competitors[division_cols],
-        #     on=Col.ID,
-        #     how="left",
-        #     validate="many_to_one",
-        # )
-        # # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        # #     logger.debug(f'self.df_competitors \t= \n{self.df_competitors}')
-        # #     logger.debug(f'division_cols \t= \n{division_cols}')
-        # #     logger.debug(f'df_races \t= \n{df_races}')
-        # # FIXME: This might be useful by division to test someone is a member everywhere:
-        # #mask_no_div = df_competitors[div_cols].isna().all(axis=1)
-        # missing = pd.Series(df_group[division_cols].isna().all(axis=1))
-        # if missing.any():
-        #     logger.error("Some boats in df_races are missing division data")
-        #     #raise ValueError("Some boats in df_races are missing division data")
-        # # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        # #     logger.debug(f'df_races \t= \n{df_races}')
 
         # ==============================================================
 
         # with pd.option_context("display.min_rows", 10, "display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_races \t= \n{df_races}')
 
+        logger.warning('FIXME: Remove True to turn on caching.')
+        if True or self._df_races_placings is None:
+            df_scratch_placed = RacePlacings.compute_race_placings_and_rank(
+                df_races_placing_core, fleet=FleetType.SCRATCH)
+            df_handicap_placed = RacePlacings.compute_race_placings_and_rank(
+                df_races_placing_core, fleet=FleetType.HANDICAP)
+            # ==============================================================
+            # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            #     logger.debug(f'df_scratch_placed \t= \n{df_scratch_placed}')
+            #     logger.debug(f'df_handicap_placed \t= \n{df_handicap_placed}')
+        return PlacingResults(df_scratch_placed, df_handicap_placed)
 
-        if True or self._df_placings is None:
+    @property
+    def df_races_scoring_OLD(self) -> pd.DataFrame:
+        """
+        Ready for scoring.
+        Uses _df__races_scoring as a cache.
+        Placing summary data.
+        It has placing columns match all races but not series scoring.
+        :returns: Single index race placings DataFrame
 
-            # df_fleet, df_res_fleet = self._placer(fleet=FleetType.SCRATCH).compute_race_placings_and_rank(
-            #     self.df_races,  # short, no divisions.
-            #     is_fleet=True,
-            #     group_cols=[Col.RACE_NO],
-            # )
-            df_races_placings = self._placer(fleet=FleetType.SCRATCH).compute_race_placings_and_rank(
-                df_races_divs,  # long version with div information
+        """
+        # Validated with division counts ready for placing calcs:
+        df_races_placing = self.df_races_placing_core.copy()
+        if df_races_placing is None:
+            raise ValueError(
+                f'Missing df_races. Call calc_races_with_handicap() first.'
             )
-            df_races_placings = self._placer(fleet=FleetType.HANDICAP).compute_race_placings_and_rank(
-                df_races_placings,  # long version with div information
-            )
 
+        # ==============================================================
+
+        # with pd.option_context("display.min_rows", 10, "display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_races \t= \n{df_races}')
+
+        logger.warning('FIXME: Remove True to turn on caching.')
+        if True or self._df_races_placings is None:
+            df_scratch_placed = RacePlacings.compute_race_placings_and_rank(
+                df_races_placing, fleet=FleetType.SCRATCH)
+            df_handicap_placed = RacePlacings.compute_race_placings_and_rank(
+                df_races_placing, fleet=FleetType.HANDICAP)
             with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-                logger.debug(f'df_res_div \t= \n{df_races_placings}')
+                logger.debug(f'df_res_div \t= \n{df_races_placed}')
             # ==============================================================
-            self._df_placings = order_columns(df_races_placings,
+            self._df_races_scoring = order_columns(df_races_placed,
                                               race_cols_order)  # tidy
-
-        return self._df_placings.copy()
-
-
-    @property
-    def df_placings_OLD_GROUPS(self) -> pd.DataFrame:
-        """Use _df_placings as a cache.
-        It has placing columns match all races but not series scoring.
-        :returns: (Col.RACE_NO, Col.ID) × (Division Group, Field) DataFrame
-
-        """
-        # Validated with division counts ready for placing calcs:
-        df_races = self.df_races_divs.copy()
-        if df_races is None:
-            raise ValueError(
-                f'Missing df_races. Call calc_races_with_handicap() first.'
-            )
-        # ==============================================================
-        logger.warning('FIXME: Tidy Div recognition.')
-        # Map divisions across to races:
-        division_cols = [c for c in self.df_competitors.columns if c.startswith("Division:")]
-        df_group = df_races.join(
-            self.df_competitors[division_cols],
-            on=Col.ID,
-            how="left",
-            validate="many_to_one",
-        )
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'self.df_competitors \t= \n{self.df_competitors}')
-        #     logger.debug(f'division_cols \t= \n{division_cols}')
-        #     logger.debug(f'df_races \t= \n{df_races}')
-        # FIXME: This might be useful by division to test someone is a member everywhere:
-        #mask_no_div = df_competitors[div_cols].isna().all(axis=1)
-        missing = pd.Series(df_group[division_cols].isna().all(axis=1))
-        if missing.any():
-            logger.error("Some boats in df_races are missing division data")
-            #raise ValueError("Some boats in df_races are missing division data")
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_races \t= \n{df_races}')
         logger.warning('FIXME: Remove PDB!')
         import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
 
-        # ==============================================================
-
-        # with pd.option_context("display.min_rows", 10, "display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_races \t= \n{df_races}')
+        return self._df_races_scoring.copy()
 
 
-        if self._df_placings is None:
-            groups = {
-                'Fleet': df_group,
-                **{div: g for div, g in df_group.groupby("Division: Age")}
-            }
-            dfs = []
-            for name, df_group in groups.items():
-                df_group, df_result = self._placer(fleet=FleetType.SCRATCH).compute_race_placings_and_rank_WIDE_GROUP(df_group)
-                df_result.columns = pd.MultiIndex.from_product([[name], df_result.columns])
-                dfs.append(df_result)
-                df_group, df_result = self._placer(fleet=FleetType.HANDICAP).compute_race_placings_and_rank_WIDE_GROUP(df_group)
-                df_result.columns = pd.MultiIndex.from_product([[name], df_result.columns])
-                dfs.append(df_result)
-                # if name == "Fleet":
-                #     df_races = df_group
-            df_races.columns = pd.MultiIndex.from_product([["Race"], df_races.columns])
-            self._df_placings = pd.concat(dfs, axis=1)
+    # @property
+    # def df_placings_OLD_GROUPS(self) -> pd.DataFrame:
+    #     """Use _df_placings as a cache.
+    #     It has placing columns match all races but not series scoring.
+    #     :returns: (Col.RACE_NO, Col.ID) × (Division Group, Field) DataFrame
 
-            # # Save results for all groups:
-            # self.all_groups_races = {
-            #     FleetType.SCRATCH: {
-            #         #GroupType.DIVISION: df_divisions_ranks_scratch,
-            #         #GroupType.TEAM: df_teams_scores_scratch,
-            #     },
-            #     FleetType.HANDICAP: {
-            #         #GroupType.DIVISION: df_divisions_ranks_handicap,
-            #         #GroupType.TEAM: df_teams_scores_handicap,
-            #     },
-            # }
-            # ==============================================================
-            self._df_placings = order_columns(self._df_placings,
-                                                    race_cols_order)  # tidy
+    #     """
+    #     # Validated with division counts ready for placing calcs:
+    #     df_races = self.df_races_divs.copy()
+    #     if df_races is None:
+    #         raise ValueError(
+    #             f'Missing df_races. Call calc_races_with_handicap() first.'
+    #         )
+    #     # ==============================================================
+    #     logger.warning('FIXME: Tidy Div recognition.')
+    #     # Map divisions across to races:
+    #     division_cols = [c for c in self.df_competitors.columns if c.startswith("Division:")]
+    #     df_group = df_races.join(
+    #         self.df_competitors[division_cols],
+    #         on=Col.ID,
+    #         how="left",
+    #         validate="many_to_one",
+    #     )
+    #     # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+    #     #     logger.debug(f'self.df_competitors \t= \n{self.df_competitors}')
+    #     #     logger.debug(f'division_cols \t= \n{division_cols}')
+    #     #     logger.debug(f'df_races \t= \n{df_races}')
+    #     # FIXME: This might be useful by division to test someone is a member everywhere:
+    #     #mask_no_div = df_competitors[div_cols].isna().all(axis=1)
+    #     missing = pd.Series(df_group[division_cols].isna().all(axis=1))
+    #     if missing.any():
+    #         logger.error("Some boats in df_races are missing division data")
+    #         #raise ValueError("Some boats in df_races are missing division data")
+    #     # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+    #     #     logger.debug(f'df_races \t= \n{df_races}')
+    #     logger.warning('FIXME: Remove PDB!')
+    #     import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+
+    #     # ==============================================================
+
+    #     # with pd.option_context("display.min_rows", 10, "display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+    #     #     logger.debug(f'df_races \t= \n{df_races}')
 
 
-        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'self._df_races_placings \t= \n{self._df_placings}')
-            logger.debug(f'self._df_races_placings.dtypes \t= \n{self._df_placings.dtypes}') # or df.dtypes["A"]
-        logger.warning('FIXME: Remove PDB!')
-        import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
-        return self._df_placings.copy()
+    #     if self._df_races_placings is None:
+    #         groups = {
+    #             'Fleet': df_group,
+    #             **{div: g for div, g in df_group.groupby("Division: Age")}
+    #         }
+    #         dfs = []
+    #         for name, df_group in groups.items():
+    #             df_group, df_result = self._placer(fleet=FleetType.SCRATCH).compute_race_placings_and_rank_WIDE_GROUP(df_group)
+    #             df_result.columns = pd.MultiIndex.from_product([[name], df_result.columns])
+    #             dfs.append(df_result)
+    #             df_group, df_result = self._placer(fleet=FleetType.HANDICAP).compute_race_placings_and_rank_WIDE_GROUP(df_group)
+    #             df_result.columns = pd.MultiIndex.from_product([[name], df_result.columns])
+    #             dfs.append(df_result)
+    #             # if name == "Fleet":
+    #             #     df_races = df_group
+    #         df_races.columns = pd.MultiIndex.from_product([["Race"], df_races.columns])
+    #         self._df_races_placings = pd.concat(dfs, axis=1)
+
+    #         # # Save results for all groups:
+    #         # self.all_groups_races = {
+    #         #     FleetType.SCRATCH: {
+    #         #         #GroupType.DIVISION: df_divisions_ranks_scratch,
+    #         #         #GroupType.TEAM: df_teams_scores_scratch,
+    #         #     },
+    #         #     FleetType.HANDICAP: {
+    #         #         #GroupType.DIVISION: df_divisions_ranks_handicap,
+    #         #         #GroupType.TEAM: df_teams_scores_handicap,
+    #         #     },
+    #         # }
+    #         # ==============================================================
+    #         self._df_races_placings = order_columns(self._df_races_placings,
+    #                                                 race_cols_order)  # tidy
+
+
+    #     with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+    #         logger.debug(f'self._df_races_placings \t= \n{self._df_races_placings}')
+    #         logger.debug(f'self._df_races_placings.dtypes \t= \n{self._df_races_placings.dtypes}') # or df.dtypes["A"]
+    #     logger.warning('FIXME: Remove PDB!')
+    #     import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+    #     return self._df_races_placings.copy()
 
 
     @property
@@ -470,38 +456,44 @@ class Series:
         To force recalc preceed with self.clear_cache()
         This is the final scored races DataFrame to use for display etc.
         """
-        return self._score_series_results.df_races_scored
+        return self._score_series_results.xxxxx
 
 
     @cached_property
-    def _score_series_results(self) -> ScoreSeriesResults:
+    def _score_series_results(self) -> SeriesResults:
         """Calculate and cache results.
-        Called by @property values based on elements of ScoreSeriesResults()
+        Called by @property values based on elements of SeriesResults()
         :returns: Complete scoring results.
         """
-        logger.debug("Calculating score series")
-        (series_scores_scratch, series_scores_handicap, df_races_scored, df_table_series) = (
-            self._score_series())
-        return ScoreSeriesResults(
-            series_scores_scratch=series_scores_scratch,
-            series_scores_handicap=series_scores_handicap,
-            df_races_scored=df_races_scored,
-            df_table_series=df_table_series
-        )
+        # Note: Use of self.races_scoring triggers calc of placings:
+        sr_scratch = SeriesScorer.compute_series_scores(self, self.races_scoring.df_scratch, fleet=FleetType.SCRATCH)
+        sr_handicap = SeriesScorer.compute_series_scores(self, self.races_scoring.df_handicap, fleet=FleetType.HANDICAP)
+
+        # logger.debug("Calculating score series")
+        # (series_scores_scratch, series_scores_handicap, df_races_scored, df_table_series) = (
+        #     self._score_series())
+        # return ScoreSeriesResults_DEPRECATED(
+        #     series_scores_scratch=series_scores_scratch,
+        #     series_scores_handicap=series_scores_handicap,
+        #     df_races_scored=df_races_scored,
+        #     df_table_series=df_table_series
+        # )
+        srs = SeriesResults(sr_scratch, sr_handicap, pd.DataFrame(), pd.DataFrame())
+        return srs
 
     @property
-    def series_scores_scratch(self):
+    def series_scores_scratch(self) -> ScoreResults:
         """This triggers series calc or uses the cache
         To force recalc preceed with self.clear_cache()
         """
-        return self._score_series_results.series_scores_scratch
+        return self._score_series_results.scratch
 
     @property
     def series_scores_handicap(self):
         """This triggers series calc or uses the cache
         To force recalc preceed with self.clear_cache()
         """
-        return self._score_series_results.series_scores_handicap
+        return self._score_series_results.handicap
 
 
     @property
@@ -540,15 +532,15 @@ class Series:
         """
         # --------------------------------------------------------------
         # Calcs race placings (via property call)
-        df_races_placings = self.df_placings
+        races_scoring: PlacingResults = self.races_scoring
         # --------------------------------------------------------------
         # Score series:
         series_scores_scratch = self._scorer(
             fleet=FleetType.SCRATCH).compute_series_scores(
-                df_races_placings, is_progressive_scores=False)
+                races_scoring.df_scratch, fleet=FleetType.SCRATCH, is_progressive_scores=False)
         series_scores_handicap = self._scorer(
             fleet=FleetType.HANDICAP).compute_series_scores(
-                df_races_placings, is_progressive_scores=False)
+                races_scoring.df_handicap, fleet=FleetType.HANDICAP, is_progressive_scores=False)
 
 
         logger.warning('FIXME: Remove PDB!')
@@ -600,7 +592,7 @@ class Series:
         # --------------------------------------------------------------
 
         # Add series discard info to df_races:
-        df_races_scored = (df_races_placings.join(
+        df_races_scored = (races_scoring.join(
             series_scores_scratch.df_discards).join(series_scores_handicap.df_discards))
 
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
@@ -733,16 +725,16 @@ class Series:
         #     logger.debug(f'df_races.types \t= {self.df_races.dtypes}')
         return
 
-    def slice_races(self, n_races: int) -> pd.DataFrame:
-        """
-        Use this for progressive scoring.
-        :param n_races: count in slice.
-        :returns: 1...n of df_races
-        """
-        n_available = len(self.df_races)
-        if n_races > n_available:
-            logger.warning(
-                f"n_races {n_races} is larger than available races {n_available}"
-            )
-            n_races = n_available
-        return self.df_races.head(n_races)
+    # def slice_races(self, n_races: int) -> pd.DataFrame:
+    #     """
+    #     Use this for progressive scoring.
+    #     :param n_races: count in slice.
+    #     :returns: 1...n of df_races
+    #     """
+    #     n_available = len(self.df_races)
+    #     if n_races > n_available:
+    #         logger.warning(
+    #             f"n_races {n_races} is larger than available races {n_available}"
+    #         )
+    #         n_races = n_available
+    #     return self.df_races.head(n_races)

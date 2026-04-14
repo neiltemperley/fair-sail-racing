@@ -54,6 +54,7 @@ class Col(StrEnum):
     ID = "ID"
     ISSUE = "Issue"  # error reporting column.
     RACE_NO = "Race No"
+    FLEET = "Fleet"  # FleetType
     # MEMBER = "Member"
     # --------------------------------------------------------------
     # Fitting Results
