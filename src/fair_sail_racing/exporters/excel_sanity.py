@@ -82,9 +82,8 @@ def format_ws_columns(ws,
     for col in df.columns:
         group = lookup_by_col.get(col, {}).get("group")
         if group == "bool":
-            logger.debug(f'col \t= {col}')
-            logger.debug(
-                f'map_cols_to_excel[col] \t= {map_cols_to_excel[col]}')
+            # logger.debug(f'col \t= {col}')
+            # logger.debug(f'map_cols_to_excel[col] \t= {map_cols_to_excel[col]}') # yapf: disable
             c = map_cols_to_excel[col]
             rng = f"{c}2:{c}{max_row}"
             ws.conditional_formatting.add(
@@ -94,7 +93,7 @@ def format_ws_columns(ws,
         else:
             fmt = lookup_by_col.get(col, {}).get("fmt")
             if not fmt:
-                logger.error(f'Col "{col}" not found in race_number_fmts!')
+                # logger.error(f'Col "{col}" not found in race_number_fmts!')
                 continue
             for row in range(2, ws.max_row + 1):
                 cell = ws[f"{map_cols_to_excel[col]}{row}"]

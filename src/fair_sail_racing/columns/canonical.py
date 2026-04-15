@@ -54,6 +54,7 @@ class Col(StrEnum):
     ID = "ID"
     ISSUE = "Issue"  # error reporting column.
     RACE_NO = "Race No"
+    RACE_COUNT = "Race Count"
     FLEET = "Fleet"  # FleetType
     # MEMBER = "Member"
     # --------------------------------------------------------------
@@ -145,8 +146,10 @@ class Col(StrEnum):
     HANDICAP_A81_TIE_BREAK = "HcP A8.1 Tie Break Key: Kept Scores Best to Worst"  # tuples for sorting
     HANDICAP_A81_SAILBOARD_TIE_BREAK = "HcP Sailboard A8.1 Tie Break Key: Discarded Scores Best to Worst"  # tuples for sorting
     HANDICAP_A82_TIE_BREAK = "HcP A8.2 Tie Break Key: All Scores Last to First"  # tuples for sorting
-    SCORES_SCRATCH_NET_ALL = "All Net Scores"
-    SCORES_HANDICAP_NET_ALL = "Hcp All Net Scores"
+    SCORES_SCRATCH_ALL_NET = "Net Scores"  # tuple list
+    SCORES_HANDICAP_ALL_NET = "Hcp Net Scores"
+    SCORES_SCRATCH_ALL_GROSS = "Gross Scores"
+    SCORES_HANDICAP_ALL_GROSS = "Hcp Gross Scores"
     # --------------------------------------------------------------
     # These are INPUT only column names (and canonical names):
     BOAT_NAME = "Boat Name"

@@ -1,16 +1,14 @@
-"""Schema
-Doesn't know about render, e.g. openpyxl"""
-from __future__ import annotations
+"""Series scoring including progressive scoring."""
+# from __future__ import annotations
 
 import logging
 import sys
 from dataclasses import dataclass, field
 
 import pandas as pd
-
 from fair_sail_racing.utils import FleetType
 
-# from typing import Callable, Optional, Pattern, Sequence, Union
+from ..columns.canonical import Col
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -30,10 +28,10 @@ class ProgressiveScoreStep:
     """
     fleet: FleetType  # indicates scratch or handicap data
     n_races: int  # no. of races scored
-    # Points and ranks (gross and net):
+    # Points and ranks (gross and net) with tie-break data:
     df_scores: pd.DataFrame  # progressive aggregated for n_races
-    # df_races( with divisions) with discard annotations added
-    df_races_scored: pd.DataFrame  # discards added for n_races
+    # df_races( with divisions) with discard annotations added for n_races:
+    df_races_scored: pd.DataFrame
     # df_discards: pd.DataFrame
 
 
@@ -44,8 +42,36 @@ class ScoreResults:
     Only use this for display data.
     """
     fleet: FleetType  # indicates scratch or handicap data
+    #
     _steps: dict[int, ProgressiveScoreStep] = field(
         default_factory=dict)  # progressive score steps.
+
+    @property
+    def df_all_progressive_scores(self):
+        """Create a long dataframe showing progress across all races.
+
+        :returns: long version of all df_scores concatenated
+
+        """
+        if not self._steps:
+            raise RuntimeError(
+                "Progressive scores have not been computed yet!")
+
+        df_all_progress_scores = pd.concat([
+            pss.df_scores.assign(race_count=k)
+            for k, pss in self._steps.items()
+        ],
+                                           ignore_index=True)
+        df_all_progress_scores = (df_all_progress_scores.rename(
+            columns={"race_count": Col.RACE_COUNT}))
+        # Move
+        df_all_progress_scores.insert(
+            0, Col.RACE_COUNT, df_all_progress_scores.pop(Col.RACE_COUNT))
+
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(
+        #         f'df_all_progress_scores. \t= \n{df_all_progress_scores}')
+        return df_all_progress_scores
 
     def add(self, step: ProgressiveScoreStep) -> None:
         if step.fleet != self.fleet:

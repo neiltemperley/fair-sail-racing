@@ -128,7 +128,9 @@ class SeriesScorer:
         points_net_col = canonical(SemanticCol.POINTS_SERIES_NET, fleet=fleet)
         a81_tie_break_col = canonical(SemanticCol.A81_TIE_BREAK, fleet=fleet)
         a82_tie_break_col = canonical(SemanticCol.A82_TIE_BREAK, fleet=fleet)
-        all_net_scores_col = canonical(SemanticCol.ALL_NET_SCORES, fleet=fleet)
+        scores_all_gross_col = canonical(SemanticCol.SCORES_ALL_GROSS,
+                                         fleet=fleet)
+        scores_all_net_col = canonical(SemanticCol.SCORES_ALL_NET, fleet=fleet)
         rank_col = canonical(SemanticCol.RANK_SERIES, fleet=fleet)
 
         # --------------------------------------------------------------
@@ -189,19 +191,25 @@ class SeriesScorer:
                            )  # clean "Float64" from debug printouts
         )
 
+        # All scores no discards:
+        all_scores = (
+            df_races_scored
+            .sort_values( #
+                by=[Col.ID, Col.DIVISION_TYPE, Col.DIVISION, Col.RACE_NO, points_col],
+                ascending=[True, True, True, True, True])
+            .groupby(group_cols)[points_col]
+            .agg(lambda s: list(map(float, s)))
+        ) # yapf: disable
+        # All scores with discards:
         all_net_scores = (
-            df_races_scored[~df_races_scored[discard_col]].
-            sort_values(  # type: ignore 
-                by=[
-                    Col.ID, Col.DIVISION_TYPE, Col.DIVISION, Col.RACE_NO,
-                    points_col
-                ],
-                ascending=[True, True, True, True,
-                           True]).groupby(group_cols)[points_col].agg(
-                               lambda s: list(map(float, s))
-                           )  # clean "Float64" from debug printouts
-        )
-
+            df_races_scored[~df_races_scored[discard_col]]
+            .sort_values(  # type: ignore 
+                by=[Col.ID, Col.DIVISION_TYPE, Col.DIVISION, Col.RACE_NO, points_col],
+                ascending=[True, True, True, True, True])
+            .groupby(group_cols)[points_col]
+            .agg(lambda s: list(map(float, s))
+            )  # clean "Float64" from debug printouts
+        ) # yapf: disable
         # ==============================================================
         # Total and net points
         total_points = df_races_scored.groupby(group_cols)[points_col].sum()
@@ -230,21 +238,20 @@ class SeriesScorer:
             Col.DIVISION_TYPE: total_points.index.get_level_values(Col.DIVISION_TYPE),
             Col.DIVISION: total_points.index.get_level_values(Col.DIVISION),
             Col.FLEET: fleet_by_group.reindex(total_points.index).values,
+            scores_all_gross_col: [tuple(all_scores.get(i, [])) for i in total_points.index],  # type: ignore
             points_total_col: total_points.values,
+            scores_all_net_col: [tuple(all_net_scores.get(i, [])) for i in total_points.index],  # type: ignore
             points_net_col: net_points.values,
-            all_net_scores_col: [tuple(all_net_scores.get(i, [])) for i in total_points.index],  # type: ignore
             a81_tie_break_col: [tuple(kept_scores_best_to_worst.get(i, [])) for i in total_points.index],  # type: ignore
             a82_tie_break_col: [tuple(all_scores_last_to_first.get(i, [])) for i in total_points.index],  # type: ignore
             # canonical(SemanticCol.A81_SAILBOARD_TIE_BREAK, fleet=fleet):
             #  [tuple(discarded_scores_best_to_worst.get(i, [])) for i in total_points.index],  # type: ignore
         }) # yapf: disable
 
-        # Optional debug columns
-        df_n_race_scores["_discarded_count"] = df_n_race_scores[
-            a81_tie_break_col].apply(len)
-        logger.warning('FIXME: Uncomment: Broken')
-        # df_slice_scores["_counted_count"] = (df_races[~df_races[discard_col]] #
-        #                                      .groupby(group_cols)[discard_col].sum())
+
+        # Debug column:
+        df_n_race_scores["_discarded_count"] = (n_races - df_n_race_scores[
+            a81_tie_break_col].apply(len))
         # ==============================================================
         # Rank by net points + tie-breaks
         rank_group_cols = [Col.DIVISION_TYPE, Col.DIVISION]

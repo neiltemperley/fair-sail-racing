@@ -11,19 +11,20 @@ class SemanticCol(Enum):
     A81_SAILBOARD_TIE_BREAK = auto()
     A81_TIE_BREAK = auto()
     A82_TIE_BREAK = auto()
-    ALL_NET_SCORES = auto()
     DISCARD_RACE = auto()
     HANDICAP_ALL_NET_SCORES = auto()
     PERFORMANCE_LAG_RACE_PCT = auto()
     PLACE_RACE = auto()
+    POINTS_PROGRESSIVE_NET = auto()  # series progressive net points
     POINTS_RACE = auto()
     POINTS_RACE_ADJUSTED = auto()
     POINTS_RACE_COMPACT = auto()
     POINTS_SERIES_NET = auto()
     POINTS_SERIES_TOTAL = auto()
-    POINTS_PROGRESSIVE_NET = auto()  # series progressive net points
     RANK_RACE = auto()
     RANK_SERIES = auto()
+    SCORES_ALL_GROSS = auto()
+    SCORES_ALL_NET = auto()
     TEAM_POINTS = auto()
     TIME_GAPS_RACE = auto()
     TIME_LAG_RACE = auto()
@@ -105,9 +106,13 @@ SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
         FleetType.SCRATCH: Col.A81_SAILBOARD_TIE_BREAK,
         FleetType.HANDICAP: Col.HANDICAP_A81_SAILBOARD_TIE_BREAK,
     },
-    SemanticCol.ALL_NET_SCORES: {
-        FleetType.SCRATCH: Col.SCORES_SCRATCH_NET_ALL,
-        FleetType.HANDICAP: Col.SCORES_HANDICAP_NET_ALL,
+    SemanticCol.SCORES_ALL_GROSS: {
+        FleetType.SCRATCH: Col.SCORES_SCRATCH_ALL_GROSS,
+        FleetType.HANDICAP: Col.SCORES_HANDICAP_ALL_GROSS,
+    },
+    SemanticCol.SCORES_ALL_NET: {
+        FleetType.SCRATCH: Col.SCORES_SCRATCH_ALL_NET,
+        FleetType.HANDICAP: Col.SCORES_HANDICAP_ALL_NET,
     },
 }
 

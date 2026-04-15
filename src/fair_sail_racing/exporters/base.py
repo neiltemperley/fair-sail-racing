@@ -88,14 +88,38 @@ class Exporter:
         fleet = table_spec.fleet
         # (scratch_scores, handicap_scores,
         #  df_races_annotated, df_table_series) = series.score_series()
+        df_test = series.series_scores_scratch.df_all_progressive_scores
+
+        # dfz = series.series_scores_scratch.final().df_races_scored
+        # dfa = pd.DataFrame(dfz.groupby([Col.DIVISION, Col.DIVISION_TYPE]))
+        # groups = dfz.groupby([Col.DIVISION_TYPE, Col.DIVISION])
+        # df_group = groups.get_group(("Division: Fleet", "All"))
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'dfa \t= \n{df_group}')
+
         if fleet is FleetType.HANDICAP:
-            df_scores = series.series_scores_handicap.df_scores
+            df_scores = series.series_scores_handicap.final().df_scores
+            df_races_scored = series.series_scores_handicap.final(
+            ).df_races_scored
         else:
-            df_scores = series.series_scores_scratch.df_scores
-        df_races_annotated = self.add_compact_points_column(
-            series.df_races_scored, fleet=fleet)
+            df_scores = series.series_scores_scratch.final().df_scores
+            df_races_scored = series.series_scores_scratch.final(
+            ).df_races_scored
+
+        logger.warning('FIXME: Hardwired to "Fleet" division.')
+        groups = df_races_scored.groupby([Col.DIVISION_TYPE, Col.DIVISION])
+        df_races_scored = pd.DataFrame(
+            groups.get_group(("Division: Fleet", "All")))
+
+        df_races_annotated = self.add_compact_points_column(df_races_scored,
+                                                            fleet=fleet)
+
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'Handicap? = {fleet is FleetType.HANDICAP}; df_races_annotated \t= \n{df_races_annotated}')
+        #     logger.debug(
+        #         f'Handicap? = {fleet is FleetType.HANDICAP}; df_races_annotated \t= \n{df_races_annotated}'
+        #     )
+        # logger.warning('FIXME: Remove PDB!')
+        # import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
 
         return df_scores, df_races_annotated
 
@@ -111,7 +135,7 @@ class Exporter:
         compact_points_col = canonical(SemanticCol.POINTS_RACE_COMPACT,
                                        fleet=fleet)
         points_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED,
-                                         fleet=fleet)
+                                        fleet=fleet)
         mask_code = pd.Series(pd.notna(df_races_annotated[scoring_code_col]))
         # Initialise:
         df_races_annotated[compact_points_col] = df_races_annotated[
@@ -131,7 +155,8 @@ class Exporter:
         # logger.debug(f'mask \t= \n{mask}')
         return df_races_annotated
 
-    def build_competitors_races_frame(self,
+    def build_competitors_races_frame(
+        self,
         df_registered_competitors: pd.DataFrame,
         df_races: pd.DataFrame,
         table_spec: HtmlTableSpec,
@@ -161,7 +186,8 @@ class Exporter:
         #     for c in table_spec.competitor_cols if c in df_competitors.columns
         # }
 
-        df_registered_competitors = df_registered_competitors.copy()  # don't trash competitors
+        df_registered_competitors = df_registered_competitors.copy(
+        )  # don't trash competitors
         competitor_cols: list[str] = [
             c for c in (table_spec.competitor_cols or [])
             if c in df_registered_competitors.columns
@@ -184,7 +210,6 @@ class Exporter:
             aggfunc="first",
             dropna=False  # VITAL! preserve all columns
         )  # Now access by tuple (metric [e.g. Points], Col.RACE_NO)
-
 
         # WARNING: Some items will be coerced to object by pivot!! This may depend on column content!
         # Fix the typing of all columns after pivot:
@@ -220,9 +245,9 @@ class Exporter:
         df_meta = df_registered_competitors.loc[:, list(competitor_cols)]
         assert not df_meta.empty, "No matching competitor data found."
         # Convert flat competitor columns to MultiIndex for easy join to races:
-        df_meta.columns = pd.MultiIndex.from_tuples([(Col.COMPETITOR_GROUP, col)
-                                                     for col in df_meta.columns],
-                                                    names=df_pivot.columns.names)
+        df_meta.columns = pd.MultiIndex.from_tuples(
+            [(Col.COMPETITOR_GROUP, col) for col in df_meta.columns],
+            names=df_pivot.columns.names)
         df_display = df_meta.join(df_pivot, how="left")
         # --------------------------------------------------------------
         # Safety not to get empty columns that confuses styler.
