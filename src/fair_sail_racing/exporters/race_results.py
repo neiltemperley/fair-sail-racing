@@ -251,7 +251,7 @@ class HTMLRaceResultsExporter(Exporter):
         }
         # --------------------------------------------------------------
         scoring_codes: list = sorted(
-            series.df_races[Col.SCORING_CODE].dropna().unique())
+            series.races.scratch.df_core[Col.SCORING_CODE].dropna().unique())
         table_spec.footnote.add("Discarded results are shown in brackets.")
         table_spec.footnote.add_score_code_help(scoring_codes, line_limit=0)
 

@@ -6,6 +6,8 @@ from dataclasses import dataclass
 
 import pandas as pd
 
+from fair_sail_racing.utils import FleetType
+
 from ..columns.canonical import Col
 from ..columns.semantic import SemanticCol, canonical
 
@@ -127,7 +129,7 @@ class CompetitorData:
 
 
     def races_placing_with_divisions(self,
-                                    df_races: pd.DataFrame) -> pd.DataFrame:
+                                     df_races: pd.DataFrame, fleet: FleetType) -> pd.DataFrame:
         """
         Returns df_races reduced to data required for placings
         with all divisions added and fleet sizes and teams attached.
@@ -155,18 +157,32 @@ class CompetitorData:
             self.df[[Col.TEAM] + self.division_columns],
             on=Col.ID,
         )
-
-        df_races_placing_cols = [
-            Col.RACE_NO,
-            Col.ID,
-            Col.REGISTERED,
-            Col.TIME_YARDSTICK,
-            Col.TIME_HANDICAP,
-            Col.VALID,
-            Col.NOMINAL_HER,
-            Col.SCORING_CODE,
-            Col.SCORING_PENALTY_OR_REDRESS,
-        ]
+        # --------------------------------------------------------------
+        if fleet == FleetType.HANDICAP:
+            df_races_placing_cols = [
+               Col.RACE_NO,
+               Col.ID,
+               Col.REGISTERED,
+               Col.FLEET,
+               Col.TIME_YARDSTICK,
+               Col.TIME_HANDICAP,
+               Col.VALID,
+               Col.NOMINAL_HER,
+               Col.SCORING_CODE,
+               Col.SCORING_PENALTY_OR_REDRESS,
+            ]
+        else:
+            df_races_placing_cols = [
+                Col.RACE_NO,
+                Col.ID,
+                Col.REGISTERED,
+                Col.FLEET,
+                Col.TIME_YARDSTICK,
+                Col.VALID,
+                Col.SCORING_CODE,
+                Col.SCORING_PENALTY_OR_REDRESS,
+            ]
+        # --------------------------------------------------------------
         # Melt division columns into long format
         df_races_placing_core = (
             df_races_joined.melt(

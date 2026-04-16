@@ -38,7 +38,6 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 @dataclass
 class RaceSheets:
     races: list[RaceSheet]  # races in order
-    # Need competitors to validate race participants!
 
     @classmethod
     def from_workbook(cls, wb: ExcelWorkbook,
@@ -57,6 +56,9 @@ class RaceSheets:
 
 @dataclass
 class RaceSheet(Sheet):
+    """Read and verify a worksheet containing one race.
+    Core scratch data is calculated: e.g Elapsed Times, and Yardstick Times.
+    """
     race_no: int  # 1...N races in order
     competitors: CompetitorsSheet
 

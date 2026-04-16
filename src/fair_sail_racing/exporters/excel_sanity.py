@@ -122,7 +122,7 @@ class ExcelSanityExporter(Exporter):
         # These property assignments trigger calculations:
         scratch_scores = series.series_scores_scratch.final()
         handicap_scores = series.series_scores_handicap.final()
-        df_races_basic = series.df_races.copy()
+        df_races_basic = series.races.scratch.df_core.copy()
         df_races_scratch_scored = scratch_scores.df_races_scored.copy()
         df_races_handicap_scored = handicap_scores.df_races_scored.copy()
 

@@ -135,14 +135,9 @@ class SeriesScorer:
 
         # --------------------------------------------------------------
         # Compute discard order per competitor per division
-        logger.warning(
-            'FIXME: Check this DNE thing. Do I need to check registered.')
+        # Note: DNE = "Disqualified, Not Excludable"... cannot discard!
         mask_discard_candidates = (df_races_scored[Col.SCORING_CODE].ne("DNE")
                                    | df_races_scored[Col.SCORING_CODE].isna())
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_races_scored \t= \n{df_races_scored}')
-        #     logger.debug(
-        #         f'mask_discard_candidates \t= \n{mask_discard_candidates}')
 
         # Rank scores descending per competitor/division
         df_races_scored["_point_rank"] = (
@@ -217,15 +212,11 @@ class SeriesScorer:
             group_cols)[points_col].sum().reindex(total_points.index))
         # So we can copy across some key values:
         fleet_by_group = (
-            df_races_scored
-            .groupby(group_cols)[Col.FLEET] # 
-            .first()
-        )
+            df_races_scored.groupby(group_cols)[Col.FLEET]  # 
+            .first())
         registered_by_group = (
-            df_races_scored
-            .groupby(group_cols)[Col.REGISTERED] # 
-            .first()
-        )
+            df_races_scored.groupby(group_cols)[Col.REGISTERED]  # 
+            .first())
         # ==============================================================
         # logger.debug(f'n_races    \t= \n{n_races}')
         # logger.debug(f'n_discards \t= \n{n_discards}')
@@ -250,8 +241,8 @@ class SeriesScorer:
 
 
         # Debug column:
-        df_n_race_scores["_discarded_count"] = (n_races - df_n_race_scores[
-            a81_tie_break_col].apply(len))
+        df_n_race_scores["_discarded_count"] = (
+            n_races - df_n_race_scores[a81_tie_break_col].apply(len))
         # ==============================================================
         # Rank by net points + tie-breaks
         rank_group_cols = [Col.DIVISION_TYPE, Col.DIVISION]
@@ -267,8 +258,7 @@ class SeriesScorer:
 
         df_n_races = df_n_races.sort_values(
             by=[Col.DIVISION_TYPE, Col.DIVISION, Col.ID],
-            ascending=[True, True, True]
-        )
+            ascending=[True, True, True])
 
         # NOTE: Sometimes? this breaks on empty tuples or pd.NA or NaN in tuples??.  They must all be float("inf") instead!
         # Get rank from tuple:
