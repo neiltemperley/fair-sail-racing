@@ -133,11 +133,8 @@ class CompetitorData:
         """
         Returns df_races reduced to data required for placings
         with all divisions added and fleet sizes and teams attached.
-        Works when df_races has a multi-index [RACE_NO, ID].
-        Returned races dataframe is NOT multi-index.
         
         competitor_data = CompetitorData.from_dataframe(df_competitors)
-
         # df_races with multi-index [RACE_NO, ID]
         df_races_long = competitor_data.races_placing_with_divisions(df_races)
 
@@ -146,9 +143,6 @@ class CompetitorData:
         :param df_races: multi-index, validated without division data.
         :returns: single index, all races with division data ready for placing calcs.
         """
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_races: \t= \n{df_races:}')
-
         # Reset index to make RACE_NO and ID columns
         df_races_reset = df_races.reset_index()
 
@@ -198,12 +192,6 @@ class CompetitorData:
             #     division=lambda d: d[Col.DIVISION].astype(str).str.strip(),
             # )
         )
-
-        # Restore multi-index [RACE_NO, ID]
-        # df_races_divs.set_index([Col.RACE_NO, Col.ID],
-        #                         inplace=True,
-        #                         drop=False)
-
 
         # Merge fleet sizes and lose multi-index:
         df_races_placing_core = (

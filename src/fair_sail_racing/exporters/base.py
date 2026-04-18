@@ -73,53 +73,31 @@ class Exporter:
             ctx.styler.set_table_attributes(table_attributes)
         return ctx.df, ctx.styler
 
-    def score(
+    def score_DEPRECATED(
         self,
         series: Series,
-        table_spec: HtmlTableSpec,
+        fleet: FleetType,
     ) -> tuple[pd.DataFrame, pd.DataFrame]:
-        """Score the series.
+        """Score the series and 
 
         :param series: 
         :param table_spec: 
-        :returns: 
+        :returns: scores and annotated races dataframe with all divisions
 
         """
-        fleet = table_spec.fleet
-        # (scratch_scores, handicap_scores,
-        #  df_races_annotated, df_table_series) = series.score_series()
+        series_results = series.results.handicap if fleet is FleetType.HANDICAP else series.results.scratch
+        df_scores = series_results.final.df_scores
+        df_races_scored = series_results.final.df_races_scored
+
         df_test = series.series_scores_scratch.df_all_progressive_scores
 
-        # dfz = series.series_scores_scratch.final().df_races_scored
-        # dfa = pd.DataFrame(dfz.groupby([Col.DIVISION, Col.DIVISION_TYPE]))
-        # groups = dfz.groupby([Col.DIVISION_TYPE, Col.DIVISION])
-        # df_group = groups.get_group(("Division: Fleet", "All"))
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'dfa \t= \n{df_group}')
-
-        if fleet is FleetType.HANDICAP:
-            df_scores = series.series_scores_handicap.final().df_scores
-            df_races_scored = series.series_scores_handicap.final(
-            ).df_races_scored
-        else:
-            df_scores = series.series_scores_scratch.final().df_scores
-            df_races_scored = series.series_scores_scratch.final(
-            ).df_races_scored
-
-        logger.warning('FIXME: Hardwired to "Fleet" division.')
-        groups = df_races_scored.groupby([Col.DIVISION_TYPE, Col.DIVISION])
-        df_races_scored = pd.DataFrame(
-            groups.get_group(("Division: Fleet", "All")))
+        # logger.warning('FIXME: Hardwired to "Fleet" division.')
+        # groups = df_races_scored.groupby([Col.DIVISION_TYPE, Col.DIVISION])
+        # df_races_scored = pd.DataFrame(
+        #     groups.get_group(("Division: Fleet", "All")))
 
         df_races_annotated = self.add_compact_points_column(df_races_scored,
                                                             fleet=fleet)
-
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(
-        #         f'Handicap? = {fleet is FleetType.HANDICAP}; df_races_annotated \t= \n{df_races_annotated}'
-        #     )
-        # logger.warning('FIXME: Remove PDB!')
-        # import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
 
         return df_scores, df_races_annotated
 

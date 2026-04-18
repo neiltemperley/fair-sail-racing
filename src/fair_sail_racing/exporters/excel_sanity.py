@@ -120,8 +120,8 @@ class ExcelSanityExporter(Exporter):
         path = self._path(f"{self.filename}")
         # scratch_scores, handicap_scores, df_races_annotated = series.score_series() # yapf: disable
         # These property assignments trigger calculations:
-        scratch_scores = series.series_scores_scratch.final()
-        handicap_scores = series.series_scores_handicap.final()
+        scratch_scores = series.results.scratch.final
+        handicap_scores = series.results.handicap.final
         df_races_basic = series.races.scratch.df_core.copy()
         df_races_scratch_scored = scratch_scores.df_races_scored.copy()
         df_races_handicap_scored = handicap_scores.df_races_scored.copy()

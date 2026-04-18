@@ -318,12 +318,7 @@ class CompetitorsSheet(Sheet):
                                               workbook_name=self.workbook_name,
                                               sheet_name=self.sheet_name)
         self.validate_ID(df_validated)  # double check!
-
-        logger.warning('FIXME: Tidy later. Maybe move?')
-        df_validated["Division: Fleet"] = pd.NA
         mask = (df_validated[Col.REGISTERED] == True)  # Note: NA == False
-        df_validated.loc[mask, "Division: Fleet"] = "All"
-
         # Map yardsticks to competitors:
         if self.yardsticks:
             yardstick_map = (self.yardsticks.df_validated.set_index(

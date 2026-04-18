@@ -55,7 +55,7 @@ class Col(StrEnum):
     ISSUE = "Issue"  # error reporting column.
     RACE_NO = "Race No"
     RACE_COUNT = "Race Count"
-    FLEET = "Fleet"  # FleetType
+    FLEET = "Division: Fleet"  # FleetType
     # MEMBER = "Member"
     # --------------------------------------------------------------
     # Fitting Results
@@ -189,8 +189,8 @@ class Col(StrEnum):
     RACE_GROUP = "Race"  # FIXME: Not sure if needed.
     # --------------------------------------------------------------
     # Internal Multi-index Column Level Names:
-    GROUP = "Group"  # multi-index parent level name
-    FIELD = "Field"  # multi-index lowest level name
+    GROUP = "GROUP"  # multi-index parent level name
+    FIELD = "FIELD"  # multi-index lowest level name
     # --------------------------------------------------------------
     GROUPING = "Grouping"  # Unique column name, e.g. Team: Club
     GROUP_TYPE = "GroupType"  # e.g. GroupType.TEAM, GroupType.DIVISION

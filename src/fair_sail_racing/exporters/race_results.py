@@ -22,6 +22,7 @@ from .html_tables import (HTML_TABLES, Col, HtmlTableSpec, apply_column_kinds,
 from .styling.context import StylerContext
 from .styling.rules import (apply_discards, apply_formatters,
                             apply_race_positions)
+from .series_view import SeriesView, build_series_views
 
 # from fair_sail_racing.excel.specs.discards import DISCARDS
 
@@ -186,14 +187,17 @@ class HTMLRaceResultsExporter(Exporter):
         super().__post_init__()  # ensure output_dir exists
         self.env = Environment(loader=FileSystemLoader(self.template_dir))
 
-    def export(
+    def export_division(
         self,
         series: Series,
+        series_view_name: str,
+        df_display: pd.DataFrame,
         table_key: str = "scratch_points",
         is_copy_to_excel: bool = False,
     ) -> Path:
         """Render series results to HTML and return the output path.
         :param series:
+        :param table_key: determines table columns
         :param is_copy_to_excel: True then save diagnostic copy of html table.
         :returns: path to output file
         """
@@ -204,10 +208,10 @@ class HTMLRaceResultsExporter(Exporter):
         fleet: FleetType = HTML_TABLES[table_key].fleet
         html_head_extra = html_provenance(__distribution_name__)
         # --------------------------------------------------------------
-        logger.debug(f'self.filename \t= {self.filename}')
+        logger.debug(f'filename \t= {series_view_name}_{self.filename}')
         # --------------------------------------------------------------
         table_spec = HTML_TABLES[table_key]
-        df_display = self.build_canonical_display_frame(series, table_spec)
+        # df_display = self.build_canonical_display_frame(series, table_spec)
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_display \t= \n{df_display}')
         # logger.warning('FIXME: Remove PDB!')
@@ -233,7 +237,7 @@ class HTMLRaceResultsExporter(Exporter):
         # ==============================================================
         if is_copy_to_excel:
             df_display = df_display.copy()  # don't trash styler.
-            path_temp: Path = self._path(f"{self.filename}")
+            path_temp: Path = self._path(f"{series_view_name}_{self.filename}")
             tmp_path = path_temp.with_name(f"z{path_temp.stem}-tmp.xlsx")
             # Must convert to object before making blanks:
             df_display = df_display.astype(object).fillna("")
@@ -271,12 +275,36 @@ class HTMLRaceResultsExporter(Exporter):
             # # + "* NC means Not Counted and is treated like DNC.  Raced but not included in this series calculation."
         )
         # --------------------------------------------------------------
-        path: Path = self._path(f"{self.filename}")
+        path: Path = self._path(f"{series_view_name}_{self.filename}")
         path.write_text(html, encoding="utf-8")
         # ==============================================================
         return path
 
-    def build_canonical_display_frame(self, series: Series,
+    def export(
+        self,
+        series: Series,
+        table_key: str = "scratch_points",
+        is_copy_to_excel: bool = False,
+    ) -> None:
+        """Render series results to HTML and return the output path.
+        :param series:
+        :param table_key: determines table columns
+        :param is_copy_to_excel: True then save diagnostic copy of html table.
+        :returns: path to output file
+        """
+        # (find-file "./html_templates/series_race_results-template.html")
+        # --------------------------------------------------------------
+        table_spec = HTML_TABLES[table_key]
+        fleet=table_spec.fleet
+        series_views: list[SeriesView] = build_series_views(series, fleet)
+        for series_view in series_views:
+            df_display = series_view.build_canonical_display_frame(
+                                                          table_spec=table_spec)
+            path = self.export_division(series, series_view.name,
+                                        df_display, table_key, is_copy_to_excel)
+        return
+
+    def build_canonical_display_frame_OLD(self, series: Series,
                             table_spec: HtmlTableSpec) -> pd.DataFrame:
         """
         Series results for boats (not groups)
@@ -291,7 +319,7 @@ class HTMLRaceResultsExporter(Exporter):
         """
         fleet = table_spec.fleet
 
-        df_scores, df_races = self.score(series, table_spec)
+        df_scores, df_races = self.score_DEPRECATED(series, fleet)
         # from ..utils import FleetType
         # if table_spec.fleet == FleetType.HANDICAP:
         #     with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable

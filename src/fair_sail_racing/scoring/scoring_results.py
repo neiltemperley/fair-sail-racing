@@ -6,6 +6,7 @@ import sys
 from dataclasses import dataclass, field
 
 import pandas as pd
+from fair_sail_racing.race_results import RaceResults
 from fair_sail_racing.utils import FleetType
 
 from ..columns.canonical import Col
@@ -85,6 +86,7 @@ class ScoreResults:
     def get(self, n_races: int) -> ProgressiveScoreStep:
         return self._steps[n_races]
 
+    @property
     def final(self) -> ProgressiveScoreStep:
         if not self._steps:
             raise ValueError("No score steps available!")
@@ -99,6 +101,7 @@ class SeriesResults:
     """
     Usage: final_scratch = seriesresults.scratch.final()
     """
+    # races: RaceResults
     scratch: ScoreResults
     handicap: ScoreResults
     df_event_results: pd.DataFrame  # end-of-series performance

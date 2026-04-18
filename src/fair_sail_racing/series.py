@@ -137,7 +137,7 @@ class Series:
         # for Divisions and Teams
         self.df_group_memberships: pd.DataFrame = self.competitors.group_tracker.to_dataframe(self.df_competitors)
 
-        # Container for scratch and handicap races dataframes:
+        # Empty container for scratch and handicap races dataframes:
         self.races = RaceResults()
 
         # Multi-index DataFrame of validated races (no division-related data):
@@ -150,14 +150,9 @@ class Series:
                     self.handicap_settings.df_validated[Col.HANDICAP_BLENDING_BALANCE].iloc[0])),
             fleet=FleetType.HANDICAP)
 
-
-        # df_races core data only for placings.
-        # Widened with division/team membership counts etc.
-        # This is ready for placing [triggered by @property calls].
-        self.df_races_placing_core = competitor_data.races_placing_with_divisions(
-            self.races.scratch.df_core, fleet=FleetType.SCRATCH)
-        self.races.scratch.set_placing(self.df_races_placing_core)
-
+        # Races ready for placing; widened with division/team membership counts etc.
+        self.races.scratch.set_placing(competitor_data.races_placing_with_divisions(
+             self.races.scratch.df_core, fleet=FleetType.SCRATCH))
         self.races.handicap.set_placing(competitor_data.races_placing_with_divisions(
             self.races.handicap.df_core, fleet=FleetType.HANDICAP))
 
@@ -295,11 +290,10 @@ class Series:
     #     )
 
 
-
-
-
-    def compute_races_placings(self):
-        """Compute placings using cacheing."""
+    @property
+    def race_results(self) -> RaceResults:
+        """Compute placings using cacheing.
+        Results in self.races are ready for series scoring."""
         if self.races.scratch.df_scoring is None:
             df_scratch = RacePlacings.compute_race_placings_and_rank(
                 self.races.scratch.df_placing,
@@ -317,13 +311,27 @@ class Series:
         return self.races
 
     @cached_property
+    def results(self) -> SeriesResults:
+        """Calculate and cache results.
+        Called by @property values based on elements of SeriesResults()
+        :returns: Complete scoring results.
+        """
+        # Note: Ref to self.races_placed triggers placing calc.
+        sr_scratch = SeriesScorer.compute_series_scores(self, self.race_results.scratch.df_scoring, fleet=FleetType.SCRATCH)
+        sr_handicap = SeriesScorer.compute_series_scores(self, self.race_results.handicap.df_scoring, fleet=FleetType.HANDICAP)
+        srs = SeriesResults(sr_scratch, sr_handicap, pd.DataFrame(), pd.DataFrame())
+        return srs
+
+
+    @cached_property
     def _score_series_results(self) -> SeriesResults:
         """Calculate and cache results.
         Called by @property values based on elements of SeriesResults()
         :returns: Complete scoring results.
         """
+        logger.warning('FIXME: DEPRECATED')
         # Does placings
-        races = self.compute_races_placings()
+        races = self.race_results
         sr_scratch = SeriesScorer.compute_series_scores(self, races.scratch.df_scoring, fleet=FleetType.SCRATCH)
         sr_handicap = SeriesScorer.compute_series_scores(self, races.handicap.df_scoring, fleet=FleetType.HANDICAP)
         srs = SeriesResults(sr_scratch, sr_handicap, pd.DataFrame(), pd.DataFrame())
@@ -334,6 +342,7 @@ class Series:
         """This triggers series calc or uses the cache
         To force recalc preceed with self.clear_cache()
         """
+        logger.warning('FIXME: DEPRECATED')
         return self._score_series_results.scratch
 
     @property
@@ -341,6 +350,7 @@ class Series:
         """This triggers series calc or uses the cache
         To force recalc preceed with self.clear_cache()
         """
+        logger.warning('FIXME: DEPRECATED')
         return self._score_series_results.handicap
 
 
