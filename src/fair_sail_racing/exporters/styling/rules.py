@@ -6,11 +6,10 @@ import re
 import sys
 from typing import Callable, Hashable, Optional
 
-import numpy as np
 import pandas as pd
 
-from ...columns.canonical import Col  # , ColumnKey, ColumnKind, canonical
-from ...columns.html import HTML_COLUMN_SPECS, ColumnSpec, html_colspec
+from ...columns.canonical import Col, Lvl
+from ...columns.column_spec import COLUMN_SPECS, ColumnSpec, html_colspec
 from ...columns.semantic import SemanticCol, canonical
 from .context import StylerContext
 
@@ -57,8 +56,11 @@ def select_rank(ctx: StylerContext, race: str, placing):
     # logger.debug(f'key  \t= {key}')
     # logger.debug(f'race \t= {race}')
     # logger.debug(f'ctx.df.columns \t= \n{ctx.df.columns}')
-    numeric = pd.to_numeric(
-        ctx.df[key], errors="coerce")  # safely converts to numbers, NA → NaN
+    col = ctx.df.get(key)
+    if col is None:
+        return pd.Series(False, index=ctx.df.index)
+    # safely converts to numbers, NA → NaN
+    numeric = pd.to_numeric(col, errors="coerce")
     mask = (numeric == placing)  # NaN compared to anything is False
     return mask
 
@@ -91,7 +93,7 @@ def per_race_mask(ctx: StylerContext,
     """
     df_mask = pd.DataFrame(False, index=ctx.df.index, columns=ctx.df.columns)
 
-    all_groups = ctx.df.columns.get_level_values(Col.GROUP)
+    all_groups = ctx.df.columns.get_level_values(Lvl.GROUP)
 
     pattern = re.compile(RACE_AND_SERIES_PATTERN)
 
@@ -167,15 +169,14 @@ def apply_formatters(ctx: StylerContext) -> None:
     :param ctx: context variables.
     :returns: N/A
     """
-    all_cols: list[Col] = ((ctx.table_spec.competitor_cols or []) +
+    all_cols: list[Col] = ((ctx.table_spec.series_cols_lhs or []) +  #
+                           (ctx.table_spec.competitor_cols or []) +
                            (ctx.table_spec.race_cols or []) +
-                           (ctx.table_spec.series_cols or []))
-    label_specs: list[ColumnSpec] = [
-        HTML_COLUMN_SPECS[col] for col in all_cols
-    ]
+                           (ctx.table_spec.series_cols_rhs or []))
+    label_specs: list[ColumnSpec] = [COLUMN_SPECS[col] for col in all_cols]
     # Used to protect "Series" Groups from accidentally being hidden:
     if "Group" in ctx.df.columns.names:
-        mask_series = ctx.df.columns.get_level_values("Group") == "Series"
+        mask_series = ctx.df.columns.get_level_values("Group") == Grp.SERIES
     else:
         mask_series = pd.Series(False, index=ctx.df.columns)
 
@@ -234,7 +235,7 @@ def apply_discards(ctx: StylerContext) -> None:
             #                             fleet=table_spec.fleet)],
             # HTML_COLUMN_SPECS[canonical(SemanticCol.CORRECTED_RACE_POINTS,
             #                             fleet=table_spec.fleet)],
-            HTML_COLUMN_SPECS[canonical(SemanticCol.POINTS_RACE_COMPACT,
+            COLUMN_SPECS[canonical(SemanticCol.POINTS_RACE_COMPACT,
                                         fleet=ctx.table_spec.fleet)],
             # HTML_COLUMN_SPECS[canonical(Col.ELAPSED_TIME)],
         ]
@@ -248,7 +249,7 @@ def apply_discards(ctx: StylerContext) -> None:
             # logger.debug(
             #     f"Looking for display_name = {label_spec.display_name}")
             # logger.debug(
-            #     f"Available FIELD values = {set(df.columns.get_level_values(Col.FIELD))}"
+            #     f"Available FIELD values = {set(df.columns.get_level_values(Level.FIELD))}"
             # )
             mask_label = match_last_level_columns(ctx.df, label_spec)
             df_mask_label = pd.DataFrame([mask_label] * len(ctx.df), index=ctx.df.index, columns=ctx.df.columns)

@@ -9,7 +9,7 @@ import pandas as pd
 from fair_sail_racing import __distribution_name__
 from jinja2 import Environment, FileSystemLoader, Template
 
-from ..columns.html import HTML_COLUMN_SPECS
+from ..columns.column_spec import COLUMN_SPECS
 from ..series import Series
 from ..utils import format_time
 from .base import Exporter
@@ -117,9 +117,9 @@ class SignOnOffSheetExporter(Exporter):
         # registered_cols: list[str] = [c for c, _ in competitor_colspecs.items()]
         reg_competitor_cols = (Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW,
                                Col.CLUB)
-        competitor_group = HTML_COLUMN_SPECS[Col.BOAT_NAME].group
+        competitor_group = COLUMN_SPECS[Col.BOAT_NAME].group
         signing_cols = (Col.SIGN_ON, Col.SIGN_OFF)
-        signing_group = HTML_COLUMN_SPECS[Col.SIGN_ON].group
+        signing_group = COLUMN_SPECS[Col.SIGN_ON].group
         # Safely select columns from Multi-index dataframe:
         df_display = df_registered.loc[:, list(reg_competitor_cols)]
         df_display = df_display.reset_index().drop(columns=[Col.ID])

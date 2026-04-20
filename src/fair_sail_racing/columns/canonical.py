@@ -43,6 +43,28 @@ UNKNOWN_CLASS = "Unknown"
 
 
 @unique
+class Lvl(StrEnum):
+    """Multi-index DataFrame column level names. NOT column headings."""
+    GROUP = "GROUP"  # multi-index parent level name
+    RACE = "RACE"
+    FIELD = "FIELD"  # multi-index lowest level name
+
+
+@unique
+class Grp(StrEnum):
+    # Column headings for group for output:
+    # DataFrame Columns may be 3-level or 2-level:
+    COMPETITOR = "Competitor"  # 3-level e.g. (Grp.COMPETITOR, pd.NA, "Sail No")
+    SERIES = "Series"
+    RACE = "Race"  # 3-level e.g. (Grp.RACE, 1, "Elapsed Time")
+    EVENT = "Event"
+    # --------------------------------------------------------------
+    # DEPRECATED
+    #GROUPING = "Grouping"  # Unique column name, e.g. Team: Club
+    #GROUP_TYPE = "GroupType"  # e.g. GroupType.TEAM, GroupType.DIVISION
+
+
+@unique
 class Col(StrEnum):
     """Unique identifiers for all DataFrame column types.
     These are also the canonical column names that appear in DataFrames and diagnostic Excel workbooks.
@@ -182,18 +204,6 @@ class Col(StrEnum):
     # Stats
     HANDICAP_CHANGE = "Handicap Change"
     # --------------------------------------------------------------
-    # Internal
-    # Grouped columns for output:
-    COMPETITOR_GROUP = "Competitor"
-    SERIES_GROUP = "Series"
-    RACE_GROUP = "Race"  # FIXME: Not sure if needed.
-    # --------------------------------------------------------------
-    # Internal Multi-index Column Level Names:
-    GROUP = "GROUP"  # multi-index parent level name
-    FIELD = "FIELD"  # multi-index lowest level name
-    # --------------------------------------------------------------
-    GROUPING = "Grouping"  # Unique column name, e.g. Team: Club
-    GROUP_TYPE = "GroupType"  # e.g. GroupType.TEAM, GroupType.DIVISION
 
     DIVISION_TYPE = "Div. Type"
     DIVISION = "Div."

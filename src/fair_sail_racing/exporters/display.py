@@ -4,7 +4,7 @@ import sys
 
 import pandas as pd
 
-from ..columns.html import rename_canonical_to_display, rename_labels
+from ..columns.column_spec import rename_canonical_to_display, rename_labels
 
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
@@ -34,9 +34,10 @@ def rename_for_display(
 
     :returns:
     """
-    all_cols = ((table_spec.competitor_cols or []) +
+    all_cols = ((table_spec.series_cols_lhs or []) +  #
+                (table_spec.competitor_cols or []) +
                 (table_spec.race_cols or []) +  #
-                (table_spec.series_cols or []))
+                (table_spec.series_cols_rhs or []))
 
     rename_map = rename_canonical_to_display(all_cols)
 

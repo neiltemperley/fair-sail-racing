@@ -1,14 +1,14 @@
 import logging
 import sys
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 
 import pandas as pd
-from functools import cached_property
 
 from .columns.canonical import Col
-from .columns.semantic import SemanticCol, canonical
-from .ema_handicap import HandicapModel
+from .competitors.competitor_data import CompetitorData
+from .ema_handicap import HandicapModel, ProgressiveEMAHandicap
 from .excel.models.competitors import CompetitorsSheet
 from .excel.models.event import EventSheet
 from .excel.models.handicap_settings import HandicapSettingsSheet
@@ -21,17 +21,12 @@ from .excel.specs.race import RACE
 from .excel.specs.settings import HANDICAP_SETTINGS, SCRATCH_SETTINGS
 from .excel.specs.yardsticks import YARDSTICKS
 from .excel.workbook import ExcelWorkbook
-from .group_spec import GroupType
 from .placing.engine import RacePlacings
+from .race_results import RaceResults
 from .runcontext import RunContext
 from .scoring.engine import SeriesScorer
-from .scoring.scoring_results import ProgressiveScoreStep, ScoreResults, SeriesResults
-from .placing.placing_results import PlacingResults
-
-from .utils import FleetType, order_columns, race_cols_order
-from .competitors.competitor_data import CompetitorData
-from .ema_handicap import ProgressiveEMAHandicap
-from .race_results import RaceResults, RacesData
+from .scoring.scoring_results import ScoreResults, SeriesResults
+from .utils import FleetType
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -135,7 +130,7 @@ class Series:
         #
         self.df_competitors = self.competitors.df_validated
         # for Divisions and Teams
-        self.df_group_memberships: pd.DataFrame = self.competitors.group_tracker.to_dataframe(self.df_competitors)
+        # self.df_group_memberships: pd.DataFrame = self.competitors.group_tracker.to_dataframe(self.df_competitors)
 
         # Empty container for scratch and handicap races dataframes:
         self.races = RaceResults()

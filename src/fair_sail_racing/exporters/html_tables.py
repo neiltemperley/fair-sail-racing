@@ -6,7 +6,7 @@ import logging
 import re
 import sys
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from importlib.metadata import PackageNotFoundError, metadata
 from typing import cast
@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 
 from ..columns.canonical import Col  # , ColumnKey, ColumnKind, canonical
-from ..columns.html import ColumnSpec
+from ..columns.column_spec import ColumnSpec
 from ..columns.semantic import SemanticCol, canonical
 from ..exporters.footnotes import Footnotes
 from ..utils import FleetType
@@ -69,7 +69,7 @@ def match_labels(labels: pd.Index, spec: ColumnSpec) -> np.ndarray:
         mask &= (leaf.to_numpy() == spec.display_name)
 
     # Match parent group using regex
-    # if spec.group == "_Race" and parent is not None:
+    # if spec.group == Level.RACE and parent is not None:
     if parent is not None:
         regex = re.compile(RACE_AND_SERIES_PATTERN)
         # Vectorized match using str.match
@@ -78,49 +78,49 @@ def match_labels(labels: pd.Index, spec: ColumnSpec) -> np.ndarray:
     return mask
 
 
-def match_labels_OLD1(labels: pd.Index, spec: ColumnSpec) -> np.ndarray:
-    """
-    Vectorized mask for Index or MultiIndex.
-    - parent_group_pattern matches the parent of the leaf (label_str[-2])
-    - display_name matches the leaf (label_str[-1])
-    Returns a boolean numpy array.
-    Usage: match_labels(df.index, ...) OR match_labels(df.columns, ...)
-    Works on multi-index columns ("Race", "R1", "Elapsed Time")
-    OR rows ("Race Chaos")
-    :param labels: column or row headers.
-    :param spec: specification for display names and groups. 
-    """
-    if isinstance(labels, pd.MultiIndex):
-        # Convert MultiIndex to a DataFrame of strings
-        df = labels.to_frame(index=False).astype(str)
-        # Leaf = last column
-        leaf = df.iloc[:, -1].to_numpy()
-        # Parent = second-to-last column if exists, else None
-        parent = df.iloc[:, -2].to_numpy() if df.shape[1] > 1 else None
-    else:
-        # Single-level Index
-        leaf = labels.astype(str).to_numpy()
-        parent = None
+# def match_labels_OLD1(labels: pd.Index, spec: ColumnSpec) -> np.ndarray:
+#     """
+#     Vectorized mask for Index or MultiIndex.
+#     - parent_group_pattern matches the parent of the leaf (label_str[-2])
+#     - display_name matches the leaf (label_str[-1])
+#     Returns a boolean numpy array.
+#     Usage: match_labels(df.index, ...) OR match_labels(df.columns, ...)
+#     Works on multi-index columns ("Race", "R1", "Elapsed Time")
+#     OR rows ("Race Chaos")
+#     :param labels: column or row headers.
+#     :param spec: specification for display names and groups.
+#     """
+#     if isinstance(labels, pd.MultiIndex):
+#         # Convert MultiIndex to a DataFrame of strings
+#         df = labels.to_frame(index=False).astype(str)
+#         # Leaf = last column
+#         leaf = df.iloc[:, -1].to_numpy()
+#         # Parent = second-to-last column if exists, else None
+#         parent = df.iloc[:, -2].to_numpy() if df.shape[1] > 1 else None
+#     else:
+#         # Single-level Index
+#         leaf = labels.astype(str).to_numpy()
+#         parent = None
 
-    # Start mask with all True
-    mask = np.ones(len(labels), dtype=bool)
+#     # Start mask with all True
+#     mask = np.ones(len(labels), dtype=bool)
 
-    # Apply leaf match
-    if spec.display_name is not None:
-        mask &= leaf == spec.display_name
+#     # Apply leaf match
+#     if spec.display_name is not None:
+#         mask &= leaf == spec.display_name
 
-    # Apply parent group regex match
-    if spec.group == "_Race":
-        # if spec.parent_group_pattern and parent is not None:
-        #regex = re.compile(spec.parent_group_pattern)
-        regex = re.compile(RACE_AND_SERIES_PATTERN)
-        # vectorized_match = np.array([bool(regex.match(x))
-        #                              for x in parent])  # pyright: ignore
-        # mask &= vectorized_match
-        mask &= parent.str.match(regex).to_numpy()  # pyright: ignore
+#     # Apply parent group regex match
+#     if spec.group == Level.RACE:
+#         # if spec.parent_group_pattern and parent is not None:
+#         #regex = re.compile(spec.parent_group_pattern)
+#         regex = re.compile(RACE_AND_SERIES_PATTERN)
+#         # vectorized_match = np.array([bool(regex.match(x))
+#         #                              for x in parent])  # pyright: ignore
+#         # mask &= vectorized_match
+#         mask &= parent.str.match(regex).to_numpy()  # pyright: ignore
 
-        # logger.debug(f'labels \t= \n{labels}')
-    return mask
+#         # logger.debug(f'labels \t= \n{labels}')
+#     return mask
 
 
 def html_provenance(package_name: str, *, include_git: bool = True) -> str:
@@ -278,13 +278,21 @@ TABLE_STYLES: list[dict] = [
 ]
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class HtmlTableSpec:
-    """Define an HTML Table contents."""
+    """Define an HTML Table contents.
+    Column order is series_cols_lhs + competitor_cols + N races of race_cols + series_cols_rhs
+    Note that series_cols_rhs etc are canconical names.
+     A typical final table for display is multi-index with 2-levels, (Lvl.GROUP, Lvl.FIELD), e.g. ("R1", "Elapsed Time")
+     In a multi-index column dataframe they are Lvl.FIELD names.
+    """
     fleet: FleetType
+    series_cols_lhs: list[Col] = field(
+        default_factory=list)  # First columns on table's LHS
     competitor_cols: list[Col] | None = None
     race_cols: list[Col] | None = None
-    series_cols: list[Col] | None = None
+    series_cols_rhs: list[Col] = field(
+        default_factory=list)  # Final columns in table.
     caption: str | None = None
     footnote: Footnotes = Footnotes()
     is_no_display_cols: bool = False
@@ -300,32 +308,47 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
                   competitor_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.CLUB],
                   caption="Sign On/Off",
     ),
-   "scratch_club_med_detail":
+    "scratch_club_med_detail":
     HtmlTableSpec(fleet=FleetType.SCRATCH,
                   competitor_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.CLUB],
                   race_cols=[#
+                      canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
                       Col.TIME_ELAPSED_HMS,
                       # resolve_col(SemanticCol.RACE_PLACE, fleet=FleetType.SCRATCH),
                       # resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=FleetType.SCRATCH),
                       canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=FleetType.SCRATCH),
-                      canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
                       canonical(SemanticCol.RANK_RACE, fleet=FleetType.SCRATCH),
                   ],
                   caption="Scratch",
     ),
    "scratch_med_detail":
-    HtmlTableSpec(fleet=FleetType.SCRATCH,
+   HtmlTableSpec(fleet=FleetType.SCRATCH,
+                  # series_cols_lhs = [canonical(SemanticCol.RANK_SERIES, fleet=FleetType.SCRATCH)],
+                  # competitor_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.CLUB],
+                  race_cols=[#
+                  #     canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
+                  #     #     # Col.TIME_ELAPSED_HMS,
+                  canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=FleetType.SCRATCH),
+                  # canonical(SemanticCol.RANK_RACE, fleet=FleetType.SCRATCH),
+                  ],
+                  #series_cols_rhs = [canonical(SemanticCol.POINTS_SERIES_NET, fleet=FleetType.SCRATCH)],
+                  caption="Scratch",
+    ),
+   "scratch_med_detail_CORRECT":
+   HtmlTableSpec(fleet=FleetType.SCRATCH,
+                  series_cols_lhs = [canonical(SemanticCol.RANK_SERIES, fleet=FleetType.SCRATCH)],
                   competitor_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW],
                   race_cols=[#
+                      canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
                       Col.TIME_ELAPSED_HMS,
                       # resolve_col(SemanticCol.RACE_PLACE, fleet=FleetType.SCRATCH),
                       # resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=FleetType.SCRATCH),
                       canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=FleetType.SCRATCH),
-                      canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
                       canonical(SemanticCol.RANK_RACE, fleet=FleetType.SCRATCH),
                   ],
+                  series_cols_rhs = [canonical(SemanticCol.POINTS_SERIES_NET, fleet=FleetType.SCRATCH)],
                   caption="Scratch",
-    ),
+                  ),
     "scratch_min_detail":
     HtmlTableSpec(fleet=FleetType.SCRATCH,
                   competitor_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW],
@@ -353,7 +376,7 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
             canonical(SemanticCol.RANK_RACE, fleet=FleetType.HANDICAP),
             canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
         ],
-        series_cols=[canonical(SemanticCol.RANK_SERIES, fleet=FleetType.HANDICAP),],
+        series_cols_rhs=[canonical(SemanticCol.RANK_SERIES, fleet=FleetType.HANDICAP),],
         caption="Handicap",
     ),
     "handicap_club_med_detail":
@@ -408,21 +431,21 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
                       canonical(SemanticCol.RANK_RACE, fleet=FleetType.HANDICAP),
                       canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
                   ],
-                  series_cols=[Col.HANDICAP_POST_SERIES,Col.RISK_APPETITE],
+                  series_cols_rhs=[Col.HANDICAP_POST_SERIES,Col.RISK_APPETITE],
                   caption="Performance",
     ),
     "competitor_analytics_med_detail":
     HtmlTableSpec(fleet=FleetType.HANDICAP,
                   competitor_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW],
                   race_cols=[], # FIXME: SHould be blank
-                  series_cols=[Col.HANDICAP_POST_SERIES_MEAN, Col.HANDICAP_POST_SERIES, Col.RISK_APPETITE],
+                  series_cols_rhs=[Col.HANDICAP_POST_SERIES_MEAN, Col.HANDICAP_POST_SERIES, Col.RISK_APPETITE],
                   caption="Analytics", # window title
     ),
     "race_analytics_med_detail":
     HtmlTableSpec(fleet=FleetType.HANDICAP,
                   competitor_cols=[],
                   race_cols=[Col.RACE_CHAOS, Col.PERFORMANCE_FLEET_RACE],
-                  series_cols=[],
+                  series_cols_rhs=[],
                   caption="Analytics", # window title
     ),
 }                               # yapf: disable

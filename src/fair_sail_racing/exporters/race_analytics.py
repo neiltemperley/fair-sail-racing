@@ -9,7 +9,7 @@ import pandas as pd
 from fair_sail_racing import __distribution_name__
 from jinja2 import Environment, FileSystemLoader, Template
 
-from ..columns.html import HTML_COLUMN_SPECS
+from ..columns.column_spec import COLUMN_SPECS
 from ..series import Series
 from ..utils import FleetType, format_time
 from .base import Exporter

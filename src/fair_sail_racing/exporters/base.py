@@ -7,7 +7,7 @@ from typing import Literal
 import pandas as pd
 from pandas.io.formats.style import Styler
 
-from ..columns.html import HTML_COLUMN_SPECS
+from ..columns.column_spec import COLUMN_SPECS
 from ..columns.semantic import SemanticCol, canonical
 from ..series import Series
 from ..utils import FleetType
@@ -156,7 +156,7 @@ class Exporter:
         """
         assert not df_registered_competitors.empty, "Empty competitors dataframe!"
         race_colspecs = {
-            c: HTML_COLUMN_SPECS[c]
+            c: COLUMN_SPECS[c]
             for c in (table_spec.race_cols or []) if c in df_races.columns
         }
         # competitor_colspecs = {
@@ -224,7 +224,7 @@ class Exporter:
         assert not df_meta.empty, "No matching competitor data found."
         # Convert flat competitor columns to MultiIndex for easy join to races:
         df_meta.columns = pd.MultiIndex.from_tuples(
-            [(Col.COMPETITOR_GROUP, col) for col in df_meta.columns],
+            [(Col.GROUP_COMPETITOR, col) for col in df_meta.columns],
             names=df_pivot.columns.names)
         df_display = df_meta.join(df_pivot, how="left")
         # --------------------------------------------------------------
@@ -254,16 +254,16 @@ class Exporter:
 
         """
         competitor_colspecs = {
-            c: HTML_COLUMN_SPECS[c]
+            c: COLUMN_SPECS[c]
             for c in (table_spec.competitor_cols or [])
             if c in df_competitors.columns
         }
         race_colspecs = {
-            c: HTML_COLUMN_SPECS[c]
+            c: COLUMN_SPECS[c]
             for c in (table_spec.race_cols or []) if c in df_races.columns
         }
         series_colspecs = {
-            c: HTML_COLUMN_SPECS[c]
+            c: COLUMN_SPECS[c]
             for c in (table_spec.series_cols or []) if c in df_series.columns
         } if table_spec.series_cols else {}
 
@@ -279,13 +279,13 @@ class Exporter:
         df_meta_competitor = df_competitors.loc[:, competitor_cols]
         df_meta_series = df_series.loc[:, series_cols]
         # Add Group level multi-index column headers:
-        df_summary.columns = pd.MultiIndex.from_product([[Col.RACE_GROUP],
+        df_summary.columns = pd.MultiIndex.from_product([[Col.GROUP_RACE],
                                                          df_summary.columns])
-        df_meta_series.columns = pd.MultiIndex.from_product([[Col.SERIES_GROUP],
+        df_meta_series.columns = pd.MultiIndex.from_product([[Col.GROUP_SERIES],
                                                              df_meta_series.columns
                                                              ])
         df_meta_competitor.columns = pd.MultiIndex.from_product(
-            [[Col.COMPETITOR_GROUP], df_meta_competitor.columns])
+            [[Col.GROUP_COMPETITOR], df_meta_competitor.columns])
         # --------------------------------------------------------------
         assert df_meta_competitor.index.is_unique, "Non unique index before join."
         assert df_summary.index.is_unique, "Non unique index before join."

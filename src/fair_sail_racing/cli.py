@@ -34,7 +34,7 @@ from fair_sail_racing.exporters.factory import ExporterKind, get_exporter
 from fair_sail_racing.runcontext import RunContext  # config info
 from fair_sail_racing.series import Series
 from fair_sail_racing.utils import SheetWarning, simple_showwarning
-from fair_sail_racing.columns.html import check_duplicates, HTML_COLUMN_SPECS
+from fair_sail_racing.columns.column_spec import check_duplicates, COLUMN_SPECS
 
 #from rich.console import Console
 # sys.path.append(str(Path(__file__).resolve().parents[1]))
@@ -113,7 +113,7 @@ def calc_series(
     #     print(f"⚠ Running with superuser overrides: {run_context}")
 
     # Code safety check:
-    check_duplicates(HTML_COLUMN_SPECS)
+    check_duplicates(COLUMN_SPECS)
     logger.warning('FIXME: Check behaviour when excel file is missing. 2026-03-25 10:31')
     logger.warning('FIXME: Check scratch sheet Discards.  Names.')
 
@@ -143,23 +143,30 @@ def calc_series(
     #     filename=f"{workbook_stem}-Handicap_Results-Max_Detail.html").export(
     #         series, table_key="handicap_max_detail")
     # exit(1)
+    # ==============================================================
     # --------------------------------------------------------------
-    get_exporter(
-        ExporterKind.SIGN_ON_OFF,
-        filename=f"{workbook_stem}-Sign_On_Off_Sheet.html").export(series)
-    # --------------------------------------------------------------
-    get_exporter(
-        ExporterKind.SANITY,
-        filename=f"{workbook_stem}--Internals_Check.xlsx").export(series)
+    # get_exporter(
+    #     ExporterKind.SIGN_ON_OFF,
+    #     filename=f"{workbook_stem}-Sign_On_Off_Sheet.html").export(series)
+    # # --------------------------------------------------------------
+    # get_exporter(
+    #     ExporterKind.SANITY,
+    #     filename=f"{workbook_stem}--Internals_Check.xlsx").export(series)
     # --------------------------------------------------------------
     # Scratch:
     get_exporter(ExporterKind.HTML_RACE_RESULTS,
                  filename=f"{workbook_stem}-Scratch_Results-Med_Detail.html").export(
                      series, table_key="scratch_med_detail")
+
     get_exporter(
         ExporterKind.HTML_RACE_RESULTS,
         filename=f"{workbook_stem}-Scratch_Results-Min_Detail.html").export(
             series, table_key="scratch_min_detail")
+
+    logger.warning('FIXME: Remove PDB!')
+    import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+
+
     # # --------------------------------------------------------------
     # get_exporter(
     #     ExporterKind.HTML_RACE_RESULTS,

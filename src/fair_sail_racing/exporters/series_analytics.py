@@ -9,7 +9,7 @@ import pandas as pd
 from fair_sail_racing import __distribution_name__
 from jinja2 import Environment, FileSystemLoader, Template
 
-from ..columns.html import HTML_COLUMN_SPECS
+from ..columns.column_spec import COLUMN_SPECS
 from ..series import Series
 from ..utils import FleetType, format_time
 from .base import Exporter
@@ -150,7 +150,7 @@ class HTMLSeriesAnalyticsExporter(Exporter):
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_display \t= \n{df_display}')
         # ==============================================================
-        group = HTML_COLUMN_SPECS[Col.HANDICAP_POST_SERIES].group
+        group = COLUMN_SPECS[Col.HANDICAP_POST_SERIES].group
         df_display = df_display.sort_values(by=(group, Col.HANDICAP_POST_SERIES), ascending=[False], na_position='last')
 
         # # Add series summary columns from df_scores
@@ -202,16 +202,16 @@ class HTMLSeriesAnalyticsExporter(Exporter):
 
         """
         competitor_colspecs = {
-            c: HTML_COLUMN_SPECS[c]
+            c: COLUMN_SPECS[c]
             for c in (table_spec.competitor_cols or [])
             if c in df_competitors.columns
         }
         race_colspecs = {
-            c: HTML_COLUMN_SPECS[c]
+            c: COLUMN_SPECS[c]
             for c in (table_spec.race_cols or []) if c in df_races.columns
         }
         series_colspecs = {
-            c: HTML_COLUMN_SPECS[c]
+            c: COLUMN_SPECS[c]
             for c in (table_spec.series_cols or []) if c in df_series.columns
         } if table_spec.series_cols else {}
 
@@ -227,13 +227,13 @@ class HTMLSeriesAnalyticsExporter(Exporter):
         df_meta_competitor = df_competitors.loc[:, competitor_cols]
         df_meta_series = df_series.loc[:, series_cols]
         # Add Group level multi-index column headers:
-        df_summary.columns = pd.MultiIndex.from_product([[Col.RACE_GROUP],
+        df_summary.columns = pd.MultiIndex.from_product([[Col.GROUP_RACE],
                                                          df_summary.columns])
-        df_meta_series.columns = pd.MultiIndex.from_product([[Col.SERIES_GROUP],
+        df_meta_series.columns = pd.MultiIndex.from_product([[Col.GROUP_SERIES],
                                                              df_meta_series.columns
                                                              ])
         df_meta_competitor.columns = pd.MultiIndex.from_product(
-            [[Col.COMPETITOR_GROUP], df_meta_competitor.columns])
+            [[Col.GROUP_COMPETITOR], df_meta_competitor.columns])
         # --------------------------------------------------------------
         assert df_meta_competitor.index.is_unique, "Non unique index before join."
         assert df_summary.index.is_unique, "Non unique index before join."
