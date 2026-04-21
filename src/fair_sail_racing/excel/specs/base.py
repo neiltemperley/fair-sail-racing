@@ -8,11 +8,11 @@ from enum import Enum, auto
 from pprint import pformat
 from typing import TYPE_CHECKING, Callable, Optional, Pattern, Sequence
 
-from ...group_spec import GroupType
+from ...columns.group_spec import GroupType
 
 if TYPE_CHECKING:  # prevent circular reference
     from ...columns.canonical import Col
-    from ...group_spec import GroupType
+    from ...columns.group_spec import GroupType
 
 # ##############################################################
 logger = logging.getLogger(__name__)

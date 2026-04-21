@@ -145,13 +145,13 @@ def calc_series(
     # exit(1)
     # ==============================================================
     # --------------------------------------------------------------
-    # get_exporter(
-    #     ExporterKind.SIGN_ON_OFF,
-    #     filename=f"{workbook_stem}-Sign_On_Off_Sheet.html").export(series)
+    get_exporter(
+        ExporterKind.SIGN_ON_OFF,
+        filename=f"{workbook_stem}-Sign_On_Off_Sheet.html").export(series)
     # # --------------------------------------------------------------
-    # get_exporter(
-    #     ExporterKind.SANITY,
-    #     filename=f"{workbook_stem}--Internals_Check.xlsx").export(series)
+    get_exporter(
+        ExporterKind.SANITY,
+        filename=f"{workbook_stem}--Internals_Check.xlsx").export(series)
     # --------------------------------------------------------------
 
     # get_exporter(

@@ -13,8 +13,8 @@ from ..columns.column_spec import COLUMN_SPECS
 from ..series import Series
 from ..utils import format_time
 from .base import Exporter
-from .html_tables import HTML_TABLES, Col, html_provenance
-
+from .html_tables import HTML_TABLES, html_provenance
+from ..columns.canonical import Col, Lvl, Grp
 # ##############################################################
 logger = logging.getLogger(__name__)
 handler = logging.StreamHandler(sys.stdout)
@@ -117,9 +117,7 @@ class SignOnOffSheetExporter(Exporter):
         # registered_cols: list[str] = [c for c, _ in competitor_colspecs.items()]
         reg_competitor_cols = (Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW,
                                Col.CLUB)
-        competitor_group = COLUMN_SPECS[Col.BOAT_NAME].group
         signing_cols = (Col.SIGN_ON, Col.SIGN_OFF)
-        signing_group = COLUMN_SPECS[Col.SIGN_ON].group
         # Safely select columns from Multi-index dataframe:
         df_display = df_registered.loc[:, list(reg_competitor_cols)]
         df_display = df_display.reset_index().drop(columns=[Col.ID])
@@ -130,14 +128,15 @@ class SignOnOffSheetExporter(Exporter):
         multiindex_tuples = []
         for col in df_display.columns:
             if col in reg_competitor_cols:
-                multiindex_tuples.append((competitor_group, col))
+                multiindex_tuples.append((COLUMN_SPECS[col].group, col))
             elif col in signing_cols:
-                multiindex_tuples.append((signing_group, col))
+                multiindex_tuples.append((COLUMN_SPECS[col].group, col))
             else:
                 multiindex_tuples.append(
                     ("", col))  # optional, for uncategorized columns
         df_display.columns = pd.MultiIndex.from_tuples(
-            multiindex_tuples, names=["Group", "Field"])  # DON'T ALTER THESE!
+            multiindex_tuples, names=[Lvl.GROUP,
+                                      Lvl.FIELD])  # DON'T ALTER THESE!
 
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_display  \t= \n{df_display}')

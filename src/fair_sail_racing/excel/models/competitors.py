@@ -13,7 +13,7 @@ from openpyxl.utils import get_column_letter
 
 from ...columns.canonical import Col, Confidence, YARDSTICK_REFERENCE
 from ...columns.semantic import canonical
-from ...group import GroupTracker
+from ...columns.group import GroupTracker
 from ...utils import create_unique_id_index
 from ..specs.competitors import COMPETITORS
 from ..validation.engine import run_validation

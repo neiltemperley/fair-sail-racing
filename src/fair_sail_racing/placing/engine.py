@@ -2,20 +2,17 @@ from __future__ import annotations
 
 import logging
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import pandas as pd
 
-from ..placing.code_specs import scoring_codes_selection
 from ..columns.canonical import Col
 from ..columns.semantic import SemanticCol, canonical
+from ..placing.code_specs import scoring_codes_selection
 from ..utils import FleetType, order_columns, race_cols_order
 
-from ..group import GroupType
-
-if TYPE_CHECKING:
-    from ..series import Series
+# if TYPE_CHECKING:
 
 # ##############################################################
 logger = logging.getLogger(__name__)

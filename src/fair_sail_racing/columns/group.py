@@ -4,9 +4,8 @@ from dataclasses import dataclass, field
 
 import pandas as pd
 
+from .canonical import Col
 from .group_spec import GroupType
-
-from .columns.canonical import Col
 
 # # ##############################################################
 logger = logging.getLogger(__name__)

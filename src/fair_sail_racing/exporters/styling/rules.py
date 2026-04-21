@@ -8,7 +8,7 @@ from typing import Callable, Hashable, Optional
 
 import pandas as pd
 
-from ...columns.canonical import Col, Lvl, Grp
+from ...columns.canonical import Col, Grp, Lvl
 from ...columns.column_spec import COLUMN_SPECS, ColumnSpec, html_colspec
 from ...columns.semantic import SemanticCol, canonical
 from .context import StylerContext
@@ -143,22 +143,22 @@ def match_last_level_columns(df: pd.DataFrame, spec: ColumnSpec):
     return mask
 
 
-def match_rows(df: pd.DataFrame, spec: ColumnSpec):
-    """
-    Return a boolean mask of rows matching spec.display_name.
-    Works with a single-level row index.
+# def match_rows(df: pd.DataFrame, spec: ColumnSpec):
+#     """
+#     Return a boolean mask of rows matching spec.display_name.
+#     Works with a single-level row index.
 
-    :param df: DataFrame with rows to match
-    :param spec: ColumnSpec with a display_name attribute
-    :returns: Boolean mask (pd.Series of bools) for matching rows
-    """
-    row_labels = df.index.astype(str)  # always safe for single-level index
-    # Informative mask:
-    mask = pd.Series(row_labels == str(spec.display_name), index=df.index)
-    # logger.debug(
-    #     f"Rows matching {spec.display_name}: {mask.sum()} of {len(mask)}")
-    # logger.debug(f'mask \t= \n{mask}')
-    return mask
+#     :param df: DataFrame with rows to match
+#     :param spec: ColumnSpec with a display_name attribute
+#     :returns: Boolean mask (pd.Series of bools) for matching rows
+#     """
+#     row_labels = df.index.astype(str)  # always safe for single-level index
+#     # Informative mask:
+#     mask = pd.Series(row_labels == str(spec.display_name), index=df.index)
+#     # logger.debug(
+#     #     f"Rows matching {spec.display_name}: {mask.sum()} of {len(mask)}")
+#     # logger.debug(f'mask \t= \n{mask}')
+#     return mask
 
 
 def apply_formatters(ctx: StylerContext) -> None:

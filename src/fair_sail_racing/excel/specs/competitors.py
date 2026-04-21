@@ -2,7 +2,7 @@
 import re
 
 from ...columns.canonical import Col
-from ...group_spec import GroupType
+from ...columns.group_spec import GroupType
 from ..normalise import Normalise
 from .base import (
     ColumnSpec,  # , sample_sheet_one_value_help

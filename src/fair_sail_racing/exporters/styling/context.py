@@ -6,7 +6,6 @@ import sys
 from dataclasses import dataclass, field
 from typing import Literal
 
-import numpy as np
 import pandas as pd
 from pandas.io.formats.style import Styler
 
@@ -62,6 +61,30 @@ class StylerContext:
 
     def add_css_class(self, row_mask, col_mask, css_cls: str):
         self.df_td_classes.loc[row_mask, col_mask] += f" {css_cls}"
+
+    @classmethod
+    def from_raw_df(
+        cls,
+        df: pd.DataFrame,
+        table_spec: "HtmlTableSpec",
+        axis: Literal["columns", "rows"],
+        is_discard_brackets: bool = True,
+    ):
+        """Usage: ctx, df_display = StylerContext.from_raw_df(df, table_spec, axis)
+
+        :param cls: 
+        :param df: 
+        :param table_spec: 
+        :param axis: 
+        :returns: StylerContext object and display dataframe.
+
+        """
+        logger.warning('FIXME: No rename here any longer. 2026-04-21 21:09')
+        df_display = df
+        return cls(df_display,
+                   table_spec,
+                   axis,
+                   is_discard_brackets=is_discard_brackets)
 
     @classmethod
     def from_raw_df_renamed(

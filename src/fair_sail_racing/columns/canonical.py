@@ -52,16 +52,13 @@ class Lvl(StrEnum):
 
 @unique
 class Grp(StrEnum):
-    # Column headings for group for output:
-    # DataFrame Columns may be 3-level or 2-level:
+    # Column headings for MultiIndex output:
+    # MultiIndex DataFrame Columns may be 3-level or 2-level:
     COMPETITOR = "Competitor"  # 3-level e.g. (Grp.COMPETITOR, pd.NA, "Sail No")
     SERIES = "Series"
     RACE = "Race"  # 3-level e.g. (Grp.RACE, 1, "Elapsed Time")
     EVENT = "Event"
-    # --------------------------------------------------------------
-    # DEPRECATED
-    #GROUPING = "Grouping"  # Unique column name, e.g. Team: Club
-    #GROUP_TYPE = "GroupType"  # e.g. GroupType.TEAM, GroupType.DIVISION
+    SIGNATURE = "Signature"  # used in Sign On/Off sheet
 
 
 @unique

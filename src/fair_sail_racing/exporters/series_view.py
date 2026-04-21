@@ -325,31 +325,6 @@ class SeriesView:
         return df_races_annotated
 
 
-    # def build_canonical_display_frame_OLD(self,
-    #                                   table_spec: HtmlTableSpec) -> pd.DataFrame:
-    #     """
-    #     Series results for boats
-    #     Assemble full regatta-style DataFrame formatted table with metadata, race data,
-    #     and summary columns.
-    #     NOTE: Columns keep canoncial names where possible.
-    #       No formatting.
-    #     :param series:
-    #     :param table_spec: Use this to get for Group, Name for rank.
-    #     :returns: display DataFrame with mostly canonical column names. All Col.headers are strings.
-    #     """
-    #     df_competitors = self.series.df_competitors.copy()
-    #     # Only display registered competitors:
-    #     df_registered = df_competitors.loc[df_competitors[Col.REGISTERED]]
-    #     df_races = self.df_races.copy()
-    #     # Set index for alignment:
-    #     # Create extra compact column:
-    #     df_races = self.add_compact_points_column(df_races, fleet=self.fleet)
-    #     df_display = self.build_competitors_races_frame(
-    #         df_registered, df_races, table_spec)
-    #     return df_display
-
-
-
 
 def build_series_views(series: Series, fleet: FleetType) -> list[SeriesView]:
     series_results = (

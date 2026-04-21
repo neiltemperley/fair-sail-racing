@@ -3,7 +3,6 @@ import sys
 from dataclasses import dataclass
 from enum import StrEnum
 
-from .columns.canonical import Col
 from typing import Callable, Literal, Optional
 
 # # ##############################################################

@@ -88,21 +88,21 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.HELM:                           ColumnSpec(Grp.COMPETITOR, Col.HELM,        kind="string", css_class="left-align"),
     Col.CREW:                           ColumnSpec(Grp.COMPETITOR, Col.CREW,        kind="string", css_class="left-align"),
     Col.CLUB:                           ColumnSpec(Grp.COMPETITOR, Col.CLUB,        kind="string", css_class="left-align"),
-    Col.SIGN_ON:                        ColumnSpec("Signature", Col.SIGN_ON,      kind="string", css_class="sign-on-off"),
-    Col.SIGN_OFF:                       ColumnSpec("Signature", Col.SIGN_OFF,     kind="string", css_class="sign-on-off"),
     Col.HANDICAP_PRE_SERIES:            ColumnSpec(Grp.COMPETITOR, "Pre-Series Hcp", kind="float", fmt="{:.3f}", css_class="highlight_low"),
     Col.HANDICAP_CONFIDENCE_PRE_SERIES: ColumnSpec(Grp.COMPETITOR, "Pre-Series Hcp Confidence",  kind="string", fmt="{}"),
+    Col.CLASS:                          ColumnSpec(Grp.COMPETITOR, Col.CLASS,      kind="string", fmt="{}"),
+    Col.YARDSTICK:                      ColumnSpec(Grp.COMPETITOR, Col.YARDSTICK,  kind="int",    fmt="{:4d}"),
     # --------------------------------------------------------------
-    Col.CLASS:                          ColumnSpec(Grp.COMPETITOR,      Col.CLASS,      kind="string", fmt="{}"),
-    Col.YARDSTICK:                      ColumnSpec(Grp.COMPETITOR,      Col.YARDSTICK,  kind="int",    fmt="{:4d}"),
+    Col.SIGN_ON:                        ColumnSpec(Grp.SIGNATURE, Col.SIGN_ON,      kind="string", css_class="sign-on-off"),
+    Col.SIGN_OFF:                       ColumnSpec(Grp.SIGNATURE, Col.SIGN_OFF,     kind="string", css_class="sign-on-off"),
     # --------------------------------------------------------------
-    Col.POINTS_SERIES_SCRATCH_NET:  ColumnSpec(Grp.SERIES, "Points",            kind="float", fmt="{:.1f}", css_class="highlight"),
-    Col.POINTS_SERIES_HANDICAP_NET: ColumnSpec(Grp.SERIES, "Hcp Points",        kind="float", fmt="{:.1f}", css_class="highlight"), # FIXME
-    Col.RANK_SERIES_SCRATCH:        ColumnSpec(Grp.SERIES, "Rank",              kind="int",   fmt="{}", css_class="highlight"),
-    Col.RANK_SERIES_HANDICAP:       ColumnSpec(Grp.SERIES, "zHcp Rank",          kind="int",   fmt="{}", css_class="highlight"),
+    Col.POINTS_SERIES_SCRATCH_NET:  ColumnSpec(Grp.SERIES, "Points",               kind="float", fmt="{:.1f}", css_class="highlight"),
+    Col.POINTS_SERIES_HANDICAP_NET: ColumnSpec(Grp.SERIES, "Hcp Points",           kind="float", fmt="{:.1f}", css_class="highlight"), # FIXME
+    Col.RANK_SERIES_SCRATCH:        ColumnSpec(Grp.SERIES, "Rank",                 kind="int",   fmt="{}", css_class="highlight"),
+    Col.RANK_SERIES_HANDICAP:       ColumnSpec(Grp.SERIES, "Hcp Rank",             kind="int",   fmt="{}", css_class="highlight"),
     Col.RACE_CHAOS:                 ColumnSpec(Grp.SERIES, Col.RACE_CHAOS,             kind="float", fmt="{:.3f}", css_class="highlight_low"),
     Col.PERFORMANCE_FLEET_RACE:     ColumnSpec(Grp.SERIES, Col.PERFORMANCE_FLEET_RACE, kind="float", fmt="{:.2f}", css_class="highlight_low"),
-    Col.RISK_APPETITE:              ColumnSpec(Grp.SERIES, Col.RISK_APPETITE, kind="float", fmt="{:.3f}"),
+    Col.RISK_APPETITE:              ColumnSpec(Grp.SERIES, Col.RISK_APPETITE,      kind="float", fmt="{:.3f}"),
     Col.HANDICAP_POST_SERIES:       ColumnSpec(Grp.SERIES, "Post-Series Hcp",      kind="float",  fmt="{:.3f}", css_class="highlight_low"),
     Col.HANDICAP_POST_SERIES_MEAN:  ColumnSpec(Grp.SERIES, "Post-Series Hcp Mean", kind="float",  fmt="{:.3f}"),
 }                               # yapf: disable

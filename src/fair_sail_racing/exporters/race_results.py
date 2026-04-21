@@ -1,12 +1,10 @@
 import logging
-import re
 import sys
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
-import numpy as np
 import pandas as pd
 from fair_sail_racing import __distribution_name__
 from jinja2 import Environment, FileSystemLoader, Template
@@ -21,8 +19,6 @@ from .styling.context import StylerContext
 from .styling.rules import (apply_discards, apply_formatters,
                             apply_race_positions)
 
-# from fair_sail_racing.excel.specs.discards import DISCARDS
-
 # ##############################################################
 logger = logging.getLogger(__name__)
 handler = logging.StreamHandler(sys.stdout)
@@ -35,18 +31,6 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 # Used to detect Race columns for styling:
 # RACE_PATTERN = r"^(R|Race )\d+"  # Matches "R1", "R2", "Race 1", etc.
-
-
-def _format_race_label_TODO(race, race_name_map):
-    """Used to rename race columns for display.
-    :param race: 
-    :param race_name_map: 
-    :returns: 
-
-    """
-    label = f"R{race}"
-    name = race_name_map.get(race)
-    return f"{label}<br>{name}" if name else label
 
 
 def build_race_stats_frame_TODO_MAYBE(
@@ -94,19 +78,19 @@ def build_race_stats_frame_TODO_MAYBE(
     return df_display
 
 
-def get_race_nos(df: pd.DataFrame, pattern: str = r"^R\d+$") -> list[str]:
-    """
-    Extract Col.RACE_NO values from the first level of a pivoted MultiIndex DataFrame.
+# def get_race_nos(df: pd.DataFrame, pattern: str = r"^R\d+$") -> list[str]:
+#     """
+#     Extract Col.RACE_NO values from the first level of a pivoted MultiIndex DataFrame.
 
-    :param df: Pivoted DataFrame with MultiIndex columns (Col.RACE_NO, Metric)
-    :param pattern: Regex pattern to match race column names
-    :return: Sorted list of race numbers
-    """
-    first_level = df.columns.get_level_values(0)
-    race_nos = [
-        str(r) for r in pd.unique(first_level) if re.match(pattern, str(r))
-    ]
-    return sorted(race_nos)
+#     :param df: Pivoted DataFrame with MultiIndex columns (Col.RACE_NO, Metric)
+#     :param pattern: Regex pattern to match race column names
+#     :return: Sorted list of race numbers
+#     """
+#     first_level = df.columns.get_level_values(0)
+#     race_nos = [
+#         str(r) for r in pd.unique(first_level) if re.match(pattern, str(r))
+#     ]
+#     return sorted(race_nos)
 
 
 @dataclass
@@ -148,36 +132,11 @@ class HTMLRaceResultsExporter(Exporter):
         # logger.warning('FIXME: Remove PDB!')
         # import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
 
-        _, styler = self.rename_and_build_styler(
+        _, styler = self.build_styler(
             df_display,
             table_spec,
             is_discard_brackets=True,
             table_attributes='class="series-race-results"')
-
-        # def find_bad_format_cells(df):
-        #     problems = []
-
-        #     for col in df.columns:
-        #         for idx, val in df[col].items():
-        #             # Skip proper missing values
-        #             if pd.isna(val):
-        #                 continue
-
-        #             # Try float formatting (same thing Styler does)
-        #             try:
-        #                 format(val, ".2f")
-        #             except Exception:
-        #                 problems.append((idx, col, val, type(val)))
-
-        #     return problems
-
-
-        # bad = find_bad_format_cells(df_display)
-
-        # for idx, col, val, typ in bad[:20]:
-        #     print(f"Row={idx}, Col={col}, Value={repr(val)}, Type={typ}")
-
-        # print(f"\nTotal problematic cells: {len(bad)}")
 
         html_table = styler.to_html(caption=division_info.caption) # table caption goes here.
         # ==============================================================
@@ -200,7 +159,7 @@ class HTMLRaceResultsExporter(Exporter):
             df_display = df_display.astype(object).fillna("")
             # Tidy ALL times prior to display:
             df_display = df_display.map(format_time)
-            _, s = self.rename_and_build_styler(df_display, table_spec)
+            _, s = self.build_styler(df_display, table_spec)
             s.to_excel(tmp_path, engine="openpyxl")
             logger.debug(f'"{tmp_path}" created!')
         # ==============================================================
@@ -262,78 +221,8 @@ class HTMLRaceResultsExporter(Exporter):
                                         df_display, table_key, is_copy_to_excel)
         return
 
-    # def build_canonical_display_frame_OLD(self, series: Series,
-    #                         table_spec: HtmlTableSpec) -> pd.DataFrame:
-    #     """
-    #     Series results for boats (not groups)
-    #     Assemble full regatta-style DataFrame formatted table with metadata, race data,
-    #     and summary columns.
-    #     NOTE: Columns keep canoncial names.
-    #       No renaming of columns here!
-    #       No formatting.
-    #     :param series:
-    #     :param table_spec: Specification for this table.
-    #     :returns: display DataFrame with canonical column names.
-    #     """
-    #     fleet = table_spec.fleet
 
-    #     df_scores, df_races = self.score_DEPRECATED(series, fleet)
-    #     # from ..utils import FleetType
-    #     # if table_spec.fleet == FleetType.HANDICAP:
-    #     #     with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #     #         logger.debug(f'df_races  \t= \n{df_races}')
-    #     #         logger.debug(f'df_scores \t= \n{df_scores}')
-    #     # ==============================================================
-    #     # RESHAPE
-    #     # --------------------------------------------------------------
-    #     # NOTE: Column order matches table_spec.XXXX_columns order!
-    #     # Identify per-race data columns (exclude index levels)
-    #     # --------------------------------------------------------------
-    #     df_competitors = series.df_competitors.copy()
-    #     df_races = df_races.copy()
-    #     # Only display registered competitors:
-    #     df_registered = df_competitors.loc[df_competitors[
-    #         Col.REGISTERED]].copy()
-    #     # --------------------------------------------------------------
-    #     df_display = self.build_competitors_races_frame(
-    #         df_registered, df_races, table_spec)
-
-    #     # ==============================================================
-    #     # Add series summary columns from df_scores
-    #     rank_scores_col = canonical(SemanticCol.RANK_SERIES, fleet=fleet)
-    #     rank_colspec = html_colspec(SemanticCol.RANK_SERIES, fleet=fleet)
-    #     rank_col = (rank_colspec.group, rank_colspec.display_name)
-
-    #     # Create a Rank column on far left:
-    #     if rank_scores_col in df_scores.columns:
-    #         df_display.insert(
-    #             0,              # LHS
-    #             rank_col,
-    #             df_scores[rank_scores_col],  # type: ignore
-    #         )
-
-    #     points_net_scores_col = canonical(SemanticCol.POINTS_SERIES_NET, fleet=fleet)
-    #     points_colspec = html_colspec(SemanticCol.POINTS_SERIES_NET, fleet=fleet)
-    #     points_col = (points_colspec.group, points_colspec.display_name)
-    #     if points_net_scores_col in df_scores.columns:
-    #         df_display.insert(
-    #             len(df_display.columns),  # RHS.
-    #             points_col,
-    #             df_scores[points_net_scores_col],  # type: ignore
-    #         )
-
-    #     # Sort by rank if available
-    #     if rank_col in df_display.columns:
-    #         df_display = df_display.sort_values(rank_col)
-
-    #     # --------------------------------------------------------------
-    #     # if table_spec.fleet == FleetType.HANDICAP:
-    #     #     with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #     #         logger.debug(f'df_display  \t= \n{df_display }')
-    #     #         logger.debug(f'df_display .types \t= \n{df_display .dtypes}')
-    #     return df_display
-
-    def rename_and_build_styler(
+    def build_styler(
         self,  # pyright: ignore 
         df: pd.DataFrame,
         table_spec: HtmlTableSpec,
@@ -342,9 +231,9 @@ class HTMLRaceResultsExporter(Exporter):
         is_discard_brackets=True,
     ) -> tuple[pd.DataFrame, Styler]:
         """
-        Rename the ``df``Frame columns for display and 
-        build a Pandas Styler for a display DataFrame.
-        We must rename columns here.  You can't rename styled columns.
+        Build a Pandas Styler for a display DataFrame.
+        All renaming must be done prior to this method.
+        You can't rename styled columns!
         :param df: 
         :param table_spec: 
         :param axis: Whether main labels are "columns", e.g. Race results or "rows" e.g. Race analytics.
@@ -353,7 +242,7 @@ class HTMLRaceResultsExporter(Exporter):
         """
         # --------------------------------------------------------------
         # Get styler with renamed columns:
-        ctx = StylerContext.from_raw_df_renamed(
+        ctx = StylerContext.from_raw_df(
             df,
             table_spec,
             axis="columns",
