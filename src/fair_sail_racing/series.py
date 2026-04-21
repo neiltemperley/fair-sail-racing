@@ -22,7 +22,7 @@ from .excel.specs.settings import HANDICAP_SETTINGS, SCRATCH_SETTINGS
 from .excel.specs.yardsticks import YARDSTICKS
 from .excel.workbook import ExcelWorkbook
 from .placing.engine import RacePlacings
-from .race_results import RaceResults
+from .races.races_data import RaceResults
 from .runcontext import RunContext
 from .scoring.engine import SeriesScorer
 from .scoring.scoring_results import ScoreResults, SeriesResults

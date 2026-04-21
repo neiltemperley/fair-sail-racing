@@ -6,8 +6,8 @@ import sys
 from dataclasses import dataclass, field
 
 import pandas as pd
-from fair_sail_racing.race_results import RaceResults
-from fair_sail_racing.utils import FleetType
+from ..races.races_data import RaceResults
+from ..utils import FleetType
 
 from ..columns.canonical import Col
 

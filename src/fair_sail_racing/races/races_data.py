@@ -1,14 +1,12 @@
-"""Storage for race data."""
-# from __future__ import annotations
-
+"""Storage for races data."""
 import logging
 import sys
 from dataclasses import dataclass, field
 
 import pandas as pd
-from .utils import FleetType
 
-from .columns.canonical import Col
+from ..columns.canonical import Col
+from ..utils import FleetType
 
 # ##############################################################
 logger = logging.getLogger(__name__)
