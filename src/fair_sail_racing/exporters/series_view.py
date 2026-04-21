@@ -1,14 +1,13 @@
 import logging
 import sys
 from dataclasses import dataclass
-
 from pprint import pformat
-import pandas as pd
-import numpy as np
-from pandas.io.stata import _pad_bytes
 
-from ..columns.canonical import Col, Lvl, Grp
-from ..columns.column_spec import COLUMN_SPECS, html_colspec
+import numpy as np
+import pandas as pd
+
+from ..columns.canonical import Col, Grp, Lvl
+from ..columns.column_spec import COLUMN_SPECS, rename_canonical_to_display_new
 from ..columns.semantic import SemanticCol, canonical
 from ..series import Series
 from ..utils import FleetType
@@ -162,18 +161,24 @@ class SeriesView:
     def collapse_and_rename_race_columns(self, df)-> pd.DataFrame:
         """Collapse 3-level multi-index levels=(GROUP, RACE_NO, FIELD) columns
         to 2-level (RACE_NO, FIELD) where RACE_NO is now R1, R2 etc.
+        All columns headers are renamed to their display names.
+        Note: At Lvl.FIELD these may not be unique. But (Lvl.GROUP, Lvl.FIELD)
+        should be unique.
         :param df: 3-level multi-index
         :returns: 2-level multi-index where RACE_NO is now R1, R2 etc.
         """
         new_cols = []
-
+        # NOTE: field should be the unique canonical name.
         for group, race_no, field in df.columns:
+            new_name = rename_canonical_to_display_new(field)
             if group == Grp.RACE:
-                new_cols.append((f"R{race_no:.0f}", field))
+                new_cols.append((f"R{race_no:.0f}", new_name[1]))
             else:
-                new_cols.append((group, field))
+                new_cols.append(new_name)
         df.columns = pd.MultiIndex.from_tuples(new_cols,
                                                names=[Lvl.GROUP, Lvl.FIELD])
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df \t= \n{df}') # yapf: disable
         return df
 
     def build_canonical_display_frame(
@@ -278,12 +283,12 @@ class SeriesView:
         df_display = self.collapse_and_rename_race_columns(df_display)
         # --------------------------------------------------------------
         # Safety not to get empty columns that confuses styler.
-        df_display.columns = df_display.columns.remove_unused_levels()
+        df_display.columns = df_display.columns.remove_unused_levels() # pyright: ignore
 
-        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df_display       \t= \n{df_display}')
-            # logger.debug(f'df_display.types \t= \n{df_display.dtypes}')
-            # logger.debug(f'df_display.columns \t= \n{df_display.columns}') # yapf: disable
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_display       \t= \n{df_display}')
+        # logger.debug(f'df_display.types \t= \n{df_display.dtypes}')
+        # logger.debug(f'df_display.columns \t= \n{df_display.columns}') # yapf: disable
         return pd.DataFrame(df_display)
 
 

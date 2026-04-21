@@ -153,18 +153,29 @@ def calc_series(
     #     ExporterKind.SANITY,
     #     filename=f"{workbook_stem}--Internals_Check.xlsx").export(series)
     # --------------------------------------------------------------
+
+    # get_exporter(
+    #     ExporterKind.HTML_RACE_RESULTS,
+    #     filename=f"{workbook_stem}-Handicap_Results-Min_Detail.html").export(
+    #         series, table_key="handicap_min_detail")
+
+
+    # logger.warning('FIXME: Remove PDB!')
+    # import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+
+
+    # ==============================================================
     # Scratch:
     get_exporter(ExporterKind.HTML_RACE_RESULTS,
                  filename=f"{workbook_stem}-Scratch_Results-Med_Detail.html").export(
                      series, table_key="scratch_med_detail")
+
 
     get_exporter(
         ExporterKind.HTML_RACE_RESULTS,
         filename=f"{workbook_stem}-Scratch_Results-Min_Detail.html").export(
             series, table_key="scratch_min_detail")
 
-    logger.warning('FIXME: Remove PDB!')
-    import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
 
 
     # # --------------------------------------------------------------

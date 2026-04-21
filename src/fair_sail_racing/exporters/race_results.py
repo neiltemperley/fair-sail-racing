@@ -251,6 +251,7 @@ class HTMLRaceResultsExporter(Exporter):
         """
         # (find-file "./html_templates/series_race_results-template.html")
         # --------------------------------------------------------------
+        logger.debug(f'######### Exporter: table_key \t= {table_key}') # yapf: disable
         table_spec = HTML_TABLES[table_key]
         fleet=table_spec.fleet
         series_views: list[SeriesView] = build_series_views(series, fleet)

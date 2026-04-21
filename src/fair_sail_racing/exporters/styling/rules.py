@@ -8,7 +8,7 @@ from typing import Callable, Hashable, Optional
 
 import pandas as pd
 
-from ...columns.canonical import Col, Lvl
+from ...columns.canonical import Col, Lvl, Grp
 from ...columns.column_spec import COLUMN_SPECS, ColumnSpec, html_colspec
 from ...columns.semantic import SemanticCol, canonical
 from .context import StylerContext
@@ -173,51 +173,74 @@ def apply_formatters(ctx: StylerContext) -> None:
                            (ctx.table_spec.competitor_cols or []) +
                            (ctx.table_spec.race_cols or []) +
                            (ctx.table_spec.series_cols_rhs or []))
-    label_specs: list[ColumnSpec] = [COLUMN_SPECS[col] for col in all_cols]
-    # Used to protect "Series" Groups from accidentally being hidden:
-    if "Group" in ctx.df.columns.names:
-        mask_series = ctx.df.columns.get_level_values("Group") == Grp.SERIES
-    else:
-        mask_series = pd.Series(False, index=ctx.df.columns)
 
-    # logger.debug(f'ctx.axis \t= {ctx.axis}')
+    label_specs: list[ColumnSpec] = [COLUMN_SPECS[col] for col in all_cols]
+    group_cols = ctx.df.columns.get_level_values(Lvl.GROUP.value).astype(str)
+    field_cols = ctx.df.columns.get_level_values(-1).astype(str)
+    # logger.debug(f'group_cols \t= \n{group_cols}') # yapf: disable
+    # logger.debug(f'field_cols \t= \n{field_cols}') # yapf: disable
+
+    # These are canonical group names and keys to masks:
+    groups = [Grp.SERIES, Grp.COMPETITOR, Grp.RACE]
+    masks = {}
+    masks[Grp.RACE] = (group_cols.str.match(r"R\d.*"))
+    masks[Grp.SERIES] = (group_cols == Grp.SERIES.value)
+    masks[Grp.COMPETITOR] = (group_cols == Grp.COMPETITOR.value)
+
     ctx.formatters = {}
     ctx.hidden_labels = []
     # Find which label_specs match DataFrame cols/rows headers/ctx.labels:
-    for label_spec in label_specs:
-        if ctx.axis == "columns":
-            mask = match_last_level_columns(ctx.df, label_spec)
-        else:
-            mask = match_rows(ctx.df, label_spec)
-            # mask = match_labels(ctx.labels, label_spec)
-        # logger.debug(f'label_spec.display_name \t= {label_spec.display_name}')
-        # logger.debug(f'mask.sum()              \t= {mask.sum()}')
-        if not mask.any():
-            continue
-        if label_spec.css_class:
+    for group in groups:
+        mask_group = masks[group]
+        for label_spec in label_specs:
+            if label_spec.group != group:
+                continue
             if ctx.axis == "columns":
-                ctx.df_td_classes.loc[:, mask] = (
-                    ctx.df_td_classes.loc[:, mask].astype(str) +
-                    f" {label_spec.css_class}")
-            else:
-                ctx.df_td_classes.loc[mask, :] = (
-                    ctx.df_td_classes.loc[mask, :].astype(str) +
-                    f" {label_spec.css_class}")
+                mask = mask_group & (field_cols == label_spec.display_name)
+            else:  # row axis:
+                logger.warning('FIXME: This needs testing.')
+                row_labels = ctx.df.index.astype(
+                    str)  # always safe for single-level index
+                mask = mask_group & (row_labels == label_spec.display_name)
+            # logger.debug(f'mask \t= \n{mask}') # yapf: disable
+            # logger.debug(f'ctx.df.loc[:, mask] \t= \n{ctx.df.loc[:, mask]}') # yapf: disable
+            if not mask.any():
+                continue
+            if label_spec.css_class:
+                if ctx.axis == "columns":
+                    ctx.df_td_classes.loc[:, mask] = (
+                        ctx.df_td_classes.loc[:, mask].astype(str) +
+                        f" {label_spec.css_class}")
+                else:
+                    ctx.df_td_classes.loc[mask, :] = (
+                        ctx.df_td_classes.loc[mask, :].astype(str) +
+                        f" {label_spec.css_class}")
 
-        if label_spec.fmt:
-            # Apply a format to matching columns/rows:
-            if ctx.axis == "columns":
-                for col in ctx.df.columns[mask]:
-                    ctx.formatters[col] = label_spec.fmt  # type: ignore
-            else:
-                for row in ctx.df.index[mask]:
-                    ctx.formatters[row] = label_spec.fmt  # type: ignore
+            if label_spec.fmt:
+                # Apply a format to matching columns/rows:
+                if ctx.axis == "columns":
+                    # logger.debug(f'group                   \t= {group}') # yapf: disable
+                    # logger.debug(f'label_spec.group.value  \t= {label_spec.group.value}') # yapf: disable
+                    # logger.debug(f'label_spec.display_name \t= {label_spec.display_name}') # yapf: disable
+                    # logger.debug(f'label_spec.fmt          \t= {label_spec.fmt}') # yapf: disable
+                    # logger.debug(f'ctx.df.loc[:, mask]     \t= \n{ctx.df.loc[:, mask]}') # yapf: disable
+                    for col in ctx.df.columns[mask]:
+                        ctx.formatters[col] = label_spec.fmt  # type: ignore
+                else:
+                    for row in ctx.df.index[mask]:
+                        ctx.formatters[row] = label_spec.fmt  # type: ignore
 
-        if not label_spec.is_visible:
-            if ctx.axis == "columns":
-                ctx.hidden_labels.extend(ctx.df.columns[mask & ~mask_series])
-            else:
-                ctx.hidden_labels.extend(ctx.df.index[mask])
+            if not label_spec.is_visible:
+                if ctx.axis == "columns":
+                    #if label_spec.group.value != Grp.SERIES.value:
+                    # logger.debug(f'group                   \t= {group}') # yapf: disable
+                    # logger.debug(f'label_spec.group.value  \t= {label_spec.group.value}') # yapf: disable
+                    # logger.debug(f'label_spec.display_name \t= {label_spec.display_name}') # yapf: disable
+                    # logger.debug(f'ctx.df.loc[:, mask] \t= \n{ctx.df.loc[:, mask]}') # yapf: disable
+                    ctx.hidden_labels.extend(ctx.df.columns[mask])
+                else:
+                    ctx.hidden_labels.extend(ctx.df.index[mask])
+
     # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
     #     logger.debug(f'ctx.df_td_classes \t= \n{ctx.df_td_classes}')
     # logger.debug(f'ctx.hidden_labels \t= \n{ctx.hidden_labels}')
@@ -236,15 +259,17 @@ def apply_discards(ctx: StylerContext) -> None:
             # HTML_COLUMN_SPECS[canonical(SemanticCol.CORRECTED_RACE_POINTS,
             #                             fleet=table_spec.fleet)],
             COLUMN_SPECS[canonical(SemanticCol.POINTS_RACE_COMPACT,
-                                        fleet=ctx.table_spec.fleet)],
+                                   fleet=ctx.table_spec.fleet)],
             # HTML_COLUMN_SPECS[canonical(Col.ELAPSED_TIME)],
         ]
         # Mask of strings and object columns; these are safe to add discard brackets:
         df_str_cols = ctx.df.select_dtypes(include=["object", "string"])
         mask_str_cols = ctx.df.columns.isin(df_str_cols.columns)
         df_mask_str_cols = pd.DataFrame([mask_str_cols] * len(ctx.df),
-                                        index=ctx.df.index, columns=ctx.df.columns)
-        df_mask_per_race = per_race_mask(ctx, select_discard, None) # pyright: ignore
+                                        index=ctx.df.index,
+                                        columns=ctx.df.columns)
+        df_mask_per_race = per_race_mask(ctx, select_discard, # type: ignore 
+                                         None)
         for label_spec in discard_label_specs:
             # logger.debug(
             #     f"Looking for display_name = {label_spec.display_name}")
@@ -252,17 +277,20 @@ def apply_discards(ctx: StylerContext) -> None:
             #     f"Available FIELD values = {set(df.columns.get_level_values(Level.FIELD))}"
             # )
             mask_label = match_last_level_columns(ctx.df, label_spec)
-            df_mask_label = pd.DataFrame([mask_label] * len(ctx.df), index=ctx.df.index, columns=ctx.df.columns)
+            df_mask_label = pd.DataFrame([mask_label] * len(ctx.df),
+                                         index=ctx.df.index,
+                                         columns=ctx.df.columns)
             df_mask_final = df_mask_per_race & df_mask_label
             df_td_classes = ctx.df_td_classes.fillna("")
-            ctx.df_td_classes = df_td_classes.where(
-                ~df_mask_final, df_td_classes + " discard")
+            ctx.df_td_classes = df_td_classes.where(~df_mask_final,
+                                                    df_td_classes + " discard")
 
             if ctx.is_discard_brackets:
                 # Only on str columns; don't try and add brackets to timedelta for example:
                 df_mask_col_str = df_mask_final & df_mask_str_cols
-                ctx.df.where(
-                     ~df_mask_col_str, "(" + ctx.df.astype(str) + ")", inplace=True)
+                ctx.df.where(~df_mask_col_str,
+                             "(" + ctx.df.astype(str) + ")",
+                             inplace=True)
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'ctx.df_td_classes \t= \n{ctx.df_td_classes}')
         #     logger.debug(f'ctx.df \t= \n{ctx.df}')

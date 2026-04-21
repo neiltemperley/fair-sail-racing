@@ -96,10 +96,10 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.CLASS:                          ColumnSpec(Grp.COMPETITOR,      Col.CLASS,      kind="string", fmt="{}"),
     Col.YARDSTICK:                      ColumnSpec(Grp.COMPETITOR,      Col.YARDSTICK,  kind="int",    fmt="{:4d}"),
     # --------------------------------------------------------------
-    Col.POINTS_SERIES_SCRATCH_NET:  ColumnSpec(Grp.SERIES, "Points",       kind="float", fmt="{:.1f}", css_class="highlight"),
-    Col.POINTS_SERIES_HANDICAP_NET: ColumnSpec(Grp.SERIES, "Hcp Points",   kind="float", fmt="{:.1f}", css_class="highlight"), # FIXME
-    Col.RANK_SERIES_SCRATCH:        ColumnSpec(Grp.SERIES, "Rank",         kind="int",   fmt="{}", css_class="highlight"),
-    Col.RANK_SERIES_HANDICAP:       ColumnSpec(Grp.SERIES, "Hcp Rank",     kind="int",   fmt="{}", css_class="highlight"),
+    Col.POINTS_SERIES_SCRATCH_NET:  ColumnSpec(Grp.SERIES, "Points",            kind="float", fmt="{:.1f}", css_class="highlight"),
+    Col.POINTS_SERIES_HANDICAP_NET: ColumnSpec(Grp.SERIES, "Hcp Points",        kind="float", fmt="{:.1f}", css_class="highlight"), # FIXME
+    Col.RANK_SERIES_SCRATCH:        ColumnSpec(Grp.SERIES, "Rank",              kind="int",   fmt="{}", css_class="highlight"),
+    Col.RANK_SERIES_HANDICAP:       ColumnSpec(Grp.SERIES, "zHcp Rank",          kind="int",   fmt="{}", css_class="highlight"),
     Col.RACE_CHAOS:                 ColumnSpec(Grp.SERIES, Col.RACE_CHAOS,             kind="float", fmt="{:.3f}", css_class="highlight_low"),
     Col.PERFORMANCE_FLEET_RACE:     ColumnSpec(Grp.SERIES, Col.PERFORMANCE_FLEET_RACE, kind="float", fmt="{:.2f}", css_class="highlight_low"),
     Col.RISK_APPETITE:              ColumnSpec(Grp.SERIES, Col.RISK_APPETITE, kind="float", fmt="{:.3f}"),
@@ -147,6 +147,20 @@ def html_header(spec: ColumnSpec,
     if spec.group == Grp.RACE and race_no is not None:
         return (f"R{race_no}", spec.display_name)
     return (spec.group, spec.display_name)
+
+
+def rename_canonical_to_display_new(field: Col) -> tuple[str, str]:
+    """Create a column rename map for DataFrame.rename.
+
+    Maps canonical column names to display names.
+    Intended for use with DataFrame.rename(..., level="Field").
+    Usage: df.rename( columns=rename_dict(col_specs), level="Field")
+
+    :param specs: ColumnSpecDEPRECATED definitions
+    :returns: tuple of display names for (Group, field)
+    """
+    colspec = COLUMN_SPECS[field]
+    return (colspec.group.value, colspec.display_name)
 
 
 def rename_canonical_to_display(cols: list[Col]) -> dict[str, str]:
