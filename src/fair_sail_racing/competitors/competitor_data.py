@@ -64,22 +64,6 @@ class CompetitorData:
             df_competitors[col] = df_competitors[col].astype(str).str.strip()
 
         # Build long-format division counts
-        # df_division_counts = (
-        #     df_competitors[div_cols]
-        #     .melt(var_name=Col.DIVISION_TYPE, value_name=Col.DIVISION)
-        #     .dropna()
-        #     .assign(
-        #         **{
-        #             Col.DIVISION_TYPE: lambda d: d[Col.DIVISION_TYPE], # .str.removeprefix("Division: "),
-        #             Col.DIVISION: lambda d: d[Col.DIVISION]
-        #                 .astype(str).str.strip(),
-        #         }
-        #     )
-        #     .groupby([Col.DIVISION_TYPE, Col.DIVISION])
-        #     .size().rename(Col.DIVISION_SIZE) # type: ignore
-        #     .reset_index()
-        # ) # yapf: disable
-
         df_division_counts = (
             df_competitors[div_cols]
             .melt(var_name=Col.DIVISION_TYPE, value_name=Col.DIVISION)
@@ -89,7 +73,7 @@ class CompetitorData:
             })
             .groupby([Col.DIVISION_TYPE, Col.DIVISION], as_index=False)
             .size()
-            .rename(columns={"size": Col.DIVISION_SIZE})
+            .rename(columns={"size": Col.DIVISION_SIZE}) # pyright: ignore 
         ) # yapf: disable
 
 
@@ -118,7 +102,7 @@ class CompetitorData:
         Optional: returns a dict of Series for fast .map() lookups:
             {division_type: Series(division -> fleet_size)}
         """
-        return {
+        return { # type: ignore 
             dtype: grp.set_index(Col.DIVISION)[Col.DIVISION_SIZE]
             for dtype, grp in self.df_division_counts.groupby(
                 Col.DIVISION_TYPE)

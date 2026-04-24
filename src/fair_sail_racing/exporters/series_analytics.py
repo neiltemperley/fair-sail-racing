@@ -115,8 +115,8 @@ class HTMLSeriesAnalyticsExporter(Exporter):
         :returns: display DataFrame with display column names.
         """
         # These property assignments trigger calculations:
-        scratch_scores = series.series_scores_scratch
-        handicap_scores = series.series_scores_handicap
+        scratch_scores = series.results.scratch
+        handicap_scores = series.results.handicap
         df_races = series.df_races_scored
         #
         df_competitors = series.df_competitors.copy()

@@ -181,10 +181,8 @@ class SeriesView:
         #     logger.debug(f'df \t= \n{df}') # yapf: disable
         return df
 
-    def build_canonical_display_frame(
+    def build_race_results_display_frame(
         self,
-        #df_registered_competitors: pd.DataFrame,
-        #df_races: pd.DataFrame,
         table_spec: HtmlTableSpec,
     ) -> pd.DataFrame:
         """
@@ -195,10 +193,6 @@ class SeriesView:
             for race_num in df_pivot.columns.levels[0]:
                col_tuples = [col for col in df_pivot.columns if col[0] == race_num]
         NOTE: PIVOT REQUIRES UNIQUE NAMES!!
-        :param df_races:
-        :param df_competitors:
-        :param race_colspecs: Columns to display
-        :param competitor_colspecs: Columns to display
         :returns: Multi-index results ID x (GROUP, FIELD) with competitors and races ready for styling.
 
         """
@@ -323,6 +317,74 @@ class SeriesView:
         # )
         # logger.debug(f'mask \t= \n{mask}')
         return df_races_annotated
+
+    def build_race_stats_frame(
+            self,
+            table_spec: HtmlTableSpec,
+    ) -> pd.DataFrame:
+        """
+        :returns: Multi-index results frame with competitors and races ready for styling.
+
+        """
+        # Trigger scoring or read cache:
+        df_races = self.series.results.handicap.final.df_races_scored
+        df_races = self.series.results.handicap.final.df_scores
+        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
+        race_colspecs = {
+            c: COLUMN_SPECS[c]
+            for c in (table_spec.race_cols or []) if c in df_races.columns
+        }
+        race_cols = [
+            c for c in (table_spec.race_cols or []) if c in df_races.columns
+        ]
+
+        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
+            logger.debug(f'df_races.columns \t= \n{df_races.columns}') # yapf: disable
+        # Cheat to find all race only data.
+        all_race_level_cols = [
+            c for c in df_races.columns
+            if c != Col.RACE_NO
+            and df_races.groupby(Col.RACE_NO)[c].nunique().max() == 1
+        ]
+        # all_race_level_cols = [
+        #     c for c in df_races.columns
+        #     if df_races.groupby(Col.RACE_NO)[c].nunique().max() == 1
+        # ]
+        logger.debug(f'all_race_level_cols \t= \n{all_race_level_cols}') # yapf: disable
+        race_rows = (
+            df_races #
+            .drop_duplicates(subset=Col.RACE_NO) #
+            .drop(columns=[Col.ID], errors="ignore")
+        )
+        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'race_rows \t= \n{race_rows}') # yapf: disable
+
+        df_display_all = (
+            race_rows
+            .set_index(Col.RACE_NO)[all_race_level_cols]  # make race the column headers source
+            .T
+            .rename(columns=lambda r: f"R{r}")
+        )                       # yapf: disable
+
+        # race_rows = df_races.drop_duplicates(subset=Col.RACE_NO)
+
+        # df_display_all = (
+        #     race_rows[all_race_level_cols] #
+        #     .droplevel(Col.ID)  # pyright: ignore
+        #     .T  # transpose
+        #     .rename(columns=lambda r: f"R{r}"))
+
+        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df_display_all \t= \n{df_display_all}')
+
+        # Only show these rows:
+        df_display = df_display_all.loc[race_cols]
+
+        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df_display \t= \n{df_display}')
+        return df_display
 
 
 

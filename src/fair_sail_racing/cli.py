@@ -125,12 +125,12 @@ def calc_series(
     #         series.handicap_settings.df_validated[Col.HANDICAP_BLENDING_BALANCE].iloc[0]))
 
     # ==============================================================
-    # Basic exports
+    # TEST CODE
     # --------------------------------------------------------------
-    # # get_exporter(
-    # #     ExporterKind.HTML_RACE_ANALYTICS,
-    # #     filename=f"{workbook_stem}-Race_Analytics-Med_Detail.html").export(
-    # #         series, table_key="race_analytics_med_detail", is_copy_to_excel=True)
+    get_exporter(
+        ExporterKind.HTML_RACE_ANALYTICS,
+        filename=f"{workbook_stem}-Race_Analytics-Med_Detail.html").export(
+            series, table_key="race_analytics_med_detail", is_copy_to_excel=True)
 
     # # --------------------------------------------------------------
     # # get_exporter(
@@ -142,8 +142,10 @@ def calc_series(
     #     ExporterKind.HTML_RACE_RESULTS,
     #     filename=f"{workbook_stem}-Handicap_Results-Max_Detail.html").export(
     #         series, table_key="handicap_max_detail")
-    # exit(1)
+
+    exit(1)
     # ==============================================================
+    # Extras:
     # --------------------------------------------------------------
     get_exporter(
         ExporterKind.SIGN_ON_OFF,

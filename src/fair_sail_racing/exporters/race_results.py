@@ -171,7 +171,7 @@ class HTMLRaceResultsExporter(Exporter):
         }
         # --------------------------------------------------------------
         scoring_codes: list = sorted(
-            series.races.scratch.df_core[Col.SCORING_CODE].dropna().unique())
+            series.races.scratch.df_analysis[Col.SCORING_CODE].dropna().unique())
         table_spec.footnote.add("Discarded results are shown in brackets.")
         table_spec.footnote.add_score_code_help(scoring_codes, line_limit=0)
 
@@ -199,12 +199,12 @@ class HTMLRaceResultsExporter(Exporter):
     def export(
         self,
         series: Series,
-        table_key: str = "scratch_points",
+        table_key: str,
         is_copy_to_excel: bool = False,
     ) -> None:
         """Render series results to HTML and return the output path.
         :param series:
-        :param table_key: determines table columns
+        :param table_key: determines table choice
         :param is_copy_to_excel: True then save diagnostic copy of html table.
         :returns: path to output file
         """
@@ -215,7 +215,7 @@ class HTMLRaceResultsExporter(Exporter):
         fleet=table_spec.fleet
         series_views: list[SeriesView] = build_series_views(series, fleet)
         for series_view in series_views:
-            df_display = series_view.build_canonical_display_frame(
+            df_display = series_view.build_race_results_display_frame(
                                                           table_spec=table_spec)
             path = self.export_division(series, series_view.division_info,
                                         df_display, table_key, is_copy_to_excel)

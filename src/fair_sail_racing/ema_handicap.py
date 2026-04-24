@@ -50,7 +50,7 @@ class HandicapModel:
         df = df_races.copy()
 
         # Only consider races with valid performance
-        # That's all we need. An alternative is Col.VALD and not Col.HER which is fewer races but has valid reference.
+        # That's all we need. An alternative is Col.VALID and not Col.HER which is fewer races but has valid reference.
         mask_valid = df[Col.PERFORMANCE_RACE_SCRATCH_LOG].notna()
         df_valid = df[mask_valid].copy()
 
@@ -599,31 +599,22 @@ class ProgressiveEMAHandicap(HandicapModel):
         """Calcs each boat's handicap results and new handicaps.
         The Col.RACE_NO index must be an integer 1..NoOfRaces.
 
-        :param df_competitors: 
-        :param df_races: flat dataframe of all races.
+        :param df_competitors: Index level (Col.ID) x (Pandas Default).
+        :param df_races: Index level (Col.RACE_NO, Col.ID) x (Pandas Default).
         :returns: Modified df_competitors, df_races, df_series_summary
         """
         # --------------------------------------------------------------
-        race_no = 1
-        # Get all IDs from race 1
-        # logger.debug(f'df_races \t= \n{df_races.loc[race_no].index}')
-        # import pdb
-        # pdb.set_trace()  #### FIXME PDB ####
-        ids_race1 = df_races.loc[race_no].index
-        # Reindex will put NaNs if indexes are missing.
-        df_races.loc[(race_no, ids_race1), Col.HANDICAP_PRE_RACE] = (
-            df_competitors.reindex(ids_race1)[Col.HANDICAP_PRE_SERIES].values)
+        df_races = df_races.copy()
+        # Set Col.HANDICAP_PRE_RACE for Race 1, with NAs if no match:
+        # Competitors has index level (Col.ID) x (Pandas Default)
+        mask_race1 = (df_races.index.get_level_values(Col.RACE_NO) == 1)
+        df_races.loc[mask_race1, Col.HANDICAP_PRE_RACE] = (
+            df_races.loc[mask_race1].index.get_level_values(Col.ID)
+            .map(df_competitors[Col.HANDICAP_PRE_SERIES])
+        )
         # Make sure the races are in numeric order
         race_numbers = sorted(
             df_races.index.get_level_values(Col.RACE_NO).unique())
-        # --------------------------------------------------------------
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False):
-        #     logger.debug(f'df_races \t= \n{df_races}')
-        # --------------------------------------------------------------
-
-        # Assume df_races has a MultiIndex: (race_no, boat_id)
-        # And Col.VALID, Col.ELAPSED, Col.PRE_RACE_HANDICAP, Col.CORRECTED_ELAPSED are column names
-
         # --------------------------------------------------------------
         # We have to analyse race by race due to Pre/Post Race Handicap dependence!
         for i, race_n in enumerate(race_numbers):
@@ -711,55 +702,93 @@ class ProgressiveEMAHandicap(HandicapModel):
                                          dst_col=Col.HANDICAP_PRE_RACE)
 
         # -----------------------------
-        stats_cols = [
-            Col.PERFORMANCE_RACE_SCRATCH,
-            Col.PERFORMANCE_RACE_HANDICAP,
-            Col.HANDICAP_PRE_RACE,
-            Col.HANDICAP_POST_RACE
-        ]
+        # Useful for analysis, e.g. curve fitting.
+        df_races[Col.PERFORMANCE_RACE_SCRATCH_LOG] = np.log(df_races[Col.PERFORMANCE_RACE_SCRATCH])
+        # ==============================================================
+        logger.warning('FIXME: Keep competitor stats.. They get written back to self.df_competitors')
 
-        # Only valid rows contribute to stats
-        df_valid = df_races.loc[df_races[Col.VALID], stats_cols]
+        # df_rs = (
+        #     df_races
+        #     .groupby(level=Col.RACE_NO)
+        #     .agg({
+        #         Col.SAIL_NO: "count",              # starters
+        #         Col.PERFORMANCE_RACE_SCRATCH: "mean",
+        #         #ol.PERFORMANCE_RACE_SCRATCH: "std",
+        #         # Col.STATUS: lambda s: (s == "DNF").sum(),
+        #     })
+        # )
 
-        stats = df_valid.groupby(level=0).agg(['mean', 'std'])
+        # logger.warning('FIXME: Move this stuff')
+        # stats_cols = [
+        #     # Col.RACE_NO,   # race identity
+        #     # Col.ID,        # boat identity
+        #     # Col.TIME_HANDICAP,
+        #     # Col.VALID,
+        #     Col.PERFORMANCE_RACE_SCRATCH,
+        #     Col.PERFORMANCE_RACE_HANDICAP,
+        #     Col.HANDICAP_PRE_RACE,
+        #     Col.HANDICAP_POST_RACE
+        #  ]
+        # # df_stats = df_races[stats_cols].copy()
 
-        # Rename aggregation level
-        stats = stats.rename(columns={'mean': 'Mean', 'std': 'Std Devn'}, level=1)
-        # Flatten columns
-        stats.columns = [f"{col} {stat}" for col, stat in stats.columns]
+        # # stats_cols = [
+        # #     Col.PERFORMANCE_RACE_SCRATCH,
+        # #     Col.PERFORMANCE_RACE_HANDICAP,
+        # #     Col.HANDICAP_PRE_RACE,
+        # #     Col.HANDICAP_POST_RACE
+        # # ]
+        # # df_races = df_races.reset_index()
+        # # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        # #     logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
 
-        # # Compute stats per race (level=0)
-        # stats = df_valid.groupby(level=0).agg(['mean', 'std'])
 
-        # # Flatten column names
-        # stats.columns = [f"{col}_{stat}" for col, stat in stats.columns]
+        # # Only valid rows contribute to stats
+        # df_valid = df_races.loc[df_races[Col.VALID], stats_cols]
+        # # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        # #     logger.debug(f'df_valid \t= \n{df_valid}') # yapf: disable
 
-        # Map stats back to full dataframe
-        race_index = df_races.index.get_level_values(0)
-        for col in stats.columns:
-            df_races[col] = race_index.map(stats[col])
+        # # logger.warning('FIXME: Remove PDB!')
+        # # import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
 
-        # # Statistics per race
-        # for col in [
-        #     Col.RACE_PERFORMANCE,
-        #     Col.HANDICAP_RACE_PERFORMANCE,
-        #     Col.PRE_RACE_HANDICAP,
-        #     Col.POST_RACE_HANDICAP
-        # ]:
-        #     # Group by race
-        #     for race_n, group_idx in df_races[mask_valid].groupby(level=0).groups.items():
-        #         self.race_statistics(df_races, race_n, group_idx, col, col)
+        # stats = df_valid.groupby(level=Col.RACE_NO).agg(['mean', 'std'])
+
+        # # Rename aggregation level
+        # stats = stats.rename(columns={'mean': 'Mean', 'std': 'Std Devn'}, level=1)
+        # # Flatten columns
+        # stats.columns = [f"{col} {stat}" for col, stat in stats.columns]
+
+        # # # Compute stats per race (level=0)
+        # # stats = df_valid.groupby(level=0).agg(['mean', 'std'])
+
+        # # # Flatten column names
+        # # stats.columns = [f"{col}_{stat}" for col, stat in stats.columns]
+
+        # # Map stats back to full dataframe
+        # race_index = df_races.index.get_level_values(0)
+        # for col in stats.columns:
+        #     df_races[col] = race_index.map(stats[col])
+
+        # # # Statistics per race
+        # # for col in [
+        # #     Col.RACE_PERFORMANCE,
+        # #     Col.HANDICAP_RACE_PERFORMANCE,
+        # #     Col.PRE_RACE_HANDICAP,
+        # #     Col.POST_RACE_HANDICAP
+        # # ]:
+        # #     # Group by race
+        # #     for race_n, group_idx in df_races[mask_valid].groupby(level=0).groups.items():
+        # #         self.race_statistics(df_races, race_n, group_idx, col, col)
 
 
 
 
         # --------------------------------------------------------------
-        # Create a column with the mean performance absolute deviation
-        mpd_per_race = df_races.groupby(level=Col.RACE_NO).apply(
-            self.performance_mean_abs_deviation)
-        df_races[Col.PERFORMANCE_RACE_SCRATCH_MEAN_ABS_DEVN] = (
-            df_races.index.get_level_values(Col.RACE_NO).map(mpd_per_race))
-        # logger.debug(f'df_races.types \t= {df_races.dtypes}') # or omit ["A"]
+        # # Create a column with the mean performance absolute deviation
+        # mpd_per_race = df_races.groupby(level=Col.RACE_NO).apply(
+        #     self.performance_mean_abs_deviation)
+        # df_races[Col.PERFORMANCE_RACE_SCRATCH_MEAN_ABS_DEVN] = (
+        #     df_races.index.get_level_values(Col.RACE_NO).map(mpd_per_race))
+        # # logger.debug(f'df_races.types \t= {df_races.dtypes}') # or omit ["A"]
         # --------------------------------------------------------------
         last_race_no = df_races.index.get_level_values(
             Col.RACE_NO).max()  # last race number
@@ -775,14 +804,14 @@ class ProgressiveEMAHandicap(HandicapModel):
         df_series_handicap_summary = pd.DataFrame(df_registered[[Col.HANDICAP_PRE_SERIES, Col.HANDICAP_POST_SERIES, Col.HANDICAP_CHANGE]])
         # --------------------------------------------------------------
         # Fleet Performance Stats
-        df_competitors[Col.HANDICAP_PRE_SERIES_MEAN] = df_competitors[
-            Col.HANDICAP_PRE_SERIES].mean()
-        df_competitors[Col.HANDICAP_PRE_SERIES_STD_DEVN] = df_competitors[
-            Col.HANDICAP_PRE_SERIES].std()
-        df_competitors[Col.HANDICAP_POST_SERIES_MEAN] = df_competitors[
-            Col.HANDICAP_POST_SERIES].mean()
-        df_competitors[Col.HANDICAP_POST_SERIES_STD_DEVN] = df_competitors[
-            Col.HANDICAP_POST_SERIES].std()
+        # df_competitors[Col.HANDICAP_PRE_SERIES_MEAN] = df_competitors[
+        #     Col.HANDICAP_PRE_SERIES].mean()
+        # df_competitors[Col.HANDICAP_PRE_SERIES_STD_DEVN] = df_competitors[
+        #     Col.HANDICAP_PRE_SERIES].std()
+        # df_competitors[Col.HANDICAP_POST_SERIES_MEAN] = df_competitors[
+        #     Col.HANDICAP_POST_SERIES].mean()
+        # df_competitors[Col.HANDICAP_POST_SERIES_STD_DEVN] = df_competitors[
+        #     Col.HANDICAP_POST_SERIES].std()
         # logger.warning('FIXME: Remove PDB!')
         # import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
 

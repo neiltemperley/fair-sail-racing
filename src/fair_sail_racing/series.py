@@ -133,12 +133,11 @@ class Series:
         # self.df_group_memberships: pd.DataFrame = self.competitors.group_tracker.to_dataframe(self.df_competitors)
 
         # Empty container for scratch and handicap races dataframes:
-        self.races = RaceResults()
+        self.races = RaceResults(df_raw=self._join_races())
 
-        # Multi-index DataFrame of validated races (no division-related data):
-        # self.df_races = self._join_races()  # multi-index all races.
-        self.races.scratch.set_core(self._join_races(), fleet=FleetType.SCRATCH)
-        self.races.handicap.set_core(
+        self.races.scratch.set_analysis( #
+            self.raw_to_analysis(self.races.scratch._df_raw, fleet=FleetType.SCRATCH), fleet=FleetType.SCRATCH)
+        self.races.handicap.set_analysis(
             self.calc_races_with_handicap(
                 ProgressiveEMAHandicap(
                     self.df_competitors,
@@ -147,9 +146,9 @@ class Series:
 
         # Races ready for placing; widened with division/team membership counts etc.
         self.races.scratch.set_placing(competitor_data.races_placing_with_divisions(
-             self.races.scratch.df_core, fleet=FleetType.SCRATCH))
+             self.races.scratch.df_analysis, fleet=FleetType.SCRATCH))
         self.races.handicap.set_placing(competitor_data.races_placing_with_divisions(
-            self.races.handicap.df_core, fleet=FleetType.HANDICAP))
+            self.races.handicap.df_analysis, fleet=FleetType.HANDICAP))
 
         self.df_table_performance: pd.DataFrame = pd.DataFrame() # Series performance results.
 
@@ -157,6 +156,38 @@ class Series:
         # --------------------------------------------------------------
         return
 
+    def raw_to_analysis(self,
+        df_races: pd.DataFrame,
+        fleet: FleetType,
+    ) -> pd.DataFrame:
+        """
+        Reduced view for handicapping, analysis and statistics.
+        :param df_races: Levels (Col.RACE_NO, Col.ID) x (Pandas Default)
+        :param fleet: 
+        :returns: MultiIndex levels (Col.RACE_NO, Col.ID) x (Pandas Default)
+        """
+        if fleet is FleetType.HANDICAP:
+            keep = [
+                Col.SAIL_NO,
+                Col.REGISTERED,
+                Col.TIME_ELAPSED,
+                Col.TIME_YARDSTICK,
+                Col.SCORING_CODE,
+                Col.SCORING_PENALTY_OR_REDRESS,
+                Col.VALID,
+            ]
+        else:
+            keep = [
+                Col.SAIL_NO,
+                Col.REGISTERED,
+                Col.TIME_ELAPSED,
+                Col.TIME_YARDSTICK,
+                # Col.TIME_HANDICAP,
+                Col.SCORING_CODE,
+                Col.SCORING_PENALTY_OR_REDRESS,
+                Col.VALID,
+            ]
+        return df_races[keep].copy() # type: ignore
 
 
     def clear_cache(self):
@@ -215,6 +246,7 @@ class Series:
     ):
 
         """Calc or get the cached handicap results.
+        Works for different handicap models.
 
         :param handicap_model: 
         :returns: 
@@ -224,7 +256,7 @@ class Series:
             self._races_cache = {}
         key = type(handicap_model)
         if key not in self._races_cache:
-            logger.debug(f'Calculating handicaps and creating cache!')
+            # logger.debug(f'Calculating handicaps and creating cache!')
             self._races_cache[key] = self._calc_races_with_handicap(handicap_model)
         return self._races_cache[key]
 
@@ -237,15 +269,21 @@ class Series:
         No scoring!
         Must CALL THIS AFTER CREATING A SERIES.
         """
-        # Start with scratch data:
-        df_races = self.races.scratch.df_core.copy()
+        # Start with raw data:
+        df_races = self.raw_to_analysis(self.races.handicap._df_raw, fleet=FleetType.HANDICAP)
         n_races = df_races.index.get_level_values(Col.RACE_NO).nunique()
         _, n_her_required = self.handicap_settings.get_discards_allowed(race_count=n_races)
         df_races = handicap_model.assign_blend_factors(df_races, n_her_required)
 
-        _, _, df_performance = handicap_model.calc_handicap_data(self.df_competitors, df_races)
-        df_races, df_performance2 = handicap_model.calc_performance_data(self.df_competitors, df_races)
-        df_performance[Col.RISK_APPETITE] = df_performance2[Col.RISK_APPETITE]
+        _, df_races, df_performance = handicap_model.calc_handicap_data(self.df_competitors, df_races)
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
+        # logger.warning('FIXME: Remove PDB!')
+        # import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+
+        logger.warning('FIXME: TEMPORARILY COMMENTED OUT!!!!!!!!!!!.')
+        # df_races, df_performance2 = handicap_model.calc_performance_data(self.df_competitors, df_races)
+        # df_performance[Col.RISK_APPETITE] = df_performance2[Col.RISK_APPETITE]
         return df_races, df_performance
 
     # def calc_races_with_handicapOLD(
@@ -311,43 +349,14 @@ class Series:
         Called by @property values based on elements of SeriesResults()
         :returns: Complete scoring results.
         """
-        # Note: Ref to self.races_placed triggers placing calc.
-        sr_scratch = SeriesScorer.compute_series_scores(self, self.race_results.scratch.df_scoring, fleet=FleetType.SCRATCH)
-        sr_handicap = SeriesScorer.compute_series_scores(self, self.race_results.handicap.df_scoring, fleet=FleetType.HANDICAP)
-        srs = SeriesResults(sr_scratch, sr_handicap, pd.DataFrame(), pd.DataFrame())
-        return srs
-
-
-    @cached_property
-    def _score_series_results(self) -> SeriesResults:
-        """Calculate and cache results.
-        Called by @property values based on elements of SeriesResults()
-        :returns: Complete scoring results.
-        """
-        logger.warning('FIXME: DEPRECATED')
-        # Does placings
-        races = self.race_results
-        sr_scratch = SeriesScorer.compute_series_scores(self, races.scratch.df_scoring, fleet=FleetType.SCRATCH)
-        sr_handicap = SeriesScorer.compute_series_scores(self, races.handicap.df_scoring, fleet=FleetType.HANDICAP)
-        srs = SeriesResults(sr_scratch, sr_handicap, pd.DataFrame(), pd.DataFrame())
-        return srs
-
-    @property
-    def series_scores_scratch(self) -> ScoreResults:
-        """This triggers series calc or uses the cache
-        To force recalc preceed with self.clear_cache()
-        """
-        logger.warning('FIXME: DEPRECATED')
-        return self._score_series_results.scratch
-
-    @property
-    def series_scores_handicap(self):
-        """This triggers series calc or uses the cache
-        To force recalc preceed with self.clear_cache()
-        """
-        logger.warning('FIXME: DEPRECATED')
-        return self._score_series_results.handicap
-
+        ss = SeriesScorer()
+        # Note: Reference to self.races_placed triggers the placing calc.
+        ss_scratch = ss.compute_series_scores(self, self.race_results.scratch.df_scoring, fleet=FleetType.SCRATCH)
+        ss_handicap = ss.compute_series_scores(self, self.race_results.handicap.df_scoring, fleet=FleetType.HANDICAP)
+        df_series_stats = ss.compute_series_statistics(self.race_results.handicap.df_analysis)
+        df_competitor_stats = ss.compute_competitor_statistics(self.race_results.handicap.df_analysis)
+        series_results = SeriesResults(ss_scratch, ss_handicap, df_competitor_stats, df_series_stats)
+        return series_results
 
     @property
     def df_table_series(self):

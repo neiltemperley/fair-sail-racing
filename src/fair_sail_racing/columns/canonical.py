@@ -74,7 +74,7 @@ class Col(StrEnum):
     ISSUE = "Issue"  # error reporting column.
     RACE_NO = "Race No"
     RACE_COUNT = "Race Count"
-    FLEET = "Division: Fleet"  # FleetType
+    FLEET = "Fleet"  # FleetType
     # MEMBER = "Member"
     # --------------------------------------------------------------
     # Fitting Results
@@ -112,17 +112,17 @@ class Col(StrEnum):
     HANDICAP_PRE_SERIES = "Pre-Series Handicap"
     HANDICAP_PRE_SERIES_MEAN = "Pre-Series Handicap Mean"
     HANDICAP_PRE_SERIES_STD_DEVN = "Pre-Series Handicap Std Devn"
-    PERFORMANCE_FLEET_RACE = "Fleet Performance"  # relative to expected from straight line fits to boats
-    PERFORMANCE_FLEET_RACE_PCT = "Fleet Performance %"  # relative to expected from straight line fits to boats
-    PERFORMANCE_INCREASE = "Performance Increase"
-    PERFORMANCE_RACE_HANDICAP = "Hcp Performance"
-    PERFORMANCE_RACE_HANDICAP_MEAN = "Hcp Performance Mean"
-    PERFORMANCE_RACE_HANDICAP_STD_DEV = "Hcp Performance Std Devn"
-    PERFORMANCE_RACE_SCRATCH = "Race Performance"
-    PERFORMANCE_RACE_SCRATCH_LOG = "Log Race Performance"
-    PERFORMANCE_RACE_SCRATCH_MEAN = "Race Performance Mean"
-    PERFORMANCE_RACE_SCRATCH_MEAN_ABS_DEVN = "Race Performance Mean Abs Devn"
-    PERFORMANCE_RACE_SCRATCH_STD_DEV = "Race Performance Std Devn"
+    PERFORMANCE_FLEET_RACE = "Fleet Perf."  # relative to expected from straight line fits to boats
+    PERFORMANCE_FLEET_RACE_PCT = "Fleet Perf. %"  # relative to expected from straight line fits to boats
+    PERFORMANCE_INCREASE = "Perf. Increase"
+    PERFORMANCE_RACE_HANDICAP = "Hcp Perf."
+    PERFORMANCE_RACE_HANDICAP_MEAN = "Hcp Perf. Mean"
+    PERFORMANCE_RACE_HANDICAP_STD_DEV = "Hcp Perf. Std Devn"
+    PERFORMANCE_RACE_SCRATCH = "Race Perf."
+    PERFORMANCE_RACE_SCRATCH_LOG = "Log Race Perf."
+    PERFORMANCE_RACE_SCRATCH_MEAN = "Race Perf. Mean"
+    PERFORMANCE_RACE_SCRATCH_MEAN_ABS_DEVN = "Race Perf. Mean Abs Devn"
+    PERFORMANCE_RACE_SCRATCH_STD_DEV = "Race Perf. Std Devn"
     PLACE_RACE_HANDICAP = "Hcp Place"
     PLACE_RACE_SCRATCH = "Scr Place"
     POINTS_PROGRESSIVE_HANDICAP_NET = "Progressive Hcp Pts"

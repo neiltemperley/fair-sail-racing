@@ -4,30 +4,31 @@
 Trial handicapping tool. To read and write Calc/Excel files.
 
 ## 🚀 Goals
-* Add yardstick
+
 
 ## ✅ TODOs
-<!-- - [ ] Wrap CLI with better error messages -->
-<!-- - [ ] Plot lift coefficient vs. shape parameter -->
-<!-- - [ ] Add tests for `WorkSegment` -->
-
-## 🧠 Thoughts
-<!-- - Consider splitting `core.py` into smaller modules -->
-<!-- - `WorkSegment` needs a clearer data contract (e.g., expected dict keys) -->
-<!-- - Pyright needs `node >= 14` — fix by using `nvm` -->
+* Do teams.
+* Since the terminal is a bit daunting for many; make a very simple GUI:
+  * To help user select the input Excel sheet.
+  * View error messages.
 
 ## 🐞 Bugs/Issues
-<!-- - [ ] Relative import breaks when running `cli.py` directly -->
-<!-- - [ ] Some `.dat` profiles crash on parse — investigate -->
-<!-- `load_profiles` -->
-[] Missing start time.
+[] Fix analytics tables.
+
+## 🧠 Thoughts
 
 
 
-# Design
+# Design Notes
+* I tested a lot of different designs and altered the code favouring
+robust designs.  So the current version should be
+pretty robust.
+* I've favoured flexibility and extendability.
+* I output a nice diagnostics Excel file.
+
 ### df_races 
 Contains times.
-Wide format.
+Long format.
 
 ## placings_ready
 * Append division counts for placings.

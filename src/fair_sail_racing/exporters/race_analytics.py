@@ -14,6 +14,7 @@ from ..series import Series
 from ..utils import FleetType, format_time
 from .base import Exporter
 from .html_tables import HTML_TABLES, Col, HtmlTableSpec, html_provenance
+from .series_view import DivisionInfo, SeriesView, build_series_views
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -43,11 +44,21 @@ class HTMLRaceAnalyticsExporter(Exporter):
         table_key: str,
         is_copy_to_excel: bool = False,
     ) -> Path:
-        """Render results to HTML and return the output path.
+        """Render analytic results to HTML and return the output path.
         :param series:
+        :param table_key: determines table choice
         :param is_copy_to_excel: True then save Excel diagnostic copy of html table.
         :returns: path to output file
         """
+        # --------------------------------------------------------------
+        logger.debug(f'######### Exporter: table_key \t= {table_key}') # yapf: disable
+        table_spec = HTML_TABLES[table_key]
+        fleet = table_spec.fleet
+        # xx = series.
+        series_views: list[SeriesView] = build_series_views(series, fleet)
+        df_display = series_views[0].build_race_stats_frame(
+            table_spec=table_spec)
+
         # (find-file "./html_templates/series_race_analytics-template.html")
         template: Template = self.env.get_template(
             "series_race_analytics-template.html")
@@ -55,8 +66,6 @@ class HTMLRaceAnalyticsExporter(Exporter):
         fleet: FleetType = HTML_TABLES[table_key].fleet
         html_head_extra = html_provenance(__distribution_name__)
         # --------------------------------------------------------------
-        table_spec = HTML_TABLES[table_key]
-        df_display = self.build_race_level_display_frame(series, table_spec)
         _, styler = self.rename_and_build_styler(
             df_display,
             table_spec,
@@ -102,7 +111,7 @@ class HTMLRaceAnalyticsExporter(Exporter):
         # ==============================================================
         return path
 
-    def build_race_level_display_frame(
+    def build_race_level_display_frame_OLD(
             self, series: Series, table_spec: HtmlTableSpec) -> pd.DataFrame:
         """
         Race-level results common to all competitors.
@@ -117,10 +126,10 @@ class HTMLRaceAnalyticsExporter(Exporter):
         df_races = series.df_races_scored
         df_races = df_races.copy()
         #
-        df_display = self.build_race_stats_frame(df_races, table_spec)
+        df_display = self.build_race_stats_frame_OLD(df_races, table_spec)
         return df_display
 
-    def build_race_stats_frame(
+    def build_race_stats_frame_OLD(
         self,
         df_races: pd.DataFrame,
         table_spec: HtmlTableSpec,
