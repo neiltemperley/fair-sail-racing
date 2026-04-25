@@ -327,8 +327,8 @@ class SeriesView:
 
         """
         # Trigger scoring or read cache:
-        df_races = self.series.results.handicap.final.df_races_scored
-        df_races = self.series.results.handicap.final.df_scores
+        df_races = self.series.results.analysis.df_race
+        # df_races = self.series.results.handicap.final.df_scores
         with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
             logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
         race_colspecs = {
@@ -339,9 +339,9 @@ class SeriesView:
             c for c in (table_spec.race_cols or []) if c in df_races.columns
         ]
 
-        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
-            logger.debug(f'df_races.columns \t= \n{df_races.columns}') # yapf: disable
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
+        #     logger.debug(f'df_races.columns \t= \n{df_races.columns}') # yapf: disable
         # Cheat to find all race only data.
         all_race_level_cols = [
             c for c in df_races.columns
@@ -355,15 +355,15 @@ class SeriesView:
         logger.debug(f'all_race_level_cols \t= \n{all_race_level_cols}') # yapf: disable
         race_rows = (
             df_races #
-            .drop_duplicates(subset=Col.RACE_NO) #
-            .drop(columns=[Col.ID], errors="ignore")
+            # .drop_duplicates(subset=Col.RACE_NO) #
+            # .drop(columns=[Col.ID], errors="ignore")
         )
         with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
             logger.debug(f'race_rows \t= \n{race_rows}') # yapf: disable
 
         df_display_all = (
             race_rows
-            .set_index(Col.RACE_NO)[all_race_level_cols]  # make race the column headers source
+            # .set_index(Col.RACE_NO)[all_race_level_cols]  # make race the column headers source
             .T
             .rename(columns=lambda r: f"R{r}")
         )                       # yapf: disable
@@ -376,11 +376,11 @@ class SeriesView:
         #     .T  # transpose
         #     .rename(columns=lambda r: f"R{r}"))
 
-        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df_display_all \t= \n{df_display_all}')
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_display_all \t= \n{df_display_all}')
 
         # Only show these rows:
-        df_display = df_display_all.loc[race_cols]
+        df_display = df_display_all # .loc[race_cols]
 
         with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
             logger.debug(f'df_display \t= \n{df_display}')

@@ -6,9 +6,12 @@ from pathlib import Path
 
 import pandas as pd
 
+from fair_sail_racing.analysis import analysis_results
+
 from .columns.canonical import Col
 from .competitors.competitor_data import CompetitorData
-from .ema_handicap import HandicapModel, ProgressiveEMAHandicap
+from .analysis.event import EventAnalysis
+from .models.ema_handicap import HandicapModel, ProgressiveEMAHandicap
 from .excel.models.competitors import CompetitorsSheet
 from .excel.models.event import EventSheet
 from .excel.models.handicap_settings import HandicapSettingsSheet
@@ -25,7 +28,7 @@ from .placing.engine import RacePlacings
 from .races.races_data import RaceResults
 from .runcontext import RunContext
 from .scoring.engine import SeriesScorer
-from .scoring.scoring_results import ScoreResults, SeriesResults
+from .scoring.series_results import ScoreResults, SeriesResults
 from .utils import FleetType
 
 # ##############################################################
@@ -225,32 +228,24 @@ class Series:
         handicap_model: HandicapModel,
     ) -> pd.DataFrame:
 
-        """Calcs all race related results
+        """Calcs all race related data
         but doesn't do placings or score the series.
         Results are cached. But is usually only called once anyway!
-
         :param handicap_model: 
-        :returns: 
-
+        :returns: Cache or calculated df_races_analysis
         """
-        df_races, df_table_performance = self._get_races_with_handicap_cached(handicap_model)
-        # self.df_races = df_races
-        self.df_table_performance = df_table_performance
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_table_performance \t= \n{df_table_performance}')
-        return df_races
+        # Will use cached data for this model if available:
+        df_races_analysis = self._get_races_with_handicap_cached(handicap_model)
+        return df_races_analysis
 
     def _get_races_with_handicap_cached(
         self,
         handicap_model: HandicapModel,
     ):
-
         """Calc or get the cached handicap results.
         Works for different handicap models.
-
         :param handicap_model: 
-        :returns: 
-
+        :returns: df_races_analysis from cache if available.
         """
         if not hasattr(self, "_races_cache"):
             self._races_cache = {}
@@ -263,70 +258,27 @@ class Series:
     def _calc_races_with_handicap(
             self,
             handicap_model: HandicapModel,
-    ) -> tuple[pd.DataFrame, pd.DataFrame]:
+    ) -> pd.DataFrame:
         """Raw race data with performance and handicap calcs added.
         Applies the correct handicap model.
-        No scoring!
-        Must CALL THIS AFTER CREATING A SERIES.
-        """
+        No placing or scoring!
+        :param handicap_model: 
+        :returns: df_races_analysis
+         """
         # Start with raw data:
-        df_races = self.raw_to_analysis(self.races.handicap._df_raw, fleet=FleetType.HANDICAP)
-        n_races = df_races.index.get_level_values(Col.RACE_NO).nunique()
+        df_races_handicapping = self.raw_to_analysis(self.races.handicap._df_raw, fleet=FleetType.HANDICAP)
+        n_races = df_races_handicapping.index.get_level_values(Col.RACE_NO).nunique()
         _, n_her_required = self.handicap_settings.get_discards_allowed(race_count=n_races)
-        df_races = handicap_model.assign_blend_factors(df_races, n_her_required)
-
-        _, df_races, df_performance = handicap_model.calc_handicap_data(self.df_competitors, df_races)
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
-        # logger.warning('FIXME: Remove PDB!')
-        # import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
-
-        logger.warning('FIXME: TEMPORARILY COMMENTED OUT!!!!!!!!!!!.')
-        # df_races, df_performance2 = handicap_model.calc_performance_data(self.df_competitors, df_races)
-        # df_performance[Col.RISK_APPETITE] = df_performance2[Col.RISK_APPETITE]
-        return df_races, df_performance
-
-    # def calc_races_with_handicapOLD(
-    #     self,
-    #     handicap_model: HandicapModel,
-    # ) -> pd.DataFrame:
-    #     """Raw race data with performance and handicap calcs added.
-    #     Applies the correct handicap model.
-    #     No scoring!
-    #     Must CALL THIS AFTER CREATING A SERIES.
-    #     :param handicap_model:
-    #     :returns:
-
-    #     """
-    #     df = self.df_races.copy()
-
-    #     n_races = df.index.get_level_values(Col.RACE_NO).nunique()
-    #     _, n_her_required = self.handicap_settings.get_discards_allowed(race_count=n_races)
-    #     df = handicap_model.assign_blend_factors(df, n_her_required)
-    #     _, _, self.df_table_performance = handicap_model.calc_handicap_data(self.df_competitors, df)
-
-    #     df, df_performance = handicap_model.calc_performance_data(self.df_competitors, df)
-
-    #     self.df_table_performance[Col.RISK_APPETITE] = df_performance[Col.RISK_APPETITE]
-
-    #     self.df_races = df
-    #     return self.df_races
-
-
-
-    # def aggregate_series_TODO(self, df_results, group_cols):
-    #     return (
-    #         df_results
-    #         .groupby(group_cols + [Col.ID])[Col.POINTS_RACE_ADJUSTED]
-    #         .sum()
-    #         .to_frame("series_points")
-    #     )
+        df_races_handicapping = handicap_model.assign_blend_factors(df_races_handicapping, n_her_required)
+        df_races_analysis = (
+            handicap_model.calc_handicap_data(self.df_competitors, df_races_handicapping))
+        return df_races_analysis
 
 
     @property
     def race_results(self) -> RaceResults:
         """Compute placings using cacheing.
-        Results in self.races are ready for series scoring."""
+        Results in df_scoring are ready for series scoring."""
         if self.races.scratch.df_scoring is None:
             df_scratch = RacePlacings.compute_race_placings_and_rank(
                 self.races.scratch.df_placing,
@@ -350,12 +302,16 @@ class Series:
         :returns: Complete scoring results.
         """
         ss = SeriesScorer()
-        # Note: Reference to self.races_placed triggers the placing calc.
+        ea = EventAnalysis()
+        # Note: Reference to self.race_results triggers the placing calc.
         ss_scratch = ss.compute_series_scores(self, self.race_results.scratch.df_scoring, fleet=FleetType.SCRATCH)
         ss_handicap = ss.compute_series_scores(self, self.race_results.handicap.df_scoring, fleet=FleetType.HANDICAP)
-        df_series_stats = ss.compute_series_statistics(self.race_results.handicap.df_analysis)
-        df_competitor_stats = ss.compute_competitor_statistics(self.race_results.handicap.df_analysis)
-        series_results = SeriesResults(ss_scratch, ss_handicap, df_competitor_stats, df_series_stats)
+        df_series_stats = ea.compute_series_statistics(self.race_results.handicap.df_analysis)
+        df_competitor_stats = ea.compute_competitor_statistics(self.race_results.handicap.df_analysis)
+        analysis_results = ea.calc_performance_data(self.race_results.handicap.df_analysis)
+        series_results = SeriesResults(ss_scratch, ss_handicap, analysis_results,
+                                       df_competitor_stats=df_competitor_stats,
+                                       df_series_stats=df_series_stats)
         return series_results
 
     @property

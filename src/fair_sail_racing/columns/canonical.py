@@ -78,16 +78,19 @@ class Col(StrEnum):
     # MEMBER = "Member"
     # --------------------------------------------------------------
     # Fitting Results
-    PERFORMANCE_FIT_LOG_INITIAL_CAPABILITY = "Logn Perf. Initial Capability"  # from line fit on LOG_RACE_PERFORMANCE
-    PERFORMANCE_FIT_LOG_IMPROVEMENT_PER_RACE = "Logn Perf. Improvement Per Race"
-    PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_STD_DEVN = "Perf. Improvement Per Race Std Devn"
-    HANDICAP_LOG_RESIDUAL = "Logn Handicap Residual"
+    PERFORMANCE_FLEET_FIT_IMPROVEMENT_LOG_STD_DEV = "Log Fleet Perf. Improvement Std Devn"
+    PERFORMANCE_FLEET_FIT_LUCK_LOG_STD_DEV = "Log Fleet Luck Std Devn"
+    PERFORMANCE_FLEET_SKILL_FACTION = "Fleet Skill Fraction"
+    PERFORMANCE_FIT_INITIAL_CAPABILITY_LOG = "Log Perf. Initial Capability"  # from line fit on LOG_RACE_PERFORMANCE
+    PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG = "Log Perf. Improvement Per Race"
+    PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG_STD_DEV = "Log Perf. Improvement Per Race Std Devn"
+    PERFORMANCE_FIT_RESIDUAL_LOG = "Log Perf. Residual"
     RISK_APPETITE_PCT = "Risk Appetite %"
     RISK_APPETITE = "Risk Appetite"
     RACE_CHAOS = "Race Chaos"
     RACE_CHAOS_PCT = "Race Chaos %"
     RACE_RANDOMNESS = "Race Randomness"  # scatter of boats
-    VARIANCE = "Variance"  # FIXME: what is this?
+    PERFORMANCE_FIT_RESIDUAL_LOG_VARIANCE = "Log Perf. Fit Variance"  #
     # --------------------------------------------------------------
     # TODO: 2026-03-30 10:48. Implement.
     PERFORMANCE_LAG_RACE_SCRATCH_PCT = "Performance Lag %"  # % performance behind winner

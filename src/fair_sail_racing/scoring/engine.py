@@ -5,13 +5,12 @@ import sys
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-import numpy as np
 import pandas as pd
 
 from ..columns.canonical import Col
 from ..columns.semantic import SemanticCol, canonical
 from ..utils import FleetType
-from .scoring_results import ProgressiveScoreStep, ScoreResults
+from .series_results import ProgressiveScoreStep, ScoreResults
 
 if TYPE_CHECKING:
     from ..series import Series
@@ -55,85 +54,6 @@ class SeriesScorer:
     #     #median_residual = deviations.median()
     #     #mad = (deviations - median_residual).abs().median()
     #     return mad
-
-    def compute_competitor_statistics(
-        self,
-        df_races_analysis: pd.DataFrame,
-    ) -> pd.DataFrame:
-        """
-        Summary statistics for all valid boat times over series.
-        :param series: 
-        :param df_races_analysis: Handicap races (Col.RACE_NO, Col.ID) x (Field)
-        :param fleet: 
-        :returns: MultiIndex columns (Col.ID) x (Field, Statistic)
-        """
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
-
-        # I'd think I want this (non-valid should safely be NAs)
-        #df_races = df_races_analysis.loc[df_races_analysis[Col.VALID]].copy()
-        df_races = df_races_analysis.copy()
-
-        df_stats = (
-            df_races # 
-            .groupby(Col.ID)
-            .agg(
-                **{
-                Col.PERFORMANCE_RACE_SCRATCH_MEAN: (Col.PERFORMANCE_RACE_SCRATCH, "mean"),
-                Col.PERFORMANCE_RACE_SCRATCH_STD_DEV: (Col.PERFORMANCE_RACE_SCRATCH, "std"),
-                # Col.PERFORMANCE_RACE_SCRATCH_MEAN_ABS_DEVN: ("_deviation", lambda s: s.abs().mean()),
-                Col.PERFORMANCE_RACE_HANDICAP_MEAN: (Col.PERFORMANCE_RACE_HANDICAP, "mean"),
-                Col.PERFORMANCE_RACE_HANDICAP_STD_DEV: (Col.PERFORMANCE_RACE_HANDICAP, "std"),
-            })
-        ) # yapf: disable
-
-        # df_series_stats.columns = [f"{col}_{stat}" for col, stat in df_series_stats.columns]
-
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df _stats\t= \n{df_stats}') # yapf: disable
-        return df_stats # type: ignore
-
-    def compute_series_statistics(
-        self,
-        df_races_analysis: pd.DataFrame,
-    ) -> pd.DataFrame:
-        """
-        Summary statistics for all boats over series when elpased times are valid.
-        :param series: 
-        :param df_races_analysis: Handicap races. Levels named (Col.RACE_NO, Col.ID) x (Pandas default)
-        :param fleet: 
-        :returns: MultiIndex levels: named (Col.RACE_NO) x unnamed (Field, Statistic)
-        """
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_races_analysis \t= \n{df_races_analysis}') # yapf: disable
-
-        # I'd think I want this (non-valid should safely be NAs)
-        #df_races = df_races_analysis.loc[df_races_analysis[Col.VALID]].copy()
-        df_races = df_races_analysis.copy()
-        df_races["_deviation"] = (df_races[Col.PERFORMANCE_RACE_SCRATCH] - df_races[Col.HANDICAP_PRE_RACE])
-
-        logger.warning('FIXME: This is probably better!')
-        df_series_stats = (
-            df_races
-            .groupby(Col.RACE_NO)
-            .agg(
-                **{
-                    Col.PERFORMANCE_RACE_SCRATCH_MEAN: (Col.PERFORMANCE_RACE_SCRATCH, "mean"),
-                    Col.PERFORMANCE_RACE_SCRATCH_STD_DEV: (Col.PERFORMANCE_RACE_SCRATCH, "std"),
-                    Col.PERFORMANCE_RACE_SCRATCH_MEAN_ABS_DEVN: ("_deviation", lambda s: s.abs().mean()),
-                    Col.PERFORMANCE_RACE_HANDICAP_MEAN: (Col.PERFORMANCE_RACE_HANDICAP, "mean"),
-                    Col.PERFORMANCE_RACE_HANDICAP_STD_DEV: (Col.PERFORMANCE_RACE_HANDICAP, "std"),
-                    Col.HANDICAP_PRE_RACE_MEAN: (Col.HANDICAP_PRE_RACE, "mean"),
-                    Col.HANDICAP_PRE_RACE_STD_DEV: (Col.HANDICAP_PRE_RACE, "std"),
-                    Col.HANDICAP_POST_RACE_MEAN: (Col.HANDICAP_POST_RACE, "mean"),
-                    Col.HANDICAP_POST_RACE_STD_DEV: (Col.HANDICAP_POST_RACE, "std"),
-                 }
-            )
-        )
-
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_series_stats \t= \n{df_series_stats}') # yapf: disable
-        return df_series_stats # type: ignore
 
     def compute_series_scores(
         self,

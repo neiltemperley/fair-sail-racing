@@ -164,7 +164,7 @@ def match_last_level_columns(df: pd.DataFrame, spec: ColumnSpec):
 def apply_formatters(ctx: StylerContext) -> None:
     """Apply formatting to columns or rows that specify it.
     Also track columns or rows that should be hidden.
-    WARNING: A column can disappear if its lowerest level group name matches
+    WARNING: A column can disappear if its lowest level group name matches
     a Race column, e.g. "Rank"
     :param ctx: context variables.
     :returns: N/A

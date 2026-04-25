@@ -21,16 +21,16 @@ logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
 
 @dataclass
 class RacesData:
-    # Validated Note: normally access via RaceResults:
+    # 1. Validated Note: normally access via RaceResults:
     _df_raw: pd.DataFrame = None  # type: ignore
 
-    # Minimal time data, ready to add divisions:
+    # 2. Minimal time data, ready for analysis or to add divisions:
     df_analysis: pd.DataFrame = None  # type: ignore
 
-    # Divisions added, ready for placing
+    # 3. Divisions added, ready for placing
     df_placing: pd.DataFrame = None  # type: ignore
 
-    # Placing done, ready for series scoring. Has discard column.
+    # 4. Placing done, ready for series scoring. Has discard column.
     df_scoring: pd.DataFrame = None  # type: ignore
 
     # Safety. When True data is read-only.

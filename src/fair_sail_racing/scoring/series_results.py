@@ -1,15 +1,13 @@
-"""Series scoring including progressive scoring."""
-# from __future__ import annotations
-
+"""Series scoring results including progressive scoring."""
 import logging
 import sys
 from dataclasses import dataclass, field
 
 import pandas as pd
-from ..races.races_data import RaceResults
-from ..utils import FleetType
 
 from ..columns.canonical import Col
+from ..utils import FleetType
+from ..analysis.analysis_results import AnalysisResults
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -96,6 +94,9 @@ class ScoreResults:
         return [self._steps[n] for n in sorted(self._steps)]
 
 
+
+
+
 @dataclass
 class SeriesResults:
     """
@@ -103,21 +104,16 @@ class SeriesResults:
     """
     scratch: ScoreResults
     handicap: ScoreResults
+    analysis: AnalysisResults
     df_competitor_stats: pd.DataFrame # type: ignore # Index level (Col.ID) x (Pandas Default)
-    df_race_stats: pd.DataFrame  # type: ignore # Index level (Col.RACE_NO) x (Pandas Default)
-    df_competitor_performance: pd.DataFrame = None  # type: ignore # Index level (Col.ID) x (Pandas Default)
-    df_race_analytics: pd.DataFrame = None  # type: ignore # Index level (Col.RACE_NO) x (Pandas Default)
-
-    # df_series_statistics: pd.DataFrame
-    # # df_event_results: pd.DataFrame  # end-of-series performance
-    # df_table_series: pd.DataFrame  # FIXME DEPRECATED???
+    df_series_stats: pd.DataFrame  # type: ignore # Index level (Col.RACE_NO) x (Pandas Default)
 
     def __setattr__(self, name, value):
         """Called automatically by python. Comment out when not needed. 
         :param name: Attribute name
         :param value: Attribute value
         """
-        ignore = {"scratch", "handicap"} # set for speed
+        ignore = {"scratch", "handicap", "analysis"} # set for speed
         if name not in ignore:
             with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
                 logger.debug(f'SETTING: {name} \t= \n{value}') # yapf: disable

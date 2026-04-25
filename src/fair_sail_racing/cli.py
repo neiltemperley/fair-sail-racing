@@ -21,7 +21,7 @@ from cyclopts import App
 
 # Need absolute path for the entry module!
 from fair_sail_racing.columns.canonical import Col
-from fair_sail_racing.ema_handicap import ProgressiveEMAHandicap
+from fair_sail_racing.models.ema_handicap import ProgressiveEMAHandicap
 from fair_sail_racing.excel.models.competitors import CompetitorsSheet
 from fair_sail_racing.excel.specs.competitors import COMPETITORS
 from fair_sail_racing.excel.specs.event import EVENT
@@ -206,8 +206,9 @@ def calc_series(
     # --------------------------------------------------------------
     get_exporter(ExporterKind.SAILWAVE,
                  filename=f"{workbook_stem}-SailWave.csv").export(series)
+    # --------------------------------------------------------------
     CompetitorsSheet.update_workbook(series, write_back=write_back)
-
+    # --------------------------------------------------------------
     # except SheetError as e:
     #     print(e)
     # traceback.print_exc()
