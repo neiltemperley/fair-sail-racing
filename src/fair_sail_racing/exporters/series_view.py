@@ -329,7 +329,7 @@ class SeriesView:
         # Trigger scoring or read cache:
         df_races = self.series.results.analysis.df_race
         # df_races = self.series.results.handicap.final.df_scores
-        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
             logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
         race_colspecs = {
             c: COLUMN_SPECS[c]
@@ -358,7 +358,7 @@ class SeriesView:
             # .drop_duplicates(subset=Col.RACE_NO) #
             # .drop(columns=[Col.ID], errors="ignore")
         )
-        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
             logger.debug(f'race_rows \t= \n{race_rows}') # yapf: disable
 
         df_display_all = (
@@ -382,7 +382,7 @@ class SeriesView:
         # Only show these rows:
         df_display = df_display_all # .loc[race_cols]
 
-        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
             logger.debug(f'df_display \t= \n{df_display}')
         return df_display
 

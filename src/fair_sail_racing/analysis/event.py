@@ -115,7 +115,8 @@ class EventAnalysis:
         self,
         df_races_analytics: pd.DataFrame,
     ):
-        """TODO describe function
+        """Calc competitor performance data based on residuals
+        after fitting a straight line to performance.
 
         :param df_races_analytics: 
         :returns: 
@@ -137,7 +138,8 @@ class EventAnalysis:
         # df_P = df_races.loc[mask_valid_performance, Col.LOG_RACE_PERFORMANCE]
 
         # --------------------------------------------------------------
-        # Fit each boat's performance. Results are in extended dataframe:
+        # Fit each boat's performance. Results are in extended dataframe
+        # with fit parameters and residuals.
         df_races = linear_fit_race_performances(df_races)
 
         # Compute single series-wide std dev of improvement (on original scale)
@@ -178,27 +180,6 @@ class EventAnalysis:
         df_races = calc_race_competitor_characteristics(df_races)
 
         # ==============================================================
-        # df_races[Col.PERFORMANCE_FLEET_RACE_PCT] = (
-        #     np.exp(df_races[Col.PERFORMANCE_FLEET_RACE]) - 1) * 100
-        # df_races[Col.RACE_CHAOS_PCT] = (np.exp(df_races[Col.RACE_CHAOS]) -
-        #                                 1) * 100
-        # df_races[Col.RISK_APPETITE_PCT] = (
-        #     np.exp(df_races[Col.RISK_APPETITE]) - 1) * 100
-
-        # --------------------------------------------------------------
-        # Boat summary table (Index is Col.ID):
-        # df_results = pd.DataFrame({
-        #     Col.PERFORMANCE_FIT_INITIAL_CAPABILITY_LOG:
-        #     df_races.groupby(level=Col.ID)[
-        #         Col.PERFORMANCE_FIT_INITIAL_CAPABILITY_LOG].first(),
-        #     Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG:
-        #     df_races.groupby(level=Col.ID)[
-        #         Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG].first(),
-        #     Col.PERFORMANCE_FIT_RESIDUAL_LOG_VARIANCE:
-        #     boat_residual_var,
-        #     Col.RISK_APPETITE:
-        #     df_races.groupby(level=Col.ID)[Col.RISK_APPETITE].first(),
-        # })
 
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_results \t= \n{df_results}')

@@ -67,7 +67,7 @@ class ScoreResults:
         df_all_progress_scores.insert(
             0, Col.RACE_COUNT, df_all_progress_scores.pop(Col.RACE_COUNT))
 
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(
         #         f'df_all_progress_scores. \t= \n{df_all_progress_scores}')
         return df_all_progress_scores
@@ -115,7 +115,7 @@ class SeriesResults:
         """
         ignore = {"scratch", "handicap", "analysis"} # set for speed
         if name not in ignore:
-            with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
                 logger.debug(f'SETTING: {name} \t= \n{value}') # yapf: disable
                 # logger.debug(f'{name} = {type(value)}') # yapf: disable
         super().__setattr__(name, value) # set it

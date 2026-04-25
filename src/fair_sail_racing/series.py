@@ -28,7 +28,7 @@ from .placing.engine import RacePlacings
 from .races.races_data import RaceResults
 from .runcontext import RunContext
 from .scoring.engine import SeriesScorer
-from .scoring.series_results import ScoreResults, SeriesResults
+from .models.series_results import ScoreResults, SeriesResults
 from .utils import FleetType
 
 # ##############################################################

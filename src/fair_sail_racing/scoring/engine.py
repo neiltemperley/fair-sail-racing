@@ -10,7 +10,7 @@ import pandas as pd
 from ..columns.canonical import Col
 from ..columns.semantic import SemanticCol, canonical
 from ..utils import FleetType
-from .series_results import ProgressiveScoreStep, ScoreResults
+from ..models.series_results import ProgressiveScoreStep, ScoreResults
 
 if TYPE_CHECKING:
     from ..series import Series
