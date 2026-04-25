@@ -8,9 +8,9 @@ from typing import Callable, Hashable, Optional
 
 import pandas as pd
 
-from ...columns.canonical import Col, Grp, Lvl
-from ...columns.column_spec import COLUMN_SPECS, ColumnSpec, html_colspec
-from ...columns.semantic import SemanticCol, canonical
+from ....columns.canonical import Col, Grp, Lvl
+from ....columns.column_spec import COLUMN_SPECS, ColumnSpec, html_colspec
+from ....columns.semantic import SemanticCol, canonical
 from .context import StylerContext
 
 # ##############################################################

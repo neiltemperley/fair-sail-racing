@@ -10,11 +10,11 @@ from fair_sail_racing import __distribution_name__
 from jinja2 import Environment, FileSystemLoader, Template
 from pandas.io.formats.style import Styler
 
-from ..series import Series
-from ..utils import FleetType, format_time
+from ...series import Series
+from ...utils import FleetType, format_time
 from .base import Exporter
-from .html_tables import HTML_TABLES, Col, HtmlTableSpec, html_provenance
-from .series_view import DivisionInfo, SeriesView, build_series_views
+from .html_tables import HTML_TABLES, HtmlTableSpec, html_provenance
+from ..series_view import DivisionInfo, SeriesView, build_series_views
 from .styling.context import StylerContext
 from .styling.rules import (apply_discards, apply_formatters,
                             apply_race_positions)

@@ -9,11 +9,11 @@ import pandas as pd
 from fair_sail_racing import __distribution_name__
 from jinja2 import Environment, FileSystemLoader, Template
 
-from ..columns.column_spec import COLUMN_SPECS
-from ..series import Series
-from ..utils import FleetType, format_time
+from ...columns.column_spec import COLUMN_SPECS
+from ...series import Series
+from ...utils import FleetType, format_time
 from .base import Exporter
-from .html_tables import HTML_TABLES, Col, HtmlTableSpec, html_provenance
+from .html_tables import HTML_TABLES, HtmlTableSpec, html_provenance
 
 # ##############################################################
 logger = logging.getLogger(__name__)

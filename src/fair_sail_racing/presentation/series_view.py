@@ -11,7 +11,7 @@ from ..columns.column_spec import COLUMN_SPECS, rename_canonical_to_display_new
 from ..columns.semantic import SemanticCol, canonical
 from ..series import Series
 from ..utils import FleetType
-from .html_tables import HtmlTableSpec, apply_column_kinds
+from .exporters.html_tables import HtmlTableSpec, apply_column_kinds
 
 # ##############################################################
 logger = logging.getLogger(__name__)

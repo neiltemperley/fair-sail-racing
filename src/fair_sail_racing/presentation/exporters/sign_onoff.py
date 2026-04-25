@@ -4,17 +4,17 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 from fair_sail_racing import __distribution_name__
 from jinja2 import Environment, FileSystemLoader, Template
 
-from ..columns.column_spec import COLUMN_SPECS
-from ..series import Series
-from ..utils import format_time
+from ...columns.canonical import Col, Lvl
+from ...columns.column_spec import COLUMN_SPECS
+from ...series import Series
+from ...utils import format_time
 from .base import Exporter
 from .html_tables import HTML_TABLES, html_provenance
-from ..columns.canonical import Col, Lvl, Grp
+
 # ##############################################################
 logger = logging.getLogger(__name__)
 handler = logging.StreamHandler(sys.stdout)

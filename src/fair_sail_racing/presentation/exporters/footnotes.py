@@ -1,7 +1,7 @@
 import logging
 import sys
 
-from ..placing.code_specs import ALL_CODE_SPECS
+from ...placing.code_specs import ALL_CODE_SPECS
 
 # ##############################################################
 logger = logging.getLogger(__name__)

@@ -30,7 +30,7 @@ from fair_sail_racing.excel.specs.settings import (HANDICAP_SETTINGS,
                                                    SCRATCH_SETTINGS)
 from fair_sail_racing.excel.specs.yardsticks import YARDSTICKS
 from fair_sail_racing.excel.writers.template import WorkbookTemplateWriter
-from fair_sail_racing.exporters.factory import ExporterKind, get_exporter
+from fair_sail_racing.presentation.exporters.factory import ExporterKind, get_exporter
 from fair_sail_racing.runcontext import RunContext  # config info
 from fair_sail_racing.series import Series
 from fair_sail_racing.utils import SheetWarning, simple_showwarning

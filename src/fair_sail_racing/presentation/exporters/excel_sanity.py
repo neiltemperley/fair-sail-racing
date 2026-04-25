@@ -8,9 +8,9 @@ import pandas as pd
 from openpyxl.formatting.rule import FormulaRule
 from openpyxl.styles import Alignment, Font, PatternFill
 
-from ..columns.canonical import Col
-from ..series import Series
-from ..utils import race_cols_order
+from ...columns.canonical import Col
+from ...series import Series
+from ...utils import race_cols_order
 from .base import Exporter
 
 # ##############################################################

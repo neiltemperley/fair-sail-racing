@@ -4,11 +4,11 @@ import sys
 
 import pandas as pd
 
-from ..columns.column_spec import rename_canonical_to_display, rename_labels
+from ...columns.column_spec import rename_canonical_to_display, rename_labels
 
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
-    from ..exporters.html_tables import HtmlTableSpec
+    from .html_tables import HtmlTableSpec
 # ##############################################################
 logger = logging.getLogger(__name__)
 handler = logging.StreamHandler(sys.stdout)

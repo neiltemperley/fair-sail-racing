@@ -7,11 +7,11 @@ from typing import Literal
 import pandas as pd
 from pandas.io.formats.style import Styler
 
-from ..columns.column_spec import COLUMN_SPECS
-from ..columns.semantic import SemanticCol, canonical
-from ..series import Series
-from ..utils import FleetType
-from .html_tables import Col, HtmlTableSpec, apply_column_kinds
+from ...columns.column_spec import COLUMN_SPECS
+from ...columns.semantic import SemanticCol, canonical
+from ...series import Series
+from ...utils import FleetType
+from .html_tables import HtmlTableSpec, apply_column_kinds
 from .styling.context import StylerContext
 from .styling.rules import apply_formatters
 

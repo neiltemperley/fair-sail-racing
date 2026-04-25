@@ -4,9 +4,9 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from ..columns.canonical import Col
-from ..series import Series
-from ..utils import format_time
+from ...columns.canonical import Col
+from ...series import Series
+from ...utils import format_time
 from .base import Exporter
 
 # ##############################################################
