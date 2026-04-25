@@ -78,6 +78,9 @@ class SeriesView:
     #     logger.debug(f'self.df_races \t= \n{self.df_races}') # yapf: disable
     #     logger.debug(f'self.df_scores \t= \n{self.df_scores}') # yapf: disable
 
+    # def style(self):
+    #     from .series_styler import SeriesStyler
+    #     return SeriesStyler(self) #.render()
 
     def convert_to_three_level_dataframe(
             self,

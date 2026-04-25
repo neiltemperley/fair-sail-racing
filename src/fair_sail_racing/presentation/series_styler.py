@@ -12,6 +12,7 @@ from ..columns.semantic import SemanticCol, canonical
 from ..series import Series
 from ..utils import FleetType
 # from .html_tables import HtmlTableSpec, apply_column_kinds
+from .series_view import SeriesView
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -23,3 +24,19 @@ logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 # ##############################################################
+
+
+@dataclass
+class SeriesStyler:
+    df: pd.DataFrame
+
+    # def __init__(self, df: pd.DataFrame):
+    #     self.df = df
+
+    def race_summary(self):
+        df_view = self._build_race_summary(self.df)
+        return self._style_race_summary(df_view)
+
+    def series_summary(self):
+        df_view = self._build_series_summary(self.df)
+        return self._style_series_summary(df_view)
