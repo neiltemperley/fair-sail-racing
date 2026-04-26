@@ -1,17 +1,16 @@
 import logging
 import sys
 from dataclasses import dataclass
-from pprint import pformat
+from typing import Literal
 
 import numpy as np
 import pandas as pd
+from pandas.io.formats.style import Styler
 
-from ..columns.canonical import Col, Grp, Lvl
-from ..columns.column_spec import COLUMN_SPECS, rename_canonical_to_display_new
-from ..columns.semantic import SemanticCol, canonical
-from ..series import Series
-from ..utils import FleetType
-# from .html_tables import HtmlTableSpec, apply_column_kinds
+from .exporters.html_tables import HtmlTableSpec
+from .exporters.styling.context import StylerContext
+from .exporters.styling.rules import (apply_discards, apply_formatters,
+                                      apply_race_positions)
 from .series_view import SeriesView
 
 # ##############################################################
@@ -28,15 +27,47 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 @dataclass
 class SeriesStyler:
-    df: pd.DataFrame
+    df: pd.DataFrame  # display dataframe
+    series_view: SeriesView
+
+    # table_spec: HtmlTableSpec
 
     # def __init__(self, df: pd.DataFrame):
     #     self.df = df
 
-    def race_summary(self):
-        df_view = self._build_race_summary(self.df)
-        return self._style_race_summary(df_view)
-
     def series_summary(self):
-        df_view = self._build_series_summary(self.df)
-        return self._style_series_summary(df_view)
+        pass
+        # df_view = self._build_series_summary(self.df)
+        # return self._style_series_summary(df_view)
+
+    def race_results(
+        self,  # pyright: ignore 
+        # df: pd.DataFrame,
+        # table_spec: HtmlTableSpec,
+        table_attributes: str | None = None,
+        is_discard_brackets=True,
+    ) -> Styler:
+        """
+        Build a Pandas Styler for a display DataFrame.
+        All renaming must be done prior to this method.
+        You can't rename styled columns!
+        :param df: 
+        :param table_spec: 
+        :param axis: Whether main labels are "columns", e.g. Race results or "rows" e.g. Race analytics.
+        :param is_discard_brackets: if True add real brackets to discard columns which are objects or sting types (not timedeltas)
+        :returns: df_display and styler
+        """
+        # --------------------------------------------------------------
+        # Get styler with renamed columns:
+        ctx = StylerContext.from_raw_df(
+            self.df,
+            self.series_view.table_spec,
+            axis="columns",
+            is_discard_brackets=is_discard_brackets)
+        apply_formatters(ctx)
+        apply_discards(ctx)
+        apply_race_positions(ctx)
+        ctx.finalise()
+        if table_attributes:
+            ctx.styler.set_table_attributes(table_attributes)
+        return ctx.styler

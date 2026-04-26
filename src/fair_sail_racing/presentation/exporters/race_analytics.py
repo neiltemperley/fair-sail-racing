@@ -53,9 +53,7 @@ class HTMLRaceAnalyticsExporter(Exporter):
         # --------------------------------------------------------------
         logger.debug(f'######### Exporter: table_key \t= {table_key}') # yapf: disable
         table_spec = HTML_TABLES[table_key]
-        fleet = table_spec.fleet
-        # xx = series.
-        series_views: list[SeriesView] = build_series_views(series, fleet)
+        series_views: list[SeriesView] = build_series_views(series, table_spec)
         df_display = series_views[0].build_race_stats_frame(
             table_spec=table_spec)
 

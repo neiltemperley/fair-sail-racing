@@ -2,6 +2,7 @@ import logging
 import sys
 from dataclasses import dataclass
 from pprint import pformat
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
@@ -12,6 +13,8 @@ from ..columns.semantic import SemanticCol, canonical
 from ..series import Series
 from ..utils import FleetType
 from .exporters.html_tables import HtmlTableSpec, apply_column_kinds
+if TYPE_CHECKING:
+    from .series_styler import SeriesStyler
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -71,7 +74,7 @@ class SeriesView:
     df_races: pd.DataFrame
     df_scores: pd.DataFrame
     division_info: DivisionInfo
-    fleet: FleetType
+    table_spec: HtmlTableSpec
 
     # def __post_init__(self):
     # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
@@ -184,10 +187,9 @@ class SeriesView:
         #     logger.debug(f'df \t= \n{df}') # yapf: disable
         return df
 
-    def build_race_results_display_frame(
+    def race_results(
         self,
-        table_spec: HtmlTableSpec,
-    ) -> pd.DataFrame:
+    ) -> "SeriesStyler": # pd.DataFrame:
         """
         Combines race-by-race and competitor info for display.
         Adjust competitors to be multi-index and join with
@@ -199,6 +201,8 @@ class SeriesView:
         :returns: Multi-index results ID x (GROUP, FIELD) with competitors and races ready for styling.
 
         """
+        table_spec = self.table_spec
+        # --------------------------------------------------------------
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
 
@@ -207,7 +211,7 @@ class SeriesView:
         df_registered_competitors = df_competitors.loc[df_competitors[Col.REGISTERED]]
         assert not df_registered_competitors.empty, "Empty competitors dataframe!"
         df_races = self.df_races.copy()
-        df_races = self.add_compact_points_column(df_races, fleet=self.fleet)
+        df_races = self.add_compact_points_column(df_races, fleet=self.table_spec.fleet)
 
         # --------------------------------------------------------------
         race_colspecs = {
@@ -266,7 +270,7 @@ class SeriesView:
         df_display = df_race_3level.join(df_competitor_3level, how="left")
         df_display = df_display.join(df_series_3level, how="left")
         # Sort on rank:
-        rank_scores_col = canonical(SemanticCol.RANK_SERIES, fleet=self.fleet)
+        rank_scores_col = canonical(SemanticCol.RANK_SERIES, fleet=self.table_spec.fleet)
         rank_col = (COLUMN_SPECS[rank_scores_col].group, np.nan, rank_scores_col)
         if rank_col in df_display.columns:
             df_display = df_display.sort_values(rank_col)
@@ -286,7 +290,7 @@ class SeriesView:
         #     logger.debug(f'df_display       \t= \n{df_display}')
         # logger.debug(f'df_display.types \t= \n{df_display.dtypes}')
         # logger.debug(f'df_display.columns \t= \n{df_display.columns}') # yapf: disable
-        return pd.DataFrame(df_display)
+        return SeriesStyler(df_display, self)
 
 
     def add_compact_points_column(self, df_races_annotated: pd.DataFrame,
@@ -391,10 +395,10 @@ class SeriesView:
 
 
 
-def build_series_views(series: Series, fleet: FleetType) -> list[SeriesView]:
+def build_series_views(series: Series, table_spec: HtmlTableSpec) -> list[SeriesView]:
     series_results = (
         series.results.handicap
-        if fleet is FleetType.HANDICAP
+        if table_spec.fleet is FleetType.HANDICAP
         else series.results.scratch
     )
 
@@ -419,8 +423,8 @@ def build_series_views(series: Series, fleet: FleetType) -> list[SeriesView]:
                 series=series,
                 df_races=df_r,
                 df_scores=df_s, #  type: ignore
-                division_info=DivisionInfo(type_raw=str(key[0]), name_raw=str(key[1])), # type: ignore 
-                fleet=fleet,
+                division_info=DivisionInfo(type_raw=str(key[0]), name_raw=str(key[1])), # type: ignore
+                table_spec=table_spec,
             )
         )
 
