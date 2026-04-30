@@ -13,7 +13,7 @@ from ...series import Series
 from ...utils import FleetType
 from .html_tables import HtmlTableSpec, apply_column_kinds
 from .styling.context import StylerContext
-from .styling.rules import apply_formatters
+from .styling.rules import apply_race_result_formatters
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -67,7 +67,7 @@ class Exporter:
         """
         # --------------------------------------------------------------
         ctx = StylerContext.from_raw_df_renamed(df, table_spec, axis=axis)
-        apply_formatters(ctx)
+        apply_race_result_formatters(ctx)
         ctx.finalise()
         if table_attributes:
             ctx.styler.set_table_attributes(table_attributes)

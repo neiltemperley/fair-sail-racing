@@ -57,8 +57,10 @@ class Grp(StrEnum):
     COMPETITOR = "Competitor"  # 3-level e.g. (Grp.COMPETITOR, pd.NA, "Sail No")
     SERIES = "Series"
     RACE = "Race"  # 3-level e.g. (Grp.RACE, 1, "Elapsed Time")
+    FLEET = "Fleet"  # logical not display group
     EVENT = "Event"
     SIGNATURE = "Signature"  # used in Sign On/Off sheet
+    METRIC = "Metric"
 
 
 @unique
@@ -85,6 +87,7 @@ class Col(StrEnum):
     PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG = "Log Perf. Improvement Per Race"
     PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG_STD_DEV = "Log Perf. Improvement Per Race Std Devn"
     PERFORMANCE_FIT_RESIDUAL_LOG = "Log Perf. Residual"
+    PERFORMANCE_FIT_RESIDUAL_LOG_RSE = "Log Perf. Residual Std Error"
     RISK_APPETITE_PCT = "Risk Appetite %"
     RISK_APPETITE = "Risk Appetite"
     RACE_CHAOS = "Race Chaos"

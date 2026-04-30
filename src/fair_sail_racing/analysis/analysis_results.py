@@ -18,9 +18,9 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 @dataclass
 class AnalysisResults:
-    df_competitor: pd.DataFrame = None  # type: ignore # Index level (Col.ID) x (Pandas Default)
-    df_race: pd.DataFrame = None  # type: ignore # Index level (Col.RACE_NO) x (Pandas Default)
-    df_event: pd.DataFrame = None  # type: ignore Index level (Pandas Default) x (Pandas Default)
+    df_competitor_metrics_event: pd.DataFrame = None  # type: ignore # Index level (Col.ID) x (Pandas Default)
+    df_fleet_metrics_by_race: pd.DataFrame = None  # type: ignore # Index level (Col.RACE_NO) x (Pandas Default)
+    df_fleet_metrics_event: pd.DataFrame = None  # type: ignore Index level (Pandas Default) x (Pandas Default)
 
     def __setattr__(self, name, value):
         """Called automatically by python. Comment out when not needed. 

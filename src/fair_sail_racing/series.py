@@ -80,34 +80,8 @@ class Series:
         self.run_context = run_context
         # --------------------------------------------------------------
         self.df_competitors: pd.DataFrame
-        # self.df_races: pd.DataFrame  # raw race input data.
-        # All series race data (handicaps and placings) without scoring:
-        # Validated all races multi-index [Col.RACE_NO, Col.ID] with handicap data.
-        # self.df_races: pd.DataFrame = None  # type: ignore
-
         # Cache with placings and scoring columns for all divs:
         self._df_races_scoring: pd.DataFrame | None = None  # race placings
-        # self._df_races_scored: pd.DataFrame | None = None  # With discard columns added.
-
-        # self.group_specs = [
-        #     GroupSpec(col=Col.CLUB, min_size=5, name="club"),
-        #     # GroupSpec(col=Col.TEAM, min_size=3, name="team"),
-        # ]
-        # NOTES: Sat 21 Feb 2026 09:51:31 AEDT #############################
-        # for spec in self.series.group_specs:
-        #     df_group_scores = self.compute_group_scores(
-        #         df,
-        #         group_col=spec.col,
-        #         max_points=max_points,
-        #         min_group_number=spec.min_size,
-        #     )
-        # group_results[spec.name] = df_group_scores
-        # self.group_races: dict[str, pd.DataFrame] = {
-        # }  # something like this to hold groups.
-        # All group results by race:
-        # self.all_groups_races: dict[FleetType, dict[GroupType,
-        #                                             pd.DataFrame]] = {}
-
         # --------------------------------------------------------------
         wb = ExcelWorkbook(self.race_series_workbook)
         wb.resolve_sheets(sheets_specs=[
@@ -306,12 +280,12 @@ class Series:
         # Note: Reference to self.race_results triggers the placing calc.
         ss_scratch = ss.compute_series_scores(self, self.race_results.scratch.df_scoring, fleet=FleetType.SCRATCH)
         ss_handicap = ss.compute_series_scores(self, self.race_results.handicap.df_scoring, fleet=FleetType.HANDICAP)
-        df_series_stats = ea.compute_series_statistics(self.race_results.handicap.df_analysis)
-        df_competitor_stats = ea.compute_competitor_statistics(self.race_results.handicap.df_analysis)
+        df_fleet_stats = ea.compute_series_statistics(self.race_results.handicap.df_analysis)
+        df_competitor_stats_event = ea.compute_competitor_statistics_event(self.race_results.handicap.df_analysis)
         analysis_results = ea.calc_performance_data(self.race_results.handicap.df_analysis)
         series_results = SeriesResults(ss_scratch, ss_handicap, analysis_results,
-                                       df_competitor_stats=df_competitor_stats,
-                                       df_series_stats=df_series_stats)
+                                       df_competitor_stats_event=df_competitor_stats_event,
+                                       df_fleet_stats_by_race=df_fleet_stats)
         return series_results
 
     @property

@@ -1,21 +1,23 @@
-from enum import StrEnum, unique
+from enum import Enum, auto
 
+from .competitor_metrics import HTMLCompetitorMetricsEventExporter
+from .event_metrics import HTMLFleetMetricsEventExporter
 from .excel_sanity import ExcelSanityExporter
+from .fleet_metrics import HTMLFleetMetricsByRaceExporter
 from .race_results import HTMLRaceResultsExporter
-from .series_analytics import HTMLSeriesAnalyticsExporter
-from .sign_onoff import SignOnOffSheetExporter
-from .race_analytics import HTMLRaceAnalyticsExporter
 from .sailwave_import import SailWaveImportExporter
+from .sign_onoff import SignOnOffSheetExporter
 
 
-@unique
-class ExporterKind(StrEnum):
-    SANITY = "sanity"
-    HTML_RACE_RESULTS = "html"
-    HTML_RACE_ANALYTICS = "html_race_analytics"
-    HTML_SERIES_ANALYTICS = "html_series_analytics"
-    SIGN_ON_OFF = "Sign On/Off"
-    SAILWAVE = "SailWave"
+class ExporterKind(Enum):
+    SANITY = auto()
+    HTML_RACE_RESULTS = auto(
+    )  # is effectively HTML_COMPETITOR_METRICS_BY_RACE
+    HTML_COMPETITOR_METRICS_EVENT = auto()
+    HTML_FLEET_METRICS_BY_RACE = auto()
+    HTML_FLEET_METRICS_EVENT = auto()
+    SIGN_ON_OFF = auto()
+    SAILWAVE = auto()
 
 
 def get_exporter(kind: ExporterKind, **kwargs):
@@ -25,13 +27,16 @@ def get_exporter(kind: ExporterKind, **kwargs):
 
     """
     mapping = {
-        ExporterKind.SANITY: ExcelSanityExporter,
         ExporterKind.HTML_RACE_RESULTS: HTMLRaceResultsExporter,
-        ExporterKind.HTML_SERIES_ANALYTICS: HTMLSeriesAnalyticsExporter,
-        ExporterKind.HTML_RACE_ANALYTICS: HTMLRaceAnalyticsExporter,
+        ExporterKind.HTML_COMPETITOR_METRICS_EVENT: HTMLCompetitorMetricsEventExporter,
+        #
+        ExporterKind.HTML_FLEET_METRICS_BY_RACE: HTMLFleetMetricsByRaceExporter,
+        ExporterKind.HTML_FLEET_METRICS_EVENT: HTMLFleetMetricsEventExporter,
+        #
+        ExporterKind.SANITY: ExcelSanityExporter,
         ExporterKind.SIGN_ON_OFF: SignOnOffSheetExporter,
         ExporterKind.SAILWAVE: SailWaveImportExporter,
-    }
+    } # yapf: disable
     try:
         # Call using the class specified in mapping dictionary:
         return mapping[kind](**kwargs)

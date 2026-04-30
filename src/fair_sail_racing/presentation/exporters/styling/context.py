@@ -109,6 +109,21 @@ class StylerContext:
                    axis,
                    is_discard_brackets=is_discard_brackets)
 
+    def safe_formatter(self, fmt):
+
+        def f(x):
+            """If we try to format a string with
+            a float ".f" or int we fail and return no change.
+            :param x: 
+            :returns: 
+            """
+            try:
+                return fmt.format(x)
+            except Exception:
+                return x
+
+        return f
+
     def finalise(self):
         """Activate styler formatters and hiding.
         This is the final step in producing a valid styler.
@@ -121,7 +136,9 @@ class StylerContext:
         else:
             idx = pd.IndexSlice
             for label, fmt in self.formatters.items():
-                self.styler.format(fmt, subset=idx[label, :], na_rep="")
+                self.styler.format(self.safe_formatter(fmt),
+                                   subset=idx[label, :],
+                                   na_rep="")
 
         # Apply classes:
         self.styler.set_td_classes(self.df_td_classes)

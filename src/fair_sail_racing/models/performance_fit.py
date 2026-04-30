@@ -35,6 +35,18 @@ def performance_mean_abs_deviation(df_race: pd.DataFrame):
     return mad
 
 
+def residual_std_error(x, n_fit_params: int):
+    """Residual Standard Error
+    Equivalent to Standard Deviation for a curve fit.
+    :param x: float or vector
+    :param degree: no of fit parameters. Linear n_fit_params = 2.
+    :returns: float or vector
+    """
+    n = len(x)
+    return np.sqrt(
+        (x**2).sum() / (n - n_fit_params)) if n > n_fit_params else np.nan
+
+
 def linear_fit_race_performances(df_races: pd.DataFrame, ) -> pd.DataFrame:
     """Least Squares Linear Fit across each boat for all races with valid performance data.
     :param df_races: MultiIndex level (Col.RACE_NO, Col.ID) x (Pandas Default)
@@ -91,6 +103,12 @@ def linear_fit_race_performances(df_races: pd.DataFrame, ) -> pd.DataFrame:
 
     df_races[Col.PERFORMANCE_FIT_RESIDUAL_LOG_VARIANCE] = (df_races.groupby(
         level=Col.ID)[Col.PERFORMANCE_FIT_RESIDUAL_LOG].transform("var"))
+
+    # Residual Standard Error for Linear Fit:
+    df_races[Col.PERFORMANCE_FIT_RESIDUAL_LOG_RSE] = (df_races.groupby(
+        level=Col.ID)[Col.PERFORMANCE_FIT_RESIDUAL_LOG].transform(
+            residual_std_error, n_fit_params=2))
+
     # --------------------------------------------------------------
     # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
     #     logger.debug(f'df_races \t= \n{df_races}') # yapf: disable

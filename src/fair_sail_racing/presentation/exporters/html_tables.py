@@ -209,6 +209,16 @@ class HtmlTableSpec:
     # def __post_init__(self):
     #     self.footnote = Footnotes()
 
+    def all_cols(self) -> list[Col]:
+        """Provide all columns in spec in nominal order.
+        :returns: list
+        """
+        all_cols: list[Col] = ((self.series_cols_lhs or []) +  #
+                               (self.competitor_cols or []) +  #
+                               (self.race_cols or []) +  #
+                               (self.series_cols_rhs or []))
+        return all_cols
+
 
 # These are the different types of tables.
 HTML_TABLES: dict[str, HtmlTableSpec] = {
@@ -373,4 +383,50 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
                   series_cols_rhs=[],
                   caption="Analytics", # window title
     ),
+
+    "fleet_metrics_med_detail":
+    # Rows = Fleet Metrics, Columns = R1, R2 etc.
+    HtmlTableSpec(fleet=FleetType.HANDICAP,
+                  series_cols_lhs = [
+                      Col.RACE_CHAOS,
+                      Col.RACE_RANDOMNESS,
+                      Col.PERFORMANCE_RACE_SCRATCH_MEAN,
+                      Col.PERFORMANCE_RACE_HANDICAP_MEAN,
+                      Col.PERFORMANCE_RACE_SCRATCH_STD_DEV,
+                      Col.PERFORMANCE_RACE_HANDICAP_STD_DEV,
+                  ],
+                  competitor_cols=[],
+                  race_cols=[],
+                  series_cols_rhs=[],
+                  caption="Fleet", # window title
+    ),
+    "event_metrics_med_detail": # TODO WIP 2026-04-29 16:53
+    # Table: Rows = Fleet Event Metrics, Columns = Values
+    HtmlTableSpec(fleet=FleetType.HANDICAP,
+                  series_cols_lhs = [
+                      Col.PERFORMANCE_FLEET_FIT_IMPROVEMENT_LOG_STD_DEV,
+                      Col.PERFORMANCE_FLEET_FIT_LUCK_LOG_STD_DEV,
+                  ],
+                  competitor_cols=[],
+                  race_cols=[],
+                  series_cols_rhs=[],
+                  caption="Event", # window title
+    ),
+    "competitor_metrics_event":
+    # Table: Rows = Fleet Event Metrics, Columns = Values
+    HtmlTableSpec(fleet=FleetType.HANDICAP,
+                  series_cols_lhs = [],
+                  competitor_cols=[Col.SAIL_NO, Col.BOAT_NAME],
+                  race_cols=[],
+                  series_cols_rhs=[
+                      # Col.PERFORMANCE_FIT_INITIAL_CAPABILITY_LOG,
+                      Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG,
+                      Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG_STD_DEV,
+                      Col.PERFORMANCE_FIT_RESIDUAL_LOG_RSE,
+                      # Col.PERFORMANCE_FIT_RESIDUAL_LOG_VARIANCE,
+                      Col.RISK_APPETITE,
+                  ],
+                  caption="Event", # window title
+    ),
+    # --------------------------------------------------------------
 }                               # yapf: disable

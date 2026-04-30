@@ -127,16 +127,31 @@ def calc_series(
     # ==============================================================
     # TEST CODE
     # --------------------------------------------------------------
-    get_exporter(
-        ExporterKind.HTML_RACE_ANALYTICS,
-        filename=f"{workbook_stem}-Race_Analytics-Med_Detail.html").export(
-            series, table_key="race_analytics_med_detail", is_copy_to_excel=True)
+    # get_exporter(
+    #     ExporterKind.HTML_RACE_RESULTS,
+    #     filename=f"{workbook_stem}-Handicap_Results-Max_Detail.html").export(
+    #         series, table_key="handicap_max_detail")
+    #  get_exporter(
+    #      ExporterKind.HTML_RACE_ANALYTICS,
+    #      filename=f"{workbook_stem}-Race_Analytics-Med_Detail.html").export(
+    #          series, table_key="race_analytics_med_detail", is_copy_to_excel=True)
 
-    # # --------------------------------------------------------------
-    # # get_exporter(
-    # #     ExporterKind.HTML_SERIES_ANALYTICS,
-    # #     filename=f"{workbook_stem}-Competitor_Analytics-Med_Detail.html").export(
-    # #         series, table_key="competitor_analytics_med_detail", is_copy_to_excel=True)
+    # --------------------------------------------------------------
+    # (find-file "./presentation/exporters/html_tables.py")
+    get_exporter(
+        ExporterKind.HTML_COMPETITOR_METRICS_EVENT,
+        filename=f"{workbook_stem}-Competitor_Metrics.html").export(
+            series, table_key="competitor_metrics_event", is_copy_to_excel=True)
+
+    # get_exporter(
+    #     ExporterKind.HTML_FLEET_METRICS_EVENT,
+    #     filename=f"{workbook_stem}-Event_Metrics.html").export(
+    #         series, table_key="event_metrics_med_detail", is_copy_to_excel=True)
+
+    # get_exporter(
+    #     ExporterKind.HTML_FLEET_METRICS_BY_RACE,
+    #     filename=f"{workbook_stem}-Fleet_Metrics-Med_Detail.html").export(
+    #         series, table_key="fleet_metrics_med_detail", is_copy_to_excel=True)
 
     # get_exporter(
     #     ExporterKind.HTML_RACE_RESULTS,

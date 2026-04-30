@@ -2,19 +2,18 @@ import logging
 import sys
 from dataclasses import dataclass
 from pprint import pformat
-from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
 
 from ..columns.canonical import Col, Grp, Lvl
-from ..columns.column_spec import COLUMN_SPECS, rename_canonical_to_display_new
+from ..columns.column_spec import (COLUMN_SPECS, rename_canonical_to_display,
+                                   rename_canonical_to_two_level_display)
 from ..columns.semantic import SemanticCol, canonical
 from ..series import Series
 from ..utils import FleetType
 from .exporters.html_tables import HtmlTableSpec, apply_column_kinds
-if TYPE_CHECKING:
-    from .series_styler import SeriesStyler
+from .series_styler import SeriesStyler
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -176,7 +175,7 @@ class SeriesView:
         new_cols = []
         # NOTE: field should be the unique canonical name.
         for group, race_no, field in df.columns:
-            new_name = rename_canonical_to_display_new(field)
+            new_name: tuple[str,str] = rename_canonical_to_two_level_display(field)
             if group == Grp.RACE:
                 new_cols.append((f"R{race_no:.0f}", new_name[1]))
             else:
@@ -189,7 +188,7 @@ class SeriesView:
 
     def race_results(
         self,
-    ) -> "SeriesStyler": # pd.DataFrame:
+    ) -> SeriesStyler: # pd.DataFrame:
         """
         Combines race-by-race and competitor info for display.
         Adjust competitors to be multi-index and join with
@@ -290,7 +289,7 @@ class SeriesView:
         #     logger.debug(f'df_display       \t= \n{df_display}')
         # logger.debug(f'df_display.types \t= \n{df_display.dtypes}')
         # logger.debug(f'df_display.columns \t= \n{df_display.columns}') # yapf: disable
-        return SeriesStyler(df_display, self)
+        return SeriesStyler(df_display, self) # type: ignore
 
 
     def add_compact_points_column(self, df_races_annotated: pd.DataFrame,
@@ -325,74 +324,145 @@ class SeriesView:
         # logger.debug(f'mask \t= \n{mask}')
         return df_races_annotated
 
-    def build_race_stats_frame(
+    def competitors_metrics_event(
             self,
             table_spec: HtmlTableSpec,
-    ) -> pd.DataFrame:
+    ) -> SeriesStyler:
         """
-        :returns: Multi-index results frame with competitors and races ready for styling.
-
+        Create a display frame from competitor event metrics with columns determined
+        by table_spec.
+        :param table_spec: determines columns/rows to keep.
+        :returns: Rows = IDs, Columns = Metrics, Values. Ready for styling by column.
         """
-        # Trigger scoring or read cache:
-        df_races = self.series.results.analysis.df_race
-        # df_races = self.series.results.handicap.final.df_scores
-        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
-        race_colspecs = {
-            c: COLUMN_SPECS[c]
-            for c in (table_spec.race_cols or []) if c in df_races.columns
-        }
-        race_cols = [
-            c for c in (table_spec.race_cols or []) if c in df_races.columns
-        ]
+        # --------------------------------------------------------------
+        # Convert to Multi-index with only the columns we want:
+        # Only keep columns we want:
+        df_competitors = self.series.df_competitors.copy()
+        cols = [c for c in table_spec.all_cols() if c in df_competitors.columns]
+        df_competitors = df_competitors[cols]           #
+        df_metrics = self.series.results.analysis.df_competitor_metrics_event.copy()
+        cols = [c for c in table_spec.all_cols() if c in df_metrics.columns]
+        df_metrics = df_metrics[cols]           #
 
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
-        #     logger.debug(f'df_races.columns \t= \n{df_races.columns}') # yapf: disable
-        # Cheat to find all race only data.
-        all_race_level_cols = [
-            c for c in df_races.columns
-            if c != Col.RACE_NO
-            and df_races.groupby(Col.RACE_NO)[c].nunique().max() == 1
-        ]
-        # all_race_level_cols = [
-        #     c for c in df_races.columns
-        #     if df_races.groupby(Col.RACE_NO)[c].nunique().max() == 1
-        # ]
-        logger.debug(f'all_race_level_cols \t= \n{all_race_level_cols}') # yapf: disable
-        race_rows = (
-            df_races #
-            # .drop_duplicates(subset=Col.RACE_NO) #
-            # .drop(columns=[Col.ID], errors="ignore")
+        df_competitors.columns.name = Lvl.FIELD
+        df_metrics.columns.name = Lvl.FIELD
+
+        # Add top-level column group
+        df_competitors.columns = pd.MultiIndex.from_product(
+            [[Grp.COMPETITOR], df_competitors.columns],
+            names=[Lvl.GROUP, df_competitors.columns.name]
         )
-        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'race_rows \t= \n{race_rows}') # yapf: disable
-
-        df_display_all = (
-            race_rows
-            # .set_index(Col.RACE_NO)[all_race_level_cols]  # make race the column headers source
-            .T
-            .rename(columns=lambda r: f"R{r}")
-        )                       # yapf: disable
-
-        # race_rows = df_races.drop_duplicates(subset=Col.RACE_NO)
-
-        # df_display_all = (
-        #     race_rows[all_race_level_cols] #
-        #     .droplevel(Col.ID)  # pyright: ignore
-        #     .T  # transpose
-        #     .rename(columns=lambda r: f"R{r}"))
-
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_display_all \t= \n{df_display_all}')
-
-        # Only show these rows:
-        df_display = df_display_all # .loc[race_cols]
+        df_metrics.columns = pd.MultiIndex.from_product(
+            [[Grp.METRIC], df_metrics.columns],
+            names=[Lvl.GROUP, df_metrics.columns.name]
+        )
+        # --------------------------------------------------------------
+        # Shape is level index (Col.ID) x (Col.GROUP, Pandas Default)
+        df = df_competitors.join(df_metrics)
+        #
+        # Transform and rename race columns:
+        df_display = (
+            df
+            .rename(columns=rename_canonical_to_display(cols))  # type: ignore
+        )
+        # df_display.columns.name = None # remove column level name.
+        # Keep index for logic, but add a visible column
+        # df_display["Metric"] = df_display.index
+        # # Ensure it's first
+        # cols = ["Metric"] + [c for c in df_display.columns if c != "Metric"]
+        # df_display = df_display[cols]
 
         with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
             logger.debug(f'df_display \t= \n{df_display}')
-        return df_display
+        logger.debug(f'df_display.columns \t= \n{df_display.columns}')
+        return SeriesStyler(df_display, self) # type: ignore
 
+
+    def fleet_metrics_by_race(
+            self,
+            table_spec: HtmlTableSpec,
+    ) -> SeriesStyler:
+        """
+        Create a display frame from fleet metrics and fleet stats with columns determined
+        by table_spec.
+        Table is transformed so data columns become display rows.
+        :param table_spec: determines columns/rows to keep.
+        :returns: Rows = metrics, Column = Metrics, R1, R2 etc ready for styling by row.
+
+        """
+        # Trigger scoring or read cache:
+        # Shape is level index (Col.RACE_NO) x (Pandas Default)
+        df = self.series.results.analysis.df_fleet_metrics_by_race.join(self.series.results.df_fleet_stats_by_race)
+        #
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df \t= \n{df}') # yapf: disable
+        # logger.debug(f'table_spec.all_cols() \t= \n{table_spec.all_cols()}') # yapf: disable
+        #  Only keep columns we want:
+        cols = [c for c in table_spec.all_cols() if c in df.columns]
+        df = df[cols]           #
+
+        # Transform and rename race columns:
+        df_display = (
+            df
+            .rename(columns=rename_canonical_to_display(cols))  # type: ignore
+            .T
+            .rename(columns=lambda r: f"R{r}")
+        )
+        df_display.columns.name = None # remove column level name.
+        # Keep index for logic, but add a visible column
+        df_display["Metric"] = df_display.index
+        # Ensure it's first
+        cols = ["Metric"] + [c for c in df_display.columns if c != "Metric"]
+        df_display = df_display[cols]
+
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_display \t= \n{df_display}')
+        # logger.debug(f'df_display.columns \t= \n{df_display.columns}')
+
+        return SeriesStyler(df_display, self) # type: ignore
+
+    def fleet_metrics_event(
+            self,
+            table_spec: HtmlTableSpec,
+    ) -> SeriesStyler:
+        """
+        Create a display frame from fleet metrics with columns determined
+        by table_spec.
+        Table is transformed so data columns become display rows.
+        :param table_spec: determines columns/rows to keep.
+        :returns: Rows = metrics, Columns = Metrics, Values. Ready for styling by row.
+
+        """
+        # Trigger scoring or read cache:
+        # Shape is level index (Col.RACE_NO) x (Pandas Default)
+        df = self.series.results.analysis.df_fleet_metrics_event #.join(self.series.results.df_fleet_stats_by_race)
+        #
+        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df \t= \n{df}') # yapf: disable
+        # logger.debug(f'table_spec.all_cols() \t= \n{table_spec.all_cols()}') # yapf: disable
+        #  Only keep columns we want:
+        cols = [c for c in table_spec.all_cols() if c in df.columns]
+        df = df[cols]           #
+
+        # Transform and rename race columns:
+        df_display = (
+            df
+            .rename(columns=rename_canonical_to_display(cols))  # type: ignore
+            .T
+            # .rename(columns=lambda r: f"R{r}")
+        )
+        df_display.columns.name = None # remove column level name.
+        # Keep index for logic, but add a visible column
+        df_display["Metric"] = df_display.index
+        # Ensure it's first
+        cols = ["Metric"] + [c for c in df_display.columns if c != "Metric"]
+        df_display = df_display[cols]
+
+        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df_display \t= \n{df_display}')
+        logger.debug(f'df_display.columns \t= \n{df_display.columns}')
+
+        return SeriesStyler(df_display, self) # type: ignore
 
 
 def build_series_views(series: Series, table_spec: HtmlTableSpec) -> list[SeriesView]:

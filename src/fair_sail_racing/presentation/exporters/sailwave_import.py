@@ -26,7 +26,7 @@ class SailWaveImportExporter(Exporter):
     filename: str = "sailwave_import_ready.csv"
 
     def export(self, series: Series):
-        df_races: pd.DataFrame = series.races.scratch.df_analysis.copy()
+        df_races: pd.DataFrame = series.race_results.scratch.df_analysis.copy()
         df_races = df_races.drop(columns=[Col.SAIL_NO])
         df: pd.DataFrame = pd.merge(series.df_competitors,
                                     df_races,

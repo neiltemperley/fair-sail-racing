@@ -24,7 +24,7 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 @dataclass
 class EventAnalysis:
 
-    def compute_competitor_statistics(
+    def compute_competitor_statistics_event(
         self,
         df_races_analysis: pd.DataFrame,
     ) -> pd.DataFrame:
@@ -198,12 +198,12 @@ class EventAnalysis:
             "Mean_race_randomness": race_randomness.mean(),
         } # yapf: disable
         # Long table format levels (Metric) x (Pandas Default, Column="Value"):
-        df_event = pd.DataFrame.from_dict(
+        df_fleet_metrics_event = pd.DataFrame.from_dict(
             event_data,
             orient="index",
             columns=["Value"]  # type: ignore 
         )
-        df_event.index.name = "Metric"
+        df_fleet_metrics_event.index.name = "Metric"
         # --------------------------------------------------------------
 
         # logger.debug(f"Fleet improvement std = {fleet_improvement_std:.4f}")
@@ -218,10 +218,11 @@ class EventAnalysis:
             Col.PERFORMANCE_FIT_INITIAL_CAPABILITY_LOG,
             Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG,
             Col.PERFORMANCE_FIT_RESIDUAL_LOG,
+            Col.PERFORMANCE_FIT_RESIDUAL_LOG_RSE,
             Col.PERFORMANCE_FIT_RESIDUAL_LOG_VARIANCE,
             Col.RISK_APPETITE,
         ]
-        df_competitor_characteristics = pd.DataFrame(df_races[competitor_cols].groupby(
+        df_competitor_metrics_event = pd.DataFrame(df_races[competitor_cols].groupby(
             level=Col.ID).first())
         # --------------------------------------------------------------
         race_cols = [
@@ -231,18 +232,17 @@ class EventAnalysis:
             # Col.PERFORMANCE_FLEET_SKILL_FACTION,
             # Col.PERFORMANCE_FLEET_FIT_LUCK_LOG_STD_DEV,
         ]
-        df_race_characteristics = pd.DataFrame(df_races[race_cols].groupby(
+        df_fleet_metrics_by_race = pd.DataFrame(df_races[race_cols].groupby(
             level=Col.RACE_NO).first())
         # --------------------------------------------------------------
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 5, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
-        #     logger.debug(f'df_event \t= \n{df_event}') # yapf: disable
-        #     logger.debug(f'df_competitor_characteristics  \t= \n{df_competitor_characteristics}') # yapf: disable
-        #     logger.debug(f'df_race_characteristics \t= \n{df_race_characteristics}') # yapf: disable
-        # logger.warning('FIXME: Remove PDB!')
-        # import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
-        return AnalysisResults(df_event=df_event, #
-                               df_competitor=df_competitor_characteristics, df_race=df_race_characteristics,)
+        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 5, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
+            logger.debug(f'df_competitor_metrics_event  \t= \n{df_competitor_metrics_event}') # yapf: disable
+            logger.debug(f'df_fleet_metrics_event \t= \n{df_fleet_metrics_event}') # yapf: disable
+            logger.debug(f'df_fleet_metrics_by_race \t= \n{df_fleet_metrics_by_race}') # yapf: disable
+        return AnalysisResults(df_fleet_metrics_event=df_fleet_metrics_event, #
+                               df_competitor_metrics_event=df_competitor_metrics_event,
+                               df_fleet_metrics_by_race=df_fleet_metrics_by_race,)
 
     def race_statistics_OLD(self, df_races, race_n, ids_valid, read_name: str,
                             write_name: str):

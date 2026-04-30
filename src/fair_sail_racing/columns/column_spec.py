@@ -102,9 +102,27 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.RANK_SERIES_HANDICAP:       ColumnSpec(Grp.SERIES, "Hcp Rank",             kind="int",   fmt="{}", css_class="highlight"),
     Col.RACE_CHAOS:                 ColumnSpec(Grp.SERIES, Col.RACE_CHAOS,             kind="float", fmt="{:.3f}", css_class="highlight_low"),
     Col.PERFORMANCE_FLEET_RACE:     ColumnSpec(Grp.SERIES, Col.PERFORMANCE_FLEET_RACE, kind="float", fmt="{:.2f}", css_class="highlight_low"),
-    Col.RISK_APPETITE:              ColumnSpec(Grp.SERIES, Col.RISK_APPETITE,      kind="float", fmt="{:.3f}"),
     Col.HANDICAP_POST_SERIES:       ColumnSpec(Grp.SERIES, "Post-Series Hcp",      kind="float",  fmt="{:.3f}", css_class="highlight_low"),
     Col.HANDICAP_POST_SERIES_MEAN:  ColumnSpec(Grp.SERIES, "Post-Series Hcp Mean", kind="float",  fmt="{:.3f}"),
+    # --------------------------------------------------------------
+
+    Col.PERFORMANCE_RACE_HANDICAP_MEAN:    ColumnSpec(Grp.FLEET, "Handicap Fleet Performance Mean",    kind="float", fmt="{:.4f}"),
+    Col.PERFORMANCE_RACE_HANDICAP_STD_DEV: ColumnSpec(Grp.FLEET, "Handicap Fleet Performance Std Deviation", kind="float", fmt="{:.4f}"),
+    Col.PERFORMANCE_RACE_SCRATCH_MEAN:     ColumnSpec(Grp.FLEET,      "Scratch Fleet Performance Mean",     kind="float", fmt="{:.4f}"),
+    Col.PERFORMANCE_RACE_SCRATCH_MEAN_ABS_DEVN: ColumnSpec(Grp.FLEET, "Scratch Fleet Performance Abs. Devn", kind="float", fmt="{:.4f}"),
+    Col.PERFORMANCE_RACE_SCRATCH_STD_DEV:  ColumnSpec(Grp.FLEET, "Scratch Fleet Performance Std Deviation", kind="float", fmt="{:.4f}"),
+    Col.RACE_RANDOMNESS:                   ColumnSpec(Grp.FLEET, Col.RACE_RANDOMNESS,                   kind="float", fmt="{:.4f}"),
+    Col.PERFORMANCE_FLEET_FIT_IMPROVEMENT_LOG_STD_DEV:    ColumnSpec(Grp.FLEET, Col.PERFORMANCE_FLEET_FIT_IMPROVEMENT_LOG_STD_DEV, kind="float", fmt="{:.4f}"),
+    Col.PERFORMANCE_FLEET_FIT_LUCK_LOG_STD_DEV:           ColumnSpec(Grp.FLEET, Col.PERFORMANCE_FLEET_FIT_LUCK_LOG_STD_DEV,        kind="float", fmt="{:.4f}"),
+    Col.RISK_APPETITE:                                    ColumnSpec(Grp.METRIC, Col.RISK_APPETITE,                            kind="float", fmt="{:.3f}"),
+    Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG_STD_DEV: ColumnSpec(Grp.METRIC, Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG_STD_DEV, kind="float", fmt="{:.4f}"),
+    Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG:         ColumnSpec(Grp.METRIC, Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG,         kind="float", fmt="{:.4f}"),
+    Col.PERFORMANCE_FIT_RESIDUAL_LOG_RSE:                 ColumnSpec(Grp.METRIC, Col.PERFORMANCE_FIT_RESIDUAL_LOG_RSE,         kind="float", fmt="{:.4f}"),
+    # --------------------------------------------------------------
+    # All-of-Fleet race statistics.
+    # TODO....
+    # Col.PERFORMANCE_FLEET_xxx???HANDICAP:         ColumnSpec(Grp.FLEET, Col.PERFORMANCE_xxxx,         kind="float", fmt="{:.4f}"),
+
 }                               # yapf: disable
 
 
@@ -149,7 +167,7 @@ def html_header(spec: ColumnSpec,
     return (spec.group, spec.display_name)
 
 
-def rename_canonical_to_display_new(field: Col) -> tuple[str, str]:
+def rename_canonical_to_two_level_display(field: Col) -> tuple[str, str]:
     """Create a column rename map for DataFrame.rename.
 
     Maps canonical column names to display names.
