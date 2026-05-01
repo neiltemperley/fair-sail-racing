@@ -80,6 +80,8 @@ class Col(StrEnum):
     # MEMBER = "Member"
     # --------------------------------------------------------------
     # Fitting Results
+    PERFORMANCE_FIT_IMPROVEMENT_PER_RACE = "Perf. Improvement Per Race"
+    #
     PERFORMANCE_FLEET_FIT_IMPROVEMENT_LOG_STD_DEV = "Log Fleet Perf. Improvement Std Devn"
     PERFORMANCE_FLEET_FIT_LUCK_LOG_STD_DEV = "Log Fleet Luck Std Devn"
     PERFORMANCE_FLEET_SKILL_FACTION = "Fleet Skill Fraction"

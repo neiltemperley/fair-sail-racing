@@ -7,7 +7,9 @@ import numpy as np
 import pandas as pd
 
 from ..columns.canonical import Col, Grp, Lvl
-from ..columns.column_spec import (COLUMN_SPECS, rename_canonical_to_display,
+from ..columns.column_spec import (COLUMN_TRANSFORM_SPECS, TRANSFORMS,
+                                   ColumnRequest, COLUMN_SPECS,
+                                   rename_canonical_to_display,
                                    rename_canonical_to_two_level_display)
 from ..columns.semantic import SemanticCol, canonical
 from ..series import Series
@@ -340,9 +342,37 @@ class SeriesView:
         df_competitors = self.series.df_competitors.copy()
         cols = [c for c in table_spec.all_cols() if c in df_competitors.columns]
         df_competitors = df_competitors[cols]           #
-        df_metrics = self.series.results.analysis.df_competitor_metrics_event.copy()
-        cols = [c for c in table_spec.all_cols() if c in df_metrics.columns]
-        df_metrics = df_metrics[cols]           #
+        df_cmetrics = self.series.results.analysis.df_competitor_metrics_event.copy()
+        cols = [c for c in table_spec.all_cols() if c in df_cmetrics.columns]
+
+        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df_cmetrics \t= \n{df_cmetrics}') # yapf: disable
+
+        col_requests = [cr for cr in table_spec.all_col_requests() if cr.col in df_cmetrics.columns]
+        # cols = [cr.col for cr in col_requests]
+        # df_metrics = df_metrics[cols]
+
+        # Transform and rename
+        out = {}
+        for req in col_requests:
+            if req.col not in df_cmetrics.columns:
+                continue
+            s = df_cmetrics[req.col]
+            if req.transform_key:
+                s = TRANSFORMS[req.transform_key](s)
+                col_label = COLUMN_TRANSFORM_SPECS[req.col]["formats"][req.transform_key]["display_name"]
+                out[col_label] = s
+            else:
+                out[req.col] = s
+        df_metrics = pd.DataFrame(out)
+
+        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df_metrics \t= \n{df_metrics}') # yapf: disable
+        logger.warning('FIXME: Remove PDB!')
+        import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+
+
+        #
 
         df_competitors.columns.name = Lvl.FIELD
         df_metrics.columns.name = Lvl.FIELD
@@ -356,6 +386,8 @@ class SeriesView:
             [[Grp.METRIC], df_metrics.columns],
             names=[Lvl.GROUP, df_metrics.columns.name]
         )
+
+
         # --------------------------------------------------------------
         # Shape is level index (Col.ID) x (Col.GROUP, Pandas Default)
         df = df_competitors.join(df_metrics)

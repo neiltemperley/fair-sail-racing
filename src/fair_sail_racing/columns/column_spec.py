@@ -2,6 +2,7 @@ import logging
 import sys
 from dataclasses import dataclass
 from typing import Callable, Literal
+from typing import Self
 
 import numpy as np
 import pandas as pd
@@ -37,16 +38,59 @@ def fmt_timedelta(x):
     return f"{h:02d}:{m:02d}:{s:02d}"
 
 
+# ##############################################################
+TransformKey = Literal["identity", "pct", "exp"]
+
+TRANSFORMS: dict[TransformKey, Callable] = {
+    "identity": lambda x: x,
+    "exp": np.exp,
+    "pct": lambda x: (np.exp(x) - 1) * 100,
+}
+
+
+@dataclass(frozen=True, slots=True)
+class ColumnRequest:
+    """Request a column name with possible transformation required.
+    e.g. Converting from Log to %
+    This is intended to optional conver Log data to something more user-friendly.
+    See also COLUMN_TRANSFORM_SPECS
+    """
+    col: Col
+    transform_key: TransformKey = "identity"
+
+    # @classmethod
+    # def normalise(cls, cols: list[Col] | list[Self]) -> list[Self]:
+    #     """Convert a mixed list of Col and ColumnRequest into ColumnRequests"""
+    #     return [c if isinstance(c, cls) else cls(c)
+    #             for c in cols]  # type: ignore
+
+
+def col(col: Col, transform: TransformKey = "identity") -> ColumnRequest:
+    """Helper to enable 
+    cols = [
+      Col.BLEND_FACTOR,
+      col(Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG, "pct"),
+    ]
+    :param col: 
+    :param transform: 
+    :returns: 
+    """
+    return ColumnRequest(col, transform)
+
+
 @dataclass(frozen=True, slots=True)
 class ColumnSpec:
-    """Column names for DataFrame and HTML display."""
-    group: Grp  # | None = None  # placeholder, e.g. "Race" → "R1"
+    """Column names for DataFrame and HTML display.
+    Specifies display and formatting of a column."""
+    group: Grp  # display group name
     display_name: str = ""  # display name
     kind: ColumnKind | None = None
     fmt: str | Callable | None = None  # for display in HTML
     css_class: str | None = None  # CSS class in table for HTML CSS column decoration
     is_visible: bool = True
 
+
+# ##############################################################
 
 # ==============================================================
 # Note: _Race gets replaced by "R1", "R2" etc.
@@ -125,6 +169,28 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
 
 }                               # yapf: disable
 
+# These are (performance) colums that have various display versions:
+COLUMN_TRANSFORM_SPECS: dict[Col, dict[TransformKey, ColumnSpec]] = {
+    Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG: { #
+            "identity": ColumnSpec(Grp.METRIC, "Log Perf. Improvement per Race", kind="float", fmt="{:.4f}"),
+            "exp":      ColumnSpec(Grp.METRIC, "Perf. Improvement per Race",     kind="float", fmt="{:.4f}"),
+            "pct":      ColumnSpec(Grp.METRIC, "Perf. Improvement Per Race (%)", kind="float", fmt="{:.2f}"),
+        },
+} # yapf: disable
+
+def resolve_column_spec(column_request: ColumnRequest) -> ColumnSpec:
+    """Get the correct ColumnSpec for display from either
+    COLUMN_SPECS or COLUMN_TRANSFORM_SPECS
+    :param column_request: 
+    :returns: Correct column spec.
+    """
+    col = column_request.col
+    transform = column_request.transform_key or "identity"
+    if col in COLUMN_TRANSFORM_SPECS:
+        specs = COLUMN_TRANSFORM_SPECS[col]
+        return specs.get(transform, specs["identity"])
+    return COLUMN_SPECS[col]
+
 
 def html_colspec(col: SemanticCol | Col,
                  *,
@@ -179,6 +245,29 @@ def rename_canonical_to_two_level_display(field: Col) -> tuple[str, str]:
     """
     colspec = COLUMN_SPECS[field]
     return (colspec.group.value, colspec.display_name)
+
+
+def rename_col_request_to_display(cols: list[ColumnRequest]) -> dict[str, str]:
+    """Create a column rename map for DataFrame.rename.
+
+    Maps canonical column names to display names.
+    Intended for use with DataFrame.rename(..., level="Field").
+    Usage: df.rename( columns=rename_dict(col_specs), level="Field")
+
+    :param specs: ColumnSpecDEPRECATED definitions
+    :returns: dict mapping canonical -> display names
+    """
+    rename: dict[str, str] = {}
+    for col in cols:
+        if col.col.value in rename:
+            raise ValueError(f"Duplicate canonical name: {col.col.value!r}")
+        colspec = COLUMN_SPECS[col.col]
+        if col.transform_key == "None":
+            rename[col.col.value] = colspec.display_name
+        else:
+            rename[col.col.value] = colspec.display_name + f' {col.label}'
+    # logger.debug(f'rename \t= \n{rename}')
+    return rename
 
 
 def rename_canonical_to_display(cols: list[Col]) -> dict[str, str]:

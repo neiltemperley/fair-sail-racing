@@ -13,7 +13,7 @@ from typing import cast
 import pandas as pd
 
 from ...columns.canonical import Col  # , ColumnKey, ColumnKind, canonical
-from ...columns.column_spec import ColumnSpec
+from ...columns.column_spec import ColumnSpec, ColumnRequest
 from ...columns.semantic import SemanticCol, canonical
 from ...utils import FleetType
 from .footnotes import Footnotes
@@ -187,6 +187,10 @@ TABLE_STYLES: list[dict] = [
 ]
 
 
+def col(col: Col, transform="identity"):
+    return ColumnRequest(col, transform)
+
+
 @dataclass(frozen=True, slots=True)
 class HtmlTableSpec:
     """Define an HTML Table contents.
@@ -200,7 +204,7 @@ class HtmlTableSpec:
         default_factory=list)  # First columns on table's LHS
     competitor_cols: list[Col] | None = None
     race_cols: list[Col] | None = None
-    series_cols_rhs: list[Col] = field(
+    series_cols_rhs: list = field(
         default_factory=list)  # Final columns in table.
     caption: str | None = None
     footnote: Footnotes = Footnotes()
@@ -218,6 +222,16 @@ class HtmlTableSpec:
                                (self.race_cols or []) +  #
                                (self.series_cols_rhs or []))
         return all_cols
+
+    def all_col_requests(self) -> list[ColumnRequest]:
+        """Provide all columns in spec in nominal order.
+        :returns: list
+        """
+        all_cols: list[Col] = ((self.series_cols_lhs or []) +  #
+                               (self.competitor_cols or []) +  #
+                               (self.race_cols or []) +  #
+                               (self.series_cols_rhs or []))
+        return ColumnRequest.normalise(all_cols)
 
 
 # These are the different types of tables.
@@ -420,9 +434,9 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
                   race_cols=[],
                   series_cols_rhs=[
                       # Col.PERFORMANCE_FIT_INITIAL_CAPABILITY_LOG,
-                      Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG,
-                      Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG_STD_DEV,
-                      Col.PERFORMANCE_FIT_RESIDUAL_LOG_RSE,
+                      col(Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG, transform="pct"),
+                      #Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG_STD_DEV,
+                      #Col.PERFORMANCE_FIT_RESIDUAL_LOG_RSE,
                       # Col.PERFORMANCE_FIT_RESIDUAL_LOG_VARIANCE,
                       Col.RISK_APPETITE,
                   ],
