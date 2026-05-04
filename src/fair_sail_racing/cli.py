@@ -140,18 +140,18 @@ def calc_series(
     # (find-file "./presentation/exporters/html_tables.py")
     get_exporter(
         ExporterKind.HTML_COMPETITOR_METRICS_EVENT,
-        filename=f"{workbook_stem}-Competitor_Metrics.html").export(
+        filename=f"{workbook_stem}-Competitor_Metrics_Event.html").export(
             series, table_key="competitor_metrics_event", is_copy_to_excel=True)
 
-    # get_exporter(
-    #     ExporterKind.HTML_FLEET_METRICS_EVENT,
-    #     filename=f"{workbook_stem}-Event_Metrics.html").export(
-    #         series, table_key="event_metrics_med_detail", is_copy_to_excel=True)
+    get_exporter(
+        ExporterKind.HTML_FLEET_METRICS_EVENT,
+        filename=f"{workbook_stem}-Fleet_Metrics_Event.html").export(
+            series, table_key="fleet_metrics_event", is_copy_to_excel=True)
 
-    # get_exporter(
-    #     ExporterKind.HTML_FLEET_METRICS_BY_RACE,
-    #     filename=f"{workbook_stem}-Fleet_Metrics-Med_Detail.html").export(
-    #         series, table_key="fleet_metrics_med_detail", is_copy_to_excel=True)
+    get_exporter(
+        ExporterKind.HTML_FLEET_METRICS_BY_RACE,
+        filename=f"{workbook_stem}-Fleet_Metrics_By_Race.html").export(
+            series, table_key="fleet_metrics_by_race", is_copy_to_excel=True)
 
     # get_exporter(
     #     ExporterKind.HTML_RACE_RESULTS,

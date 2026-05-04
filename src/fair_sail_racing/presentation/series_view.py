@@ -7,11 +7,9 @@ import numpy as np
 import pandas as pd
 
 from ..columns.canonical import Col, Grp, Lvl
-from ..columns.column_spec import (COLUMN_TRANSFORM_SPECS, TRANSFORMS,
-                                   ColumnRequest, COLUMN_SPECS, ColumnSpec,
-                                   rename_canonical_to_display,
-                                   rename_canonical_to_two_level_display,
-                                   TransformKey)
+from ..columns.column_spec import (COLUMN_SPECS, COLUMN_TRANSFORM_SPECS,
+                                   TRANSFORMS,
+                                   rename_canonical_to_two_level_display)
 from ..columns.semantic import SemanticCol, canonical
 from ..series import Series
 from ..utils import FleetType
@@ -78,20 +76,11 @@ class SeriesView:
     division_info: DivisionInfo
     table_spec: HtmlTableSpec
 
-    # def __post_init__(self):
-    # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #     logger.debug(f'self.df_races \t= \n{self.df_races}') # yapf: disable
-    #     logger.debug(f'self.df_scores \t= \n{self.df_scores}') # yapf: disable
-
-    # def style(self):
-    #     from .series_styler import SeriesStyler
-    #     return SeriesStyler(self) #.render()
-
     def convert_to_three_level_dataframe(
-            self,
-            df: pd.DataFrame,
-            cols: list[Col],
-    )-> pd.DataFrame:
+        self,
+        df: pd.DataFrame,
+        cols: list[Col],
+    ) -> pd.DataFrame:
         """Convert a MultiIndex DataFrame of two column levels to three levels.
         e.g. (FIELD) to (Lvl.GROUP, Lvl.RACE, Lvl.FIELD)
 
@@ -109,11 +98,13 @@ class SeriesView:
         )
         return df
 
-    def reorder_columns(self,
-                        df: pd.DataFrame,
-                        competitor_cols: list[str],
-                        races_cols: list[str],
-                        table_spec: HtmlTableSpec,) -> pd.DataFrame:
+    def reorder_columns(
+        self,
+        df: pd.DataFrame,
+        competitor_cols: list[str],
+        races_cols: list[str],
+        table_spec: HtmlTableSpec,
+    ) -> pd.DataFrame:
         """Reorder display DataFrame columns according to table_spec.
         :param df: display multi-index 3-level dataframe 
         :param competitor_cols: in order
@@ -127,22 +118,27 @@ class SeriesView:
         #non_race_val = next((v for v in race_level_vals if not pd.isna(v)), np.nan)
         non_race_val = np.nan
         #
-        lhs_block_cols: list[tuple] = [(Grp.SERIES, non_race_val, col) for col in table_spec.series_cols_lhs or []]
-        rhs_block_cols: list[tuple] = [(Grp.SERIES, non_race_val, col) for col in table_spec.series_cols_rhs or []]
-        competitor_block_cols: list[tuple] = [(Grp.COMPETITOR, non_race_val, col) for col in competitor_cols]
+        lhs_block_cols: list[tuple] = [
+            (Grp.SERIES, non_race_val, col)
+            for col in table_spec.series_cols_lhs or []
+        ]
+        rhs_block_cols: list[tuple] = [
+            (Grp.SERIES, non_race_val, col)
+            for col in table_spec.series_cols_rhs or []
+        ]
+        competitor_block_cols: list[tuple] = [
+            (Grp.COMPETITOR, non_race_val, col) for col in competitor_cols
+        ]
         # --------------------------------------------------------------
         # Create tuples for race blocks:
         cols = df.columns
         mask_races = (cols.get_level_values(Lvl.GROUP) == Grp.RACE)
         race_vals = cols[mask_races].get_level_values(Lvl.RACE).unique()
         ordered_races = sorted(r for r in race_vals if pd.notna(r))
-        race_blocks_cols = [
-            (Grp.RACE, r, col)
-            for r in ordered_races
-            for col in races_cols
-        ]
+        race_blocks_cols = [(Grp.RACE, r, col) for r in ordered_races
+                            for col in races_cols]
         # --------------------------------------------------------------
-        new_cols =  lhs_block_cols + competitor_block_cols + race_blocks_cols + rhs_block_cols
+        new_cols = lhs_block_cols + competitor_block_cols + race_blocks_cols + rhs_block_cols
 
         # --------------------------------------------------------------
         # Make sure everything matches for column renaming:
@@ -188,6 +184,38 @@ class SeriesView:
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df \t= \n{df}') # yapf: disable
         return df
+
+    def add_compact_points_column(self, df_races_annotated: pd.DataFrame,
+                                  fleet: FleetType) -> pd.DataFrame:
+        """Add COMPACT_RACE_POINTS HTML scoring column to ``df_races_annotated`` for display
+        :param df_races_annotated: 
+        :param fleet: 
+        :returns: 
+
+        """
+        scoring_code_col = Col.SCORING_CODE
+        compact_points_col = canonical(SemanticCol.POINTS_RACE_COMPACT,
+                                       fleet=fleet)
+        points_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED,
+                                        fleet=fleet)
+        mask_code = pd.Series(pd.notna(df_races_annotated[scoring_code_col]))
+        # Initialise:
+        df_races_annotated[compact_points_col] = df_races_annotated[
+            points_adjusted_col].astype(str)
+        # Append scoring code:
+        df_races_annotated.loc[
+            mask_code, compact_points_col] += "<br>" + df_races_annotated.loc[
+                mask_code, scoring_code_col]
+
+        # logger.warning('FIXME: Fix this code elsewhere too! 2026-03-19 05:39')
+        # logger.debug(
+        #     f'df_races_annotated[Col.SCORING_CODE] \t= \n{df_races_annotated[Col.SCORING_CODE]}'
+        # )
+        # logger.debug(
+        #     f'df_races_annotated.loc[mask_code, compact_points_col] \t= \n{df_races_annotated.loc[mask_code, compact_points_col]}'
+        # )
+        # logger.debug(f'mask \t= \n{mask}')
+        return df_races_annotated
 
     def race_results(
         self,
@@ -295,38 +323,6 @@ class SeriesView:
         return SeriesStyler(df_display, self) # type: ignore
 
 
-    def add_compact_points_column(self, df_races_annotated: pd.DataFrame,
-                                  fleet: FleetType) -> pd.DataFrame:
-        """Add COMPACT_RACE_POINTS HTML scoring column to ``df_races_annotated`` for display
-        :param df_races_annotated: 
-        :param fleet: 
-        :returns: 
-
-        """
-        scoring_code_col = Col.SCORING_CODE
-        compact_points_col = canonical(SemanticCol.POINTS_RACE_COMPACT,
-                                       fleet=fleet)
-        points_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED,
-                                        fleet=fleet)
-        mask_code = pd.Series(pd.notna(df_races_annotated[scoring_code_col]))
-        # Initialise:
-        df_races_annotated[compact_points_col] = df_races_annotated[
-            points_adjusted_col].astype(str)
-        # Append scoring code:
-        df_races_annotated.loc[
-            mask_code, compact_points_col] += "<br>" + df_races_annotated.loc[
-                mask_code, scoring_code_col]
-
-        # logger.warning('FIXME: Fix this code elsewhere too! 2026-03-19 05:39')
-        # logger.debug(
-        #     f'df_races_annotated[Col.SCORING_CODE] \t= \n{df_races_annotated[Col.SCORING_CODE]}'
-        # )
-        # logger.debug(
-        #     f'df_races_annotated.loc[mask_code, compact_points_col] \t= \n{df_races_annotated.loc[mask_code, compact_points_col]}'
-        # )
-        # logger.debug(f'mask \t= \n{mask}')
-        return df_races_annotated
-
     def competitors_metrics_event(
             self,
             table_spec: HtmlTableSpec,
@@ -351,7 +347,6 @@ class SeriesView:
         # Transform and rename
         out = {}
         col_meta = {}
-
         for req in col_requests:
             if req.col in df_competitor_metrics.columns:
                 source = df_competitor_metrics
@@ -388,12 +383,10 @@ class SeriesView:
             df_display.columns,
             names=[Lvl.GROUP, Lvl.FIELD]
         )
-        # df_display.columns.name = (Lvl.GROUP, Lvl.FIELD)
-
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_display \t= \n{df_display}')
         # logger.debug(f'df_display.columns \t= \n{df_display.columns}')
-        return SeriesStyler(df_display, self, column_meta=col_meta) # type: ignore
+        return SeriesStyler(df_display, self, label_meta=col_meta) # type: ignore
 
 
     def fleet_metrics_by_race(
@@ -411,18 +404,36 @@ class SeriesView:
         # Trigger scoring or read cache:
         # Shape is level index (Col.RACE_NO) x (Pandas Default)
         df = self.series.results.analysis.df_fleet_metrics_by_race.join(self.series.results.df_fleet_stats_by_race)
-        #
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df \t= \n{df}') # yapf: disable
-        # logger.debug(f'table_spec.all_cols() \t= \n{table_spec.all_cols()}') # yapf: disable
-        #  Only keep columns we want:
-        cols = [c for c in table_spec.all_cols() if c in df.columns]
-        df = df[cols]           #
+        col_requests = [cr for cr in table_spec.all_col_requests() if cr.col in df]
+        # --------------------------------------------------------------
+        # Transform and rename
+        out = {}
+        col_meta = {}
+        for req in col_requests:
+            if req.col not in df.columns:
+                continue
+            series_vals = df[req.col]
+            transform_specs = COLUMN_TRANSFORM_SPECS.get(req.col)
+            if transform_specs and req.transform_key:
+                spec = transform_specs[req.transform_key]
+                # Transform:
+                series_vals = TRANSFORMS[req.transform_key](series_vals)
+            else:
+                spec = COLUMN_SPECS.get(req.col)
 
-        # Transform and rename race columns:
+            col_label = spec.display_name if spec else req.col
+            # group = spec.group if spec else Grp.METRIC
+            col_key = col_label # want a unique key
+            if col_key in out:
+                raise ValueError(f"Duplicate column key: {col_key}.")
+            #  Rename:
+            out[col_key] = series_vals
+            # Data for the styler:
+            col_meta[col_key] = spec
+        # --------------------------------------------------------------
+        df_display = pd.DataFrame(out)
         df_display = (
-            df
-            .rename(columns=rename_canonical_to_display(cols))  # type: ignore
+            df_display
             .T
             .rename(columns=lambda r: f"R{r}")
         )
@@ -432,12 +443,11 @@ class SeriesView:
         # Ensure it's first
         cols = ["Metric"] + [c for c in df_display.columns if c != "Metric"]
         df_display = df_display[cols]
-
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_display \t= \n{df_display}')
         # logger.debug(f'df_display.columns \t= \n{df_display.columns}')
 
-        return SeriesStyler(df_display, self) # type: ignore
+        return SeriesStyler(df_display, self, label_meta=col_meta) # type: ignore
 
     def fleet_metrics_event(
             self,
@@ -454,20 +464,45 @@ class SeriesView:
         # Trigger scoring or read cache:
         # Shape is level index (Col.RACE_NO) x (Pandas Default)
         df = self.series.results.analysis.df_fleet_metrics_event #.join(self.series.results.df_fleet_stats_by_race)
-        #
-        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df \t= \n{df}') # yapf: disable
-        # logger.debug(f'table_spec.all_cols() \t= \n{table_spec.all_cols()}') # yapf: disable
-        #  Only keep columns we want:
-        cols = [c for c in table_spec.all_cols() if c in df.columns]
-        df = df[cols]           #
+        df = df.T
+        col_requests = [cr for cr in table_spec.all_col_requests() if cr.col in df]
+
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df \t= \n{df}') # yapf: disable
+        # logger.debug(f'col_requests \t= \n{pformat(col_requests)}') # yapf: disable
+        # --------------------------------------------------------------
+        # Transform and rename
+        out = {}
+        col_meta = {}
+        for req in col_requests:
+            if req.col not in df.columns:
+                continue
+            series_vals = df[req.col]
+            transform_specs = COLUMN_TRANSFORM_SPECS.get(req.col)
+            if transform_specs and req.transform_key:
+                spec = transform_specs[req.transform_key]
+                # Transform:
+                series_vals = TRANSFORMS[req.transform_key](series_vals)
+            else:
+                spec = COLUMN_SPECS.get(req.col)
+
+            col_label = spec.display_name if spec else req.col
+            group = spec.group if spec else Grp.METRIC
+            # col_key = (group, col_label) # want a unique key
+            col_key = col_label # want a unique key
+            if col_key in out:
+                raise ValueError(f"Duplicate column key: {col_key}.")
+            #  Rename:
+            out[col_key] = series_vals
+            # Data for the styler:
+            col_meta[col_key] = spec
+        # --------------------------------------------------------------
+        df_display = pd.DataFrame(out)
 
         # Transform and rename race columns:
         df_display = (
-            df
-            .rename(columns=rename_canonical_to_display(cols))  # type: ignore
+            df_display
             .T
-            # .rename(columns=lambda r: f"R{r}")
         )
         df_display.columns.name = None # remove column level name.
         # Keep index for logic, but add a visible column
@@ -476,11 +511,11 @@ class SeriesView:
         cols = ["Metric"] + [c for c in df_display.columns if c != "Metric"]
         df_display = df_display[cols]
 
-        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df_display \t= \n{df_display}')
-        logger.debug(f'df_display.columns \t= \n{df_display.columns}')
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_display \t= \n{df_display}')
+        # logger.debug(f'df_display.columns \t= \n{df_display.columns}')
 
-        return SeriesStyler(df_display, self) # type: ignore
+        return SeriesStyler(df_display, self, label_meta=col_meta) # type: ignore
 
 
 def build_series_views(series: Series, table_spec: HtmlTableSpec) -> list[SeriesView]:

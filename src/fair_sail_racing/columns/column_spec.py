@@ -156,13 +156,13 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.PERFORMANCE_RACE_SCRATCH_MEAN:     ColumnSpec(Grp.FLEET,      "Scratch Fleet Performance Mean",     kind="float", fmt="{:.4f}"),
     Col.PERFORMANCE_RACE_SCRATCH_MEAN_ABS_DEVN: ColumnSpec(Grp.FLEET, "Scratch Fleet Performance Abs. Devn", kind="float", fmt="{:.4f}"),
     Col.PERFORMANCE_RACE_SCRATCH_STD_DEV:  ColumnSpec(Grp.FLEET, "Scratch Fleet Performance Std Deviation", kind="float", fmt="{:.4f}"),
-    Col.RACE_RANDOMNESS:                   ColumnSpec(Grp.FLEET, Col.RACE_RANDOMNESS,                   kind="float", fmt="{:.4f}"),
-    Col.PERFORMANCE_FLEET_FIT_IMPROVEMENT_LOG_STD_DEV:    ColumnSpec(Grp.FLEET, Col.PERFORMANCE_FLEET_FIT_IMPROVEMENT_LOG_STD_DEV, kind="float", fmt="{:.4f}"),
-    Col.PERFORMANCE_FLEET_FIT_LUCK_LOG_STD_DEV:           ColumnSpec(Grp.FLEET, Col.PERFORMANCE_FLEET_FIT_LUCK_LOG_STD_DEV,        kind="float", fmt="{:.4f}"),
-    Col.RISK_APPETITE:                                    ColumnSpec(Grp.METRIC, Col.RISK_APPETITE,                            kind="float", fmt="{:.3f}"),
-    Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG_STD_DEV: ColumnSpec(Grp.METRIC, Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG_STD_DEV, kind="float", fmt="{:.4f}"),
-    Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG:         ColumnSpec(Grp.METRIC, Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG,         kind="float", fmt="{:.4f}"),
-    Col.PERFORMANCE_FIT_RESIDUAL_LOG_RSE:                 ColumnSpec(Grp.METRIC, Col.PERFORMANCE_FIT_RESIDUAL_LOG_RSE,         kind="float", fmt="{:.4f}"),
+    # Col.RACE_RANDOMNESS:                   ColumnSpec(Grp.FLEET, Col.RACE_RANDOMNESS,                   kind="float", fmt="{:.4f}"),
+    # Col.PERFORMANCE_FLEET_FIT_IMPROVEMENT_LOG_STD_DEV:    ColumnSpec(Grp.FLEET, Col.PERFORMANCE_FLEET_FIT_IMPROVEMENT_LOG_STD_DEV, kind="float", fmt="{:.4f}"),
+    # Col.PERFORMANCE_FLEET_FIT_LUCK_LOG_STD_DEV:           ColumnSpec(Grp.FLEET, Col.PERFORMANCE_FLEET_FIT_LUCK_LOG_STD_DEV,        kind="float", fmt="{:.4f}"),
+    # Col.RISK_APPETITE:                                    ColumnSpec(Grp.METRIC, Col.RISK_APPETITE,                            kind="float", fmt="{:.3f}"),
+    # Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG_STD_DEV: ColumnSpec(Grp.METRIC, Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG_STD_DEV, kind="float", fmt="{:.4f}"),
+    # Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG:         ColumnSpec(Grp.METRIC, Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG,         kind="float", fmt="{:.4f}"),
+    # Col.PERFORMANCE_FIT_RESIDUAL_LOG_RSE:                 ColumnSpec(Grp.METRIC, Col.PERFORMANCE_FIT_RESIDUAL_LOG_RSE,         kind="float", fmt="{:.4f}"),
     # --------------------------------------------------------------
     # All-of-Fleet race statistics.
     # TODO....
@@ -172,15 +172,48 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
 
 # These are (performance) colums that have various display versions:
 COLUMN_TRANSFORM_SPECS: dict[Col, dict[TransformKey, ColumnSpec]] = {
+    Col.PERFORMANCE_FIT_INITIAL_CAPABILITY_LOG: {#
+            "identity": ColumnSpec(Grp.METRIC, "Log Perf. Initial Capability", kind="float", fmt="{:.4f}"),
+            "log2exp":  ColumnSpec(Grp.METRIC, "Perf. Initial Capability",     kind="float", fmt="{:.4f}"),
+            "log2pct":  ColumnSpec(Grp.METRIC, "Perf. Initial Capability %",   kind="float", fmt="{:.2f}"),
+    },
+    Col.PERFORMANCE_FIT_INITIAL_CAPABILITY_LOG: {#
+            "identity": ColumnSpec(Grp.METRIC, "Log Perf. Initial Capability", kind="float", fmt="{:.4f}"),
+            "log2exp":  ColumnSpec(Grp.METRIC, "Perf. Initial Capability",     kind="float", fmt="{:.4f}"),
+            "log2pct":  ColumnSpec(Grp.METRIC, "Perf. Initial Capability %",   kind="float", fmt="{:.2f}"),
+    },
     Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG: { #
             "identity": ColumnSpec(Grp.METRIC, "Log Perf. Improvement per Race", kind="float", fmt="{:.4f}"),
             "log2exp":  ColumnSpec(Grp.METRIC, "Perf. Improvement per Race",     kind="float", fmt="{:.4f}"),
             "log2pct":  ColumnSpec(Grp.METRIC, "Perf. Improvement Per Race %",   kind="float", fmt="{:.2f}"),
-        },
+    },
+    Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG_STD_DEV: {#
+            "identity": ColumnSpec(Grp.METRIC, "Log Perf. Improvement Per Race Std Devn", kind="float", fmt="{:.4f}"),
+            "log2exp":  ColumnSpec(Grp.METRIC, "Perf. Improvement Per Race Std Devn",   kind="float", fmt="{:.4f}"),
+            "log2pct":  ColumnSpec(Grp.METRIC, "Perf. Improvement Per Race Std Devn %", kind="float", fmt="{:.2f}"),
+    },
+    Col.PERFORMANCE_FIT_RESIDUAL_LOG: {#
+            "identity": ColumnSpec(Grp.METRIC, "Log Perf. Residual", kind="float", fmt="{:.4f}"),
+            "log2exp":  ColumnSpec(Grp.METRIC, "Perf. Residual",     kind="float", fmt="{:.4f}"),
+            "log2pct":  ColumnSpec(Grp.METRIC, "Perf. Residual %",   kind="float", fmt="{:.2f}"),
+    },
+    Col.PERFORMANCE_FIT_RESIDUAL_LOG_RSE: {#
+            "identity": ColumnSpec(Grp.METRIC, "Log Perf. Residual Std Error", kind="float", fmt="{:.4f}"),
+            "log2exp":  ColumnSpec(Grp.METRIC, "Perf. Residual Std Error",   kind="float", fmt="{:.4f}"),
+            "log2pct":  ColumnSpec(Grp.METRIC, "Perf. Residual Std Error %", kind="float", fmt="{:.2f}"),
+    },
     Col.RISK_APPETITE: { #
             "identity": ColumnSpec(Grp.METRIC, "Risk Appetite",   kind="float", fmt="{:.4f}"),
             "pct":      ColumnSpec(Grp.METRIC, "Risk Appetite %", kind="float", fmt="{:.2f}"),
-        },
+    },
+    Col.RACE_CHAOS: { #
+            "identity": ColumnSpec(Grp.SERIES, "Race Chaos",   kind="float", fmt="{:.3f}", css_class="highlight_low"),
+            "pct":      ColumnSpec(Grp.SERIES, "Race Chaos %", kind="float", fmt="{:.2f}", css_class="highlight_low"),
+    },
+    Col.RACE_RANDOMNESS: { #
+            "identity": ColumnSpec(Grp.SERIES, "Race Randomness",   kind="float", fmt="{:.3f}"),
+            "pct":      ColumnSpec(Grp.SERIES, "Race Randomness %", kind="float", fmt="{:.2f}"),
+    },
 } # yapf: disable
 
 def resolve_column_spec(column_request: ColumnRequest) -> ColumnSpec:

@@ -1,7 +1,7 @@
 """Lightweight container for analysis results"""
 import logging
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import pandas as pd
 
@@ -22,14 +22,18 @@ class AnalysisResults:
     df_fleet_metrics_by_race: pd.DataFrame = None  # type: ignore # Index level (Col.RACE_NO) x (Pandas Default)
     df_fleet_metrics_event: pd.DataFrame = None  # type: ignore Index level (Pandas Default) x (Pandas Default)
 
-    def __setattr__(self, name, value):
-        """Called automatically by python. Comment out when not needed. 
-        :param name: Attribute name
-        :param value: Attribute value
-        """
-        ignore = {""}  # use a set for speed
-        if name not in ignore:
-            with pd.option_context("display.max_rows", 15, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 5, "display.expand_frame_repr", False): # yapf: disable
-                logger.debug(f'SETTING: {name} \t= \n{value}') # yapf: disable
-                # logger.debug(f'{name} = {type(value)}') # yapf: disable
-        super().__setattr__(name, value) # set it
+    # ##############################################################
+    # KEEP!! UNCOMMENT TO SHOW VALUES:
+    # ==============================================================
+    # def __setattr__(self, name, value):
+    #     """Called automatically by python. Comment out when not needed.
+    #     :param name: Attribute name
+    #     :param value: Attribute value
+    #     """
+    #     ignore = {""}  # use a set for speed
+    #     if name not in ignore:
+    #         with pd.option_context("display.max_rows", 15, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 5, "display.expand_frame_repr", False): # yapf: disable
+    #             logger.debug(f'SETTING: {name} \t= \n{value}') # yapf: disable
+    #             # logger.debug(f'{name} = {type(value)}') # yapf: disable
+    #     super().__setattr__(name, value) # set it
+    # ##############################################################

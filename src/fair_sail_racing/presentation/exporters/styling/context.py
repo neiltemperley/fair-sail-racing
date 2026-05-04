@@ -9,6 +9,8 @@ from typing import Literal
 import pandas as pd
 from pandas.io.formats.style import Styler
 
+from fair_sail_racing.excel.specs.base import ColumnSpec
+
 from ..display import rename_for_display
 from ..html_tables import TABLE_STYLES, HtmlTableSpec
 
@@ -31,7 +33,7 @@ class StylerContext:
     Usage: pass this around to functions that build a styled dataframe."""
     df: pd.DataFrame
     table_spec: "HtmlTableSpec"
-    column_meta: dict  # mapping of formats etc.
+    label_meta: dict  # row OR column name (can be MultiIndex)
     axis: Literal["columns", "rows"]
     is_discard_brackets: bool = True
     df_td_classes: pd.DataFrame = field(init=False)
@@ -68,7 +70,7 @@ class StylerContext:
         cls,
         df: pd.DataFrame,
         table_spec: "HtmlTableSpec",
-        column_meta: dict,  # mapping of formats etc.
+        label_meta: dict,  # row OR column label names
         axis: Literal["columns", "rows"],
         is_discard_brackets: bool = True,
     ):
@@ -85,7 +87,7 @@ class StylerContext:
         df_display = df
         return cls(df_display,
                    table_spec,
-                   column_meta,
+                   label_meta,
                    axis,
                    is_discard_brackets=is_discard_brackets)
 

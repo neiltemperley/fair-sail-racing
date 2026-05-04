@@ -4,7 +4,6 @@ from dataclasses import dataclass
 from typing import Callable
 from typing import TYPE_CHECKING
 
-import numpy as np
 import pandas as pd
 from pandas.io.formats.style import Styler
 
@@ -13,6 +12,7 @@ from .exporters.styling.rules import (apply_discards,
                                       apply_race_result_formatters,
                                       apply_race_positions,
                                       apply_single_level_formatters,
+                                      apply_single_level_row_formatters,
                                       apply_competitor_metric_formatters)
 if TYPE_CHECKING:
     from .series_view import SeriesView
@@ -33,7 +33,7 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 class SeriesStyler:
     df: pd.DataFrame  # display dataframe
     series_view: "SeriesView"
-    column_meta: dict  # mapping of formats etc.
+    label_meta: dict  # mapping of formats etc.
 
     # Default styling method set by instantiator:
     # e.g. SeriesStyler(df_display, self, table_styler=SeriesStyler.race_results)
@@ -63,7 +63,7 @@ class SeriesStyler:
         # Data to pass to each "apply_...()" stage:
         ctx = StylerContext.from_raw_df(self.df,
                                         self.series_view.table_spec,
-                                        self.column_meta,
+                                        self.label_meta,
                                         axis="columns")
         apply_competitor_metric_formatters(ctx)
         ctx.finalise()
@@ -85,8 +85,9 @@ class SeriesStyler:
         # Data to pass to each "apply_...()" stage:
         ctx = StylerContext.from_raw_df(self.df,
                                         self.series_view.table_spec,
+                                        label_meta=self.label_meta,
                                         axis="rows")
-        apply_single_level_formatters(ctx)
+        apply_single_level_row_formatters(ctx)
         ctx.finalise()
         if table_attributes:
             ctx.styler.set_table_attributes(table_attributes)
@@ -103,11 +104,12 @@ class SeriesStyler:
         All renaming must be done prior to this method. You can't rename styled columns!
         :returns: styler
         """
-        # Data to pass to each "apply_...()" stage:
+        # Data to pass to each "apply_...()" stage below:
         ctx = StylerContext.from_raw_df(self.df,
                                         self.series_view.table_spec,
+                                        self.label_meta,
                                         axis="rows")
-        apply_single_level_formatters(ctx)
+        apply_single_level_row_formatters(ctx)
         ctx.finalise()
         if table_attributes:
             ctx.styler.set_table_attributes(table_attributes)

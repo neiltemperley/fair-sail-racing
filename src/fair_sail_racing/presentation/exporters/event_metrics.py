@@ -56,6 +56,7 @@ class HTMLFleetMetricsEventExporter(Exporter):
         html_head_extra = html_provenance(__distribution_name__)
         # --------------------------------------------------------------
         table_spec = HTML_TABLES[table_key]
+        logger.debug(f'table_spec \t= \n{table_spec}') # yapf: disable
         series_views: list[SeriesView] = build_series_views(series, table_spec)
         logger.warning('FIXME: Tmp Kludge...')
         series_view = series_views[0]

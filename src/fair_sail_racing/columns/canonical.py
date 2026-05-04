@@ -93,7 +93,6 @@ class Col(StrEnum):
     RISK_APPETITE_PCT = "Risk Appetite %"
     RISK_APPETITE = "Risk Appetite"
     RACE_CHAOS = "Race Chaos"
-    RACE_CHAOS_PCT = "Race Chaos %"
     RACE_RANDOMNESS = "Race Randomness"  # scatter of boats
     PERFORMANCE_FIT_RESIDUAL_LOG_VARIANCE = "Log Perf. Fit Variance"  #
     # --------------------------------------------------------------

@@ -108,14 +108,18 @@ class SeriesResults:
     df_competitor_stats_event: pd.DataFrame # type: ignore # Index level (Col.ID) x (Pandas Default)
     df_fleet_stats_by_race: pd.DataFrame  # type: ignore # Index level (Col.RACE_NO) x (Pandas Default)
 
-    def __setattr__(self, name, value):
-        """Called automatically by python. Comment out when not needed. 
-        :param name: Attribute name
-        :param value: Attribute value
-        """
-        ignore = {"scratch", "handicap", "analysis"} # use set{} for speed
-        if name not in ignore:
-            with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
-                logger.debug(f'SETTING: {name} \t= \n{value}') # yapf: disable
-                # logger.debug(f'{name} = {type(value)}') # yapf: disable
-        super().__setattr__(name, value) # set it
+    # ##############################################################
+    # KEEP. UNCOMMENT FOR DEBUGGING!
+    # ==============================================================
+    # def __setattr__(self, name, value):
+    #     """Called automatically by python. Comment out when not needed.
+    #     :param name: Attribute name
+    #     :param value: Attribute value
+    #     """
+    #     ignore = {"scratch", "handicap", "analysis"} # use set{} for speed
+    #     if name not in ignore:
+    #         with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
+    #             logger.debug(f'SETTING: {name} \t= \n{value}') # yapf: disable
+    #             # logger.debug(f'{name} = {type(value)}') # yapf: disable
+    #     super().__setattr__(name, value) # set it
+    # ##############################################################

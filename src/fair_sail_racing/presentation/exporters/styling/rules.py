@@ -161,6 +161,35 @@ def match_last_level_columns(df: pd.DataFrame, spec: ColumnSpec):
 #     return mask
 
 
+def apply_single_level_row_formatters(ctx: StylerContext,
+                                      groups: list[Grp] = [Grp.FLEET]) -> None:
+    """Apply formatting to columns or rows that specify it.
+    Also track columns or rows that should be hidden.
+    WARNING: A column can disappear if its lowest level group name matches
+    a Race column, e.g. "Rank"
+    :param ctx: context variables.
+    :returns: N/A
+    """
+    ctx.formatters = {}
+    ctx.hidden_labels = []
+
+    for row in ctx.df.index:
+        spec = ctx.label_meta.get(row)
+        if not spec:
+            continue
+        if spec.fmt:
+            ctx.formatters[row] = spec.fmt
+        if getattr(spec, "css_class", None):
+            ctx.df_td_classes.loc[row, :] = spec.css_class
+        if not spec.is_visible:
+            ctx.hidden_labels.extend(row)
+
+    # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+    #     logger.debug(f'ctx.df_td_classes \t= \n{ctx.df_td_classes}')
+    # logger.debug(f'ctx.hidden_labels \t= \n{ctx.hidden_labels}')
+    return
+
+
 def apply_single_level_formatters(ctx: StylerContext,
                                   groups: list[Grp] = [Grp.FLEET]) -> None:
     """Apply formatting to columns or rows that specify it.
@@ -264,7 +293,7 @@ def apply_competitor_metric_formatters(ctx: StylerContext) -> None:
     ctx.hidden_labels = []
 
     for col in ctx.df.columns:
-        spec = ctx.column_meta.get(col)
+        spec = ctx.label_meta.get(col)
         if not spec:
             continue
         if spec.fmt:
