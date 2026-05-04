@@ -13,7 +13,7 @@ from typing import cast
 import pandas as pd
 
 from ...columns.canonical import Col  # , ColumnKey, ColumnKind, canonical
-from ...columns.column_spec import ColumnSpec, ColumnRequest
+from ...columns.column_spec import ColumnSpec, ColumnRequest, TransformKey
 from ...columns.semantic import SemanticCol, canonical
 from ...utils import FleetType
 from .footnotes import Footnotes
@@ -187,7 +187,7 @@ TABLE_STYLES: list[dict] = [
 ]
 
 
-def col(col: Col, transform="identity"):
+def col(col: Col, transform: TransformKey = "identity"):
     return ColumnRequest(col, transform)
 
 
@@ -434,11 +434,12 @@ HTML_TABLES: dict[str, HtmlTableSpec] = {
                   race_cols=[],
                   series_cols_rhs=[
                       # Col.PERFORMANCE_FIT_INITIAL_CAPABILITY_LOG,
-                      col(Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG, transform="pct"),
+                      col(Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG, transform="log2pct"),
+                      col(Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG, transform="log2exp"),
                       #Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG_STD_DEV,
                       #Col.PERFORMANCE_FIT_RESIDUAL_LOG_RSE,
                       # Col.PERFORMANCE_FIT_RESIDUAL_LOG_VARIANCE,
-                      Col.RISK_APPETITE,
+                      col(Col.RISK_APPETITE, transform="pct"),
                   ],
                   caption="Event", # window title
     ),

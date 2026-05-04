@@ -31,6 +31,7 @@ class StylerContext:
     Usage: pass this around to functions that build a styled dataframe."""
     df: pd.DataFrame
     table_spec: "HtmlTableSpec"
+    column_meta: dict  # mapping of formats etc.
     axis: Literal["columns", "rows"]
     is_discard_brackets: bool = True
     df_td_classes: pd.DataFrame = field(init=False)
@@ -67,6 +68,7 @@ class StylerContext:
         cls,
         df: pd.DataFrame,
         table_spec: "HtmlTableSpec",
+        column_meta: dict,  # mapping of formats etc.
         axis: Literal["columns", "rows"],
         is_discard_brackets: bool = True,
     ):
@@ -83,6 +85,7 @@ class StylerContext:
         df_display = df
         return cls(df_display,
                    table_spec,
+                   column_meta,
                    axis,
                    is_discard_brackets=is_discard_brackets)
 

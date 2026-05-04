@@ -39,12 +39,13 @@ def fmt_timedelta(x):
 
 
 # ##############################################################
-TransformKey = Literal["identity", "pct", "exp"]
+TransformKey = Literal["identity", "log2pct", "log2exp", "pct"]
 
 TRANSFORMS: dict[TransformKey, Callable] = {
     "identity": lambda x: x,
-    "exp": np.exp,
-    "pct": lambda x: (np.exp(x) - 1) * 100,
+    "log2exp": np.exp,
+    "log2pct": lambda x: (np.exp(x) - 1) * 100,
+    "pct": lambda x: x * 100,
 }
 
 
@@ -58,11 +59,11 @@ class ColumnRequest:
     col: Col
     transform_key: TransformKey = "identity"
 
-    # @classmethod
-    # def normalise(cls, cols: list[Col] | list[Self]) -> list[Self]:
-    #     """Convert a mixed list of Col and ColumnRequest into ColumnRequests"""
-    #     return [c if isinstance(c, cls) else cls(c)
-    #             for c in cols]  # type: ignore
+    @classmethod
+    def normalise(cls, cols: list[Col] | list[Self]) -> list[Self]:
+        """Convert a mixed list of Col and ColumnRequest into ColumnRequests"""
+        return [c if isinstance(c, cls) else cls(c)
+                for c in cols]  # type: ignore
 
 
 def col(col: Col, transform: TransformKey = "identity") -> ColumnRequest:
@@ -173,8 +174,12 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
 COLUMN_TRANSFORM_SPECS: dict[Col, dict[TransformKey, ColumnSpec]] = {
     Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG: { #
             "identity": ColumnSpec(Grp.METRIC, "Log Perf. Improvement per Race", kind="float", fmt="{:.4f}"),
-            "exp":      ColumnSpec(Grp.METRIC, "Perf. Improvement per Race",     kind="float", fmt="{:.4f}"),
-            "pct":      ColumnSpec(Grp.METRIC, "Perf. Improvement Per Race (%)", kind="float", fmt="{:.2f}"),
+            "log2exp":  ColumnSpec(Grp.METRIC, "Perf. Improvement per Race",     kind="float", fmt="{:.4f}"),
+            "log2pct":  ColumnSpec(Grp.METRIC, "Perf. Improvement Per Race %",   kind="float", fmt="{:.2f}"),
+        },
+    Col.RISK_APPETITE: { #
+            "identity": ColumnSpec(Grp.METRIC, "Risk Appetite",   kind="float", fmt="{:.4f}"),
+            "pct":      ColumnSpec(Grp.METRIC, "Risk Appetite %", kind="float", fmt="{:.2f}"),
         },
 } # yapf: disable
 

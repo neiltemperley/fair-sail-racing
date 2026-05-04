@@ -75,7 +75,7 @@ class HTMLCompetitorMetricsEventExporter(Exporter):
             # Tidy ALL times prior to display:
             df_display = df_display.map(format_time)
             series_stylers.df = df_display
-            styler = series_stylers.fleet_metrics_by_race()
+            styler = series_stylers.competitor_metrics_event()
             styler.to_excel(tmp_path, engine="openpyxl")
             logger.debug(f'"{tmp_path}" created!')
         # ==============================================================

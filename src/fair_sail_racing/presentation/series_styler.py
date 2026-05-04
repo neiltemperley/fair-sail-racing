@@ -33,6 +33,7 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 class SeriesStyler:
     df: pd.DataFrame  # display dataframe
     series_view: "SeriesView"
+    column_meta: dict  # mapping of formats etc.
 
     # Default styling method set by instantiator:
     # e.g. SeriesStyler(df_display, self, table_styler=SeriesStyler.race_results)
@@ -62,6 +63,7 @@ class SeriesStyler:
         # Data to pass to each "apply_...()" stage:
         ctx = StylerContext.from_raw_df(self.df,
                                         self.series_view.table_spec,
+                                        self.column_meta,
                                         axis="columns")
         apply_competitor_metric_formatters(ctx)
         ctx.finalise()

@@ -8,9 +8,10 @@ import pandas as pd
 
 from ..columns.canonical import Col, Grp, Lvl
 from ..columns.column_spec import (COLUMN_TRANSFORM_SPECS, TRANSFORMS,
-                                   ColumnRequest, COLUMN_SPECS,
+                                   ColumnRequest, COLUMN_SPECS, ColumnSpec,
                                    rename_canonical_to_display,
-                                   rename_canonical_to_two_level_display)
+                                   rename_canonical_to_two_level_display,
+                                   TransformKey)
 from ..columns.semantic import SemanticCol, canonical
 from ..series import Series
 from ..utils import FleetType
@@ -337,77 +338,62 @@ class SeriesView:
         :returns: Rows = IDs, Columns = Metrics, Values. Ready for styling by column.
         """
         # --------------------------------------------------------------
-        # Convert to Multi-index with only the columns we want:
-        # Only keep columns we want:
         df_competitors = self.series.df_competitors.copy()
-        cols = [c for c in table_spec.all_cols() if c in df_competitors.columns]
-        df_competitors = df_competitors[cols]           #
-        df_cmetrics = self.series.results.analysis.df_competitor_metrics_event.copy()
-        cols = [c for c in table_spec.all_cols() if c in df_cmetrics.columns]
+        df_competitor_metrics = self.series.results.analysis.df_competitor_metrics_event.copy()
+        col_requests = [cr for cr in table_spec.all_col_requests() if (
+            cr.col in df_competitor_metrics.columns or cr.col in df_competitors)]
 
-        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df_cmetrics \t= \n{df_cmetrics}') # yapf: disable
-
-        col_requests = [cr for cr in table_spec.all_col_requests() if cr.col in df_cmetrics.columns]
-        # cols = [cr.col for cr in col_requests]
-        # df_metrics = df_metrics[cols]
-
-        # Transform and rename
-        out = {}
-        for req in col_requests:
-            if req.col not in df_cmetrics.columns:
-                continue
-            s = df_cmetrics[req.col]
-            if req.transform_key:
-                s = TRANSFORMS[req.transform_key](s)
-                col_label = COLUMN_TRANSFORM_SPECS[req.col]["formats"][req.transform_key]["display_name"]
-                out[col_label] = s
-            else:
-                out[req.col] = s
-        df_metrics = pd.DataFrame(out)
-
-        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df_metrics \t= \n{df_metrics}') # yapf: disable
-        logger.warning('FIXME: Remove PDB!')
-        import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
-
-
-        #
-
-        df_competitors.columns.name = Lvl.FIELD
-        df_metrics.columns.name = Lvl.FIELD
-
-        # Add top-level column group
-        df_competitors.columns = pd.MultiIndex.from_product(
-            [[Grp.COMPETITOR], df_competitors.columns],
-            names=[Lvl.GROUP, df_competitors.columns.name]
-        )
-        df_metrics.columns = pd.MultiIndex.from_product(
-            [[Grp.METRIC], df_metrics.columns],
-            names=[Lvl.GROUP, df_metrics.columns.name]
-        )
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_cmetrics \t= \n{df_competitor_metrics}') # yapf: disable
 
 
         # --------------------------------------------------------------
-        # Shape is level index (Col.ID) x (Col.GROUP, Pandas Default)
-        df = df_competitors.join(df_metrics)
-        #
-        # Transform and rename race columns:
-        df_display = (
-            df
-            .rename(columns=rename_canonical_to_display(cols))  # type: ignore
-        )
-        # df_display.columns.name = None # remove column level name.
-        # Keep index for logic, but add a visible column
-        # df_display["Metric"] = df_display.index
-        # # Ensure it's first
-        # cols = ["Metric"] + [c for c in df_display.columns if c != "Metric"]
-        # df_display = df_display[cols]
+        # Transform and rename
+        out = {}
+        col_meta = {}
 
-        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df_display \t= \n{df_display}')
-        logger.debug(f'df_display.columns \t= \n{df_display.columns}')
-        return SeriesStyler(df_display, self) # type: ignore
+        for req in col_requests:
+            if req.col in df_competitor_metrics.columns:
+                source = df_competitor_metrics
+                group = Grp.METRIC
+            elif req.col in df_competitors.columns:
+                source = df_competitors
+                group = Grp.COMPETITOR
+            else:
+                continue
+            series_vals = source[req.col]
+
+            transform_specs = COLUMN_TRANSFORM_SPECS.get(req.col)
+            if transform_specs and req.transform_key:
+                spec = transform_specs[req.transform_key]
+                # Transform:
+                series_vals = TRANSFORMS[req.transform_key](series_vals)
+            else:
+                spec = COLUMN_SPECS.get(req.col)
+
+            #
+            col_label = spec.display_name if spec else req.col
+            col_key = (group, col_label) # want a unique key
+            if col_key in out:
+                raise ValueError(f"Duplicate column key: {col_key}.")
+            #  Rename:
+            out[col_key] = series_vals
+
+            # Data for the styler:
+            col_meta[col_key] = spec
+
+        # --------------------------------------------------------------
+        df_display = pd.DataFrame(out)
+        df_display.columns = pd.MultiIndex.from_tuples(
+            df_display.columns,
+            names=[Lvl.GROUP, Lvl.FIELD]
+        )
+        # df_display.columns.name = (Lvl.GROUP, Lvl.FIELD)
+
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_display \t= \n{df_display}')
+        # logger.debug(f'df_display.columns \t= \n{df_display.columns}')
+        return SeriesStyler(df_display, self, column_meta=col_meta) # type: ignore
 
 
     def fleet_metrics_by_race(
