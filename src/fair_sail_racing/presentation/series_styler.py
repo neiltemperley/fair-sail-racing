@@ -1,19 +1,19 @@
 import logging
 import sys
 from dataclasses import dataclass
-from typing import Callable
 from typing import TYPE_CHECKING
 
 import pandas as pd
 from pandas.io.formats.style import Styler
 
+from ..columns.column_spec import ColumnSpec
+from ..columns.canonical import Grp
 from .exporters.styling.context import StylerContext
-from .exporters.styling.rules import (apply_discards,
-                                      apply_race_result_formatters,
-                                      apply_race_positions,
-                                      apply_single_level_formatters,
-                                      apply_single_level_row_formatters,
-                                      apply_competitor_metric_formatters)
+from .exporters.styling.rules import (apply_column_formatters,
+                                      apply_competitor_metric_formatters,
+                                      apply_discards, apply_race_positions,
+                                      apply_single_level_row_formatters)
+
 if TYPE_CHECKING:
     from .series_view import SeriesView
 
@@ -33,7 +33,7 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 class SeriesStyler:
     df: pd.DataFrame  # display dataframe
     series_view: "SeriesView"
-    label_meta: dict  # mapping of formats etc.
+    label_meta: dict[str | tuple[Grp, ...], ColumnSpec]
 
     # Default styling method set by instantiator:
     # e.g. SeriesStyler(df_display, self, table_styler=SeriesStyler.race_results)
@@ -133,9 +133,11 @@ class SeriesStyler:
         ctx = StylerContext.from_raw_df(
             self.df,
             self.series_view.table_spec,
+            label_meta=self.label_meta,
             axis="columns",
             is_discard_brackets=is_discard_brackets)
-        apply_race_result_formatters(ctx)
+        apply_column_formatters(ctx)
+        # apply_race_result_formatters(ctx)
         apply_discards(ctx)
         apply_race_positions(ctx)
         ctx.finalise()

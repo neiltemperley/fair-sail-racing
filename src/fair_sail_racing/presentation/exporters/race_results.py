@@ -6,11 +6,10 @@ from pathlib import Path
 
 import pandas as pd
 from fair_sail_racing import __distribution_name__
-from fair_sail_racing.presentation.series_styler import SeriesStyler
 from jinja2 import Environment, FileSystemLoader, Template
 
 from ...columns.canonical import Col
-from ...series import Series
+from ...presentation.series_styler import SeriesStyler
 from ...utils import FleetType, format_time
 from ..series_view import SeriesView, build_series_views
 from .base import Exporter
@@ -31,7 +30,6 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 class HTMLRaceResultsExporter(Exporter):
     template_dir: Path = field(
         default_factory=lambda: Path(__file__).parent / "html_templates")
-    filename: str = "results.html"
     env: Environment = field(init=False)
 
     def __post_init__(self):
@@ -41,10 +39,10 @@ class HTMLRaceResultsExporter(Exporter):
     def export_division(
         self,
         series_styler: SeriesStyler,
+        filename: str,
         is_copy_to_excel: bool = False,
     ) -> Path:
         """Render series results to HTML and return the output path.
-        :param series:
         :param table_key: determines table columns
         :param is_copy_to_excel: True then save diagnostic copy of html table.
         :returns: path to output file
@@ -82,7 +80,7 @@ class HTMLRaceResultsExporter(Exporter):
         if is_copy_to_excel:
             df_display = series_styler.df.copy()  # don't trash styler.
             path_temp: Path = self._path(
-                f"{division_info.filename_key}-{self.filename}")
+                f"{division_info.filename_key}-{filename}")
             tmp_path = path_temp.with_name(f"z{path_temp.stem}-tmp.xlsx")
             # Must convert to object before making blanks:
             df_display = df_display.astype(object).fillna("")
@@ -120,20 +118,17 @@ class HTMLRaceResultsExporter(Exporter):
             # # + "* NC means Not Counted and is treated like DNC.  Raced but not included in this series calculation."
         )
         # --------------------------------------------------------------
-        path: Path = self._path(
-            f"{division_info.filename_key}-{self.filename}")
+        path: Path = self._path(f"{division_info.filename_key}-{filename}")
         path.write_text(html, encoding="utf-8")
         # ==============================================================
         return path
 
     def export(
         self,
-        series: Series,
         table_key: str,
         is_copy_to_excel: bool = False,
     ) -> None:
         """Render series results to HTML and return the output path.
-        :param series:
         :param table_key: determines table choice
         :param is_copy_to_excel: True then save diagnostic copy of html table.
         :returns: path to output file
@@ -142,41 +137,14 @@ class HTMLRaceResultsExporter(Exporter):
         # --------------------------------------------------------------
         logger.debug(f'######### Exporter: table_key \t= {table_key}') # yapf: disable
         table_spec = HTML_TABLES[table_key]
-        series_views: list[SeriesView] = build_series_views(series, table_spec)
+        filename = self.build_filename(self.filename_stem,
+                                       table_spec.filename_core, ".html")
+        series_views: list[SeriesView] = build_series_views(
+            self.series, table_spec)
         for series_view in series_views:
+            logger.debug(f'######### Exporter: table_key \t= {table_key}') # yapf: disable
             series_styler = series_view.race_results()
-            path = self.export_division(series_styler, is_copy_to_excel)
+            path = self.export_division(series_styler, filename,
+                                        is_copy_to_excel)
+            logger.info(f'✅ Table written to "{path}".')
         return
-
-    # def build_styler_OLD(
-    #     self,  # pyright: ignore
-    #     df: pd.DataFrame,
-    #     table_spec: HtmlTableSpec,
-    #     axis: Literal["columns", "rows"] = "columns", # unused
-    #     table_attributes: str | None = None,
-    #     is_discard_brackets=True,
-    # ) -> tuple[pd.DataFrame, Styler]:
-    #     """
-    #     Build a Pandas Styler for a display DataFrame.
-    #     All renaming must be done prior to this method.
-    #     You can't rename styled columns!
-    #     :param df:
-    #     :param table_spec:
-    #     :param axis: Whether main labels are "columns", e.g. Race results or "rows" e.g. Race analytics.
-    #     :param is_discard_brackets: if True add real brackets to discard columns which are objects or sting types (not timedeltas)
-    #     :returns: df_display and styler
-    #     """
-    #     # --------------------------------------------------------------
-    #     # Get styler with renamed columns:
-    #     ctx = StylerContext.from_raw_df(
-    #         df,
-    #         table_spec,
-    #         axis="columns",
-    #         is_discard_brackets=is_discard_brackets)
-    #     apply_formatters(ctx)
-    #     apply_discards(ctx)
-    #     apply_race_positions(ctx)
-    #     ctx.finalise()
-    #     if table_attributes:
-    #         ctx.styler.set_table_attributes(table_attributes)
-    #     return ctx.df, ctx.styler

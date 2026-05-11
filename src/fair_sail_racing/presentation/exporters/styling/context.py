@@ -5,14 +5,15 @@ import logging
 import sys
 from dataclasses import dataclass, field
 from typing import Literal
+from pprint import pformat
 
 import pandas as pd
 from pandas.io.formats.style import Styler
 
-from fair_sail_racing.excel.specs.base import ColumnSpec
+from fair_sail_racing.columns.canonical import ColumnKey, Grp
 
-from ..display import rename_for_display
-from ..html_tables import TABLE_STYLES, HtmlTableSpec
+# from ..display import rename_for_display
+from ..html_tables import TABLE_STYLES, HtmlTableSpec, ColumnSpec
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -33,11 +34,14 @@ class StylerContext:
     Usage: pass this around to functions that build a styled dataframe."""
     df: pd.DataFrame
     table_spec: "HtmlTableSpec"
-    label_meta: dict  # row OR column name (can be MultiIndex)
+    # Column label map to col_spec
+    label_meta: dict[str | tuple[Grp, ...], ColumnSpec]
     axis: Literal["columns", "rows"]
     is_discard_brackets: bool = True
     df_td_classes: pd.DataFrame = field(init=False)
+    # dict[column_label, fmt str]
     formatters: dict[tuple[str, str], str] = field(default_factory=dict)
+    # list[tuple[column_label]
     hidden_labels: list[tuple[str, str]] = field(default_factory=list)
 
     _styler: Styler = field(init=False, repr=False)
@@ -83,34 +87,10 @@ class StylerContext:
         :returns: StylerContext object and display dataframe.
 
         """
-        logger.warning('FIXME: No rename here any longer. 2026-04-21 21:09')
         df_display = df
         return cls(df_display,
                    table_spec,
                    label_meta,
-                   axis,
-                   is_discard_brackets=is_discard_brackets)
-
-    @classmethod
-    def from_raw_df_renamed(
-        cls,
-        df: pd.DataFrame,
-        table_spec: "HtmlTableSpec",
-        axis: Literal["columns", "rows"],
-        is_discard_brackets: bool = True,
-    ):
-        """Usage: ctx, df_display = StylerContext.from_raw_df(df, table_spec, axis)
-
-        :param cls: 
-        :param df: 
-        :param table_spec: 
-        :param axis: 
-        :returns: StylerContext object and display dataframe.
-
-        """
-        df_display = rename_for_display(df, table_spec, axis)
-        return cls(df_display,
-                   table_spec,
                    axis,
                    is_discard_brackets=is_discard_brackets)
 
@@ -138,7 +118,7 @@ class StylerContext:
         """
         if self.axis == "columns":
             self.styler.format(self.formatters, na_rep="")  # type: ignore
-        else:
+        else:  # rows:
             idx = pd.IndexSlice
             for label, fmt in self.formatters.items():
                 self.styler.format(self.safe_formatter(fmt),

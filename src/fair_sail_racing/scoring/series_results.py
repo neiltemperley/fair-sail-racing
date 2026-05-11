@@ -31,7 +31,6 @@ class ProgressiveScoreStep:
     df_scores: pd.DataFrame  # progressive aggregated for n_races
     # df_races( with divisions) with discard annotations added for n_races:
     df_races_scored: pd.DataFrame
-    # df_discards: pd.DataFrame
 
 
 @dataclass

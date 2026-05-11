@@ -10,7 +10,7 @@ import pandas as pd
 from ..columns.canonical import Col
 from ..columns.semantic import SemanticCol, canonical
 from ..utils import FleetType
-from ..models.series_results import ProgressiveScoreStep, ScoreResults
+from ..scoring.series_results import ProgressiveScoreStep, ScoreResults
 
 if TYPE_CHECKING:
     from ..series import Series
@@ -34,26 +34,6 @@ class SeriesScorer:
     Create an instance for each type of fleet, e.g. FleetType.HANDICAP
     Stateless: does scoring calcs but doesn't store results.
     """
-
-    # def performance_mean_abs_deviation_DEPRECATED(self, df_race: pd.DataFrame):
-    #     """Mean Absolute Deviation.
-    #     Shows how well handicapping is working.
-    #     Absolute Deviation is less liable to be affected by outliers than a variance-style residual.
-
-    #     :param df_race:
-    #     :returns:
-
-    #     """
-    #     # Expected vs Predicted
-    #     # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #     #     logger.debug(f'df_race \t= \n{df_race}') # yapf: disable
-    #     deviations = (df_race[Col.PERFORMANCE_RACE_SCRATCH] -
-    #                   df_race[Col.HANDICAP_PRE_RACE])
-    #     mad = deviations.abs().mean()
-    #     # Alternative [more robust in large fleets.]
-    #     #median_residual = deviations.median()
-    #     #mad = (deviations - median_residual).abs().median()
-    #     return mad
 
     def compute_series_scores(
         self,

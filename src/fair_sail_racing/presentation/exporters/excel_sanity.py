@@ -8,6 +8,8 @@ import pandas as pd
 from openpyxl.formatting.rule import FormulaRule
 from openpyxl.styles import Alignment, Font, PatternFill
 
+from fair_sail_racing.excel.specs.competitors import COMPETITORS
+
 from ...columns.canonical import Col
 from ...series import Series
 from ...utils import race_cols_order
@@ -25,7 +27,7 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 
 def column_number_to_excel(n: int) -> str:
-    """Convert a number 1,2... to Excel A, B...
+    """Convert a number 1,2... to Excel column id A, B...
     :param n: column number
     :returns: 
 
@@ -63,6 +65,16 @@ def format_ws_columns(ws,
                       race_cols_order: list[Col],
                       race_number_fmts: dict,
                       offset: int = 2):
+    """Format WorkSheet columns
+
+    :param ws: worksheet
+    :param df: display frame
+    :param race_cols_order: 
+    :param race_number_fmts: format specs
+    :param offset: Skip index columns.
+    :returns: 
+
+    """
     map_cols_to_excel = columns_to_excel_map(df,
                                              race_cols_order,
                                              offset=offset)
@@ -105,24 +117,24 @@ class ExcelSanityExporter(Exporter):
     """Exports all series data for cross-checking and sanity review."""
     filename: str = "sanity_check.xlsx"
 
-    def export(
+    def export( # pyright: ignore 
             self,
-            series: Series,
-            table_key: str = "",  # not used
-            is_copy_to_excel: bool = False,  # not used
+            filename_core: str = "",
+            filename_ext: str = "",
     ):
         """Warning: Most of the formating depends on the column order,
         If you change columns the formatting will be on the wrong columns.
         :param series: 
         :returns: none
         """
-
-        path = self._path(f"{self.filename}")
+        filename = self.build_filename(self.filename_stem, filename_core, filename_ext)
+        path = self._path(f"{filename}")
         # scratch_scores, handicap_scores, df_races_annotated = series.score_series() # yapf: disable
         # These property assignments trigger calculations:
-        scratch_scores = series.results.scratch.final
-        handicap_scores = series.results.handicap.final
-        df_races_basic = series.race_results.scratch.df_analysis.copy()
+        scratch_scores = self.series.results.scratch.final
+        handicap_scores = self.series.results.handicap.final
+        df_races_basic = self.series.race_results.scratch.df_analysis.copy()
+        df_races_handicap_analysis = self.series.race_results.handicap.df_analysis.copy()
         df_races_scratch_scored = scratch_scores.df_races_scored.copy()
         df_races_handicap_scored = handicap_scores.df_races_scored.copy()
 
@@ -143,7 +155,6 @@ class ExcelSanityExporter(Exporter):
             raise ValueError(
                 f"Unsupported spreadsheet extension: {ext}. Use .xlsx")
         # --------------------------------------------------------------
-        # logger.warning('FIXME: Maybe does nothing!')
         # logger.debug(
         #     f'df_races_annotated.types \t= \n{df_races_annotated.dtypes}'
         # )  # or df.dtypes["A"]
@@ -153,27 +164,39 @@ class ExcelSanityExporter(Exporter):
         #     f'df_races_annotated.types \t= \n{df_races_annotated.dtypes}'
         # )  # or df.dtypes["A"]
         # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+        # Sheet names:
+        RACES_SCRATCH = "Races Scratch"
+        RACES_HANDICAP = "Races Handicap"
+        RACES_SCRATCH_SCORED = "Races Scratch Scored"
+        RACES_HANDICAP_SCORED = "Races Handicap Scored"
+        SERIES_SCRATCH_SCORES = "Series Scratch Scores"
+        SERIES_HANDICAP_SCORES = "Series Handicap Scores"
+        COMPETITORS = "Competitors"
+        #
         # Note: We do a lot of column specific formating here!
         with pd.ExcelWriter(path, engine="openpyxl") as writer:
             # .reset_index() puts indexes as columns for viewing:
             df_races_basic.reset_index().to_excel(writer,
-                                                      sheet_name="Races",
+                                                      sheet_name=RACES_SCRATCH,
                                                       index=False)
+            df_races_handicap_analysis.reset_index().to_excel(writer,
+                                                              sheet_name=RACES_HANDICAP,
+                                                              index=False)
             df_races_scratch_scored.reset_index().to_excel(writer,
-                                                           sheet_name="Races Scratch Scored",
+                                                           sheet_name=RACES_HANDICAP_SCORED,
                                                            index=False)
             df_races_handicap_scored.reset_index().to_excel(writer,
-                                                           sheet_name="Races Handicap Scored",
+                                                           sheet_name=RACES_SCRATCH_SCORED,
                                                            index=False)
             scratch_scores.df_scores.reset_index().to_excel(
-                writer, sheet_name="Series Scratch Scores", index=False)
+                writer, sheet_name=SERIES_SCRATCH_SCORES, index=False)
             handicap_scores.df_scores.reset_index().to_excel(
-                writer, sheet_name="Series Handicap Scores", index=False)
-            if hasattr(series, "df_competitors"):
-                df_competitors = series.df_competitors.copy()
+                writer, sheet_name=SERIES_HANDICAP_SCORES, index=False)
+            if hasattr(self.series, "df_competitors"):
+                df_competitors = self.series.df_competitors.copy()
                 df_competitors = df_competitors.fillna("")
                 df_competitors.reset_index().to_excel(writer,
-                                                      sheet_name="Competitors",
+                                                      sheet_name=COMPETITORS,
                                                       index=False)
             # ==============================================================
             competitor_fmts: dict = {
@@ -187,11 +210,11 @@ class ExcelSanityExporter(Exporter):
             # competitor_hcp_cols = ("H", "N", "O", "P", "Q", "R", "S")
             # competitor_dp0_cols = ("M")
 
-            ws = writer.sheets["Competitors"]
+            wsc = writer.sheets[COMPETITORS]
             for val in competitor_fmts.values():
                 for col in val["cols"]:
-                    for row in range(2, ws.max_row + 1):
-                        cell = ws[f"{col}{row}"]
+                    for row in range(2, wsc.max_row + 1):
+                        cell = wsc[f"{col}{row}"]
                         cell.number_format = val["fmt"]
             # for col in competitor_hcp_cols:
             #     for row in range(2, ws.max_row + 1):
@@ -202,11 +225,6 @@ class ExcelSanityExporter(Exporter):
             #         cell = ws[f"{col}{row}"]
             #         cell.number_format = "0."  # 0 decimal places
             # ==============================================================
-            ws = writer.sheets["Races"]
-            # Turn on word wrapping on column headers:
-            for cell in ws[1]:
-                cell.alignment = Alignment(wrap_text=True)
-            ws.row_dimensions[1].height = 40
             # --------------------------------------------------------------
             # These will be formated if these columns are found in df_races
             race_number_fmts: dict[str, dict] = {
@@ -221,14 +239,15 @@ class ExcelSanityExporter(Exporter):
                                 ],
                         },
                 "dp2": {"fmt": "0.00",
-                        "cols": [Col.BLEND_FACTOR, Col.NOMINAL_BLEND_FACTOR, Col.RACE_CHAOS_PCT, Col.RISK_APPETITE_PCT, Col.PERFORMANCE_FLEET_RACE_PCT],
+                        "cols": [Col.BLEND_FACTOR, Col.NOMINAL_BLEND_FACTOR],
                         },
                 "dp4": {"fmt": "0.0000",
                         "cols": [Col.PERFORMANCE_RACE_SCRATCH, Col.PERFORMANCE_RACE_SCRATCH_MEAN, Col.PERFORMANCE_RACE_SCRATCH_STD_DEV, Col.PERFORMANCE_RACE_SCRATCH_MEAN_ABS_DEVN,
                                  Col.PERFORMANCE_RACE_HANDICAP, Col.PERFORMANCE_RACE_HANDICAP_MEAN, Col.PERFORMANCE_RACE_HANDICAP_STD_DEV,
-                                 Col.PERFORMANCE_INCREASE,
+                                 Col.PERFORMANCE_INCREASE, Col.HANDICAP_PRE_SERIES,
                                  Col.HANDICAP_PRE_RACE, Col.HANDICAP_PRE_RACE_MEAN,  Col.HANDICAP_PRE_RACE_STD_DEV,
                                  Col.HANDICAP_POST_RACE, Col.HANDICAP_POST_RACE_MEAN,  Col.HANDICAP_POST_RACE_STD_DEV,
+                                 Col.HANDICAP_POST_SERIES,
                                  Col.PERFORMANCE_FLEET_RACE,
                                  Col.RACE_CHAOS, Col.RISK_APPETITE,
                                  Col.PERFORMANCE_FIT_INITIAL_CAPABILITY_LOG,
@@ -246,8 +265,14 @@ class ExcelSanityExporter(Exporter):
                 },
 
             } # yapf: disable
+            # --------------------------------------------------------------
 
-            format_ws_columns(ws, df_races_basic, race_cols_order, race_number_fmts=race_number_fmts, offset=2)
+            # ws = writer.sheets[RACES_SCRATCH]
+            # # Turn on word wrapping on column headers:
+            # for cell in ws[1]:
+            #     cell.alignment = Alignment(wrap_text=True)
+            # ws.row_dimensions[1].height = 40
+            # format_ws_columns(ws, df_races_basic, race_cols_order, race_number_fmts=race_number_fmts, offset=2)
 
             # for key, val in race_number_fmts.items():
             #     if key == "bool":
@@ -268,27 +293,27 @@ class ExcelSanityExporter(Exporter):
             #                 cell = ws[f"{race_map[col]}{row}"]
             #                 cell.number_format = val["fmt"]
             # --------------------------------------------------------------
-            # Set Font size:
-            for row in ws.iter_rows():
-                for cell in row:
-                    cell.font = Font(name="Arial", size=11)
-            for cell in ws[1]:  # row 1 = first row
-                cell.font = Font(name="Arial", size=10, bold=True)
+            # # Set Font size:
+            # for row in ws.iter_rows():
+            #     for cell in row:
+            #         cell.font = Font(name="Arial", size=11)
+            # for cell in ws[1]:  # row 1 = first row
+            #     cell.font = Font(name="Arial", size=10, bold=True)
             # Colour bands:
-            N = len(df_competitors) # pyright: ignore
-            max_row = ws.max_row
-            #max_col = wsr.max_column
-            for row in range(2, max_row + 1):  # skip header row
-                band = (row - 2) // N
-                #fill = red_fill if band % 2 == 0 else default_fill
-                colour = "000000" if band % 2 == 0 else "AA0000"
-                for cell in ws[row]:  # row 1 = first row
-                    #for col in range(1, max_col + 1):
-                    #wsr.cell(row=row, column=col).fill = fill
-                    cell.font = Font(name="Arial",
-                                     size=10,
-                                     bold=False,
-                                     color=colour)
+            # N = len(df_competitors) # pyright: ignore
+            # max_row = ws.max_row
+            # #max_col = wsr.max_column
+            # for row in range(2, max_row + 1):  # skip header row
+            #     band = (row - 2) // N
+            #     #fill = red_fill if band % 2 == 0 else default_fill
+            #     colour = "000000" if band % 2 == 0 else "AA0000"
+            #     for cell in ws[row]:  # row 1 = first row
+            #         #for col in range(1, max_col + 1):
+            #         #wsr.cell(row=row, column=col).fill = fill
+            #         cell.font = Font(name="Arial",
+            #                          size=10,
+            #                          bold=False,
+            #                          color=colour)
             # --------------------------------------------------------------
             # # Colour the boolean columns:
             # boolean_cols = ("P", "V", "Y", "AP", "AQ")
@@ -304,48 +329,61 @@ class ExcelSanityExporter(Exporter):
             #     ws.conditional_formatting.add(
             #         rng, FormulaRule(formula=[f"{col}2=FALSE"], fill=red_fill))
             # --------------------------------------------------------------
-            ws.freeze_panes = "C2"  # top left corner of unfrozen section
+            #ws.freeze_panes = "C2"  # top left corner of unfrozen section
             # ==============================================================
+            DATA_FONT_SIZE = 11 # pt Note: header is smaller.
+            race_wsheets = { #
+                "rs": {"ws": writer.sheets[RACES_SCRATCH],
+                       "df": df_races_basic,
+                       "offset": 2,
+                       },
+                "rh": {"ws": writer.sheets[RACES_HANDICAP],
+                       "df": df_races_handicap_analysis,
+                       "offset": 2,
+                       },
+            } # yapf: disable
             wsheets = { #
-                "rss": {"ws": writer.sheets["Races Scratch Scored"],
+                **race_wsheets,
+               "rss": {"ws": writer.sheets[RACES_HANDICAP_SCORED],
                         "df": scratch_scores.df_races_scored,
                         "offset": 1,
                         },
-                "hss": {"ws": writer.sheets["Races Handicap Scored"],
+                "hss": {"ws": writer.sheets[RACES_SCRATCH_SCORED],
                         "df": handicap_scores.df_races_scored,
                         "offset": 1,
                         },
-               "sss": {"ws": writer.sheets["Series Scratch Scores"],
+               "sss": {"ws": writer.sheets[SERIES_SCRATCH_SCORES],
                         "df": scratch_scores.df_scores,
                         "offset": 1,
                         },
-               "shs": {"ws": writer.sheets["Series Handicap Scores"],
+               "shs": {"ws": writer.sheets[SERIES_HANDICAP_SCORES],
                        "df": handicap_scores.df_scores,
                         "offset": 1,
                        },
-               "c": {"ws": writer.sheets["Competitors"],
+               "c": {"ws": writer.sheets[COMPETITORS],
                      "df": df_competitors, # pyright: ignore 
                      "offset": 1,
                      },
-            }
+            }                       # yapf: disable
+            # --------------------------------------------------------------
             for id, sheet in wsheets.items():
                 # Turn on word wrapping on column headers:
                 for cell in sheet["ws"][1]:
                     cell.alignment = Alignment(wrap_text=True)
-                sheet["ws"].row_dimensions[1].height = 40
+                sheet["ws"].row_dimensions[1].height = 60
                 #
                 format_ws_columns(sheet["ws"], sheet["df"], race_cols_order,
                                   race_number_fmts=race_number_fmts, offset=sheet["offset"])
                 # Set Font size:
                 for row in sheet["ws"].iter_rows():
                     for cell in row:
-                        cell.font = Font(name="Arial", size=11)
+                        cell.font = Font(name="Arial", size=DATA_FONT_SIZE)
                 for cell in sheet["ws"][1]:  # row 1 = first row
-                    cell.font = Font(name="Arial", size=10, bold=True)
+                    cell.font = Font(name="Arial", size=DATA_FONT_SIZE-1, bold=True)
 
                 sheet["ws"].freeze_panes = "B2"  # top left corner of unfrozen section
                 # Approx column width:
-                if id != "c":
+                if id != "c":   # Not competitor sheet:
                     # for ws in wss[:-1]:
                     for col in sheet["ws"].columns:
                         data_cells = col[1:]  # skip header
@@ -354,40 +392,29 @@ class ExcelSanityExporter(Exporter):
                         max_len = max(
                             len(str(cell.value)) if cell.value is not None else 0
                             for cell in data_cells)
-                        ws.column_dimensions[col[0].column_letter].width = max(
-                            max_len * 0.75, 7)
+                        sheet["ws"].column_dimensions[col[0].column_letter].width = max(
+                            max_len * 0.55, 7) # max_len * 0.75, 7
 
+            # --------------------------------------------------------------
+            for id, sheet in race_wsheets.items():
+                # Colour bands:
+                N = len(df_competitors) # pyright: ignore
+                max_row = sheet["ws"].max_row
+                for row in range(2, max_row + 1):  # skip header row
+                    band = (row - 2) // N
+                    #fill = red_fill if band % 2 == 0 else default_fill
+                    colour = "000000" if band % 2 == 0 else "AA0000"
+                    for cell in sheet["ws"][row]:  # row 1 = first row
+                        #for col in range(1, max_col + 1):
+                        #wsr.cell(row=row, column=col).fill = fill
+                        cell.font = Font(name="Arial",
+                                         size=DATA_FONT_SIZE,
+                                         bold=False,
+                                         color=colour)
 
             # ==============================================================
 
-            # wss = (writer.sheets["Series Scratch Scores"],
-            #        writer.sheets["Series Handicap Scores"],
-            #        writer.sheets["Competitors"])
 
-
-            # for ws in wss:
-            #     # Turn on word wrapping on column headers:
-            #     for cell in ws[1]:
-            #         cell.alignment = Alignment(wrap_text=True)
-            #     ws.row_dimensions[1].height = 40
-            #     # Set Font size:
-            #     for row in ws.iter_rows():
-            #         for cell in row:
-            #             cell.font = Font(name="Arial", size=11)
-            #     for cell in ws[1]:  # row 1 = first row
-            #         cell.font = Font(name="Arial", size=10, bold=True)
-            # ws.freeze_panes = "B2"  # top left corner of unfrozen section
-            # # Approx column width:
-            # for ws in wss[:-1]:
-            #     for col in ws.columns:
-            #         data_cells = col[1:]  # skip header
-            #         if not data_cells:
-            #             continue
-            #         max_len = max(
-            #             len(str(cell.value)) if cell.value is not None else 0
-            #             for cell in data_cells)
-            #         ws.column_dimensions[col[0].column_letter].width = max(
-            #             max_len * 0.75, 7)
             # ==============================================================
             logger.info(
                 f"✅ DataFrame written to {path} using engine '{engine}'")

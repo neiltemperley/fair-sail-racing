@@ -15,16 +15,19 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
 @dataclass
 class RacesData:
+    """These are various stages in Race Data for all races
+    up to scoring ready data."""
     # 1. Validated Note: normally access via RaceResults:
     _df_raw: pd.DataFrame = None  # type: ignore
 
     # 2. Minimal time data, ready for analysis or to add divisions:
+    # Note: Doesn't hold HANDICAP_POST_SERIES.
     df_analysis: pd.DataFrame = None  # type: ignore
 
     # 3. Divisions added, ready for placing
@@ -63,7 +66,7 @@ class RacesData:
         # Embed to make clear:
         self.df_analysis[Col.FLEET] = fleet
         with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'Fleet = {fleet.value}: self.df_analysis \t= \n{self.df_analysis}') # yapf: disable
+            logger.debug(f'SETTING: Fleet = {fleet.value}: self.df_analysis \t= \n{self.df_analysis}') # yapf: disable
         return self
 
     def set_placing(self, df: pd.DataFrame):
@@ -80,7 +83,7 @@ class RacesData:
                 "Cannot add divisions and set df_placing without core data!")
         self.df_placing = df
         with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'self.df_placing \t= \n{df}') # yapf: disable
+            logger.debug(f'SETTING: self.df_placing \t= \n{df}') # yapf: disable
         return self
 
     def set_scoring(self, df: pd.DataFrame):
@@ -94,7 +97,7 @@ class RacesData:
             raise ValueError("Cannot set df_scoring before df_placing!")
         self.df_scoring = df
         with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'self.df_scoring \t= \n{df}') # yapf: disable
+            logger.debug(f'SETTING: self.df_scoring \t= \n{df}') # yapf: disable
         return self
 
     def freeze(self):
@@ -120,6 +123,37 @@ class RaceResults:
         self.scratch = RacesData(_df_raw=self.df_raw)
         self.handicap = RacesData(_df_raw=self.df_raw)
 
+    @property
+    def df_pre_post_series_handicaps_DEPRECATED(self) -> pd.DataFrame:
+        """Return a Series of the HANDICAP_POST_RACE for the last race.
+
+        :returns: DataFrame of post series handicaps.
+
+        """
+        first_race_no = self.handicap.df_analysis.index.get_level_values(
+            Col.RACE_NO).min()
+        last_race_no = self.handicap.df_analysis.index.get_level_values(
+            Col.RACE_NO).max()
+
+        df_pre = self.handicap.df_analysis.xs(
+            first_race_no, level=Col.RACE_NO)[[Col.HANDICAP_PRE_RACE]]
+        df_post = self.handicap.df_analysis.xs(
+            last_race_no, level=Col.RACE_NO)[[Col.HANDICAP_POST_RACE]]
+
+        df = df_pre.join(df_post)
+
+        df = df.rename(
+            columns={
+                Col.HANDICAP_PRE_RACE: Col.HANDICAP_PRE_SERIES,
+                Col.HANDICAP_POST_RACE: Col.HANDICAP_POST_SERIES,
+            })
+
+        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df \t= \n{df}') # yapf: disable
+        return df
+
+    # ##############################################################
+    # COMMENT WHEN NOT NEEDED!
     def __setattr__(self, name, value):
         """Comment out when not needed.
         :param name: Attribute name
@@ -131,3 +165,4 @@ class RaceResults:
             logger.debug(f'SETTING: {name} \t= \n{value}') # yapf: disable
             # logger.debug(f'{name} = {type(value)}') # yapf: disable
         super().__setattr__(name, value) # set it
+    # ##############################################################

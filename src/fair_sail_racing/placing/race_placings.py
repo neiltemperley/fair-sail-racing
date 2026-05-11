@@ -3,7 +3,6 @@ from __future__ import annotations
 import logging
 import sys
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
 
 import pandas as pd
 
@@ -12,7 +11,6 @@ from ..columns.semantic import SemanticCol, canonical
 from ..placing.code_specs import scoring_codes_selection
 from ..utils import FleetType, order_columns, race_cols_order
 
-# if TYPE_CHECKING:
 
 # ##############################################################
 logger = logging.getLogger(__name__)

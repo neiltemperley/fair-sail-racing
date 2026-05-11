@@ -11,8 +11,8 @@ from .sign_onoff import SignOnOffSheetExporter
 
 class ExporterKind(Enum):
     SANITY = auto()
-    HTML_RACE_RESULTS = auto(
-    )  # is effectively HTML_COMPETITOR_METRICS_BY_RACE
+    # Is effectively HTML_COMPETITOR_METRICS_BY_RACE:
+    HTML_RACE_RESULTS = auto()
     HTML_COMPETITOR_METRICS_EVENT = auto()
     HTML_FLEET_METRICS_BY_RACE = auto()
     HTML_FLEET_METRICS_EVENT = auto()
@@ -21,9 +21,10 @@ class ExporterKind(Enum):
 
 
 def get_exporter(kind: ExporterKind, **kwargs):
-    """Usage:
-    get_exporter(ExporterKind.SANITY).export(series)
-    get_exporter(ExporterKind.HTML, output_dir=Path("out/html"), filename="scratch_results.html").export(series)
+    """Factory method to select exporter and pass on args.
+    Usage:
+    get_exporter(ExporterKind.SANITY).export()
+    get_exporter(ExporterKind.HTML, output_dir=Path("out/html"), filename="scratch_results.html").export()
 
     """
     mapping = {

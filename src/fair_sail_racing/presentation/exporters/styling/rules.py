@@ -6,6 +6,7 @@ import re
 import sys
 from typing import Callable, Hashable, Optional
 
+from pprint import pformat
 import pandas as pd
 
 from ....columns.canonical import Col, Grp, Lvl
@@ -161,8 +162,7 @@ def match_last_level_columns(df: pd.DataFrame, spec: ColumnSpec):
 #     return mask
 
 
-def apply_single_level_row_formatters(ctx: StylerContext,
-                                      groups: list[Grp] = [Grp.FLEET]) -> None:
+def apply_single_level_row_formatters(ctx: StylerContext) -> None:
     """Apply formatting to columns or rows that specify it.
     Also track columns or rows that should be hidden.
     WARNING: A column can disappear if its lowest level group name matches
@@ -174,14 +174,14 @@ def apply_single_level_row_formatters(ctx: StylerContext,
     ctx.hidden_labels = []
 
     for row in ctx.df.index:
-        spec = ctx.label_meta.get(row)
-        if not spec:
+        col_spec = ctx.label_meta.get(row)
+        if not col_spec:
             continue
-        if spec.fmt:
-            ctx.formatters[row] = spec.fmt
-        if getattr(spec, "css_class", None):
-            ctx.df_td_classes.loc[row, :] = spec.css_class
-        if not spec.is_visible:
+        if col_spec.fmt:
+            ctx.formatters[row] = col_spec.fmt
+        if getattr(col_spec, "css_class", None):
+            ctx.df_td_classes.loc[row, :] = col_spec.css_class
+        if not col_spec.is_visible:
             ctx.hidden_labels.extend(row)
 
     # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
@@ -293,15 +293,37 @@ def apply_competitor_metric_formatters(ctx: StylerContext) -> None:
     ctx.hidden_labels = []
 
     for col in ctx.df.columns:
-        spec = ctx.label_meta.get(col)
-        if not spec:
+        col_spec = ctx.label_meta.get(col)
+        if not col_spec:
             continue
-        if spec.fmt:
-            ctx.formatters[col] = spec.fmt
-        if getattr(spec, "css_class", None):
-            ctx.df_td_classes[col] = spec.css_class
-        if not spec.is_visible:
+        if col_spec.fmt:
+            ctx.formatters[col] = col_spec.fmt
+        if getattr(col_spec, "css_class", None):
+            ctx.df_td_classes[col] = col_spec.css_class
+        if not col_spec.is_visible:
             ctx.hidden_labels.extend(col)
+
+def apply_column_formatters(ctx: StylerContext) -> None:
+    """Apply formatting to columns that specify it.
+    Also track columns or rows that should be hidden.
+    :param ctx: context variables.
+    :returns: N/A
+    """
+    ctx.formatters = {}
+    ctx.hidden_labels = []
+
+    # logger.debug(f'ctx.df.columns \t= \n{ctx.df.columns}') # yapf: disable
+    # logger.debug(f'ctx.label_meta \t= \n{pformat(ctx.label_meta, width=140, sort_dicts=False)}') # yapf: disable
+    for col in ctx.df.columns:
+        col_spec = ctx.label_meta.get(col)
+        if not col_spec:
+            continue
+        if col_spec.fmt:
+            ctx.formatters[col] = col_spec.fmt
+        if getattr(col_spec, "css_class", None):
+            ctx.df_td_classes[col] = col_spec.css_class
+        if not col_spec.is_visible:
+            ctx.hidden_labels.append(col)
 
 
     # for col in ctx.df.columns:

@@ -119,8 +119,8 @@ class CompetitorsSheet(Sheet):
         """
         if not write_back or not series.competitors:
             return
-        post_race_handicap = canonical(Col.HANDICAP_POST_RACE)
-        post_series_handicap = canonical(Col.HANDICAP_POST_SERIES)
+        col_post_race_handicap = canonical(Col.HANDICAP_POST_RACE)
+        col_post_series_handicap = canonical(Col.HANDICAP_POST_SERIES)
 
         df_competitors = series.competitors.df_validated.copy()
 
@@ -128,9 +128,9 @@ class CompetitorsSheet(Sheet):
             Col.RACE_NO).max()
 
         post_race_handicaps = (series.race_results.handicap.df_analysis.xs(
-            last_race_no, level=Col.RACE_NO)[post_race_handicap])
+            last_race_no, level=Col.RACE_NO)[col_post_race_handicap])
 
-        post_series_handicap_with_date = f"{post_series_handicap} {date.today().isoformat()}"
+        post_series_handicap_with_date = f"{col_post_series_handicap} {date.today().isoformat()}"
         df_competitors[post_series_handicap_with_date] = (
             post_race_handicaps.reindex(df_competitors.index))
 
@@ -160,7 +160,7 @@ class CompetitorsSheet(Sheet):
         # Write values (row index alignment assumed)
         for _, row in df_competitors.iterrows():
             excel_row = int(row[Col.EXCEL_ROW])
-            value = row[post_series_handicap]
+            value = row[col_post_series_handicap]
             cell = ws[f"{col_letter}{excel_row}"]
             cell.value = value
             cell.number_format = "0.000"

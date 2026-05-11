@@ -8,10 +8,9 @@ import pandas as pd
 from fair_sail_racing import __distribution_name__
 from jinja2 import Environment, FileSystemLoader, Template
 
-from ...series import Series
 from ...utils import format_time
-from ..series_styler import SeriesStyler
 from ..series_view import SeriesView, build_series_views
+from ..series_styler import SeriesStyler
 from .base import Exporter
 from .html_tables import HTML_TABLES, Col, html_provenance
 
@@ -30,7 +29,6 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 class HTMLCompetitorMetricsEventExporter(Exporter):
     template_dir: Path = field(
         default_factory=lambda: Path(__file__).parent / "html_templates")
-    filename: str = "competitor_metrics_event.html"
     env: Environment = field(init=False)
 
     def __post_init__(self):
@@ -39,12 +37,11 @@ class HTMLCompetitorMetricsEventExporter(Exporter):
 
     def export(
         self,
-        series: Series,
         table_key: str,
         is_copy_to_excel: bool = False,
     ) -> Path:
         """Render competitor event metrics to HTML and return the output path.
-        :param series:
+        :param self.series:
         :param table_key: determines table choice
         :param is_copy_to_excel: True then save Excel diagnostic copy of html table.
         :returns: path to output file
@@ -58,9 +55,12 @@ class HTMLCompetitorMetricsEventExporter(Exporter):
         logger.debug(f'######### Exporter: table_key \t= {table_key}') # yapf: disable
         # --------------------------------------------------------------
         table_spec = HTML_TABLES[table_key]
-        series_views: list[SeriesView] = build_series_views(series, table_spec)
+        filename = self.build_filename(self.filename_stem,
+                                       table_spec.filename_core, ".html")
+        series_views: list[SeriesView] = build_series_views(
+            self.series, table_spec)
         series_view = series_views[0]
-        series_stylers: SeriesStyler = series_view.competitors_metrics_event(
+        series_stylers: "SeriesStyler" = series_view.competitors_metrics_event(
             table_spec=table_spec)
         styler = series_stylers.competitor_metrics_event(
             table_attributes='class="competitor-metrics-event"')
@@ -68,7 +68,7 @@ class HTMLCompetitorMetricsEventExporter(Exporter):
         # ==============================================================
         if is_copy_to_excel:
             df_display = series_stylers.df
-            path_temp: Path = self._path(f"{self.filename}")
+            path_temp: Path = self._path(f"{filename}")
             tmp_path = path_temp.with_name(f"z{path_temp.stem}-tmp.xlsx")
             # df_display = df_display.astype(object).fillna("")
             df_display = df_display.fillna("")
@@ -80,10 +80,10 @@ class HTMLCompetitorMetricsEventExporter(Exporter):
             logger.debug(f'"{tmp_path}" created!')
         # ==============================================================
         # Change any empty event values to None which will render as empty.
-        event_row0 = series.event.df_raw.iloc[0]
+        event_row0 = self.series.event.df_raw.iloc[0]
         event_row0_display = {
             col: (None if pd.isna(event_row0[col]) else event_row0[col])
-            for col in series.event.df_raw.columns
+            for col in self.series.event.df_raw.columns
         }
         # --------------------------------------------------------------
         html: str = template.render(
@@ -98,24 +98,24 @@ class HTMLCompetitorMetricsEventExporter(Exporter):
             footnote=table_spec.footnote.render(),
         )
         # --------------------------------------------------------------
-        path: Path = self._path(f"{self.filename}")
+        path: Path = self._path(f"{filename}")
         path.write_text(html, encoding="utf-8")
         # ==============================================================
         return path
 
     # def build_race_level_display_frame_OLD(
-    #         self, series: Series, table_spec: HtmlTableSpec) -> pd.DataFrame:
+    #         self, self.series: Series, table_spec: HtmlTableSpec) -> pd.DataFrame:
     #     """
     #     Race-level results common to all competitors.
     #     No formatting or renaming.
-    #     :param series:
+    #     :param self.series:
     #     :param table_spec: Specification for this table.
     #     :returns: display DataFrame with display column names.
     #     """
     #     # These property assignments trigger cached calculations:
-    #     # scratch_scores = series.series_scores_scratch
-    #     # handicap_scores = series.series_scores_handicap
-    #     df_races = series.df_races_scored
+    #     # scratch_scores = self.series.series_scores_scratch
+    #     # handicap_scores = self.series.series_scores_handicap
+    #     df_races = self.series.df_races_scored
     #     df_races = df_races.copy()
     #     #
     #     df_display = self.build_race_stats_frame_OLD(df_races, table_spec)

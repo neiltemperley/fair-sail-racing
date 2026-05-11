@@ -40,7 +40,7 @@ class SignOnOffSheetExporter(Exporter):
     def export(
         self,
         series: Series,
-        table_key: str = "sign_on_off_sheet",
+        table_key: str,
         is_copy_to_excel: bool = False,
     ) -> Path:
         """Render series results to HTML and return the output path.

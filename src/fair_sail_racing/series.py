@@ -1,17 +1,13 @@
 import logging
 import sys
-from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
 
 import pandas as pd
 
-from fair_sail_racing.analysis import analysis_results
-
+from .analysis.event import EventAnalysis
 from .columns.canonical import Col
 from .competitors.competitor_data import CompetitorData
-from .analysis.event import EventAnalysis
-from .models.ema_handicap import HandicapModel, ProgressiveEMAHandicap
 from .excel.models.competitors import CompetitorsSheet
 from .excel.models.event import EventSheet
 from .excel.models.handicap_settings import HandicapSettingsSheet
@@ -24,11 +20,12 @@ from .excel.specs.race import RACE
 from .excel.specs.settings import HANDICAP_SETTINGS, SCRATCH_SETTINGS
 from .excel.specs.yardsticks import YARDSTICKS
 from .excel.workbook import ExcelWorkbook
-from .placing.engine import RacePlacings
+from .models.ema_handicap import HandicapModel, ProgressiveEMAHandicap
+from .placing.race_placings import RacePlacings
 from .races.races_data import RaceResults
 from .runcontext import RunContext
-from .scoring.engine import SeriesScorer
-from .models.series_results import ScoreResults, SeriesResults
+from .scoring.series_scorer import SeriesScorer
+from .scoring.series_results import SeriesResults
 from .utils import FleetType
 
 # ##############################################################
@@ -40,17 +37,6 @@ handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
-
-
-@dataclass
-class ScoreSeriesResults_DEPRECATED:
-    """Value here will be cached if referenced by
-    @property see below.
-    To force recalc preceed with self.clear_cache()"""
-    series_scores_scratch: ScoreResults
-    series_scores_handicap: ScoreResults
-    df_races_scored: pd.DataFrame  # final scored races DataFrame before presentation.
-    df_table_series: pd.DataFrame  # for presentation
 
 
 class Series:

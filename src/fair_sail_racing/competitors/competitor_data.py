@@ -63,6 +63,11 @@ class CompetitorData:
         for col in div_cols:
             df_competitors[col] = df_competitors[col].astype(str).str.strip()
 
+        logger.warning(
+            'FIXME: TEST!!!!!!!!!!!!!!!!!!!!!!!! TODO Mask registered!!!')
+        div_cols.append("Division: Fleet")
+        df_competitors["Division: Fleet"] = "All"
+
         # Build long-format division counts
         df_division_counts = (
             df_competitors[div_cols]
@@ -77,9 +82,9 @@ class CompetitorData:
         ) # yapf: disable
 
 
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_division_counts \t= \n{df_division_counts}')
-        #     logger.debug(f'df_competitors \t= \n{df_competitors}')
+        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df_division_counts \t= \n{df_division_counts}')
+            logger.debug(f'df_competitors \t= \n{df_competitors}')
 
         return cls(df=df_competitors, df_division_counts=df_division_counts)
 
@@ -102,16 +107,14 @@ class CompetitorData:
         Optional: returns a dict of Series for fast .map() lookups:
             {division_type: Series(division -> fleet_size)}
         """
-        return { # type: ignore 
+        return {  # type: ignore 
             dtype: grp.set_index(Col.DIVISION)[Col.DIVISION_SIZE]
             for dtype, grp in self.df_division_counts.groupby(
                 Col.DIVISION_TYPE)
         }
 
-
-
-    def races_placing_with_divisions(self,
-                                     df_races: pd.DataFrame, fleet: FleetType) -> pd.DataFrame:
+    def races_placing_with_divisions(self, df_races: pd.DataFrame,
+                                     fleet: FleetType) -> pd.DataFrame:
         """
         Returns df_races reduced to data required for placings
         with all divisions added and fleet sizes and teams attached.
@@ -133,6 +136,8 @@ class CompetitorData:
             self.df[[Col.TEAM] + self.division_columns],
             on=Col.ID,
         )
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_races_joined \t= \n{df_races_joined}') # yapf: disable
         # --------------------------------------------------------------
         if fleet == FleetType.HANDICAP:
             df_races_placing_cols = [

@@ -34,7 +34,6 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 class HTMLFleetMetricsByRaceExporter(Exporter):
     template_dir: Path = field(
         default_factory=lambda: Path(__file__).parent / "html_templates")
-    filename: str = "series_analytics.html"
     env: Environment = field(init=False)
 
     def __post_init__(self):
@@ -43,7 +42,6 @@ class HTMLFleetMetricsByRaceExporter(Exporter):
 
     def export(
         self,
-        series: Series,
         table_key: str,
         is_copy_to_excel: bool = False,
     ) -> Path:
@@ -59,7 +57,10 @@ class HTMLFleetMetricsByRaceExporter(Exporter):
         html_head_extra = html_provenance(__distribution_name__)
         # --------------------------------------------------------------
         table_spec = HTML_TABLES[table_key]
-        series_views: list[SeriesView] = build_series_views(series, table_spec)
+        filename = self.build_filename(self.filename_stem,
+                                       table_spec.filename_core, ".html")
+        series_views: list[SeriesView] = build_series_views(
+            self.series, table_spec)
         logger.warning('FIXME: Tmp Kludge...')
         series_view = series_views[0]
         series_stylers: SeriesStyler = series_view.fleet_metrics_by_race(
@@ -71,7 +72,7 @@ class HTMLFleetMetricsByRaceExporter(Exporter):
         # ==============================================================
         if is_copy_to_excel:
             df_display = df_display.copy()  # don't trash styler.
-            path_temp: Path = self._path(f"{self.filename}")
+            path_temp: Path = self._path(f"{filename}")
             tmp_path = path_temp.with_name(f"z{path_temp.stem}-tmp.xlsx")
             # df_display = df_display.astype(object).fillna("")
             df_display = df_display.fillna("")
@@ -84,10 +85,10 @@ class HTMLFleetMetricsByRaceExporter(Exporter):
             logger.debug(f'"{tmp_path}" created!')
         # ==============================================================
         # Change any empty event values to None which will render as empty.
-        event_row0 = series.event.df_raw.iloc[0]
+        event_row0 = self.series.event.df_raw.iloc[0]
         event_row0_display = {
             col: (None if pd.isna(event_row0[col]) else event_row0[col])
-            for col in series.event.df_raw.columns
+            for col in self.series.event.df_raw.columns
         }
         # --------------------------------------------------------------
         html: str = template.render(
@@ -102,7 +103,7 @@ class HTMLFleetMetricsByRaceExporter(Exporter):
             footnote=table_spec.footnote.render(),
         )
         # --------------------------------------------------------------
-        path: Path = self._path(f"{self.filename}")
+        path: Path = self._path(f"{filename}")
         path.write_text(html, encoding="utf-8")
         # ==============================================================
         return path

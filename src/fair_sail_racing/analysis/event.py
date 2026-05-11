@@ -3,6 +3,7 @@ import sys
 from dataclasses import dataclass  # , field
 
 import numpy as np
+from openpyxl.descriptors import Default
 import pandas as pd
 
 from ..columns.canonical import Col
@@ -127,6 +128,7 @@ class EventAnalysis:
             df_races_analytics[Col.PERFORMANCE_RACE_SCRATCH])
 
         cols = [Col.PERFORMANCE_RACE_SCRATCH_LOG]
+        # Performance results go here:
         df_races = pd.DataFrame(df_races_analytics[cols])
         df_races = df_races.sort_index(level=Col.RACE_NO)
 
@@ -224,6 +226,10 @@ class EventAnalysis:
         ]
         df_competitor_metrics_event = pd.DataFrame(df_races[competitor_cols].groupby(
             level=Col.ID).first())
+        # Copy these across:
+        df_handicaps = pd.DataFrame(df_races_analytics[[Col.HANDICAP_PRE_SERIES, Col.HANDICAP_POST_SERIES]] #
+                                                       .groupby(level=Col.ID).first())
+        df_competitor_metrics_event = df_competitor_metrics_event.join(df_handicaps)
         # --------------------------------------------------------------
         race_cols = [
             Col.RACE_RANDOMNESS,
@@ -235,30 +241,30 @@ class EventAnalysis:
         df_fleet_metrics_by_race = pd.DataFrame(df_races[race_cols].groupby(
             level=Col.RACE_NO).first())
         # --------------------------------------------------------------
-        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 5, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
-            logger.debug(f'df_competitor_metrics_event  \t= \n{df_competitor_metrics_event}') # yapf: disable
-            logger.debug(f'df_fleet_metrics_event \t= \n{df_fleet_metrics_event}') # yapf: disable
-            logger.debug(f'df_fleet_metrics_by_race \t= \n{df_fleet_metrics_by_race}') # yapf: disable
+        # with pd.option_context("display.max_rows", 30, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 5, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
+        #     logger.debug(f'df_competitor_metrics_event  \t= \n{df_competitor_metrics_event}') # yapf: disable
+        #     logger.debug(f'df_fleet_metrics_event \t= \n{df_fleet_metrics_event}') # yapf: disable
+        #     logger.debug(f'df_fleet_metrics_by_race \t= \n{df_fleet_metrics_by_race}') # yapf: disable
         return AnalysisResults(df_fleet_metrics_event=df_fleet_metrics_event, #
                                df_competitor_metrics_event=df_competitor_metrics_event,
                                df_fleet_metrics_by_race=df_fleet_metrics_by_race,)
 
-    def race_statistics_OLD(self, df_races, race_n, ids_valid, read_name: str,
-                            write_name: str):
-        """Helper  function
-        :param df_races: 
-        :param race_n: 
-        :param ids_valid: 
-        :param read_name: 
-        :param write_name: 
-        :returns: 
-        """
-        subset = df_races.loc[(race_n, ids_valid), f"{read_name}"]
-        mean = subset.mean() if not subset.empty else np.nan
-        std = subset.std() if not subset.empty else np.nan
-        df_races.loc[(race_n, ids_valid), f"{write_name} Mean"] = mean
-        df_races.loc[(race_n, ids_valid), f"{write_name} Std Devn"] = std
+    # def race_statistics_OLD(self, df_races, race_n, ids_valid, read_name: str,
+    #                         write_name: str):
+    #     """Helper  function
+    #     :param df_races:
+    #     :param race_n:
+    #     :param ids_valid:
+    #     :param read_name:
+    #     :param write_name:
+    #     :returns:
+    #     """
+    #     subset = df_races.loc[(race_n, ids_valid), f"{read_name}"]
+    #     mean = subset.mean() if not subset.empty else np.nan
+    #     std = subset.std() if not subset.empty else np.nan
+    #     df_races.loc[(race_n, ids_valid), f"{write_name} Mean"] = mean
+    #     df_races.loc[(race_n, ids_valid), f"{write_name} Std Devn"] = std
 
     def performance_mean_abs_deviation(self, df_race: pd.DataFrame):
         """Mean Absolute Deviation.

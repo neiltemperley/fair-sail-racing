@@ -60,10 +60,49 @@ class ColumnRequest:
     transform_key: TransformKey = "identity"
 
     @classmethod
-    def normalise(cls, cols: list[Col] | list[Self]) -> list[Self]:
-        """Convert a mixed list of Col and ColumnRequest into ColumnRequests"""
-        return [c if isinstance(c, cls) else cls(c)
-                for c in cols]  # type: ignore
+    def requests(
+        cls,
+        mixed_cols: list[Col | Self],
+        df: pd.DataFrame | None = None,
+    ) -> dict[Col, Self]:
+        """Convert a mixed list of Col and ColumnRequest into ColumnRequests
+        :param mixed_cols: a mix of types.
+        :param df: if not None we only keep requests that match df.columns 
+        :returns: an ordered dict that enables lookup by col
+        """
+        result = {}
+        for item in mixed_cols:
+            req = item if isinstance(item, cls) else cls(item)  # type: ignore
+            if req.col in result:
+                raise ValueError(f"Duplicate request for {req.col}!")
+            if df is None or (df is not None and req.col in df.columns):
+                result[req.col] = req
+        return result
+
+    # @classmethod
+    # def requests_in_frame(
+    #     cls,
+    #     df: pd.DataFrame,
+    #     mixed_cols: list[Col | Self],
+    # ) -> dict[Col, Self]:
+    #     """Convert a mixed list of Col and ColumnRequest into ColumnRequests
+    #     :param mixed_cols: a mix of types.
+    #     :returns: an ordered dict that enables lookup by col
+    #     """
+    #     result = {}
+    #     for item in mixed_cols:
+    #         req = item if isinstance(item, cls) else cls(item)  # type: ignore
+    #         if req.col in result:
+    #             raise ValueError(f"Duplicate request for {req.col}!")
+    #         if req.col in df.columns:
+    #             result[req.col] = req
+    #     return result
+
+    @classmethod
+    def cols(cls, mixed_cols: list[Col | Self]) -> list[Col]:
+        """Convert a mixed list of Col and ColumnRequest into Cols"""
+        crs = cls.requests(mixed_cols)
+        return [cr.col for cr in crs.values()]
 
 
 def col(col: Col, transform: TransformKey = "identity") -> ColumnRequest:
@@ -79,7 +118,7 @@ def col(col: Col, transform: TransformKey = "identity") -> ColumnRequest:
     return ColumnRequest(col, transform)
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True)
 class ColumnSpec:
     """Column names for DataFrame and HTML display.
     Specifies display and formatting of a column."""
@@ -90,13 +129,16 @@ class ColumnSpec:
     css_class: str | None = None  # CSS class in table for HTML CSS column decoration
     is_visible: bool = True
 
+    def __post_init__(self):
+        if isinstance(self.display_name, Col):
+            self.display_name = str(self.display_name)
+
 
 # ##############################################################
 
 # ==============================================================
-# Note: _Race gets replaced by "R1", "R2" etc.
-# Column names for HTML tables with formats for style DataFrame.
-# The names MUST BE UNIQUE for the table pivot to work on these names!
+# Display and rename specifications for each canonical DataFrame column.
+# The keys are the canonical names that appear in non-display DataFrames.
 COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.EVENT_TITLE:    ColumnSpec(Grp.EVENT, "Event"),
     Col.EVENT_SUBTITLE: ColumnSpec(Grp.EVENT, Col.EVENT_SUBTITLE),
@@ -119,8 +161,8 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.POINTS_RACE_SCRATCH_COMPACT:    ColumnSpec(Grp.RACE, "Points",             kind="string", fmt="{}"),
     Col.POINTS_RACE_SCRATCH_ADJUSTED:   ColumnSpec(Grp.RACE, "Cor. Points",        kind="float",  fmt="{:.1f}"),
     Col.POINTS_PROGRESSIVE_SCRATCH_NET: ColumnSpec(Grp.RACE, "Prog. Pts",          kind="float",  fmt="{:.1f}"),
-    Col.RANK_RACE_HANDICAP:             ColumnSpec(Grp.RACE, "Hcp Rank",           kind="int",    fmt="{}", is_visible=False),
-    Col.RANK_RACE_SCRATCH:              ColumnSpec(Grp.RACE, "Race Rank",          kind="int",    fmt="{}", is_visible=False),
+    Col.RANK_RACE_HANDICAP:             ColumnSpec(Grp.RACE, "Hcp Rank",           kind="int",    fmt="{}", is_visible=True),
+    Col.RANK_RACE_SCRATCH:              ColumnSpec(Grp.RACE, "Race Rank",          kind="int",    fmt="{}", is_visible=True),
     Col.SCORING_CODE:                   ColumnSpec(Grp.RACE, Col.SCORING_CODE,     kind="string", fmt="{}"),
     Col.SCORING_PENALTY_OR_REDRESS:     ColumnSpec(Grp.RACE, "Penalty (or Redress)", kind="float", fmt="{:.1f}"),
     Col.TIME_ELAPSED:                   ColumnSpec(Grp.RACE, "Elapsed [s]",        kind="float", fmt="{:.1f}"),
@@ -170,7 +212,10 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
 
 }                               # yapf: disable
 
-# These are (performance) colums that have various display versions:
+# ==============================================================
+# Transform, display and rename specifications for transformable canonical DataFrame columns.
+# These colums have various display versions:
+# Keys are the canonical names that appear in non-display DataFrames.
 COLUMN_TRANSFORM_SPECS: dict[Col, dict[TransformKey, ColumnSpec]] = {
     Col.PERFORMANCE_FIT_INITIAL_CAPABILITY_LOG: {#
             "identity": ColumnSpec(Grp.METRIC, "Log Perf. Initial Capability", kind="float", fmt="{:.4f}"),
@@ -215,8 +260,10 @@ COLUMN_TRANSFORM_SPECS: dict[Col, dict[TransformKey, ColumnSpec]] = {
             "pct":      ColumnSpec(Grp.SERIES, "Race Randomness %", kind="float", fmt="{:.2f}"),
     },
 } # yapf: disable
+# ==============================================================
 
-def resolve_column_spec(column_request: ColumnRequest) -> ColumnSpec:
+
+def resolve_column_spec_OLD(column_request: ColumnRequest) -> ColumnSpec:
     """Get the correct ColumnSpec for display from either
     COLUMN_SPECS or COLUMN_TRANSFORM_SPECS
     :param column_request: 
@@ -228,6 +275,32 @@ def resolve_column_spec(column_request: ColumnRequest) -> ColumnSpec:
         specs = COLUMN_TRANSFORM_SPECS[col]
         return specs.get(transform, specs["identity"])
     return COLUMN_SPECS[col]
+
+
+def resolve_column_spec(
+    col: Col,
+    *,
+    col_requests: dict[Col, ColumnRequest],
+) -> tuple[str, ColumnSpec | None]:
+    """Resolve display name and matching column spec.
+    Use this to go from canonical DataFrame to a view version for display.
+    :param col: canonical name to display
+    :param col_requests: all columns requested for table to display
+    """
+
+    req = col_requests.get(col)
+    col_spec: ColumnSpec | None = None
+
+    if req is not None:
+        transform_specs = COLUMN_TRANSFORM_SPECS.get(req.col)
+        if transform_specs is not None:
+            col_spec = transform_specs.get(req.transform_key)
+        if col_spec is None:
+            col_spec = COLUMN_SPECS.get(req.col)
+    else:
+        col_spec = COLUMN_SPECS.get(col)
+    display_name = (col_spec.display_name if col_spec is not None else col)
+    return display_name, col_spec
 
 
 def html_colspec(col: SemanticCol | Col,
@@ -271,7 +344,10 @@ def html_header(spec: ColumnSpec,
     return (spec.group, spec.display_name)
 
 
-def rename_canonical_to_two_level_display(field: Col) -> tuple[str, str]:
+def rename_canonical_to_two_level_display(
+    col: Col,
+    col_requests: dict[Col, ColumnRequest],
+) -> tuple[str, str]:
     """Create a column rename map for DataFrame.rename.
 
     Maps canonical column names to display names.
@@ -281,34 +357,34 @@ def rename_canonical_to_two_level_display(field: Col) -> tuple[str, str]:
     :param specs: ColumnSpecDEPRECATED definitions
     :returns: tuple of display names for (Group, field)
     """
-    colspec = COLUMN_SPECS[field]
-    return (colspec.group.value, colspec.display_name)
+    _, colspec = resolve_column_spec(col, col_requests=col_requests)
+    return (colspec.group.value, colspec.display_name)  # pyright: ignore
 
 
-def rename_col_request_to_display(cols: list[ColumnRequest]) -> dict[str, str]:
-    """Create a column rename map for DataFrame.rename.
+# def rename_col_request_to_display(cols: list[ColumnRequest]) -> dict[str, str]:
+#     """Create a column rename map for DataFrame.rename.
 
-    Maps canonical column names to display names.
-    Intended for use with DataFrame.rename(..., level="Field").
-    Usage: df.rename( columns=rename_dict(col_specs), level="Field")
+#     Maps canonical column names to display names.
+#     Intended for use with DataFrame.rename(..., level="Field").
+#     Usage: df.rename( columns=rename_dict(col_specs), level="Field")
 
-    :param specs: ColumnSpecDEPRECATED definitions
-    :returns: dict mapping canonical -> display names
-    """
-    rename: dict[str, str] = {}
-    for col in cols:
-        if col.col.value in rename:
-            raise ValueError(f"Duplicate canonical name: {col.col.value!r}")
-        colspec = COLUMN_SPECS[col.col]
-        if col.transform_key == "None":
-            rename[col.col.value] = colspec.display_name
-        else:
-            rename[col.col.value] = colspec.display_name + f' {col.label}'
-    # logger.debug(f'rename \t= \n{rename}')
-    return rename
+#     :param specs: ColumnSpecDEPRECATED definitions
+#     :returns: dict mapping canonical -> display names
+#     """
+#     rename: dict[str, str] = {}
+#     for col in cols:
+#         if col.col.value in rename:
+#             raise ValueError(f"Duplicate canonical name: {col.col.value!r}")
+#         colspec = COLUMN_SPECS[col.col]
+#         if col.transform_key == "None":
+#             rename[col.col.value] = colspec.display_name
+#         else:
+#             rename[col.col.value] = colspec.display_name + f' {col.label}'
+#     # logger.debug(f'rename \t= \n{rename}')
+#     return rename
 
 
-def rename_canonical_to_display(cols: list[Col]) -> dict[str, str]:
+def rename_canonical_to_display_DEPRECATED(cols: list[Col]) -> dict[str, str]:
     """Create a column rename map for DataFrame.rename.
 
     Maps canonical column names to display names.
