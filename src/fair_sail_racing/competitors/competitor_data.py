@@ -5,9 +5,9 @@ import sys
 from dataclasses import dataclass
 
 import pandas as pd
-from fair_sail_racing.utils import FleetType
 
 from ..columns.canonical import Col
+from ..utils import FleetType
 
 # ##############################################################
 logger = logging.getLogger(__name__)

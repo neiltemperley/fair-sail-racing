@@ -9,9 +9,8 @@ from openpyxl.comments import Comment
 from openpyxl.styles import Alignment, Font
 from openpyxl.worksheet.worksheet import Worksheet
 
+from ...columns.canonical import Col
 from ..specs.base import SheetSpec
-
-#from .sheets import ExcelSheet
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -67,7 +66,8 @@ class WorkbookTemplateWriter:
             else:
                 width = max(len(col.name), 10)
             ws.column_dimensions[ws.cell(
-                row=1, column=wb_col_idx).column_letter].width = width
+                row=1, column=wb_col_idx
+            ).column_letter].width = width  # pyright: ignore
             if col.is_column_required:
                 # ws.cell(row=1, column=wb_col_idx).font = Font(bold=True,
                 cell.font = Font(name="Arial", size=11, bold=True, italic=True)

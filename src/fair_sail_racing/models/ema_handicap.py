@@ -715,11 +715,12 @@ class ProgressiveEMAHandicap(HandicapModel):
             mask_valid = df_race[Col.VALID]
             mask_invalid = ~mask_valid
             # Pre-extract columns:
-            elapsed = df_race[Col.TIME_ELAPSED]
+            # elapsed = df_race[Col.TIME_ELAPSED]
+            yardstick_elapsed = df_race[Col.TIME_YARDSTICK]
             pre_race_handicap = df_race[Col.HANDICAP_PRE_RACE]
 
             # Corrected elapsed time:
-            time_handicap = (elapsed * pre_race_handicap).where(mask_valid)
+            time_handicap = (yardstick_elapsed * pre_race_handicap).where(mask_valid)
 
             # Harmonic mean
             # Note:dropna() not needed because valid covers it....
@@ -728,7 +729,7 @@ class ProgressiveEMAHandicap(HandicapModel):
             time_harmonic_mean = hmean(time_handicap_valid) if not time_handicap_valid.empty else np.nan
             time_harmonic_mean_series = pd.Series(time_harmonic_mean, index=df_race.index)
 
-            race_performance = (time_harmonic_mean / elapsed).where(mask_valid)
+            race_performance = (time_harmonic_mean / yardstick_elapsed).where(mask_valid)
             handicap_performance = (time_harmonic_mean / time_handicap).where(mask_valid)
 
             # Blend

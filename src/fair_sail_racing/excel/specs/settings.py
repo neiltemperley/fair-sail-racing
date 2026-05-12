@@ -1,4 +1,4 @@
-"""Schema Only"""
+"""Schema."""
 import logging
 import re
 import sys

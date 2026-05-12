@@ -6,11 +6,11 @@ import re
 import sys
 from typing import Callable, Hashable, Optional
 
-from pprint import pformat
 import pandas as pd
 
 from ....columns.canonical import Col, Grp, Lvl
-from ....columns.column_spec import COLUMN_SPECS, ColumnSpec, resolve_semantic_col, resolve_column_spec, resolve_semantic_column_spec
+from ....columns.column_spec import (COLUMN_SPECS, ColumnSpec,
+                                     resolve_column_spec, resolve_semantic_col)
 from ....columns.semantic import SemanticCol, canonical
 from .context import StylerContext
 

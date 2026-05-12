@@ -119,53 +119,6 @@ def mask_timedeltas_pre_normalisation(
     return df_mask
 
 
-# def classify_column(series, scoring_codes: list[str]) -> dict:
-#     """Classify data types found in series.
-#     Used to test Race columns before normalisation to check
-#     for data in the wrong column, e.g. scoring codes.
-#     :param series:
-#     :param codes:
-#     :returns: dictionary of masks
-
-#     """
-#     s = series.astype(str).str.strip()
-
-#     return {
-#         "is_code": s.str.upper().isin(scoring_codes),
-#         "is_empty": series.isna() | (s == ""),
-#         "is_time":
-#         pd.to_timedelta(series, errors="coerce").notna(),  # pyright: ignore
-#         "is_number":
-#         pd.to_numeric(series, errors="coerce").notna(),  # pyright: ignore
-#     }
-
-# import inspect
-
-# def rule_mask(
-#         rule,  # : ValidationRule,
-#         df: pd.DataFrame,
-#         classifier: dict | None = None) -> pd.Series:
-#     """Get the correct mask based on whether the
-#     ValidationRule.mask has one parameter or two.
-
-#     :param rule:
-#     :param df:
-#     :param classifier: Returns a mask based on a variety of possibilities in
-#     :returns:
-
-#     """
-#     # sig = inspect.signature(rule.mask)
-
-#     # if len(sig.parameters) == 1:
-#     #     return rule.mask(df)
-#     # else:
-#     #     if classifier is None:
-#     #         raise ValueError(f'Must have a classifier dict!')
-#     #     return rule.mask(df, classifier)
-#     logger.warning('FIXME: Clean up this code. 2026-03-25 20:42')
-#     return rule.mask(df)
-
-
 def run_validation(sheet: "Sheet",
                    df: pd.DataFrame,
                    rules: list[ValidationRule],
@@ -328,27 +281,12 @@ def run_cross_validation(
     # --- Handle errors ---
     if error_dfs:
         df_errors = pd.concat(error_dfs, ignore_index=True)
-
-        # ordered_cols = [
-        #     col for col in sheet.df.columns if col in df_errors.columns
-        # ]
-        # if Col.ISSUE in df_errors.columns:
-        #     ordered_cols.append(Col.ISSUE)
-
-        # df_errors = df_errors[ordered_cols]
-
         table_str, _ = issue_table(df_errors)  # type: ignore
-
         logger.error("Cross-sheet validation failed:\n" + table_str)
-        # raise SheetError(
-        #     "Probable incorrect or conflicting competitor entry data:\n"
-        #     "  Please fix and try again.\n" + table_str,
-        #     # workbook_name=sheet.workbook_name,
-        #     # sheet_name=sheet.sheet_name,
-        # )
-    # if error_dfs:
-    #     df_errors = pd.concat(error_dfs, ignore_index=True)
-
-    #     table_str, _ = issue_table(df_errors)
-
-    #     raise SheetError("Cross-sheet validation failed:\n" + table_str)
+        raise SheetError(
+            "Probable incorrect or conflicting competitor entry data:\n"
+            "  Please fix and try again.\n" + table_str,
+            # workbook_name=sheet.workbook_name,
+            # sheet_name=sheet.sheet_name,
+        )
+    return

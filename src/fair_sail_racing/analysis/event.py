@@ -3,14 +3,13 @@ import sys
 from dataclasses import dataclass  # , field
 
 import numpy as np
-from openpyxl.descriptors import Default
 import pandas as pd
 
 from ..columns.canonical import Col
 from ..models.performance_fit import (calc_race_competitor_characteristics,
                                       linear_fit_race_performances)
-
 from .analysis_results import AnalysisResults
+
 # ##############################################################
 logger = logging.getLogger(__name__)
 handler = logging.StreamHandler(sys.stdout)
@@ -250,21 +249,7 @@ class EventAnalysis:
                                df_competitor_metrics_event=df_competitor_metrics_event,
                                df_fleet_metrics_by_race=df_fleet_metrics_by_race,)
 
-    # def race_statistics_OLD(self, df_races, race_n, ids_valid, read_name: str,
-    #                         write_name: str):
-    #     """Helper  function
-    #     :param df_races:
-    #     :param race_n:
-    #     :param ids_valid:
-    #     :param read_name:
-    #     :param write_name:
-    #     :returns:
-    #     """
-    #     subset = df_races.loc[(race_n, ids_valid), f"{read_name}"]
-    #     mean = subset.mean() if not subset.empty else np.nan
-    #     std = subset.std() if not subset.empty else np.nan
-    #     df_races.loc[(race_n, ids_valid), f"{write_name} Mean"] = mean
-    #     df_races.loc[(race_n, ids_valid), f"{write_name} Std Devn"] = std
+
 
     def performance_mean_abs_deviation(self, df_race: pd.DataFrame):
         """Mean Absolute Deviation.

@@ -5,12 +5,7 @@ from typing import Callable
 
 import pandas as pd
 
-# class TimeClass(Enum):
-#     """Used to classify time cells.
-#     """
-#     BLANK = auto()  # pd.NA
-#     VALID = auto()  # timedelta or datetime
-#     INVALID = auto()  # Other
+# ##############################################################
 
 
 class Severity(Enum):

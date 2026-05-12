@@ -270,6 +270,7 @@ class HtmlTableSpec:
         return all_cols
 
 
+# ##############################################################
 # These are the different types of tables.
 HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
    Tbl.SIGN_ON_OFF_SHEET:
@@ -346,6 +347,7 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
         competitor_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HANDICAP_PRE_SERIES, Col.HANDICAP_CONFIDENCE_PRE_SERIES],
         race_cols=[             #
             canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
+            Col.TIME_ELAPSED,
             Col.TIME_YARDSTICK,
             Col.TIME_HANDICAP,
             canonical(SemanticCol.PLACE_RACE, fleet=FleetType.HANDICAP),

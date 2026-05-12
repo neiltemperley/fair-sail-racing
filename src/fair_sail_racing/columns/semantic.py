@@ -136,16 +136,3 @@ def canonical(
     else:
         raise ValueError(
             f'Bad or missing values. col = "{col!r}"; fleet = "{fleet}"')
-
-
-def canonical_OLD(semantic: SemanticCol, *, fleet: FleetType) -> Col:
-    """Get the correct Col for the given fleet.
-    discard_col = resolve_col(SemanticCol.DISCARD fleet=FleetType.HANDICAP)
-    discard_col or discard_col.value is the correct canonical name.
-    The display name is HTML_COLUMN_SPECS[discard_col].label
-    :param semantic: This is the generic Col
-    :param fleet: 
-    :returns: fleet specific Col
-
-    """
-    return SEMANTIC_TO_CANONICAL_COL[semantic][fleet]
