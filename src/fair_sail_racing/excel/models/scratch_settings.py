@@ -29,8 +29,9 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 class ScratchSettingsSheet(Sheet):
 
     def __post_init__(self):
-        self.validate_pre_normalisation()
-        super().__post_init__()  # do normalisation and validation
+        df_pre_normal = self.normalise_column_names(self.df_raw)
+        self.validate_pre_normalisation(df_pre_normal)
+        self.normalise_and_validate_data(df_pre_normal)
         self.df_validated = self.validate_extra()
         self.df_validated = self.process()
         if logger.level == logging.DEBUG:
@@ -46,51 +47,12 @@ class ScratchSettingsSheet(Sheet):
                    sheet_name=SCRATCH_SETTINGS.name,
                    SPEC=SCRATCH_SETTINGS)
 
-    def validate_pre_normalisation(self):
+    def validate_pre_normalisation(self, df: pd.DataFrame) -> pd.DataFrame:
         """Validate the sheet BEFORE normalisation.
         Check for missing or extra values.
         """
-        # --------------------------------------------------------------
-        # rules = [
-        #     ValidationRule(
-        #         id=Col.EVENT_TITLE + " MISSING",
-        #         # Test for one value in row 0.
-        #         mask=lambda df: (
-        #             df[Col.EVENT_TITLE].iloc[[0]]  # series
-        #             .astype("string")  #
-        #             .replace(r"^\s*$", pd.NA, regex=True)  #
-        #             .isna()
-        #             # Pad mask to full column length
-        #             .reindex(df.index, fill_value=False)),
-        #         issue=f'Missing "{Col.EVENT_TITLE}".\n'
-        #         'This is the title for printouts.',
-        #         report_cols=[
-        #             Col.EVENT_TITLE,
-        #             Col.EVENT_SUBTITLE,
-        #             Col.EVENT_VENUE,
-        #         ],
-        #         severity=Severity.WARNING,
-        #     ),
-        #     ValidationRule(
-        #         id=Col.EVENT_TITLE + " EXTRA VALUES",
-        #         mask=lambda df: (
-        #             # Test no values in row 1 onwards:
-        #             df[Col.EVENT_TITLE].astype("string")  #
-        #             .replace(r"^\s*$", pd.NA, regex=True)  #
-        #             .notna()
-        #             # Trick to force row0 = False
-        #             & (df.index != df.index[0])),
-        #         issue=
-        #         f'Extra or misplaced value in "{Col.EVENT_TITLE}" column.\n'
-        #         'It only needs one value in Row 2.',
-        #         report_cols=[
-        #             Col.EVENT_TITLE,
-        #         ],
-        #         severity=Severity.WARNING,
-        #     ),
-        # ]
-        # run_validation(self, df_raw, rules, strict=False)
-        return
+        logger.warning('FIXME: Work to do here?')
+        return df
 
     def validate_extra(self) -> pd.DataFrame:
         df_validated = self.df_validated.copy()

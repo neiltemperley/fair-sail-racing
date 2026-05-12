@@ -33,20 +33,33 @@ class Sheet:
     SPEC: SheetSpec
 
     def __post_init__(self):
-        self.df_normalised = self.normalise()
-        self.df_validated = self.validate()
+        logger.error('FIXME: THIS SHOULD NOT BE CALLED')
+        logger.warning('FIXME: Remove PDB!')
+        import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+
+        # self.df_normalised_names = self.normalise_column_names(self.df_raw)
+        # self.df_normalised = self.normalise_data(self.df_normalised_names)
+        # self.df_validated = self.validate()
         return
 
-    def normalise(self):
+    def normalise_and_validate_data(self, df: pd.DataFrame):
+        self.df_normalised = self.normalise_data(df)
+        self.df_validated = self.validate()
+
+    def normalise_column_names(self, df: pd.DataFrame):
+        df_normalised_names = df.copy()
+        df_normalised_names = Normalise.column_names(
+            df_normalised_names,
+            specs=self.SPEC.columns,
+            workbook_name=self.workbook_name,
+            sheet_name=self.sheet_name)
+        return df_normalised_names
+
+    def normalise_data(self, df: pd.DataFrame):
         """Normalise column names to canonical names then normalise column data
         if a function is provided in the specification.
         """
-        df_normalised = self.df_raw.copy()
-        df_normalised = Normalise.columns(df_normalised,
-                                          specs=self.SPEC.columns,
-                                          workbook_name=self.workbook_name,
-                                          sheet_name=self.sheet_name)
-
+        df_normalised = df.copy()
         logger.warning('FIXME: Maybe check this later!')
         # Normalise empty strings, "", " ", "\t", "\n" etc to pd.NA
         df_normalised = df_normalised.replace(r'^\s*$', pd.NA, regex=True)

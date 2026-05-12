@@ -10,7 +10,7 @@ from pprint import pformat
 import pandas as pd
 
 from ....columns.canonical import Col, Grp, Lvl
-from ....columns.column_spec import COLUMN_SPECS, ColumnSpec, html_colspec
+from ....columns.column_spec import COLUMN_SPECS, ColumnSpec, resolve_semantic_col, resolve_column_spec, resolve_semantic_column_spec
 from ....columns.semantic import SemanticCol, canonical
 from .context import StylerContext
 
@@ -39,8 +39,13 @@ def select_rank(ctx: StylerContext, race: str, placing):
     :returns: 
 
     """
-    rank_col_name = html_colspec(SemanticCol.RANK_RACE,
-                                 fleet=ctx.table_spec.fleet).display_name
+
+    rank_col = resolve_semantic_col(SemanticCol.RANK_RACE,
+                                    fleet=ctx.table_spec.fleet)
+    rank_col_name, _, _ = resolve_column_spec(rank_col)
+
+    # rank_col_name = resolve_semantic_column_spec(
+    #     SemanticCol.RANK_RACE, fleet=ctx.table_spec.fleet).display_name
 
     # points_col_name = html_colspec(SemanticCol.COMPACT_RACE_POINTS,
     #                                fleet=ctx.table_spec.fleet).display_name
@@ -74,9 +79,10 @@ def select_discard(ctx: StylerContext, race: str, _criteria=None):
     :returns: 
 
     """
-    discard_col: str = html_colspec(SemanticCol.DISCARD_RACE,
-                                    fleet=ctx.table_spec.fleet).display_name
-    key = (race, discard_col)
+    discard_col = resolve_semantic_col(SemanticCol.DISCARD_RACE,
+                                       fleet=ctx.table_spec.fleet)
+    discard_col_name, _, _ = resolve_column_spec(discard_col)
+    key = (race, discard_col_name)
     if key not in ctx.df.columns:
         return None
     return ctx.df[key]

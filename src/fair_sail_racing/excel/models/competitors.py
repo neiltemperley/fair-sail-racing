@@ -43,10 +43,9 @@ class CompetitorsSheet(Sheet):
     group_tracker: GroupTracker = field(init=False)
 
     def __post_init__(self):
-        # logger.debug(f'self.df \t= \n{self.df}')
-        self.validate_pre_normalisation()
-        # Do basic normalisation and validation
-        super().__post_init__()
+        df_pre_normal = self.normalise_column_names(self.df_raw)
+        self.validate_pre_normalisation(df_pre_normal)
+        self.normalise_and_validate_data(df_pre_normal)
         self.df_validated = self.validate_extra()
         self.df_validated = self.process()
 
@@ -73,7 +72,7 @@ class CompetitorsSheet(Sheet):
                    SPEC=COMPETITORS,
                    yardsticks=yardsticks)
 
-    def validate_pre_normalisation(self) -> None:
+    def validate_pre_normalisation(self, df: pd.DataFrame) -> None:
         """Basic validation of the sheet BEFORE normalisation.
         e.g. check SAIL_NO data is correct for ID creation.
         """
@@ -101,7 +100,7 @@ class CompetitorsSheet(Sheet):
                 severity=Severity.ERROR,
             ),
         ]
-        run_validation(self, self.df_raw, rules)
+        run_validation(self, df, rules)
         return None
 
     @staticmethod

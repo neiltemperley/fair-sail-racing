@@ -145,8 +145,8 @@ class Col(StrEnum):
     POINTS_SERIES_SCRATCH_NET = "Net Pts"
     POINTS_SERIES_SCRATCH_TOTAL = "Total Pts"
     RANK_POST_SERIES_HANDICAP = "Post-Series Handicap Rank"
-    RANK_RACE_HANDICAP = "HcpRank"
-    RANK_RACE_SCRATCH = "ScrRank"
+    RANK_RACE_HANDICAP = "Hcp Rank"
+    RANK_RACE_SCRATCH = "Scr Rank"
     RANK_SERIES_HANDICAP = "SeriesHcpRank"
     RANK_SERIES_SCRATCH = "SeriesScrRank"
     TIME_ELAPSED = "Scr Elapsed"  # [s] raw

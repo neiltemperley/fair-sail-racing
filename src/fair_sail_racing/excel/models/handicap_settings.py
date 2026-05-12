@@ -31,8 +31,9 @@ logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
 class HandicapSettingsSheet(Sheet):
 
     def __post_init__(self):
-        self.validate_pre_normalisation()
-        super().__post_init__()  # do normalisation and validation
+        df_pre_normal = self.normalise_column_names(self.df_raw)
+        self.validate_pre_normalisation(df_pre_normal)
+        self.normalise_and_validate_data(df_pre_normal)
         self.df_validated = self.validate_extra()
         self.df_validated = self.process()
         if logger.level == logging.DEBUG:
@@ -48,7 +49,7 @@ class HandicapSettingsSheet(Sheet):
                    sheet_name=HANDICAP_SETTINGS.name,
                    SPEC=HANDICAP_SETTINGS)
 
-    def validate_pre_normalisation(self):
+    def validate_pre_normalisation(self, df: pd.DataFrame):
         """Validate the sheet BEFORE normalisation.
         Check for missing or extra values.
         """
@@ -90,7 +91,7 @@ class HandicapSettingsSheet(Sheet):
                 severity=Severity.WARNING,
             ),
         ]
-        run_validation(self, self.df_raw, rules, strict=False)
+        run_validation(self, df, rules, strict=False)
         return
 
     def validate_extra(self) -> pd.DataFrame:

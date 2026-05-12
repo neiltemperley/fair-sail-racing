@@ -96,7 +96,7 @@ class SeriesView:
         # spec_map: dict[tuple[Grp, float, str], ColumnSpec] = {}
         new_cols = []
         for col in df.columns:
-            display_name, col_spec = resolve_column_spec(
+            display_name, col_spec, _ = resolve_column_spec(
                 col, col_requests=col_requests)
             if col_spec is not None:
                 new_col = (col_spec.group, np.nan, display_name)
@@ -106,7 +106,7 @@ class SeriesView:
             new_cols,
             names=[Lvl.GROUP, Lvl.RACE, Lvl.FIELD],
         )
-        return df  #, spec_map
+        return df
 
     def reorder_and_rename_columns(
         self,
@@ -137,7 +137,7 @@ class SeriesView:
             col_requests = ColumnRequest.requests(mixed_cols=mixed_cols)
             all_cols: dict = {}
             for col in col_requests.keys():
-                display_name, spec = resolve_column_spec(
+                display_name, spec, _ = resolve_column_spec(
                     col, col_requests=col_requests)
                 all_cols[(group, non_race_val, col)] = {
                     "new": (group.value, display_name),
@@ -163,7 +163,7 @@ class SeriesView:
         race_blocks_cols: dict = {}
         for r in ordered_races:
             for col in race_col_requests.keys():
-                display_name, col_spec = resolve_column_spec(
+                display_name, col_spec, _ = resolve_column_spec(
                     col, col_requests=race_col_requests)
                 race_blocks_cols[(Grp.RACE, r, col)] = {
                     "new": (f'R{r:.0f}', display_name),
@@ -350,7 +350,7 @@ class SeriesView:
         races_spec_map: dict[tuple[Grp, int, str], ColumnSpec] = {}
         new_cols = []
         for col, race_no in df_race_3level.columns:
-            display_name, col_spec = resolve_column_spec(
+            display_name, col_spec, _ = resolve_column_spec(
                 col, col_requests=race_col_requests)
             new_col = (Grp.RACE, race_no, col)
             if col_spec is not None:
@@ -402,111 +402,6 @@ class SeriesView:
         # logger.debug(f'df_display.columns \t= \n{df_display.columns}') # yapf: disable
         return SeriesStyler(df_display, self, label_meta=col_spec_map) # type: ignore
 
-    # def race_results_OLD(
-    #     self,
-    # ) -> SeriesStyler: # pd.DataFrame:
-    #     """
-    #     Combines race-by-race and competitor info for display.
-    #     Adjust competitors to be multi-index and join with
-    #     pivoted race data so races appear side-by-side
-    #     Usage:
-    #         for race_num in df_pivot.columns.levels[0]:
-    #            col_tuples = [col for col in df_pivot.columns if col[0] == race_num]
-    #     NOTE: PIVOT REQUIRES UNIQUE NAMES!!
-    #     :returns: Multi-index results ID x (GROUP, FIELD) with competitors and races ready for styling.
-
-    #     """
-    #     table_spec = self.table_spec
-    #     # --------------------------------------------------------------
-    #     # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #     #     logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
-
-    #     df_competitors = self.series.df_competitors.copy()
-    #     # Only display registered competitors:
-    #     df_registered_competitors = df_competitors.loc[df_competitors[Col.REGISTERED]]
-    #     assert not df_registered_competitors.empty, "Empty competitors dataframe!"
-    #     df_races = self.df_races.copy()
-    #     df_races = self.add_compact_points_column(df_races, fleet=self.table_spec.fleet)
-
-    #     # --------------------------------------------------------------
-    #     race_colspecs = {
-    #         c: COLUMN_SPECS[c]
-    #         for c in (table_spec.race_cols or []) if c in df_races.columns
-    #     }
-    #     competitor_cols: list = [
-    #         c for c in (table_spec.competitor_cols or [])
-    #         if c in df_registered_competitors.columns
-    #     ]
-    #     races_cols: list = [
-    #         c for c in (table_spec.race_cols or []) if c in df_races.columns
-    #     ]
-    #     # Safety.  An empty value creates an empty column label after pivot.
-    #     races_cols = [c for c in races_cols if c and c.strip()]
-    #     # --------------------------------------------------------------
-    #     df_reset = df_races.reset_index()
-    #     df_race_wide = df_reset.pivot_table(
-    #         index=Col.ID,
-    #         columns=Col.RACE_NO,
-    #         values=races_cols,
-    #         aggfunc="first",
-    #         dropna=False  # VITAL! preserve all columns
-    #     )  # Now access by tuple (RACE_NO, Field)
-
-    #     # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #     #     logger.debug(f'df_race_wide \t= \n{df_race_wide}') # yapf: disable
-
-
-    #     # WARNING: Some items will be coerced to object by pivot!! This may depend on column content!
-    #     # Fix the typing of all columns after pivot:
-    #     apply_column_kinds(df_race_wide, race_colspecs)
-
-    #     # --------------------------------------------------------------
-    #     # Create 3-level multi-index:
-    #     # Give matching multi-index column names to races and competitors:
-    #     df_race_3level = df_race_wide
-    #     df_race_3level.columns = pd.MultiIndex.from_tuples(
-    #         [(Grp.RACE, race_no, field) for field, race_no in df_race_3level.columns],
-    #         names=[Lvl.GROUP, Lvl.RACE, Lvl.FIELD]
-    #     )
-    #     # Tidy for viewing:
-    #     df_race_3level = df_race_wide.sort_index(axis=1, level=[Lvl.GROUP, Lvl.RACE])
-    #     # --------------------------------------------------------------
-    #     df_competitor_data = df_registered_competitors.loc[:, list(competitor_cols)]
-    #     df_competitor_3level = self.convert_to_three_level_dataframe(
-    #         df_competitor_data, table_spec.competitor_cols or [])
-    #     cols = table_spec.series_cols_lhs + table_spec.series_cols_rhs
-    #     df_scores = self.df_scores.copy()
-    #     assert df_scores[Col.ID].is_unique, f'Values in "Col.ID" aren\'t unique!'
-    #     df_scores = df_scores.set_index(Col.ID, drop=False).sort_index()
-    #     df_series_3level = self.convert_to_three_level_dataframe(
-    #         df_scores, cols or [])
-    #     # --------------------------------------------------------------
-    #     # Join (Use join because df_scores has more boats):
-    #     df_display = df_race_3level.join(df_competitor_3level, how="left")
-    #     df_display = df_display.join(df_series_3level, how="left")
-    #     # Sort on rank:
-    #     rank_scores_col = canonical(SemanticCol.RANK_SERIES, fleet=self.table_spec.fleet)
-    #     rank_col = (COLUMN_SPECS[rank_scores_col].group, np.nan, rank_scores_col)
-    #     if rank_col in df_display.columns:
-    #         df_display = df_display.sort_values(rank_col)
-    #     # --------------------------------------------------------------
-    #     # Normalise columns. Hidden types etc may get confused after adding columns.
-    #     # df_display.columns = pd.MultiIndex.from_tuples([
-    #     #     (str(g), float(r), str(f)) for (g, r, f) in df_display.columns],
-    #     #                                                names=[Lvl.GROUP, Lvl.RACE, Lvl.FIELD])
-    #     # Clean up:
-    #     df_display = self.reorder_and_rename_columns(df_display, competitor_cols, races_cols, table_spec)
-    #     # df_display = self.collapse_and_rename_columns_OLD(df_display)
-    #     # --------------------------------------------------------------
-    #     # Safety not to get empty columns that confuses styler.
-    #     df_display.columns = df_display.columns.remove_unused_levels() # pyright: ignore
-
-    #     # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #     #     logger.debug(f'df_display       \t= \n{df_display}')
-    #     # logger.debug(f'df_display.types \t= \n{df_display.dtypes}')
-    #     # logger.debug(f'df_display.columns \t= \n{df_display.columns}') # yapf: disable
-    #     return SeriesStyler(df_display, self, label_meta={}) # type: ignore
-
 
     def competitors_metrics_event(
             self,
@@ -521,8 +416,10 @@ class SeriesView:
         # --------------------------------------------------------------
         df_competitors = self.series.df_competitors.copy()
         df_competitor_metrics = self.series.results.analysis.df_competitor_metrics_event.copy()
-        col_requests = [cr for cr in table_spec.all_col_requests() if (
-            cr.col in df_competitor_metrics.columns or cr.col in df_competitors)]
+        competitor_col_requests = ColumnRequest.requests(table_spec.competitor_cols or [])
+
+        col_requests = {col: req for col, req in competitor_col_requests.items() if (
+            col in df_competitor_metrics.columns or col in df_competitors)}
 
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_cmetrics \t= \n{df_competitor_metrics}') # yapf: disable
@@ -532,24 +429,28 @@ class SeriesView:
         # Transform and rename
         out = {}
         col_meta = {}
-        for req in col_requests:
-            if req.col in df_competitor_metrics.columns:
+        for col, req in col_requests.items():
+            if col in df_competitor_metrics.columns:
                 source = df_competitor_metrics
                 group = Grp.METRIC
-            elif req.col in df_competitors.columns:
+            elif col in df_competitors.columns:
                 source = df_competitors
                 group = Grp.COMPETITOR
             else:
                 continue
 
-            series_vals = source[req.col]
+            logger.warning('FIXME: WIP ################################# TIDY')
+            display_name, col_spec, _ = resolve_column_spec(
+                col, col_requests=col_requests)
+
+            series_vals = source[col]
             transform_specs = COLUMN_TRANSFORM_SPECS.get(req.col)
             if transform_specs and req.transform_key:
                 spec = transform_specs[req.transform_key]
                 # Transform:
                 series_vals = TRANSFORMS[req.transform_key](series_vals)
             else:
-                spec = COLUMN_SPECS.get(req.col)
+                spec = COLUMN_SPECS.get(col)
 
             #
             col_label = spec.display_name if spec else req.col

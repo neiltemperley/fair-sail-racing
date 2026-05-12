@@ -65,7 +65,7 @@ class Normalise:
     """All methods to Normalise column names and column data."""
 
     @staticmethod
-    def columns(
+    def column_names(
         df: pd.DataFrame,
         specs: dict[Col, ColumnSpec],
         workbook_name: str = "<unknown workbook>",
@@ -78,7 +78,7 @@ class Normalise:
         :param sheet_name: source
        """
         df = df.copy()
-        rename_map = {}
+        rename_map = {}  # {OldName: NewName}
 
         for col, col_spec in specs.items():
             try:

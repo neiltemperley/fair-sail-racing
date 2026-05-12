@@ -33,8 +33,8 @@ class YardsticksSheet(Sheet):
     def __post_init__(self):
         """Note: It won't be called if object is None.
         """
-        # Do basic normalisation and validation
-        super().__post_init__()
+        df_pre_normal = self.normalise_column_names(self.df_raw)
+        self.normalise_and_validate_data(df_pre_normal)
         self.df_validated = self.validate_extra()
         self.df_validated = self.process()
 

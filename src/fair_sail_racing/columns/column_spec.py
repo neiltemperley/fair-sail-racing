@@ -41,6 +41,8 @@ def fmt_timedelta(x):
 # ##############################################################
 TransformKey = Literal["identity", "log2pct", "log2exp", "pct"]
 
+# Transform a column for display (typically of log data).
+# Usage: df_races[col] = TRANSFORMS[req.transform_key](df_races[col])
 TRANSFORMS: dict[TransformKey, Callable] = {
     "identity": lambda x: x,
     "log2exp": np.exp,
@@ -80,29 +82,10 @@ class ColumnRequest:
         return result
 
     # @classmethod
-    # def requests_in_frame(
-    #     cls,
-    #     df: pd.DataFrame,
-    #     mixed_cols: list[Col | Self],
-    # ) -> dict[Col, Self]:
-    #     """Convert a mixed list of Col and ColumnRequest into ColumnRequests
-    #     :param mixed_cols: a mix of types.
-    #     :returns: an ordered dict that enables lookup by col
-    #     """
-    #     result = {}
-    #     for item in mixed_cols:
-    #         req = item if isinstance(item, cls) else cls(item)  # type: ignore
-    #         if req.col in result:
-    #             raise ValueError(f"Duplicate request for {req.col}!")
-    #         if req.col in df.columns:
-    #             result[req.col] = req
-    #     return result
-
-    @classmethod
-    def cols(cls, mixed_cols: list[Col | Self]) -> list[Col]:
-        """Convert a mixed list of Col and ColumnRequest into Cols"""
-        crs = cls.requests(mixed_cols)
-        return [cr.col for cr in crs.values()]
+    # def cols(cls, mixed_cols: list[Col | Self]) -> list[Col]:
+    #     """Convert a mixed list of Col and ColumnRequest into Cols"""
+    #     crs = cls.requests(mixed_cols)
+    #     return [cr.col for cr in crs.values()]
 
 
 def col(col: Col, transform: TransformKey = "identity") -> ColumnRequest:
@@ -121,7 +104,8 @@ def col(col: Col, transform: TransformKey = "identity") -> ColumnRequest:
 @dataclass(slots=True)
 class ColumnSpec:
     """Column names for DataFrame and HTML display.
-    Specifies display and formatting of a column."""
+    Specifies display and formatting of a column.
+    """
     group: Grp  # display group name
     display_name: str = ""  # display name
     kind: ColumnKind | None = None
@@ -135,8 +119,6 @@ class ColumnSpec:
 
 
 # ##############################################################
-
-# ==============================================================
 # Display and rename specifications for each canonical DataFrame column.
 # The keys are the canonical names that appear in non-display DataFrames.
 COLUMN_SPECS: dict[Col, ColumnSpec] = {
@@ -166,7 +148,7 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.SCORING_CODE:                   ColumnSpec(Grp.RACE, Col.SCORING_CODE,     kind="string", fmt="{}"),
     Col.SCORING_PENALTY_OR_REDRESS:     ColumnSpec(Grp.RACE, "Penalty (or Redress)", kind="float", fmt="{:.1f}"),
     Col.TIME_ELAPSED:                   ColumnSpec(Grp.RACE, "Elapsed [s]",        kind="float", fmt="{:.1f}"),
-    Col.TIME_ELAPSED_HMS:               ColumnSpec(Grp.RACE, "Elpased",            kind="timedelta", fmt=fmt_timedelta),
+    Col.TIME_ELAPSED_HMS:               ColumnSpec(Grp.RACE, "Elpased HMS",        kind="timedelta", fmt=fmt_timedelta),
     Col.TIME_HANDICAP:                  ColumnSpec(Grp.RACE, "Handicap Corrected Elapsed [s]", kind="float", fmt="{:.1f}"),
     Col.TIME_YARDSTICK:                 ColumnSpec(Grp.RACE, "Yardstick Corrected Elapsed [s]", kind="float", fmt="{:.1f}"),
     # --------------------------------------------------------------
@@ -198,18 +180,6 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.PERFORMANCE_RACE_SCRATCH_MEAN:     ColumnSpec(Grp.FLEET,      "Scratch Fleet Performance Mean",     kind="float", fmt="{:.4f}"),
     Col.PERFORMANCE_RACE_SCRATCH_MEAN_ABS_DEVN: ColumnSpec(Grp.FLEET, "Scratch Fleet Performance Abs. Devn", kind="float", fmt="{:.4f}"),
     Col.PERFORMANCE_RACE_SCRATCH_STD_DEV:  ColumnSpec(Grp.FLEET, "Scratch Fleet Performance Std Deviation", kind="float", fmt="{:.4f}"),
-    # Col.RACE_RANDOMNESS:                   ColumnSpec(Grp.FLEET, Col.RACE_RANDOMNESS,                   kind="float", fmt="{:.4f}"),
-    # Col.PERFORMANCE_FLEET_FIT_IMPROVEMENT_LOG_STD_DEV:    ColumnSpec(Grp.FLEET, Col.PERFORMANCE_FLEET_FIT_IMPROVEMENT_LOG_STD_DEV, kind="float", fmt="{:.4f}"),
-    # Col.PERFORMANCE_FLEET_FIT_LUCK_LOG_STD_DEV:           ColumnSpec(Grp.FLEET, Col.PERFORMANCE_FLEET_FIT_LUCK_LOG_STD_DEV,        kind="float", fmt="{:.4f}"),
-    # Col.RISK_APPETITE:                                    ColumnSpec(Grp.METRIC, Col.RISK_APPETITE,                            kind="float", fmt="{:.3f}"),
-    # Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG_STD_DEV: ColumnSpec(Grp.METRIC, Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG_STD_DEV, kind="float", fmt="{:.4f}"),
-    # Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG:         ColumnSpec(Grp.METRIC, Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG,         kind="float", fmt="{:.4f}"),
-    # Col.PERFORMANCE_FIT_RESIDUAL_LOG_RSE:                 ColumnSpec(Grp.METRIC, Col.PERFORMANCE_FIT_RESIDUAL_LOG_RSE,         kind="float", fmt="{:.4f}"),
-    # --------------------------------------------------------------
-    # All-of-Fleet race statistics.
-    # TODO....
-    # Col.PERFORMANCE_FLEET_xxx???HANDICAP:         ColumnSpec(Grp.FLEET, Col.PERFORMANCE_xxxx,         kind="float", fmt="{:.4f}"),
-
 }                               # yapf: disable
 
 # ==============================================================
@@ -279,34 +249,58 @@ def resolve_column_spec_OLD(column_request: ColumnRequest) -> ColumnSpec:
 
 def resolve_column_spec(
     col: Col,
-    *,
-    col_requests: dict[Col, ColumnRequest],
-) -> tuple[str, ColumnSpec | None]:
-    """Resolve display name and matching column spec.
-    Use this to go from canonical DataFrame to a view version for display.
-    :param col: canonical name to display
-    :param col_requests: all columns requested for table to display
+    col_requests: dict[Col, ColumnRequest] | None = None,
+) -> tuple[str, ColumnSpec | None, Callable | None]:
+    """Resolve display name, matching column spec, and transform function.
+    Use this to map a canonical DataFrame column to its display version.
+    This looks up COLUMN_SPECS or COLUMN_TRANSFORM_SPECS as required
+    and is the preferred way to access these.
+    
+    :param col: Canonical column name.
+    :param col_requests: Requested display columns for the table.
+    :returns: tuple[display_name, column_spec, transform_function,]
+        transform_function is None if no transform is required.
     """
-
-    req = col_requests.get(col)
     col_spec: ColumnSpec | None = None
+    fn_transform: Callable | None = None
+
+    req = col_requests.get(col) if col_requests else None
 
     if req is not None:
         transform_specs = COLUMN_TRANSFORM_SPECS.get(req.col)
         if transform_specs is not None:
             col_spec = transform_specs.get(req.transform_key)
+            if req.transform_key != "identity":
+                fn_transform = TRANSFORMS.get(req.transform_key)
         if col_spec is None:
             col_spec = COLUMN_SPECS.get(req.col)
     else:
         col_spec = COLUMN_SPECS.get(col)
     display_name = (col_spec.display_name if col_spec is not None else col)
-    return display_name, col_spec
+    return display_name, col_spec, fn_transform
 
 
-def html_colspec(col: SemanticCol | Col,
-                 *,
-                 fleet: FleetType | None = None) -> ColumnSpec:
-    """Resolve a column spec. Single public entry point.
+def resolve_semantic_col(col: SemanticCol | Col,
+                         *,
+                         fleet: FleetType | None = None) -> Col:
+    """Resolve a semantic column spec to Scratch or Handicap versions.
+    Column spec. Single public entry point.
+    :param col: column enum
+    :param fleet: SCRATCH or HANDICAP
+    :returns: HTML column specification.
+    """
+    if isinstance(col, SemanticCol):
+        if fleet is None:
+            raise ValueError(f"Fleet is required for SemanticCol. col = {col}")
+        col = SEMANTIC_TO_CANONICAL_COL[col][fleet]
+    return col
+
+
+def resolve_semantic_column_spec(col: SemanticCol | Col,
+                                 *,
+                                 fleet: FleetType | None = None) -> ColumnSpec:
+    """Resolve a semantic column spec to Scratch or Handicap versions.
+    Column spec. Single public entry point.
     :param col: column enum
     :param fleet: SCRATCH or HANDICAP
     :returns: HTML column specification.
@@ -318,15 +312,15 @@ def html_colspec(col: SemanticCol | Col,
     return COLUMN_SPECS[col]
 
 
-def html_colspecs(cols: tuple[Col | SemanticCol, ...],
-                  fleet: FleetType | None = None) -> list[ColumnSpec]:
-    """Get ColumnSpecs matching cols.
-    :param cols: 
-    :param fleet: Scratch or Handicap fleets.
-    :returns: 
+# def html_colspecs(cols: tuple[Col | SemanticCol, ...],
+#                   fleet: FleetType | None = None) -> list[ColumnSpec]:
+#     """Get ColumnSpecs matching cols.
+#     :param cols:
+#     :param fleet: Scratch or Handicap fleets.
+#     :returns:
 
-    """
-    return [html_colspec(col, fleet=fleet) for col in cols]
+#     """
+#     return [html_colspec(col, fleet=fleet) for col in cols]
 
 
 def html_header(spec: ColumnSpec,
@@ -357,8 +351,9 @@ def rename_canonical_to_two_level_display(
     :param specs: ColumnSpecDEPRECATED definitions
     :returns: tuple of display names for (Group, field)
     """
-    _, colspec = resolve_column_spec(col, col_requests=col_requests)
-    return (colspec.group.value, colspec.display_name)  # pyright: ignore
+    display_name, colspec, _ = resolve_column_spec(col,
+                                                   col_requests=col_requests)
+    return (colspec.group.value, display_name)  # pyright: ignore
 
 
 # def rename_col_request_to_display(cols: list[ColumnRequest]) -> dict[str, str]:

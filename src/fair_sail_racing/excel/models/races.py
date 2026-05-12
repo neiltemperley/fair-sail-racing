@@ -63,9 +63,9 @@ class RaceSheet(Sheet):
     competitors: CompetitorsSheet
 
     def __post_init__(self):
-        self.validate_pre_normalisation()
-        # Do basic normalisation and validation
-        super().__post_init__()
+        df_pre_normal = self.normalise_column_names(self.df_raw)
+        self.validate_pre_normalisation(df_pre_normal)
+        self.normalise_and_validate_data(df_pre_normal)
         self.df_validated = self.validate_extra()
         self.df_validated = self.process()
         return
@@ -81,18 +81,20 @@ class RaceSheet(Sheet):
                    race_no=race_no,
                    competitors=competitors)
 
-    def validate_pre_normalisation(self) -> None:
+    def validate_pre_normalisation(self, df: pd.DataFrame) -> None:
         """Validate the sheet BEFORE normalisation.
         e.g. check SAIL_NO data is correct for ID creation.
         For exmaple: Check for scoring_codes in wrong columns or weird strings.
         """
+        logger.warning(
+            'FIXME: Need to check these columns exist before these checks!!!')
         all_codes = scoring_codes(is_RRS_only=False)
         df_masks_timedelta = mask_timedeltas_pre_normalisation(
-            self.df_raw,
+            df,
             [Col.TIME_START_HMS, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS],
             all_codes)
         df_masks_numeric = mask_numeric_pre_normalisation(
-            self.df_raw, [Col.SCORING_PENALTY_OR_REDRESS], all_codes)
+            df, [Col.SCORING_PENALTY_OR_REDRESS], all_codes)
         # --------------------------------------------------------------
         rules = [
             # Basic check because unique ID is built on SAIL_NO:
@@ -210,7 +212,7 @@ class RaceSheet(Sheet):
                 severity=Severity.WARNING,
             ),
         ]
-        run_validation(self, self.df_raw, rules)
+        run_validation(self, df, rules)
         return None
 
     def validate_extra(self) -> pd.DataFrame:

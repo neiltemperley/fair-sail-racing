@@ -123,13 +123,22 @@ def calc_series(
     #         series.df_competitors,
     #         series.handicap_settings.df_validated[Col.HANDICAP_BLENDING_BALANCE].iloc[0]))
 
-    # ==============================================================
-    # TEST CODE
+    # ##############################################################
+    # TEST CODE - DELETE OR COMMENT OUT!
     # --------------------------------------------------------------
     get_exporter(ExporterKind.SANITY,
         series=series,
         filename_stem=workbook_stem).export(
             filename_core="Internals_Check", filename_ext=".xlsx")
+
+    # Scratch:
+    get_exporter(ExporterKind.HTML_RACE_RESULTS,
+                 series=series,
+                 filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MAX_DETAIL)
+
+    get_exporter(ExporterKind.HTML_RACE_RESULTS,
+        series=series,
+        filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MIN_DETAIL)
 
     get_exporter(ExporterKind.HTML_RACE_RESULTS,
                  series=series,
@@ -139,6 +148,8 @@ def calc_series(
 
     # --------------------------------------------------------------
     # (find-file "./presentation/exporters/html_tables.py")
+    # ##############################################################
+
     # ==============================================================
     # Scratch:
     get_exporter(ExporterKind.HTML_RACE_RESULTS,
