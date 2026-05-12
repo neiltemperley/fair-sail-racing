@@ -399,8 +399,7 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
     HtmlTableSpec(
         fleet=FleetType.HANDICAP,
         series_cols_lhs = [canonical(SemanticCol.RANK_SERIES, fleet=FleetType.HANDICAP)],
-        #competitor_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW],
-        competitor_cols=[Col.SAIL_NO],
+        competitor_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW],
         race_cols=[#
             canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
             canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=FleetType.HANDICAP),
@@ -410,6 +409,7 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
         filename_core="Handicap_Results-Min_Detail",
         caption="Handicap",
     ),
+    # ==============================================================
     Tbl.PERFORMANCE_MED_DETAIL:
     HtmlTableSpec(fleet=FleetType.HANDICAP,
                   series_cols_lhs = [canonical(SemanticCol.RANK_SERIES, fleet=FleetType.HANDICAP)],

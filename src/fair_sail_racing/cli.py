@@ -126,30 +126,37 @@ def calc_series(
     # ##############################################################
     # TEST CODE - DELETE OR COMMENT OUT!
     # --------------------------------------------------------------
-    get_exporter(ExporterKind.SANITY,
-        series=series,
-        filename_stem=workbook_stem).export(
-            filename_core="Internals_Check", filename_ext=".xlsx")
+    # get_exporter(ExporterKind.SANITY,
+    #     series=series,
+    #     filename_stem=workbook_stem).export(
+    #         filename_core="Internals_Check", filename_ext=".xlsx")
 
-    # Scratch:
-    get_exporter(ExporterKind.HTML_RACE_RESULTS,
-                 series=series,
-                 filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MAX_DETAIL)
+    # # Scratch:
+    # get_exporter(ExporterKind.HTML_RACE_RESULTS,
+    #              series=series,
+    #              filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MAX_DETAIL)
 
-    get_exporter(ExporterKind.HTML_RACE_RESULTS,
-        series=series,
-        filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MIN_DETAIL)
+    # get_exporter(ExporterKind.HTML_RACE_RESULTS,
+    #     series=series,
+    #     filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MIN_DETAIL)
 
-    get_exporter(ExporterKind.HTML_RACE_RESULTS,
-                 series=series,
-                 filename_stem=workbook_stem).export(table_key=Tbl.PERFORMANCE_MED_DETAIL, is_copy_to_excel=True)
+    # get_exporter(ExporterKind.HTML_RACE_RESULTS,
+    #              series=series,
+    #              filename_stem=workbook_stem).export(table_key=Tbl.PERFORMANCE_MED_DETAIL, is_copy_to_excel=True)
 
-    exit(1)
+    # get_exporter(ExporterKind.HTML_RACE_RESULTS,
+    #     series=series,
+    #     filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_MAX_DETAIL)
+
+    # exit(1)
 
     # --------------------------------------------------------------
     # (find-file "./presentation/exporters/html_tables.py")
     # ##############################################################
-
+    get_exporter(ExporterKind.SANITY,
+        series=series,
+        filename_stem=workbook_stem).export(
+            filename_core="Internals_Check", filename_ext=".xlsx")
     # ==============================================================
     # Scratch:
     get_exporter(ExporterKind.HTML_RACE_RESULTS,
@@ -212,9 +219,9 @@ def calc_series(
         series=series,
         filename_stem=workbook_stem).export(filename_core="Sign_On_Off", filename_ext=".xlsx")
 
-    get_exporter(ExporterKind.SANITY,
-        series=series,
-        filename_stem=workbook_stem).export(filename_core="Internals_Check", filename_ext=".xlsx")
+    # get_exporter(ExporterKind.SANITY,
+    #     series=series,
+    #     filename_stem=workbook_stem).export(filename_core="Internals_Check", filename_ext=".xlsx")
 
     get_exporter(ExporterKind.SAILWAVE,
                  series=series,

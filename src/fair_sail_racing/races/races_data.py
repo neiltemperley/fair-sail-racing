@@ -24,16 +24,20 @@ class RacesData:
     """These are various stages in Race Data for all races
     up to scoring ready data."""
     # 1. Validated Note: normally access via RaceResults:
+    # Multi-Index (Col.RACE_NO, Col.ID) x (Pandas Default)
     _df_raw: pd.DataFrame = None  # type: ignore
 
     # 2. Minimal time data, ready for analysis or to add divisions:
+    # Multi-Index (Col.RACE_NO, Col.ID) x (Pandas Default)
     # Note: Doesn't hold HANDICAP_POST_SERIES.
     df_analysis: pd.DataFrame = None  # type: ignore
 
     # 3. Divisions added, ready for placing
+    # Single Index (Pandas Default) x (Pandas Default)
     df_placing: pd.DataFrame = None  # type: ignore
 
     # 4. Placing done, ready for series scoring. Has discard column.
+    # Single Index (Pandas Default) x (Pandas Default)
     df_scoring: pd.DataFrame = None  # type: ignore
 
     # Safety. When True data is read-only.
@@ -65,6 +69,7 @@ class RacesData:
         self.df_analysis = df.copy()
         # Embed to make clear:
         self.df_analysis[Col.FLEET] = fleet
+        self.df_analysis.attrs["name"] = "df_analysis"  # for simple tracking
         with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
             logger.debug(f'SETTING: Fleet = {fleet.value}: self.df_analysis \t= \n{self.df_analysis}') # yapf: disable
         return self
@@ -82,6 +87,7 @@ class RacesData:
             raise ValueError(
                 "Cannot add divisions and set df_placing without core data!")
         self.df_placing = df
+        self.df_placing.attrs["name"] = "df_placing"  # for simple tracking
         with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
             logger.debug(f'SETTING: self.df_placing \t= \n{df}') # yapf: disable
         return self
@@ -96,6 +102,7 @@ class RacesData:
         if self.df_placing is None:
             raise ValueError("Cannot set df_scoring before df_placing!")
         self.df_scoring = df
+        self.df_scoring.attrs["name"] = "df_scoring"  # for simple tracking
         with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
             logger.debug(f'SETTING: self.df_scoring \t= \n{df}') # yapf: disable
         return self

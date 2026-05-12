@@ -9,8 +9,7 @@ import pandas as pd
 from ..columns.canonical import Col, Grp, Lvl
 from ..columns.column_spec import (COLUMN_SPECS, COLUMN_TRANSFORM_SPECS,
                                    TRANSFORMS, ColumnRequest, ColumnSpec,
-                                   TransformKey, resolve_column_spec,
-                                   rename_canonical_to_two_level_display)
+                                   resolve_column_spec)
 from ..columns.semantic import SemanticCol, canonical
 from ..series import Series
 from ..utils import FleetType
@@ -72,7 +71,7 @@ class SeriesView:
     then presentation.
     e.g. Merge race data then pivot to wide format."""
     series: Series
-    df_races: pd.DataFrame
+    df_races_scored: pd.DataFrame
     df_scores: pd.DataFrame
     division_info: DivisionInfo
     table_spec: HtmlTableSpec
@@ -83,7 +82,8 @@ class SeriesView:
         col_requests: dict[Col, ColumnRequest],
     ) -> pd.DataFrame:
         """Convert a MultiIndex DataFrame of one column level to three column levels.
-        e.g. (FIELD) to (Lvl.GROUP, Lvl.RACE, Lvl.FIELD)
+        e.g. (FIELD) to (Lvl.GROUP, Lvl.RACE = np.nan, Lvl.FIELD)
+        This keeps the canonical names.  Renaming is done elsewhere!
 
         :param df: single header level (FIELD)
         :param col_requests: Dict of requested columns
@@ -93,15 +93,15 @@ class SeriesView:
         cols_in_df = [c for c in col_requests.keys() if c in df.columns]
         df = df.loc[:, cols_in_df]
 
-        # spec_map: dict[tuple[Grp, float, str], ColumnSpec] = {}
         new_cols = []
         for col in df.columns:
-            display_name, col_spec, _ = resolve_column_spec(
-                col, col_requests=col_requests)
+            _, col_spec, _ = resolve_column_spec(col,
+                                                 col_requests=col_requests)
             if col_spec is not None:
-                new_col = (col_spec.group, np.nan, display_name)
-                # spec_map[new_col] = col_spec
+                new_col = (col_spec.group, np.nan, col)
                 new_cols.append(new_col)
+            else:
+                logger.error(f'No column specification found!')
         df.columns = pd.MultiIndex.from_tuples(
             new_cols,
             names=[Lvl.GROUP, Lvl.RACE, Lvl.FIELD],
@@ -116,6 +116,7 @@ class SeriesView:
     ) -> tuple[pd.DataFrame, dict[str | tuple[Grp, ...], dict[str,
                                                               ColumnSpec]]]:
         """Reorder, reshape and rename display DataFrame columns according to table_spec.
+        Renames from canonical names to display names.
         :param df: display multi-index 3-level dataframe 
         :param races_cols: in order
         :param table_spec: other columns in order
@@ -140,8 +141,8 @@ class SeriesView:
                 display_name, spec, _ = resolve_column_spec(
                     col, col_requests=col_requests)
                 all_cols[(group, non_race_val, col)] = {
-                    "new": (group.value, display_name),
-                    "col_spec": spec,
+                    "new": (group.value, display_name), # new name for renaming
+                    "col_spec": spec,                   # spec for formatting
                 }
             return all_cols
 
@@ -166,8 +167,8 @@ class SeriesView:
                 display_name, col_spec, _ = resolve_column_spec(
                     col, col_requests=race_col_requests)
                 race_blocks_cols[(Grp.RACE, r, col)] = {
-                    "new": (f'R{r:.0f}', display_name),
-                    "col_spec": col_spec,
+                    "new": (f'R{r:.0f}', display_name), # new name for renaming
+                    "col_spec": col_spec,              # spec for formatting
                 }
 
         # --------------------------------------------------------------
@@ -187,10 +188,11 @@ class SeriesView:
         missing = new_set - df_set
         extra = df_set - new_set
         if missing:
-            logger.debug(f'missing from df \t= \n{pformat(missing, width=140, sort_dicts=False)}') # yapf: disable
+            logger.error(f'missing from df \t= \n{pformat(missing, width=140, sort_dicts=False)}') # yapf: disable
         if extra:
-            logger.debug(f'extra in df \t= \n{pformat(extra, width=140, sort_dicts=False)}') # yapf: disable
-        # assert not missing, f"Missing columns: {missing}!"
+            logger.error(f'extra in df \t= \n{pformat(extra, width=140, sort_dicts=False)}') # yapf: disable
+        assert not missing, f"Missing columns: {missing}!"
+        assert not extra, f"Extra columns: {extra}!"
         #
         # Reorder columns to match new_cols order:
         df = df.reindex(columns=map_cols.keys())
@@ -218,34 +220,6 @@ class SeriesView:
 
         return df, col_spec_map
 
-    # def collapse_and_rename_columns_OLD(
-    #     self,
-    #     df,
-    #     col_requests: dict[Col, ColumnRequest],
-    # ) -> tuple[pd.DataFrame, dict]:
-    #     """Collapse 3-level multi-index levels=(GROUP, RACE_NO, FIELD) columns
-    #     to 2-level (RACE_NO, FIELD) where RACE_NO is now R1, R2 etc.
-    #     All columns headers are renamed to their display names.
-    #     Note: At Lvl.FIELD these may not be unique. But (Lvl.GROUP, Lvl.FIELD)
-    #     should be unique.
-    #     :param df: 3-level multi-index
-    #     :returns: 2-level multi-index where RACE_NO is now R1, R2 etc.
-    #     """
-    #     new_cols = []
-    #     new_name_map = {}
-    #     # NOTE: field should be the unique canonical name.
-    #     for group, race_no, field in df.columns:
-    #         new_name: tuple[str, str] = rename_canonical_to_two_level_display(
-    #             field, col_requests)
-    #         if group == Grp.RACE:
-    #             new_name = (f"R{race_no:.0f}", new_name[1])
-    #         new_cols.append(new_name)
-    #         new_name_map[new_name] = (group, race_no, field)
-    #     df.columns = pd.MultiIndex.from_tuples(new_cols,
-    #                                            names=[Lvl.GROUP, Lvl.FIELD])
-    #     # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #     #     logger.debug(f'df \t= \n{df}') # yapf: disable
-    #     return df, new_name_map
 
     def add_compact_points_column(self, df_races_annotated: pd.DataFrame,
                                   fleet: FleetType) -> pd.DataFrame:
@@ -279,7 +253,24 @@ class SeriesView:
         # logger.debug(f'mask \t= \n{mask}')
         return df_races_annotated
 
-    def race_results(self, ) -> SeriesStyler:  # pd.DataFrame:
+    def get_race_result_column(self, request: ColumnRequest, df: pd.DataFrame):
+        """
+        Get the column matching request.
+        The results dataframes contain mostly result data but no all inputs.
+        So search starting at raw dataframe and finish with the dataframe provided.
+        df_display = pd.concat(
+        [get_column(c) for c in requested_columns],
+        axis=1
+        )
+        """
+        if request.col in self.series.race_results.df_raw.columns:
+            return self.series.race_results.df_raw[request.col]
+        if request.col in self.series.race_results.handicap.df_analysis.columns:
+            return self.series.race_results.handicap.df_analysis[request.col]
+        if request.col in df:
+            return df[request.col]
+
+    def race_results(self) -> SeriesStyler:  # pd.DataFrame:
         """
         Combines race-by-race and competitor info for display.
         Adjust competitors to be multi-index and join with
@@ -300,15 +291,25 @@ class SeriesView:
         # Only display registered competitors:
         df_registered_competitors = df_competitors.loc[df_competitors[Col.REGISTERED]]
         assert not df_registered_competitors.empty, "Empty competitors dataframe!"
-        df_races = self.df_races.copy()
+        df_races = self.df_races_scored.copy()
         df_races = self.add_compact_points_column(df_races, fleet=self.table_spec.fleet)
 
+
         competitor_col_requests = ColumnRequest.requests(table_spec.competitor_cols or [], df=df_registered_competitors)
-        race_col_requests = ColumnRequest.requests(table_spec.race_cols or [], df=df_races)
+        race_col_requests = ColumnRequest.requests(table_spec.race_cols or [])
         series_col_requests = ColumnRequest.requests((table_spec.series_cols_lhs or []) + (table_spec.series_cols_rhs or []))
         all_col_requests = ColumnRequest.requests(table_spec.all_mixed_cols)
 
         race_colspecs = {col: COLUMN_SPECS[col] for col in race_col_requests.keys()}
+
+        # --------------------------------------------------------------
+        # Rebuild df_races from df_races development stages to match column requests.
+
+        df_races = df_races.set_index([Col.RACE_NO, Col.ID])
+        df_races = pd.concat([self.get_race_result_column(cr, df_races) for cr in race_col_requests.values()], axis=1)
+        df_races = df_races.reset_index()
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
 
         # logger.debug(f'table_spec.competitor_cols \t= \n{table_spec.competitor_cols}') # yapf: disable
         # logger.debug(f'competitor_col_requests \t= \n{competitor_col_requests}') # yapf: disable
@@ -344,17 +345,11 @@ class SeriesView:
         apply_column_kinds(df_race_wide, race_colspecs)
 
         # --------------------------------------------------------------
-        # Create 3-level multi-index and rename columns:
+        # Create 3-level multi-index using canonical column names:
         df_race_3level = df_race_wide
-        # Track which specs match new column names for styling etc.
-        races_spec_map: dict[tuple[Grp, int, str], ColumnSpec] = {}
         new_cols = []
         for col, race_no in df_race_3level.columns:
-            display_name, col_spec, _ = resolve_column_spec(
-                col, col_requests=race_col_requests)
             new_col = (Grp.RACE, race_no, col)
-            if col_spec is not None:
-                races_spec_map[new_col] = col_spec
             new_cols.append(new_col)
         df_race_3level.columns = pd.MultiIndex.from_tuples(
             new_cols,
@@ -372,11 +367,14 @@ class SeriesView:
         df_competitor_3level = self.convert_to_three_level_dataframe(
             df_registered_competitors, competitor_col_requests)
 
+        # --------------------------------------------------------------
+        # Scores
         df_scores = self.df_scores.copy()
         assert df_scores[Col.ID].is_unique, f'Values in "Col.ID" aren\'t unique!'
         df_scores = df_scores.set_index(Col.ID, drop=False).sort_index()
         df_series_3level = self.convert_to_three_level_dataframe(
             df_scores, series_col_requests)
+
         # --------------------------------------------------------------
         # Join (Use join because df_scores has more boats):
         df_display = df_race_3level.join(df_competitor_3level, how="left")
@@ -635,7 +633,7 @@ def build_series_views(series: Series, table_spec: HtmlTableSpec) -> list[Series
         views.append(
             SeriesView(
                 series=series,
-                df_races=df_r,
+                df_races_scored=df_r,
                 df_scores=df_s, #  type: ignore
                 division_info=DivisionInfo(type_raw=str(key[0]), name_raw=str(key[1])), # type: ignore
                 table_spec=table_spec,

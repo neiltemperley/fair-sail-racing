@@ -148,8 +148,8 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.SCORING_CODE:                   ColumnSpec(Grp.RACE, Col.SCORING_CODE,     kind="string", fmt="{}"),
     Col.SCORING_PENALTY_OR_REDRESS:     ColumnSpec(Grp.RACE, "Penalty (or Redress)", kind="float", fmt="{:.1f}"),
     Col.TIME_ELAPSED:                   ColumnSpec(Grp.RACE, "Elapsed [s]",        kind="float", fmt="{:.1f}"),
-    Col.TIME_ELAPSED_HMS:               ColumnSpec(Grp.RACE, "Elpased HMS",        kind="timedelta", fmt=fmt_timedelta),
-    Col.TIME_HANDICAP:                  ColumnSpec(Grp.RACE, "Handicap Corrected Elapsed [s]", kind="float", fmt="{:.1f}"),
+    Col.TIME_ELAPSED_HMS:               ColumnSpec(Grp.RACE, "Elapsed [HMS]",        kind="timedelta", fmt=fmt_timedelta),
+    Col.TIME_HANDICAP:                  ColumnSpec(Grp.RACE, "Hcp Corrected Elapsed [s]", kind="float", fmt="{:.1f}"),
     Col.TIME_YARDSTICK:                 ColumnSpec(Grp.RACE, "Yardstick Corrected Elapsed [s]", kind="float", fmt="{:.1f}"),
     # --------------------------------------------------------------
     Col.SAIL_NO:                        ColumnSpec(Grp.COMPETITOR, Col.SAIL_NO,     kind="string"),

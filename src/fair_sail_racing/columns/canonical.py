@@ -150,7 +150,6 @@ class Col(StrEnum):
     RANK_SERIES_HANDICAP = "SeriesHcpRank"
     RANK_SERIES_SCRATCH = "SeriesScrRank"
     TIME_ELAPSED = "Scr Elapsed"  # [s] raw
-    TIME_ELAPSED_HMS = "Elapsed Time"  # [HH:MM:SS timedelta] raw
     TIME_HANDICAP = "Hcp Elapsed"  # [s] after yardstick and handicap corrections
     TIME_HANDICAP_HARMONIC_MEAN = "Adjusted Elapsed Harmonic Mean"
     TIME_YARDSTICK = "Yardstick Elapsed"  # [s] after yardstick correction
@@ -177,13 +176,10 @@ class Col(StrEnum):
     SCORES_SCRATCH_ALL_GROSS = "Gross Scores"
     SCORES_HANDICAP_ALL_GROSS = "Hcp Gross Scores"
     # --------------------------------------------------------------
-    # These are INPUT only column names (and canonical names):
+    # These are INPUT SPREADSHEET COLUMN NAMES (must match spreadsheet) (and canonical names):
     BOAT_NAME = "Boat Name"
     CLASS = "Class"
-    YARDSTICK = "Yardstick"
     CLUB = "Club"
-    SIGN_ON = "Sign On"
-    SIGN_OFF = "Sign Off"
     COMMENT = "Comment"
     COMMENT_DISCARDS = "Comment - Discards"
     COMPETITORS = "Competitors"
@@ -192,18 +188,22 @@ class Col(StrEnum):
     EVENT_SUBTITLE = "Subtitle"
     EVENT_TITLE = "Event Title"
     EVENT_VENUE = "Venue"
-    TIME_FINISH_HMS = "Finish Time"
     HANDICAP_BLENDING_BALANCE = "Handicap Blending Balance"
     HANDICAP_ESTABLISHMENT_RACES = "Handicap Establishment Races"
     HELM = "Skipper"
+    RACE_NAME = "Race Name"  # e.g. MT1. Usually an abbreviation.
     REGISTERED = "Registered"
     SAIL_NO = "Sail Number"
-    RACE_NAME = "Race Name"  # e.g. MT1
     SCORING_CODE = "Scoring Code"
     SCORING_PENALTY_OR_REDRESS = "Scoring Penalty (or Redress)"
+    SIGN_OFF = "Sign Off"
+    SIGN_ON = "Sign On"
     START_DATE = "Start Date"
+    TIME_ELAPSED_HMS = "Elapsed Time"  # [HH:MM:SS timedelta] INPUT SPREADSHEET COLUMN NAME!
+    TIME_FINISH_HMS = "Finish Time"  # [HH:MM:SS timedelta] INPUT SPREADSHEET COLUMN NAME!
     TIME_START_HMS = "Start Time"
     UP_TO_INCLUDING_RACE = "Up to and including Race"
+    YARDSTICK = "Yardstick"
     # --------------------------------------------------------------
     # Stats
     HANDICAP_CHANGE = "Handicap Change"
