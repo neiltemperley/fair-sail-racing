@@ -17,7 +17,7 @@ from ...columns.canonical import Col  # , ColumnKey, ColumnKind, canonical
 from ...columns.column_spec import ColumnRequest, ColumnSpec, TransformKey
 from ...columns.semantic import SemanticCol, canonical
 from ...utils import FleetType
-from .footnotes import Footnotes
+from ...annotations import Footnotes
 
 # from .html_tables import TABLE_STYLES, HtmlResultTableSpec
 
@@ -37,12 +37,13 @@ class Tbl(Enum):
     """Types of output tables (usually HTML)."""
     SCRATCH_MAX_DETAIL = auto()
     SCRATCH_MED_DETAIL = auto()
-    SCRATCH_CLUB_MED_DETAIL = auto()
+    SCRATCH_MED_DETAIL_CLUB = auto()
     SCRATCH_MIN_DETAIL = auto()
     #
     HANDICAP_MAX_DETAIL = auto()
-    HANDICAP_CLUB_MED_DETAIL = auto()
+    HANDICAP_MED_DETAIL_CLUB = auto()
     HANDICAP_MED_DETAIL = auto()
+    HANDICAP_MIN_DETAIL_CLUB = auto()
     HANDICAP_MIN_DETAIL = auto()
     #
     PERFORMANCE_MED_DETAIL = auto()
@@ -309,7 +310,7 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
                   filename_core="Scratch_Results-Med_Detail",
                   caption="Scratch",
     ),
-    Tbl.SCRATCH_CLUB_MED_DETAIL:
+    Tbl.SCRATCH_MED_DETAIL_CLUB:
     HtmlTableSpec(fleet=FleetType.SCRATCH,
                   series_cols_lhs = [canonical(SemanticCol.RANK_SERIES, fleet=FleetType.SCRATCH)],
                   competitor_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.CLUB],
@@ -363,7 +364,7 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
         filename_core="Handicap_Results-Max_Detail",
         caption="Handicap",
     ),
-    Tbl.HANDICAP_CLUB_MED_DETAIL:
+    Tbl.HANDICAP_MED_DETAIL_CLUB:
     HtmlTableSpec(
         fleet=FleetType.HANDICAP,
         series_cols_lhs = [canonical(SemanticCol.RANK_SERIES, fleet=FleetType.HANDICAP)],
@@ -397,6 +398,20 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
         filename_core="Handicap_Results-Med_Detail",
         caption="Handicap",
     ),
+    Tbl.HANDICAP_MIN_DETAIL_CLUB:
+    HtmlTableSpec(
+        fleet=FleetType.HANDICAP,
+        series_cols_lhs = [canonical(SemanticCol.RANK_SERIES, fleet=FleetType.HANDICAP)],
+        competitor_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.CLUB],
+        race_cols=[#
+            canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
+            canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=FleetType.HANDICAP),
+            # canonical(SemanticCol.RANK_RACE, fleet=FleetType.HANDICAP),
+        ],
+        series_cols_rhs = [canonical(SemanticCol.POINTS_SERIES_NET, fleet=FleetType.HANDICAP)],
+        filename_core="Handicap_Results-Club_Min_Detail",
+        caption="Handicap",
+    ),
     Tbl.HANDICAP_MIN_DETAIL:
     HtmlTableSpec(
         fleet=FleetType.HANDICAP,
@@ -405,7 +420,7 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
         race_cols=[#
             canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
             canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=FleetType.HANDICAP),
-            canonical(SemanticCol.RANK_RACE, fleet=FleetType.HANDICAP),
+            # canonical(SemanticCol.RANK_RACE, fleet=FleetType.HANDICAP),
         ],
         series_cols_rhs = [canonical(SemanticCol.POINTS_SERIES_NET, fleet=FleetType.HANDICAP)],
         filename_core="Handicap_Results-Min_Detail",

@@ -7,6 +7,7 @@ import pandas as pd
 
 from ..columns.canonical import Col
 from ..utils import FleetType
+from ..annotations import NotesCollector
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -22,7 +23,8 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 @dataclass
 class RacesData:
     """These are various stages in Race Data for all races
-    up to scoring ready data."""
+    up to scoring ready data.
+    """
     # 1. Validated Note: normally access via RaceResults:
     # Multi-Index (Col.RACE_NO, Col.ID) x (Pandas Default)
     _df_raw: pd.DataFrame = None  # type: ignore
@@ -124,6 +126,7 @@ class RaceResults:
     df_raw: pd.DataFrame  # MultiIndex level (Col.RACES_NO, Col.ID) x (Pandas Default)
     scratch: RacesData = field(init=False)
     handicap: RacesData = field(init=False)
+    notes: NotesCollector = None  # type: ignore
 
     def __post_init__(self):
         # Ready for filling:

@@ -9,7 +9,7 @@ from fair_sail_racing import __distribution_name__
 from jinja2 import Environment, FileSystemLoader, Template
 
 from ...utils import format_time
-from ..series_view import SeriesView, build_series_views
+from ..series_view import SeriesView, build_division_series_views
 from ..series_styler import SeriesStyler
 from .base import Exporter
 from .html_tables import HTML_TABLES, Col, html_provenance
@@ -57,7 +57,7 @@ class HTMLCompetitorMetricsEventExporter(Exporter):
         table_spec = HTML_TABLES[table_key]
         filename = self.build_filename(self.filename_stem,
                                        table_spec.filename_core, ".html")
-        series_views: list[SeriesView] = build_series_views(
+        series_views: list[SeriesView] = build_division_series_views(
             self.series, table_spec)
         series_view = series_views[0]
         series_stylers: "SeriesStyler" = series_view.competitors_metrics_event(

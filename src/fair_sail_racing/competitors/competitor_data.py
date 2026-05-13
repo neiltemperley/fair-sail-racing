@@ -139,7 +139,7 @@ class CompetitorData:
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_races_joined \t= \n{df_races_joined}') # yapf: disable
         # --------------------------------------------------------------
-        if fleet == FleetType.HANDICAP:
+        if fleet is FleetType.HANDICAP:
             df_races_placing_cols = [
                Col.RACE_NO,
                Col.ID,

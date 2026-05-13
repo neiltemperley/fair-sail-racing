@@ -111,7 +111,6 @@ class ScratchSettingsSheet(Sheet):
         :returns: int no of discards
 
         """
-        result_prefix = ""
         df_sorted = self.df_validated.sort_values(Col.UP_TO_INCLUDING_RACE)
         mask = df_sorted[Col.UP_TO_INCLUDING_RACE] >= race_count
         # logger.debug(f'race_count \t= {race_count} [-]')
@@ -119,13 +118,12 @@ class ScratchSettingsSheet(Sheet):
         # logger.debug(f'mask \t=\n{mask}')
         if not mask.any():
             raise SheetError(
-                f"Problem looking up matching number of discards in column \"{result_prefix}Discards\"\n"
+                f"Problem looking up matching number of discards in column \"{Col.DISCARDS}\"\n"
                 f"when number of races is {race_count} in column \"Up to and including Race\".",
                 workbook_name=self.workbook_name,
                 sheet_name=self.sheet_name,
             )
-        discard = df_sorted.loc[mask, f"{result_prefix}Discards"].iloc[
-            0]  # first on list
+        discard = df_sorted.loc[mask, Col.DISCARDS].iloc[0]  # first on list
         #logger.debug(f'is_handicap {is_handicap}, race_count = {race_count}, discards = {discard}.')
         return discard
 

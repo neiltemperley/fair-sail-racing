@@ -1,7 +1,9 @@
 import logging
 import sys
+from dataclasses import dataclass, field
+from enum import Enum, auto
 
-from ...placing.code_specs import ALL_CODE_SPECS
+from .placing.code_specs import ALL_CODE_SPECS, Code
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -11,12 +13,45 @@ formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
-
 # ##############################################################
+
+
+class NoteType(Enum):
+    # INFO = auto()
+    # WARNING = auto()
+    TABLE_INFO = auto()
+    SCORING = auto()
+
+
+@dataclass(slots=True)
+class TableNote:
+    text: str
+    note_type: NoteType = NoteType.TABLE_INFO
+    scoring_code: Code | None = None
+
+
+@dataclass(slots=True)
+class NotesCollector:
+    _notes: list[TableNote] = field(default_factory=list)
+
+    # def __post_init__(self):
+    #     self._notes: list[TableNote] = []
+
+    def add(self, text: str, **kwargs):
+        self._notes.append(TableNote(text=text, **kwargs))
+
+    # @property
+    # def notes(self) -> list[TableNote]:
+    #     return self._notes
+
+    @property
+    def all(self) -> list[TableNote]:
+        return list(self._notes)
 
 
 class Footnotes:
     """Footnotes for HTML tables."""
+    notes: list[str] = []
 
     def __init__(self, notes: list[str] = []):
         self._notes: list[str] = []

@@ -179,10 +179,14 @@ def calc_series(
         filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_MAX_DETAIL)
     get_exporter(ExporterKind.HTML_RACE_RESULTS,
         series=series,
-        filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_CLUB_MED_DETAIL, is_copy_to_excel=True)
+        filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_MED_DETAIL_CLUB, is_copy_to_excel=True)
     get_exporter(ExporterKind.HTML_RACE_RESULTS,
         series=series,
         filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_MED_DETAIL)
+
+    get_exporter(ExporterKind.HTML_RACE_RESULTS,
+        series=series,
+        filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_MIN_DETAIL_CLUB)
 
     get_exporter(ExporterKind.HTML_RACE_RESULTS,
         series=series,

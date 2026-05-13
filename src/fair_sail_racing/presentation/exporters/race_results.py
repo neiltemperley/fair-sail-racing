@@ -11,7 +11,7 @@ from jinja2 import Environment, FileSystemLoader, Template
 from ...columns.canonical import Col
 from ...presentation.series_styler import SeriesStyler
 from ...utils import FleetType, format_time
-from ..series_view import SeriesView, build_series_views
+from ..series_view import SeriesView, build_division_series_views
 from .base import Exporter
 from .html_tables import HTML_TABLES, html_provenance
 
@@ -139,7 +139,7 @@ class HTMLRaceResultsExporter(Exporter):
         table_spec = HTML_TABLES[table_key]
         filename = self.build_filename(self.filename_stem,
                                        table_spec.filename_core, ".html")
-        series_views: list[SeriesView] = build_series_views(
+        series_views: list[SeriesView] = build_division_series_views(
             self.series, table_spec)
         for series_view in series_views:
             logger.debug(f'######### Exporter: table_key \t= {table_key}') # yapf: disable

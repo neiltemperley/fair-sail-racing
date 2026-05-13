@@ -99,6 +99,7 @@ class ScoreResults:
 @dataclass
 class SeriesResults:
     """
+    Contains all series results including progressive scores.
     Usage: final_scratch = seriesresults.scratch.final()
     """
     scratch: ScoreResults

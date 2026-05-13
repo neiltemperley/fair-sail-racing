@@ -42,7 +42,7 @@ SCRATCH_SETTING_ORDER = [
 
 HANDICAP_SETTING_ORDER = [
     Col.UP_TO_INCLUDING_RACE,
-    Col.HANDICAP_ESTABLISHMENT_RACES,
+    Col.HANDICAP_ESTABLISHMENT_RACE,
     Col.DISCARDS,
     Col.COMMENT_DISCARDS,
     Col.HANDICAP_BLENDING_BALANCE,
@@ -79,8 +79,8 @@ SCRATCH_EXTRA_COLUMNS = {
 } # yapf: disable
 
 HANDICAP_EXTRA_COLUMNS = {
-        Col.HANDICAP_ESTABLISHMENT_RACES: ColumnSpec(
-            name=Col.HANDICAP_ESTABLISHMENT_RACES,
+        Col.HANDICAP_ESTABLISHMENT_RACE: ColumnSpec(
+            name=Col.HANDICAP_ESTABLISHMENT_RACE,
             pattern=re.compile(r"^Handicap\s*Establish.*", re.I),
             column_width=14,
             help=

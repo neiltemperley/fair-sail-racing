@@ -67,7 +67,8 @@ class Grp(StrEnum):
 class Col(StrEnum):
     """Unique identifiers for all DataFrame column types.
     These are also the canonical column names that appear in DataFrames and diagnostic Excel workbooks.
-    HTML table names may be different."""
+    SOME ARE NAMES OF INPUT FILE COLUMNS AND SHOULDN'T BE CHANGED BECAUSE RUINS BACK COMPATIBILITY!
+    HTML table display names may be different."""
     #
     # Derived data OUTPUT column names (not inputs):
     BLEND_FACTOR = "Blend Factor"
@@ -175,8 +176,10 @@ class Col(StrEnum):
     SCORES_HANDICAP_ALL_NET = "Hcp Net Scores"
     SCORES_SCRATCH_ALL_GROSS = "Gross Scores"
     SCORES_HANDICAP_ALL_GROSS = "Hcp Gross Scores"
-    # --------------------------------------------------------------
-    # These are INPUT SPREADSHEET COLUMN NAMES (must match spreadsheet) (and canonical names):
+    # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    # !!! BEWARE !!!
+    # These are INPUT SPREADSHEET COLUMN NAMES (and canonical names).
+    # CHANGING THESE BECOMES A NEW VERSION OF THE CODE NOT COMPATIBLE WITH PAST INPUT SPREADSHEETS!
     BOAT_NAME = "Boat Name"
     CLASS = "Class"
     CLUB = "Club"
@@ -189,7 +192,7 @@ class Col(StrEnum):
     EVENT_TITLE = "Event Title"
     EVENT_VENUE = "Venue"
     HANDICAP_BLENDING_BALANCE = "Handicap Blending Balance"
-    HANDICAP_ESTABLISHMENT_RACES = "Handicap Establishment Races"
+    HANDICAP_ESTABLISHMENT_RACE = "Handicap Establishment Race"
     HELM = "Skipper"
     RACE_NAME = "Race Name"  # e.g. MT1. Usually an abbreviation.
     REGISTERED = "Registered"
@@ -204,7 +207,7 @@ class Col(StrEnum):
     TIME_START_HMS = "Start Time"
     UP_TO_INCLUDING_RACE = "Up to and including Race"
     YARDSTICK = "Yardstick"
-    # --------------------------------------------------------------
+    # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
     # Stats
     HANDICAP_CHANGE = "Handicap Change"
     # --------------------------------------------------------------

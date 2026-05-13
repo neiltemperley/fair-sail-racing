@@ -6,7 +6,9 @@ from pprint import pformat
 import numpy as np
 import pandas as pd
 
-from ..columns.canonical import Col, Grp, Lvl
+from fair_sail_racing.placing.code_specs import SCORING_PENALTY_CODES
+
+from ..columns.canonical import Col, Grp, Lvl, Code
 from ..columns.column_spec import (COLUMN_SPECS, COLUMN_TRANSFORM_SPECS,
                                    TRANSFORMS, ColumnRequest, ColumnSpec,
                                    resolve_column_spec)
@@ -31,7 +33,7 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 @dataclass(frozen=True)
 class DivisionInfo:
     """
-    These are ways to identify can describe divisions so we can create
+    These are ways to identify and describe divisions so we can create
     captions and unique filenames.
     """
     type_raw: str  # e.g. "Division: Age"
@@ -221,6 +223,26 @@ class SeriesView:
         return df, col_spec_map
 
 
+    def add_her_annotation(self, df_races_annotated: pd.DataFrame,
+                           fleet: FleetType) -> pd.DataFrame:
+        """Writes "HER" Handicap Establishment Race to a handicap race place or points column if relevant.
+        :param df_races_annotated: 
+        :param fleet: 
+        :returns: 
+        """
+        her_col = Col.NOMINAL_HER
+        if fleet is FleetType.SCRATCH:
+            return df_races_annotated
+        place_col = canonical(SemanticCol.PLACE_RACE, fleet=fleet)
+        mask_her = pd.Series(df_races_annotated[her_col])
+        # Alter from Int64() to string type:
+        # NOTE: Alternative: df_races_annotated[place_col] = df_races_annotated[place_col].map(lambda x:
+        #             (pd.NA if pd.isna(x) else f"{x:d}")).astype("string")
+        df_races_annotated[place_col] = (df_races_annotated[place_col].astype("string"))
+        df_races_annotated.loc[mask_her, place_col] = Code.HANDICAP_ESTABLISHMENT_RACE
+        return df_races_annotated
+
+
     def add_compact_points_column(self, df_races_annotated: pd.DataFrame,
                                   fleet: FleetType) -> pd.DataFrame:
         """Add COMPACT_RACE_POINTS HTML scoring column to ``df_races_annotated`` for display
@@ -230,27 +252,37 @@ class SeriesView:
 
         """
         scoring_code_col = Col.SCORING_CODE
+        her_col = Col.NOMINAL_HER
         compact_points_col = canonical(SemanticCol.POINTS_RACE_COMPACT,
                                        fleet=fleet)
         points_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED,
                                         fleet=fleet)
-        mask_code = pd.Series(pd.notna(df_races_annotated[scoring_code_col]))
         # Initialise:
         df_races_annotated[compact_points_col] = df_races_annotated[
             points_adjusted_col].astype(str)
-        # Append scoring code:
-        df_races_annotated.loc[
-            mask_code, compact_points_col] += "<br>" + df_races_annotated.loc[
-                mask_code, scoring_code_col]
 
-        # logger.warning('FIXME: Fix this code elsewhere too! 2026-03-19 05:39')
-        # logger.debug(
-        #     f'df_races_annotated[Col.SCORING_CODE] \t= \n{df_races_annotated[Col.SCORING_CODE]}'
-        # )
-        # logger.debug(
-        #     f'df_races_annotated.loc[mask_code, compact_points_col] \t= \n{df_races_annotated.loc[mask_code, compact_points_col]}'
-        # )
-        # logger.debug(f'mask \t= \n{mask}')
+        if fleet is FleetType.SCRATCH:
+            # Append scoring code:
+            mask_code = pd.Series(pd.notna(df_races_annotated[scoring_code_col]))
+            df_races_annotated.loc[
+                mask_code, compact_points_col] += "<br>" + df_races_annotated.loc[
+                    mask_code, scoring_code_col]
+        else:
+            # With SCORING_PENALTY_CODES, HER takes precedence but not over other CODES, e.g. DSQ:
+            mask_spcs = pd.Series(df_races_annotated[scoring_code_col].isin(SCORING_PENALTY_CODES))
+            mask_na = df_races_annotated[scoring_code_col].isna()
+            mask_fatal = ~mask_spcs & ~mask_na # "Fatal" codes like DSQ.
+            # Codes such as DSQ:
+            df_races_annotated.loc[
+                mask_fatal, compact_points_col] += "<br>" + df_races_annotated.loc[
+                    mask_fatal, scoring_code_col]
+
+            # With HER takes precedence over other codes:
+            mask_her = pd.Series(df_races_annotated[her_col])
+            mask = mask_her & ~mask_fatal
+            df_races_annotated.loc[
+                mask, compact_points_col] += "<br>" + Code.HANDICAP_ESTABLISHMENT_RACE
+
         return df_races_annotated
 
     def get_race_result_column(self, request: ColumnRequest, df: pd.DataFrame):
@@ -293,6 +325,7 @@ class SeriesView:
         assert not df_registered_competitors.empty, "Empty competitors dataframe!"
         df_races = self.df_races_scored.copy()
         df_races = self.add_compact_points_column(df_races, fleet=self.table_spec.fleet)
+        df_races = self.add_her_annotation(df_races, fleet=self.table_spec.fleet)
 
 
         competitor_col_requests = ColumnRequest.requests(table_spec.competitor_cols or [], df=df_registered_competitors)
@@ -306,7 +339,7 @@ class SeriesView:
         # Rebuild df_races from df_races development stages to match column requests.
 
         df_races = df_races.set_index([Col.RACE_NO, Col.ID])
-        df_races = pd.concat([self.get_race_result_column(cr, df_races) for cr in race_col_requests.values()], axis=1)
+        df_races = pd.concat([self.get_race_result_column(cr, df_races) for cr in race_col_requests.values()], axis=1) # type: ignore
         df_races = df_races.reset_index()
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
@@ -602,8 +635,9 @@ class SeriesView:
         return SeriesStyler(df_display, self, label_meta=col_meta) # type: ignore
 
 
-def build_series_views(series: Series, table_spec: HtmlTableSpec) -> list[SeriesView]:
+def build_division_series_views(series: Series, table_spec: HtmlTableSpec) -> list[SeriesView]:
     """Build views for each division.
+    NOTE: There are no separate division calculations, only views of the complete results.
     :param series: 
     :param table_spec: 
     :returns: 

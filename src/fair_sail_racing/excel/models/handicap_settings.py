@@ -124,7 +124,7 @@ class HandicapSettingsSheet(Sheet):
         required_numeric = [
             Col.UP_TO_INCLUDING_RACE,
             Col.DISCARDS,
-            Col.HANDICAP_ESTABLISHMENT_RACES,
+            Col.HANDICAP_ESTABLISHMENT_RACE,
         ]
 
         df_validated = df_validated.dropna(subset=required_numeric)
@@ -146,7 +146,7 @@ class HandicapSettingsSheet(Sheet):
         df_validated = self.df_validated.copy()
         # New column:
         df_validated[Col.DISCARD_HANDICAP] = df_validated[
-            Col.DISCARDS] + df_validated[Col.HANDICAP_ESTABLISHMENT_RACES]
+            Col.DISCARDS] + df_validated[Col.HANDICAP_ESTABLISHMENT_RACE]
 
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'self.df \t= \n{self.df}')
@@ -172,7 +172,7 @@ class HandicapSettingsSheet(Sheet):
         if not df_sorted.empty and race_count > df_sorted[up_to].iloc[-1]:
             logger.debug(f"Requested number of races = {race_count}. This exceeds values in column \"Discards\".", stack_info=True)
             non_her_discards = df_sorted[canonical(Col.DISCARDS)].iloc[-1]
-            her_discards = df_sorted[canonical(Col.HANDICAP_ESTABLISHMENT_RACES)].iloc[-1]
+            her_discards = df_sorted[canonical(Col.HANDICAP_ESTABLISHMENT_RACE)].iloc[-1]
         else:
             mask = df_sorted[up_to] >= race_count # only those >= race_count
             # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
@@ -187,7 +187,7 @@ class HandicapSettingsSheet(Sheet):
                     sheet_name=self.sheet_name,
                 )
             non_her_discards = df_sorted.loc[mask, canonical(Col.DISCARDS)].iloc[0] # first on list
-            her_discards = df_sorted.loc[mask, canonical(Col.HANDICAP_ESTABLISHMENT_RACES)].iloc[0] # first on list
+            her_discards = df_sorted.loc[mask, canonical(Col.HANDICAP_ESTABLISHMENT_RACE)].iloc[0] # first on list
 
         total_discards = non_her_discards + her_discards
         logger.debug(f'Handicap: race_count = {race_count}, her_discards = {her_discards}; discards = {non_her_discards}.')

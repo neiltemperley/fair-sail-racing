@@ -43,11 +43,23 @@ class RacePlacings:
     def _compute_race_points_adjustment(
         cls,
         df: pd.DataFrame,
+        mask_scoring: pd.Series,
         fleet: FleetType,
         max_penalty: int,
     ) -> pd.DataFrame:
-        """Points adjustment in LONG format."""
+        """Applies a points adjustment as a penalty or benefit.
+        Values are clamped between 0 and max_penalty.
 
+        :param cls: 
+        :param df: 
+        :param mask_scoring: valid for scoring alteration
+        :param fleet: scratch or handicap
+        :param max_penalty: penalty to apply.
+        :returns: df adjusted.
+
+        """
+        logger.warning(
+            'FIXME: TODO: Convert points to time for handicap correction.')
         pts_col = canonical(SemanticCol.POINTS_RACE, fleet)
         pts_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED, fleet)
 
@@ -56,18 +68,21 @@ class RacePlacings:
         # Initialise
         df[pts_adjusted_col] = df[pts_col]
 
-        # Apply adjustments
-        mask = df[Col.SCORING_CODE].isin(scs)
+        # A points adjustment only applies to scratch results.
+        # A handicap adjustment must be done by equivalent time instead!
+        if fleet is FleetType.SCRATCH:
+            # Apply adjustments
+            mask = df[Col.SCORING_CODE].isin(scs) & mask_scoring
 
-        df.loc[mask, pts_adjusted_col] = (
-            df.loc[mask, pts_col] +
-            df.loc[mask, Col.SCORING_PENALTY_OR_REDRESS])
+            df.loc[mask, pts_adjusted_col] = (
+                df.loc[mask, pts_col] +
+                df.loc[mask, Col.SCORING_PENALTY_OR_REDRESS])
 
-        # Clamp to [0, max_penalty]
-        df[pts_adjusted_col] = df[pts_adjusted_col].clip(
-            lower=0,
-            upper=max_penalty,
-        )
+            # Clamp to [0, max_penalty]
+            df[pts_adjusted_col] = df[pts_adjusted_col].clip(
+                lower=0,
+                upper=max_penalty,
+            )
 
         return df
 
@@ -138,6 +153,7 @@ class RacePlacings:
             mask_her = df_races_placed[Col.NOMINAL_HER].fillna(False).astype(
                 bool)
         else:
+            # Set False for scratch results:
             mask_her = pd.Series(False, index=df_races_placed.index)
         mask_scoring = mask_valid & ~mask_her
 
@@ -147,8 +163,8 @@ class RacePlacings:
         df_races_placed[placing_col] = pd.Series(pd.NA,
                                                  index=df_races_placed.index,
                                                  dtype="Int64")
-        df_races_placed[pts_col] = max_penalty_pts.astype(
-            "Float64")  # max_penalty_pts is a Series!
+        # max_penalty_pts is a Series!
+        df_races_placed[pts_col] = max_penalty_pts.astype("Float64")
         df_races_placed[rank_col] = pd.Series(pd.NA,
                                               index=df_races_placed.index,
                                               dtype="Int64")
@@ -169,12 +185,12 @@ class RacePlacings:
                                         groupby(group_cols)[time_col].rank(
                                             method="average").astype(float))
 
-        if fleet == FleetType.HANDICAP:
+        if fleet is FleetType.HANDICAP:
             df_races_placed.loc[(mask_valid & mask_her), pts_col] = her_points
 
         # --- Apply scoring corrections ---
         df_races_placed = cls._compute_race_points_adjustment(
-            df_races_placed, fleet, max_penalty_pts)
+            df_races_placed, mask_scoring, fleet, max_penalty_pts)
 
         # --------------------------------------------------------------
 
