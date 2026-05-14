@@ -340,6 +340,15 @@ class SeriesView:
 
         df_races = df_races.set_index([Col.RACE_NO, Col.ID])
         df_races = pd.concat([self.get_race_result_column(cr, df_races) for cr in race_col_requests.values()], axis=1) # type: ignore
+
+        if Col.SCORING_CODE in self.df_races_scored.columns:
+            scoring_codes = set(self.df_races_scored[Col.SCORING_CODE].dropna().unique())
+            if (table_spec.fleet is FleetType.HANDICAP
+                and bool(self.df_races_scored[Col.NOMINAL_HER].any())):
+                scoring_codes.add(Code.HANDICAP_ESTABLISHMENT_RACE)
+            table_spec.table_notes.add_score_code_help(sorted(scoring_codes), line_limit=0,)
+
+
         df_races = df_races.reset_index()
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
@@ -417,7 +426,6 @@ class SeriesView:
         rank_col = (COLUMN_SPECS[rank_scores_col].group, np.nan, rank_scores_col)
         if rank_col in df_display.columns:
             df_display = df_display.sort_values(rank_col)
-
 
         # --------------------------------------------------------------
         # Clean up:

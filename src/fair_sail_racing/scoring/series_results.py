@@ -94,8 +94,6 @@ class ScoreResults:
 
 
 
-
-
 @dataclass
 class SeriesResults:
     """

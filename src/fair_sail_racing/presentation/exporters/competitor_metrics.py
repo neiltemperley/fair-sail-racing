@@ -9,8 +9,8 @@ from fair_sail_racing import __distribution_name__
 from jinja2 import Environment, FileSystemLoader, Template
 
 from ...utils import format_time
-from ..series_view import SeriesView, build_division_series_views
 from ..series_styler import SeriesStyler
+from ..series_view import SeriesView, build_division_series_views
 from .base import Exporter
 from .html_tables import HTML_TABLES, Col, html_provenance
 
@@ -95,74 +95,10 @@ class HTMLCompetitorMetricsEventExporter(Exporter):
                 "Generated on %d %b %Y at %H:%M (%Z)."),
             html_head_extra=html_head_extra,
             table=html_table,
-            footnote=table_spec.footnote.render(),
+            footnote=table_spec.table_notes.render(),
         )
         # --------------------------------------------------------------
         path: Path = self._path(f"{filename}")
         path.write_text(html, encoding="utf-8")
         # ==============================================================
         return path
-
-    # def build_race_level_display_frame_OLD(
-    #         self, self.series: Series, table_spec: HtmlTableSpec) -> pd.DataFrame:
-    #     """
-    #     Race-level results common to all competitors.
-    #     No formatting or renaming.
-    #     :param self.series:
-    #     :param table_spec: Specification for this table.
-    #     :returns: display DataFrame with display column names.
-    #     """
-    #     # These property assignments trigger cached calculations:
-    #     # scratch_scores = self.series.series_scores_scratch
-    #     # handicap_scores = self.series.series_scores_handicap
-    #     df_races = self.series.df_races_scored
-    #     df_races = df_races.copy()
-    #     #
-    #     df_display = self.build_race_stats_frame_OLD(df_races, table_spec)
-    #     return df_display
-
-    # def build_race_stats_frame_OLD(
-    #     self,
-    #     df_races: pd.DataFrame,
-    #     table_spec: HtmlTableSpec,
-    # ) -> pd.DataFrame:
-    #     """
-    #     :param df_races:
-    #     :param race_colspecs: Columns to display
-    #     :returns: Multi-index results frame with competitors and races ready for styling.
-
-    #     """
-    #     race_cols = [
-    #         c for c in (table_spec.race_cols or []) if c in df_races.columns
-    #     ]
-
-    #     # Cheat to find all race only data.
-    #     all_race_level_cols = [
-    #         c for c in df_races.columns
-    #         if df_races.groupby(level=Col.RACE_NO)[c].nunique().max() == 1
-    #     ]
-    #     # race_stats = (
-    #     #     df_races
-    #     #     .groupby(level=Col.RACE_NO)[all_race_level_cols]
-    #     #     .first()
-    #     #     .T                      # transpose
-    #     # )
-    #     # race_stats.columns = [f"R{r}" for r in race_stats.columns]
-
-    #     race_rows = df_races[~df_races.index.get_level_values(Col.RACE_NO).
-    #                          duplicated()]
-    #     df_display_all = (
-    #         race_rows[all_race_level_cols].droplevel(
-    #             Col.ID)  # pyright: ignore
-    #         .T  # transpose
-    #         .rename(columns=lambda r: f"R{r}"))
-
-    #     with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #         logger.debug(f'df_display_all \t= \n{df_display_all}')
-
-    #     # Only show these rows:
-    #     df_display = df_display_all.loc[race_cols]
-
-    #     with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #         logger.debug(f'df_display \t= \n{df_display}')
-    #     return df_display

@@ -8,6 +8,8 @@ import pandas as pd
 from fair_sail_racing import __distribution_name__
 from jinja2 import Environment, FileSystemLoader, Template
 
+from fair_sail_racing.annotations import NoteType, NotesCollector
+
 from ...columns.canonical import Col
 from ...presentation.series_styler import SeriesStyler
 from ...utils import FleetType, format_time
@@ -50,7 +52,14 @@ class HTMLRaceResultsExporter(Exporter):
         series = series_styler.series_view.series
         division_info = series_styler.series_view.division_info
         table_spec = series_styler.series_view.table_spec
-        fleet = series_styler.series_view.table_spec.fleet
+        fleet = table_spec.fleet
+        #
+        if fleet is FleetType.HANDICAP:
+            table_spec.table_notes.extend(series.race_results.handicap.notes)
+        else:
+            table_spec.table_notes.extend(series.race_results.scratch.notes)
+        table_spec.table_notes.add("Discarded results are shown in brackets.",
+                                   note_type=NoteType.INFO)
         # --------------------------------------------------------------
         # (find-file "./html_templates/series_race_results-template.html")
         template: Template = self.env.get_template(
@@ -97,10 +106,6 @@ class HTMLRaceResultsExporter(Exporter):
             for col in series.event.df_raw.columns
         }
         # --------------------------------------------------------------
-        scoring_codes: list = sorted(series.race_results.scratch.df_analysis[
-            Col.SCORING_CODE].dropna().unique())
-        table_spec.footnote.add("Discarded results are shown in brackets.")
-        table_spec.footnote.add_score_code_help(scoring_codes, line_limit=0)
 
         html: str = template.render(
             event_title=event_row0_display[Col.EVENT_TITLE],
@@ -112,10 +117,7 @@ class HTMLRaceResultsExporter(Exporter):
             html_head_extra=html_head_extra,
             fleet="Scratch" if fleet is FleetType.SCRATCH else "Handicap",
             table=html_table,
-            footnote=table_spec.footnote.render(),
-            # + "* Discarded results are shown in brackets.\n"
-            # + ("* HER means Handicap Establishment Race. Race(s) used to calculate a valid handicap; awarded maximum points and typically discarded.\n" if fleet is FleetType.HANDICAP else "")
-            # # + "* NC means Not Counted and is treated like DNC.  Raced but not included in this series calculation."
+            footnote=table_spec.table_notes.render(),
         )
         # --------------------------------------------------------------
         path: Path = self._path(f"{division_info.filename_key}-{filename}")

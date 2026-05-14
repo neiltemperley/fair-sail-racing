@@ -17,9 +17,7 @@ from ...columns.canonical import Col  # , ColumnKey, ColumnKind, canonical
 from ...columns.column_spec import ColumnRequest, ColumnSpec, TransformKey
 from ...columns.semantic import SemanticCol, canonical
 from ...utils import FleetType
-from ...annotations import Footnotes
-
-# from .html_tables import TABLE_STYLES, HtmlResultTableSpec
+from ...annotations import NotesCollector
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -233,11 +231,8 @@ class HtmlTableSpec:
         default_factory=list)  # Final columns in table.
     filename_core: str = ""
     caption: str | None = None
-    footnote: Footnotes = Footnotes()
     is_no_display_cols: bool = False
-
-    # def __post_init__(self):
-    #     self.footnote = Footnotes()
+    table_notes: NotesCollector = field(default_factory=NotesCollector)
 
     # def all_cols(self) -> list[Col]:
     #     """Provide all columns in spec in nominal order.

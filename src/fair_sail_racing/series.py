@@ -6,6 +6,7 @@ from pathlib import Path
 import pandas as pd
 
 from .analysis.event import EventAnalysis
+from .annotations import NoteType
 from .columns.canonical import Col
 from .competitors.competitor_data import CompetitorData
 from .excel.models.competitors import CompetitorsSheet
@@ -22,10 +23,10 @@ from .excel.specs.yardsticks import YARDSTICKS
 from .excel.workbook import ExcelWorkbook
 from .models.ema_handicap import HandicapModel, ProgressiveEMAHandicap
 from .placing.race_placings import RacePlacings
-from .races.races_data import RaceResults
+from .races.race_results import RaceResults
 from .runcontext import RunContext
-from .scoring.series_scorer import SeriesScorer
 from .scoring.series_results import SeriesResults
+from .scoring.series_scorer import SeriesScorer
 from .utils import FleetType
 
 # ##############################################################
@@ -175,21 +176,6 @@ class Series:
         df_races = pd.concat(dfs_races).sort_index()
         return df_races
 
-    # def calc_races_with_handicap_DEPRECATED(
-    #     self,
-    #     handicap_model: HandicapModel,
-    # ) -> pd.DataFrame:
-
-    #     """Calcs all race related data
-    #     but doesn't do placings or score the series.
-    #     Results are cached. But is usually only called once anyway!
-    #     :param handicap_model:
-    #     :returns: Cache or calculated df_races_analysis
-    #     """
-    #     # Will use cached data for this model if available:
-    #     df_races_analysis = self._get_races_with_handicap_cached(handicap_model)
-    #     return df_races_analysis
-
     def _get_races_with_handicap_cached(
         self,
         handicap_model: HandicapModel,
@@ -216,7 +202,7 @@ class Series:
         Applies the correct handicap model.
         No placing or scoring!
         :param handicap_model: 
-        :returns: df_races_analysis
+        :returns: df_races ready for analysis
          """
         # Start with raw data:
         df_races_handicapping = self._raw_to_analysis(self._race_results.handicap._df_raw, fleet=FleetType.HANDICAP)
@@ -225,16 +211,21 @@ class Series:
         df_races_handicapping = handicap_model.assign_blend_factors(df_races_handicapping, n_her_required)
         df_races_analysis = (
             handicap_model.calc_handicap_data(self.df_competitors, df_races_handicapping))
-        return df_races_analysis
+
+        return df_races_analysis # analysis ready
 
 
-    @property
+    @cached_property
     def race_results(self) -> RaceResults:
         """Compute placings using cacheing.
         Results in df_scoring are ready for series scoring.
-        NOTE: Scratch scoring must be done before Handicap
-        because Handicap Redress RDG needs Scratch placings to estimate
-        equivalent time corrections."""
+        """
+
+        n_races = self._race_results.scratch._df_raw.index.get_level_values(Col.RACE_NO).nunique()
+        n_scratch_discards = self.scratch_settings.get_discards_allowed(race_count=n_races)
+        n_total_handicap_discards, n_her_required = self.handicap_settings.get_discards_allowed(race_count=n_races)
+
+        # Scoring:
         if self._race_results.scratch.df_scoring is None:
             df_scratch = RacePlacings.compute_race_placings_and_rank(
                 self._race_results.scratch.df_placing,
@@ -249,12 +240,18 @@ class Series:
             )
             self._race_results.handicap.set_scoring(df_handicap)
 
-        return self._race_results
+        # Make notes:
+        self._race_results.scratch.notes.add(f"Number of races = {n_races}."
+                                             f"  Number of discards = {n_scratch_discards}.", note_type=NoteType.INFO)
+        self._race_results.handicap.notes.add(f"Number of races = {n_races}."
+                                              f"  Number of Handicap Establishment Races (HERs) required = {n_her_required}."
+                                              f"  Total number of discards = {n_total_handicap_discards}.", note_type=NoteType.INFO)
+
+        return self._race_results # scoring ready
 
     @cached_property
     def results(self) -> SeriesResults:
-        """Calculate and cache results.
-        Called by @property values based on elements of SeriesResults()
+        """Calculate results using cacheing.
         :returns: Complete scoring results.
         """
         ss = SeriesScorer()

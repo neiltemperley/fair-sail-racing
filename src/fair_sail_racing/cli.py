@@ -192,7 +192,7 @@ def calc_series(
         series=series,
         filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_MIN_DETAIL)
 
-    exit(1)
+    # exit(1)
     # --------------------------------------------------------------
     # Summary and Analysis results:
     get_exporter(

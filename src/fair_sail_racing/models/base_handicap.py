@@ -21,15 +21,15 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 @dataclass
 class HandicapModel:
 
-    # def assign_blend_factors(self, df_races: pd.DataFrame,
-    #                          n_her_required: int) -> pd.DataFrame:
-    #     raise NotImplementedError(
-    #         f'Subclasses must implement "assign_blend_factors()"')
+    def assign_blend_factors(self, df_races: pd.DataFrame,
+                             n_her_required: int) -> pd.DataFrame:
+        raise NotImplementedError(
+            f'Subclasses must implement "assign_blend_factors()"')
 
-    # def calc_handicap_data(self, df_competitors: pd.DataFrame,
-    #                        df_races: pd.DataFrame):
-    #     raise NotImplementedError(
-    #         f'Subclasses must implement "calc_handicap_data()"')
+    def calc_handicap_data(self, df_competitors: pd.DataFrame,
+                           df_races: pd.DataFrame):
+        raise NotImplementedError(
+            f'Subclasses must implement "calc_handicap_data()"')
 
     def log_performance_to_performance(self, log_performance):
         """Convert log value back to peformance

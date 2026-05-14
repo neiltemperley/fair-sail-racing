@@ -1,19 +1,16 @@
-"""Define the different kinds of HTML tables possible."""
 from __future__ import annotations
 
 import logging
 import sys
 from dataclasses import dataclass, field
-from typing import Literal
 from pprint import pformat
+from typing import Literal
 
 import pandas as pd
 from pandas.io.formats.style import Styler
 
-from fair_sail_racing.columns.canonical import ColumnKey, Grp
-
-# from ..display import rename_for_display
-from ..html_tables import TABLE_STYLES, HtmlTableSpec, ColumnSpec
+from ....columns.canonical import ColumnKey, Grp
+from ..html_tables import TABLE_STYLES, ColumnSpec, HtmlTableSpec
 
 # ##############################################################
 logger = logging.getLogger(__name__)

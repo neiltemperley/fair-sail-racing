@@ -100,7 +100,7 @@ class HTMLFleetMetricsByRaceExporter(Exporter):
                 "Generated on %d %b %Y at %H:%M (%Z)."),
             html_head_extra=html_head_extra,
             table=html_table,
-            footnote=table_spec.footnote.render(),
+            footnote=table_spec.table_notes.render(),
         )
         # --------------------------------------------------------------
         path: Path = self._path(f"{filename}")

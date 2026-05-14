@@ -42,8 +42,13 @@ class RacesData:
     # Single Index (Pandas Default) x (Pandas Default)
     df_scoring: pd.DataFrame = None  # type: ignore
 
-    # Safety. When True data is read-only.
+    # Safety. When True DataFrame is read-only.
     _frozen: bool = field(default=False, init=False, repr=False)
+
+    notes: NotesCollector = field(init=False)
+
+    def __post_init__(self):
+        self.notes = NotesCollector()
 
     # def set_raw(self, df: pd.DataFrame):
     #     logger.warning('FIXME: DEPRECATED')
@@ -126,12 +131,15 @@ class RaceResults:
     df_raw: pd.DataFrame  # MultiIndex level (Col.RACES_NO, Col.ID) x (Pandas Default)
     scratch: RacesData = field(init=False)
     handicap: RacesData = field(init=False)
-    notes: NotesCollector = None  # type: ignore
+
+    # For notes common to scratch and handicap.
+    # notes: NotesCollector = field(init=False)
 
     def __post_init__(self):
         # Ready for filling:
         self.scratch = RacesData(_df_raw=self.df_raw)
         self.handicap = RacesData(_df_raw=self.df_raw)
+        self.notes = NotesCollector()
 
     @property
     def df_pre_post_series_handicaps_DEPRECATED(self) -> pd.DataFrame:
