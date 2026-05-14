@@ -126,6 +126,19 @@ def calc_series(
     # ##############################################################
     # TEST CODE - DELETE OR COMMENT OUT!
     # --------------------------------------------------------------
+    get_exporter(
+        ExporterKind.HTML_FLEET_METRICS_BY_RACE,
+        series=series,
+        filename_stem=workbook_stem,
+        ).export(table_key=Tbl.FLEET_METRICS_BY_RACE, is_copy_to_excel=True)
+
+    # get_exporter(
+    #     ExporterKind.HTML_COMPETITOR_METRICS_EVENT,
+    #     series=series,
+    #     filename_stem=workbook_stem).export(
+    #         table_key=Tbl.COMPETITOR_METRICS_EVENT, is_copy_to_excel=True)
+
+    exit(1)
     # get_exporter(ExporterKind.SANITY,
     #     series=series,
     #     filename_stem=workbook_stem).export(

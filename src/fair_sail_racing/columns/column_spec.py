@@ -6,6 +6,7 @@ from typing import Self
 
 import numpy as np
 import pandas as pd
+from pprint import pformat
 
 from ..columns.semantic import SEMANTIC_TO_CANONICAL_COL, SemanticCol
 from ..utils import FleetType
@@ -77,15 +78,12 @@ class ColumnRequest:
             req = item if isinstance(item, cls) else cls(item)  # type: ignore
             if req.col in result:
                 raise ValueError(f"Duplicate request for {req.col}!")
-            if df is None or (df is not None and req.col in df.columns):
+            if df is None or req.col in df.columns:
                 result[req.col] = req
+            else:
+                logger.error(f'Requested column "{req.col}" not found in DataFrame!..') # yapf: disable
+                logger.error(f'DataFrame columns are \t= \n{df.columns}') # yapf: disable
         return result
-
-    # @classmethod
-    # def cols(cls, mixed_cols: list[Col | Self]) -> list[Col]:
-    #     """Convert a mixed list of Col and ColumnRequest into Cols"""
-    #     crs = cls.requests(mixed_cols)
-    #     return [cr.col for cr in crs.values()]
 
 
 def col(col: Col, transform: TransformKey = "identity") -> ColumnRequest:
@@ -263,6 +261,10 @@ def resolve_column_spec(
     else:
         col_spec = COLUMN_SPECS.get(col)
     display_name = (col_spec.display_name if col_spec is not None else col)
+
+    # logger.debug(f'display_name \t= "{display_name}"')
+    # logger.debug(f'col_spec \t= \n{pformat(col_spec)}') # yapf: disable
+    # logger.debug(f'fn_transform \t= {fn_transform}') # yapf: disable
     return display_name, col_spec, fn_transform
 
 

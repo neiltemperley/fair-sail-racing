@@ -6,13 +6,11 @@ from pprint import pformat
 import numpy as np
 import pandas as pd
 
-from fair_sail_racing.placing.code_specs import SCORING_PENALTY_CODES
-
-from ..columns.canonical import Col, Grp, Lvl, Code
-from ..columns.column_spec import (COLUMN_SPECS, COLUMN_TRANSFORM_SPECS,
-                                   TRANSFORMS, ColumnRequest, ColumnSpec,
-                                   resolve_column_spec)
+from ..columns.canonical import Code, Col, Grp, Lvl
+from ..columns.column_spec import (COLUMN_SPECS, TRANSFORMS, ColumnRequest,
+                                   ColumnSpec, resolve_column_spec)
 from ..columns.semantic import SemanticCol, canonical
+from ..placing.code_specs import SCORING_PENALTY_CODES
 from ..series import Series
 from ..utils import FleetType
 from .exporters.html_tables import HtmlTableSpec, apply_column_kinds
@@ -26,7 +24,6 @@ formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
-
 # ##############################################################
 
 
@@ -455,20 +452,14 @@ class SeriesView:
         # --------------------------------------------------------------
         df_competitors = self.series.df_competitors.copy()
         df_competitor_metrics = self.series.results.analysis.df_competitor_metrics_event.copy()
-        competitor_col_requests = ColumnRequest.requests(table_spec.competitor_cols or [])
 
-        col_requests = {col: req for col, req in competitor_col_requests.items() if (
-            col in df_competitor_metrics.columns or col in df_competitors)}
-
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_cmetrics \t= \n{df_competitor_metrics}') # yapf: disable
-
+        all_col_requests = ColumnRequest.requests(table_spec.all_mixed_cols)
 
         # --------------------------------------------------------------
         # Transform and rename
         out = {}
         col_meta = {}
-        for col, req in col_requests.items():
+        for col in all_col_requests.keys():
             if col in df_competitor_metrics.columns:
                 source = df_competitor_metrics
                 group = Grp.METRIC
@@ -478,29 +469,19 @@ class SeriesView:
             else:
                 continue
 
-            logger.warning('FIXME: WIP ################################# TIDY')
-            display_name, col_spec, _ = resolve_column_spec(
-                col, col_requests=col_requests)
-
+            display_name, col_spec, fn_transform = resolve_column_spec(
+                col, col_requests=all_col_requests)
             series_vals = source[col]
-            transform_specs = COLUMN_TRANSFORM_SPECS.get(req.col)
-            if transform_specs and req.transform_key:
-                spec = transform_specs[req.transform_key]
-                # Transform:
-                series_vals = TRANSFORMS[req.transform_key](series_vals)
-            else:
-                spec = COLUMN_SPECS.get(col)
-
-            #
-            col_label = spec.display_name if spec else req.col
-            col_key = (group, col_label) # want a unique key
+            if fn_transform:
+                series_vals = fn_transform(series_vals)
+            col_key = (group, display_name) # want a unique key
             if col_key in out:
                 raise ValueError(f"Duplicate column key: {col_key}.")
             #  Rename:
             out[col_key] = series_vals
 
             # Data for the styler:
-            col_meta[col_key] = spec
+            col_meta[col_key] = col_spec
 
         # --------------------------------------------------------------
         df_display = pd.DataFrame(out)
@@ -528,33 +509,34 @@ class SeriesView:
         """
         # Trigger scoring or read cache:
         # Shape is level index (Col.RACE_NO) x (Pandas Default)
-        df = self.series.results.analysis.df_fleet_metrics_by_race.join(self.series.results.df_fleet_stats_by_race)
-        col_requests = [cr for cr in table_spec.all_col_requests() if cr.col in df]
+        df = self.series.results.analysis.df_fleet_metrics_by_race.join(
+            self.series.results.df_fleet_stats_by_race)
+        all_col_requests = ColumnRequest.requests(table_spec.all_mixed_cols)
+
         # --------------------------------------------------------------
         # Transform and rename
+        source = df
         out = {}
         col_meta = {}
-        for req in col_requests:
-            if req.col not in df.columns:
+        for col in all_col_requests.keys():
+            if col not in source.columns:
+                logger.error(f'Requested column "{col}" not in source DataFrame!!') # yapf: disable
+                logger.error(f'source.columns \t= \n{source.columns}') # yapf: disable
                 continue
-            series_vals = df[req.col]
-            transform_specs = COLUMN_TRANSFORM_SPECS.get(req.col)
-            if transform_specs and req.transform_key:
-                spec = transform_specs[req.transform_key]
-                # Transform:
-                series_vals = TRANSFORMS[req.transform_key](series_vals)
-            else:
-                spec = COLUMN_SPECS.get(req.col)
-
-            col_label = spec.display_name if spec else req.col
-            # group = spec.group if spec else Grp.METRIC
-            col_key = col_label # want a unique key
+            display_name, col_spec, fn_transform = resolve_column_spec(
+                col, col_requests=all_col_requests)
+            # group = col_spec.group if col_spec else Grp.METRIC
+            series_vals = source[col]
+            if fn_transform:
+                series_vals = fn_transform(series_vals)
+            col_key = display_name # want a unique key
             if col_key in out:
                 raise ValueError(f"Duplicate column key: {col_key}.")
             #  Rename:
             out[col_key] = series_vals
             # Data for the styler:
-            col_meta[col_key] = spec
+            col_meta[col_key] = col_spec
+
         # --------------------------------------------------------------
         df_display = pd.DataFrame(out)
         df_display = (
@@ -568,6 +550,7 @@ class SeriesView:
         # Ensure it's first
         cols = ["Metric"] + [c for c in df_display.columns if c != "Metric"]
         df_display = df_display[cols]
+
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_display \t= \n{df_display}')
         # logger.debug(f'df_display.columns \t= \n{df_display.columns}')
@@ -590,37 +573,31 @@ class SeriesView:
         # Shape is level index (Col.RACE_NO) x (Pandas Default)
         df = self.series.results.analysis.df_fleet_metrics_event #.join(self.series.results.df_fleet_stats_by_race)
         df = df.T
-        col_requests = [cr for cr in table_spec.all_col_requests() if cr.col in df]
+        all_col_requests = ColumnRequest.requests(table_spec.all_mixed_cols)
 
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df \t= \n{df}') # yapf: disable
         # logger.debug(f'col_requests \t= \n{pformat(col_requests)}') # yapf: disable
         # --------------------------------------------------------------
         # Transform and rename
+        source = df
         out = {}
         col_meta = {}
-        for req in col_requests:
-            if req.col not in df.columns:
-                continue
-            series_vals = df[req.col]
-            transform_specs = COLUMN_TRANSFORM_SPECS.get(req.col)
-            if transform_specs and req.transform_key:
-                spec = transform_specs[req.transform_key]
-                # Transform:
-                series_vals = TRANSFORMS[req.transform_key](series_vals)
-            else:
-                spec = COLUMN_SPECS.get(req.col)
-
-            col_label = spec.display_name if spec else req.col
-            group = spec.group if spec else Grp.METRIC
-            # col_key = (group, col_label) # want a unique key
-            col_key = col_label # want a unique key
+        for col in all_col_requests.keys():
+            display_name, col_spec, fn_transform = resolve_column_spec(
+                col, col_requests=all_col_requests)
+            # group = col_spec.group if col_spec else Grp.METRIC
+            series_vals = source[col]
+            if fn_transform:
+                series_vals = fn_transform(series_vals)
+            col_key = display_name # want a unique key
             if col_key in out:
                 raise ValueError(f"Duplicate column key: {col_key}.")
             #  Rename:
             out[col_key] = series_vals
             # Data for the styler:
-            col_meta[col_key] = spec
+            col_meta[col_key] = col_spec
+
         # --------------------------------------------------------------
         df_display = pd.DataFrame(out)
 
@@ -639,7 +616,6 @@ class SeriesView:
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_display \t= \n{df_display}')
         # logger.debug(f'df_display.columns \t= \n{df_display.columns}')
-
         return SeriesStyler(df_display, self, label_meta=col_meta) # type: ignore
 
 
