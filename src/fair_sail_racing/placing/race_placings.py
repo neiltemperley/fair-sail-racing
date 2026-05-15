@@ -68,8 +68,8 @@ class RacePlacings:
         # --------------------------------------------------------------
 
         # Ensure output column exists:
-        df_handicap[Col.TIME_YARDSTICK_REDRESS] = df_handicap[
-            Col.TIME_YARDSTICK]
+        # df_handicap[Col.TIME_YARDSTICK_REDRESS] = df_handicap[
+        #     Col.TIME_YARDSTICK]
 
         # Reference curve:
         df_ref = df_scratch.sort_values(points_col)

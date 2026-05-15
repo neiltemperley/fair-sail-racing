@@ -6,8 +6,8 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from ..columns.canonical import Col
-from ..utils import FleetType
+from ...columns.canonical import Col
+from ...utils import FleetType
 
 # ##############################################################
 logger = logging.getLogger(__name__)

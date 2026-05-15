@@ -8,7 +8,7 @@ import pandas as pd
 from .analysis.event import EventAnalysis
 from .annotations import NoteType
 from .columns.canonical import Col
-from .competitors.competitor_data import CompetitorData
+from .domain.competitors.competitor_data import CompetitorData
 from .excel.models.competitors import CompetitorsSheet
 from .excel.models.event import EventSheet
 from .excel.models.handicap_settings import HandicapSettingsSheet
