@@ -154,6 +154,7 @@ class Col(StrEnum):
     TIME_HANDICAP = "Hcp Elapsed"  # [s] after yardstick and handicap corrections
     TIME_HANDICAP_HARMONIC_MEAN = "Adjusted Elapsed Harmonic Mean"
     TIME_YARDSTICK = "Yardstick Elapsed"  # [s] after yardstick correction
+    TIME_YARDSTICK_REDRESS = "Yardstick Elapsed Redress"  # [s] after Redress Correction (handicap only) yardstick correction
     # --------------------------------------------------------------
     STATUS = "Status"
     SHEET = "Sheet"

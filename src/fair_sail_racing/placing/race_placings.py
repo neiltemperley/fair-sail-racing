@@ -4,6 +4,7 @@ import logging
 import sys
 from dataclasses import dataclass
 
+import numpy as np
 import pandas as pd
 
 from ..columns.canonical import Col
@@ -38,6 +39,85 @@ class RacePlacings:
             return df_races.groupby(Col.RACE_NO)[Col.ID].transform("count")
         else:
             return df_races[Col.DIVISION_SIZE]
+
+    @staticmethod
+    def calc_redress_yardstick_time(
+        df_scratch: pd.DataFrame,
+        df_handicap: pd.DataFrame,
+    ) -> pd.DataFrame:
+        """
+        A Redress RDG (``Col.SCORING_PENALTY_OR_REDRESS`` < 0) means a boat finished with a larger elapsed time
+        ``Col.TIME_YARDSTICK`` than expected.  So in that case, for handicapping, we want to calculate a better estimate
+        of ``Col.TIME_YARDSTICK`` to use to calculate handicap placing.
+
+        NOTE: In contrast a Scoring Penalty SCP (``Col.SCORING_PENALTY_OR_REDRESS`` > 0) is a placing penalty and can be
+        equally applied to handicap as to scratch.
+
+        This method takes each boat's ``Col.POINTS_RACE_SCRATCH_ADJUSTED`` which is adjusted for Redress and converts
+        this to an equivalent ``Col.TIME_YARDSTICK`` finishing time.
+
+        We can only run this method AFTER the scratch placing step, then we can do the handicap calculation.
+
+        This method is stable at fleet boundaries and vectorised.
+        """
+        df_scratch = df_scratch.copy()
+        df_handicap = df_handicap.copy()
+        penalty_col = Col.SCORING_PENALTY_OR_REDRESS
+        points_col = Col.POINTS_RACE_SCRATCH  # not adjusted!
+        time_col = Col.TIME_YARDSTICK
+        # --------------------------------------------------------------
+
+        # Ensure output column exists:
+        df_handicap[Col.TIME_YARDSTICK_REDRESS] = df_handicap[
+            Col.TIME_YARDSTICK]
+
+        # Reference curve:
+        df_ref = df_scratch.sort_values(points_col)
+
+        x_ref = df_ref[points_col].to_numpy(float)
+        t_ref = df_ref[time_col].to_numpy(float)
+
+        # Initialise:
+        df_scratch[Col.TIME_YARDSTICK_REDRESS] = df_scratch[Col.TIME_YARDSTICK]
+
+        # ---- reference curve (yardstick) ----
+        df_ref = df_scratch.sort_values(points_col)
+
+        x_ref = df_ref[points_col].to_numpy(float)
+        t_ref = df_ref[time_col].to_numpy(float)
+
+        # ---- RDG mask ----
+        mask = df_scratch[penalty_col] < 0
+        # if not mask.any():
+        #     return df_handicap
+
+        x = df_scratch.loc[mask, points_col].to_numpy(float)
+
+        # CLAMP (important for scoring stability)
+        x = np.clip(x, x_ref[0], x_ref[-1])
+
+        # Interval search:
+        j = np.searchsorted(x_ref, x, side="right")
+        i = np.clip(j - 1, 0, len(x_ref) - 2)
+        j = i + 1
+
+        x0 = x_ref[i]
+        x1 = x_ref[j]
+        t0 = t_ref[i]
+        t1 = t_ref[j]
+
+        denom = (x1 - x0)
+        denom = np.where(denom == 0, 1.0, denom)
+        slope = (x - x0) / denom
+        time_yardstick_corrected = t0 + slope * (t1 - t0)
+
+        df_scratch.loc[mask,
+                       Col.TIME_YARDSTICK_REDRESS] = time_yardstick_corrected
+
+        df_handicap = df_handicap.join(df_scratch[Col.TIME_YARDSTICK_REDRESS],
+                                       how="left")
+
+        return df_scratch, df_handicap
 
     @classmethod
     def _compute_race_points_adjustment(
