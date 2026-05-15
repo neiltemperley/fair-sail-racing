@@ -53,6 +53,7 @@ class Tbl(Enum):
     COMPETITOR_METRICS_EVENT = auto()
     #
     SIGN_ON_OFF_SHEET = auto()
+    SAILWAVE_INPUT_FILE = auto()
 
 
 def html_provenance(package_name: str, *, include_git: bool = True) -> str:
@@ -222,7 +223,7 @@ class HtmlTableSpec:
      A typical final table for display is multi-index with 2-levels, (Lvl.GROUP, Lvl.FIELD), e.g. ("R1", "Elapsed Time")
      In a multi-index column dataframe they are Lvl.FIELD names.
     """
-    fleet: FleetType
+    fleet: FleetType = None  # type: ignore
     series_cols_lhs: list[Col | ColumnRequest] = field(
         default_factory=list)  # First columns on table's LHS
     competitor_cols: list[Col | ColumnRequest] | None = None
@@ -269,9 +270,18 @@ class HtmlTableSpec:
 # ##############################################################
 # These are the different types of tables.
 HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
+   Tbl.SAILWAVE_INPUT_FILE:
+   HtmlTableSpec(fleet=FleetType.SCRATCH,
+       competitor_cols=[Col.CLASS, Col.YARDSTICK, Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.CLUB],
+       race_cols=[ #
+           Col.FLEET, Col.START_DATE, Col.TIME_START_HMS, Col.TIME_FINISH_HMS, Col.SCORING_CODE,
+           Col.SCORING_PENALTY_OR_REDRESS],
+       filename_core="SailWave_Input"),
+    # ==============================================================
    Tbl.SIGN_ON_OFF_SHEET:
-    HtmlTableSpec(fleet=FleetType.SCRATCH,
+    HtmlTableSpec(fleet=None,   # type: ignore 
                   competitor_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.CLUB],
+                  filename_core="Sign_On_Off",
                   caption="Sign On/Off",
     ),
     # ==============================================================

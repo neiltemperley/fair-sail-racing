@@ -12,7 +12,7 @@ from ..columns.column_spec import (COLUMN_SPECS, TRANSFORMS, ColumnRequest,
 from ..columns.semantic import SemanticCol, canonical
 from ..placing.code_specs import SCORING_PENALTY_CODES
 from ..series import Series
-from ..utils import FleetType
+from ..utils import FleetType, format_time
 from .exporters.html_tables import HtmlTableSpec, apply_column_kinds
 from .series_styler import SeriesStyler
 
@@ -68,14 +68,19 @@ class SeriesView:
     """
     Manipulate series results to form tables suitable for styling
     then presentation.
-    e.g. Merge race data then pivot to wide format."""
+    Columns are selected from required DataFrames, and DataFrames transformed etc
+    to make DataFrame representing a table for viewing.
+    A map is created mapping new (often multi-index) names back to original canonical
+    names and formatting and styling information.  This map simplifys the styling step
+    that follows these.
+    Note: Styling cannot rename or reshape DataFrames... all that is done here."""
     series: Series
     df_races_scored: pd.DataFrame
     df_scores: pd.DataFrame
     division_info: DivisionInfo
     table_spec: HtmlTableSpec
 
-    def convert_to_three_level_dataframe(
+    def _convert_to_three_level_dataframe(
         self,
         df: pd.DataFrame,
         col_requests: dict[Col, ColumnRequest],
@@ -107,7 +112,7 @@ class SeriesView:
         )
         return df
 
-    def reorder_and_rename_columns(
+    def _reorder_and_rename_columns(
         self,
         df: pd.DataFrame,
         race_col_requests: dict[Col, ColumnRequest],
@@ -220,7 +225,7 @@ class SeriesView:
         return df, col_spec_map
 
 
-    def add_her_annotation(self, df_races_annotated: pd.DataFrame,
+    def _add_her_annotation(self, df_races_annotated: pd.DataFrame,
                            fleet: FleetType) -> pd.DataFrame:
         """Writes "HER" Handicap Establishment Race to a handicap race place or points column if relevant.
         :param df_races_annotated: 
@@ -240,7 +245,7 @@ class SeriesView:
         return df_races_annotated
 
 
-    def add_compact_points_column(self, df_races_annotated: pd.DataFrame,
+    def _add_compact_points_column(self, df_races_annotated: pd.DataFrame,
                                   fleet: FleetType) -> pd.DataFrame:
         """Add COMPACT_RACE_POINTS HTML scoring column to ``df_races_annotated`` for display
         :param df_races_annotated: 
@@ -282,7 +287,8 @@ class SeriesView:
 
         return df_races_annotated
 
-    def get_race_result_column(self, request: ColumnRequest, df: pd.DataFrame):
+    def _get_race_result_column(self, request: ColumnRequest, df: pd.DataFrame,
+                                fleet: FleetType):
         """
         Get the column matching request.
         The results dataframes contain mostly result data but no all inputs.
@@ -292,12 +298,18 @@ class SeriesView:
         axis=1
         )
         """
-        if request.col in self.series.race_results.df_raw.columns:
-            return self.series.race_results.df_raw[request.col]
-        if request.col in self.series.race_results.handicap.df_analysis.columns:
-            return self.series.race_results.handicap.df_analysis[request.col]
         if request.col in df:
             return df[request.col]
+        if request.col in self.series.race_results.df_raw.columns:
+            return self.series.race_results.df_raw[request.col]
+        if fleet is FleetType.HANDICAP:
+            if request.col in self.series.race_results.handicap.df_analysis.columns:
+                return self.series.race_results.handicap.df_analysis[request.col]
+        else:
+            if request.col in self.series.race_results.scratch.df_analysis.columns:
+                return self.series.race_results.scratch.df_analysis[request.col]
+
+        raise ValueError(f'Column "{request.col}" not found!')
 
     def race_results(self) -> SeriesStyler:  # pd.DataFrame:
         """
@@ -321,8 +333,8 @@ class SeriesView:
         df_registered_competitors = df_competitors.loc[df_competitors[Col.REGISTERED]]
         assert not df_registered_competitors.empty, "Empty competitors dataframe!"
         df_races = self.df_races_scored.copy()
-        df_races = self.add_compact_points_column(df_races, fleet=self.table_spec.fleet)
-        df_races = self.add_her_annotation(df_races, fleet=self.table_spec.fleet)
+        df_races = self._add_compact_points_column(df_races, fleet=self.table_spec.fleet)
+        df_races = self._add_her_annotation(df_races, fleet=self.table_spec.fleet)
 
 
         competitor_col_requests = ColumnRequest.requests(table_spec.competitor_cols or [], df=df_registered_competitors)
@@ -336,7 +348,7 @@ class SeriesView:
         # Rebuild df_races from df_races development stages to match column requests.
 
         df_races = df_races.set_index([Col.RACE_NO, Col.ID])
-        df_races = pd.concat([self.get_race_result_column(cr, df_races) for cr in race_col_requests.values()], axis=1) # type: ignore
+        df_races = pd.concat([self._get_race_result_column(cr, df_races, table_spec.fleet) for cr in race_col_requests.values()], axis=1) # type: ignore
 
         if Col.SCORING_CODE in self.df_races_scored.columns:
             scoring_codes = set(self.df_races_scored[Col.SCORING_CODE].dropna().unique())
@@ -403,7 +415,7 @@ class SeriesView:
 
         # --------------------------------------------------------------
         # df_competitor_data = df_registered_competitors.loc[:, list(competitor_col_requests)]
-        df_competitor_3level = self.convert_to_three_level_dataframe(
+        df_competitor_3level = self._convert_to_three_level_dataframe(
             df_registered_competitors, competitor_col_requests)
 
         # --------------------------------------------------------------
@@ -411,7 +423,7 @@ class SeriesView:
         df_scores = self.df_scores.copy()
         assert df_scores[Col.ID].is_unique, f'Values in "Col.ID" aren\'t unique!'
         df_scores = df_scores.set_index(Col.ID, drop=False).sort_index()
-        df_series_3level = self.convert_to_three_level_dataframe(
+        df_series_3level = self._convert_to_three_level_dataframe(
             df_scores, series_col_requests)
 
         # --------------------------------------------------------------
@@ -426,7 +438,7 @@ class SeriesView:
 
         # --------------------------------------------------------------
         # Clean up:
-        df_display, col_spec_map = self.reorder_and_rename_columns(df_display,
+        df_display, col_spec_map = self._reorder_and_rename_columns(df_display,
                                                                    race_col_requests, table_spec)
         # --------------------------------------------------------------
         # Safety not to get empty columns that confuses styler.
@@ -520,8 +532,8 @@ class SeriesView:
         col_meta = {}
         for col in all_col_requests.keys():
             if col not in source.columns:
-                logger.error(f'Requested column "{col}" not in source DataFrame!!') # yapf: disable
-                logger.error(f'source.columns \t= \n{source.columns}') # yapf: disable
+                logger.error(f'Requested column "{col}" not in source DataFrame!!\n'
+                             f'source.columns \t= \n{source.columns}') # yapf: disable
                 continue
             display_name, col_spec, fn_transform = resolve_column_spec(
                 col, col_requests=all_col_requests)
@@ -617,6 +629,111 @@ class SeriesView:
         #     logger.debug(f'df_display \t= \n{df_display}')
         # logger.debug(f'df_display.columns \t= \n{df_display.columns}')
         return SeriesStyler(df_display, self, label_meta=col_meta) # type: ignore
+
+    def sign_on_off_event(
+            self,
+            series: Series,
+            table_spec: HtmlTableSpec,
+    ) -> SeriesStyler:
+        """
+        Create a display frame for a sign on/off sheet
+        :param table_spec: determines columns/rows to show.
+        :returns: 
+
+        """
+        df_competitors = series.df_competitors.copy()
+        df_registered = df_competitors.loc[df_competitors[Col.REGISTERED]]
+        all_col_requests: dict = ColumnRequest.requests(table_spec.all_mixed_cols, df_registered)
+        all_col_requests[Col.SIGN_ON] = ColumnRequest(Col.SIGN_ON)
+        all_col_requests[Col.SIGN_OFF] = ColumnRequest(Col.SIGN_OFF)
+        # Create new columns:
+        df_registered[Col.SIGN_ON] = ""
+        df_registered[Col.SIGN_OFF] = ""
+        # --------------------------------------------------------------
+        # Rename
+        df = df_registered
+        out = {}
+        col_meta = {}
+        for col in all_col_requests.keys():
+            display_name, col_spec, _ = resolve_column_spec(
+                col, col_requests=all_col_requests)
+            if col_spec is None:
+                continue
+            group = col_spec.group
+            col_key = (group, display_name)
+
+            # Rename:
+            out[col_key] = df[col]
+            # Data for the styler:
+            col_meta[col_key] = col_spec
+
+        # --------------------------------------------------------------
+        df_display = pd.DataFrame(out)
+        df_display.columns = pd.MultiIndex.from_tuples(
+            df_display.columns,
+            names=[Lvl.GROUP, Lvl.FIELD]
+        )
+
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_display \t= \n{df_display}')
+        # logger.debug(f'df_display.columns \t= \n{df_display.columns}')
+        return SeriesStyler(df_display, self, label_meta=col_meta) # type: ignore
+
+
+    def sailwave_input(
+            self,
+            series: Series,
+            table_spec: HtmlTableSpec,
+    ) -> pd.DataFrame:
+        """
+        Create a display frame for a sign on/off sheet
+        :param table_spec: determines columns/rows to show.
+        :returns: 
+
+        """
+        df_competitors = series.df_competitors.copy()
+        df_registered = df_competitors.loc[df_competitors[Col.REGISTERED]]
+        # all_col_requests: dict = ColumnRequest.requests(table_spec.all_mixed_cols)
+        race_col_requests: dict = ColumnRequest.requests(table_spec.race_cols) # type: ignore
+
+        df_races: pd.DataFrame = self.series.race_results.scratch.df_analysis
+        # Get any missing columns:
+        df_races = pd.concat([self._get_race_result_column(cr, df_races, table_spec.fleet)
+                              for cr in race_col_requests.values()], axis=1) # type: ignore
+
+        df: pd.DataFrame = pd.merge(df_registered,
+                                    df_races,
+                                    left_index=True,
+                                    right_index=True)
+        df = df.reset_index()  # flatten multiindex
+        df = df.astype(object).fillna("")
+        df = df.map(format_time)
+
+        # Rename map
+        map_columns = {
+            Col.FLEET: "Fleet",
+            Col.CLASS: "Class",
+            Col.YARDSTICK: "RaceRating",
+            Col.SAIL_NO: "SailNo",
+            Col.BOAT_NAME: "Boat",
+            Col.HELM: "HelmName",
+            Col.CREW: "CrewName",
+            Col.CLUB: "Club",
+            Col.START_DATE: "RaceDate",
+            Col.RACE_NO: "RaceNo",
+            Col.TIME_START_HMS: "Start",
+            Col.TIME_FINISH_HMS: "Finish",
+            Col.SCORING_CODE: "ScoringCode",
+            Col.SCORING_PENALTY_OR_REDRESS: Col.SCORING_PENALTY_OR_REDRESS.value,
+        } # yapf: disable
+
+        df = df.rename(columns=map_columns)
+        df = pd.DataFrame(df[map_columns.values()])
+
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df \t= \n{df}')
+        # logger.debug(f'df.columns \t= \n{df.columns}')
+        return df
 
 
 def build_division_series_views(series: Series, table_spec: HtmlTableSpec) -> list[SeriesView]:

@@ -59,14 +59,13 @@ class HTMLFleetMetricsByRaceExporter(Exporter):
         table_spec = HTML_TABLES[table_key]
         filename = self.build_filename(self.filename_stem,
                                        table_spec.filename_core, ".html")
-        series_views: list[SeriesView] = build_division_series_views(
-            self.series, table_spec)
-        logger.warning('FIXME: Tmp Kludge...')
-        series_view = series_views[0]
-        series_stylers: SeriesStyler = series_view.fleet_metrics_by_race(
+        series_view = SeriesView(self.series,
+                                 None, None, None, table_spec=table_spec)  # type: ignore yapf: disable
+
+        series_styler: SeriesStyler = series_view.fleet_metrics_by_race(
             table_spec=table_spec)
-        df_display = series_stylers.df
-        styler = series_stylers.fleet_metrics_by_race(
+        df_display = series_styler.df
+        styler = series_styler.fleet_metrics_by_race(
             table_attributes='class="fleet-metrics-by-race"')
         html_table = styler.to_html(caption="Fleet Metrics")
         # ==============================================================
@@ -78,8 +77,8 @@ class HTMLFleetMetricsByRaceExporter(Exporter):
             df_display = df_display.fillna("")
             # Tidy ALL times prior to display:
             df_display = df_display.map(format_time)
-            series_stylers.df = df_display
-            styler = series_stylers.fleet_metrics_by_race(
+            series_styler.df = df_display
+            styler = series_styler.fleet_metrics_by_race(
                 table_attributes='class="fleet-metrics-by-race"')
             styler.to_excel(tmp_path, engine="openpyxl")
             logger.debug(f'"{tmp_path}" created!')
@@ -101,9 +100,11 @@ class HTMLFleetMetricsByRaceExporter(Exporter):
             html_head_extra=html_head_extra,
             table=html_table,
             footnote=table_spec.table_notes.render(),
+            filename="&nbsp; Filename: " + filename,
         )
         # --------------------------------------------------------------
         path: Path = self._path(f"{filename}")
         path.write_text(html, encoding="utf-8")
+        logger.info(f'✅ Table written to "{path}".')
         # ==============================================================
         return path

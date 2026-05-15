@@ -144,3 +144,26 @@ class SeriesStyler:
         if table_attributes:
             ctx.styler.set_table_attributes(table_attributes)
         return ctx.styler
+
+    def sign_on_off_event(
+        self,
+        table_attributes: str | None = None,
+    ) -> Styler:
+        """
+        Build a Pandas Styler for a sign on/off sheet display DataFrame.
+        All renaming must be done prior to this method.
+        You can't rename styled columns!
+        :returns: styler
+        """
+        # Data to pass to each "apply_...()" stage:
+        ctx = StylerContext.from_raw_df(
+            self.df,
+            self.series_view.table_spec,
+            label_meta=self.label_meta,
+            axis="columns",
+        )
+        apply_column_formatters(ctx)
+        ctx.finalise()
+        if table_attributes:
+            ctx.styler.set_table_attributes(table_attributes)
+        return ctx.styler

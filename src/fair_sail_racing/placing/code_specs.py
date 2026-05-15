@@ -17,7 +17,7 @@ EXTRA_CODE_SPECS: dict[str, CodeSpec] = {
         scoring_penalty_req=ScoringPenaltyRequirement.OPTIONAL, # don't care
         score_code_placer_fn=score_handicap_establishment_race,
         is_points_adjustment=True,
-        description="Race used to establish a valid handicap where the handicap used is not yet valid.",
+        description="Handicap Establishment Race.  Race used to establish a valid handicap where the handicap used is not yet valid.",
         is_RRS=False),          # Neil Temperley's invention.
 } # yapf: disable
 
@@ -30,7 +30,7 @@ USER_CODE_SPECS: dict[str, CodeSpec] = {
         scoring_penalty_req=ScoringPenaltyRequirement.NONE_ALLOWED,
         score_code_placer_fn=score_not_registered,
         is_points_adjustment=False,
-        description="Boat raced but not registered for this series, e.g. visitor. Scored like DNC.",
+        description="Did Not Register.  Boat raced but not registered for this series, e.g. visitor. Scored like DNC.",
         is_RRS=False),
 } # yapf: disable
 

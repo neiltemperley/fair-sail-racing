@@ -85,11 +85,12 @@ class HTMLRaceResultsExporter(Exporter):
         # ])
         # CSS class specific to this template and HTMLRaceResultsExporter:
 
+        # Filename with division info:
+        div_filename = f"{division_info.filename_key}-{filename}"
         # ==============================================================
         if is_copy_to_excel:
             df_display = series_styler.df.copy()  # don't trash styler.
-            path_temp: Path = self._path(
-                f"{division_info.filename_key}-{filename}")
+            path_temp: Path = self._path(div_filename)
             tmp_path = path_temp.with_name(f"z{path_temp.stem}-tmp.xlsx")
             # Must convert to object before making blanks:
             df_display = df_display.astype(object).fillna("")
@@ -106,7 +107,6 @@ class HTMLRaceResultsExporter(Exporter):
             for col in series.event.df_raw.columns
         }
         # --------------------------------------------------------------
-
         html: str = template.render(
             event_title=event_row0_display[Col.EVENT_TITLE],
             event_subtitle=event_row0_display[Col.EVENT_SUBTITLE],
@@ -118,9 +118,10 @@ class HTMLRaceResultsExporter(Exporter):
             fleet="Scratch" if fleet is FleetType.SCRATCH else "Handicap",
             table=html_table,
             footnote=table_spec.table_notes.render(),
+            filename="&nbsp; Filename: " + div_filename,
         )
         # --------------------------------------------------------------
-        path: Path = self._path(f"{division_info.filename_key}-{filename}")
+        path: Path = self._path(div_filename)
         path.write_text(html, encoding="utf-8")
         # ==============================================================
         return path

@@ -8,10 +8,10 @@ import pandas as pd
 from fair_sail_racing import __distribution_name__
 from jinja2 import Environment, FileSystemLoader, Template
 
-from ...columns.canonical import Col, Lvl
-from ...columns.column_spec import COLUMN_SPECS
-from ...series import Series
+from ...columns.canonical import Col
 from ...utils import format_time
+from ..series_styler import SeriesStyler
+from ..series_view import SeriesView
 from .base import Exporter
 from .html_tables import HTML_TABLES, html_provenance
 
@@ -39,12 +39,11 @@ class SignOnOffSheetExporter(Exporter):
 
     def export(
         self,
-        series: Series,
         table_key: str,
         is_copy_to_excel: bool = False,
     ) -> Path:
         """Render series results to HTML and return the output path.
-        :param series:
+        :param table_key: determines table choice
         :param is_copy_to_excel: True then save diagnostic copy of html table.
         :returns: path to output file
         """
@@ -53,39 +52,41 @@ class SignOnOffSheetExporter(Exporter):
             "sign_on_off_sheet-template.html")
         datetime_signature = datetime.now().astimezone()
         html_head_extra = html_provenance(__distribution_name__)
+        logger.debug(f'######### Exporter: table_key \t= {table_key}') # yapf: disable
         # --------------------------------------------------------------
         table_spec = HTML_TABLES[table_key]
-        df_display = self.build_display_frame(series)
-        _, styler = self.rename_and_build_styler(
-            df_display,
-            table_spec,
-            axis="columns",
+        filename = self.build_filename(self.filename_stem,
+                                       table_spec.filename_core, ".html")
+        series_view = SeriesView(self.series,
+                                 None, None, None, table_spec=table_spec)  # type: ignore yapf: disable
+        series_styler: SeriesStyler = series_view.sign_on_off_event(
+            self.series, table_spec=table_spec)
+        styler = series_styler.sign_on_off_event(
             table_attributes='class="sign-on-off-sheet"')
-        html_table = styler.to_html()
+        html_table = styler.to_html(caption="Sign On/Off")
+
         # ==============================================================
         if is_copy_to_excel:
-            df_display = df_display.copy()  # don't trash styler.
-            path_temp: Path = self._path(f"{self.filename}")
+            df_display = series_styler.df
+            path_temp: Path = self._path(f"{filename}")
             tmp_path = path_temp.with_name(f"z{path_temp.stem}-tmp.xlsx")
-            # df_display = df_display.astype(object).fillna("")
             df_display = df_display.fillna("")
             # Tidy ALL times prior to display:
             df_display = df_display.map(format_time)
-            _, s = self.rename_and_build_styler(df_display,
-                                                table_spec,
-                                                axis="columns")
-            s.to_excel(tmp_path, engine="openpyxl")
+            series_styler.df = df_display
+            styler = series_styler.sign_on_off_event(
+                table_attributes='class="sign-on-off-sheet"')
+            styler.to_excel(tmp_path, engine="openpyxl")
             logger.debug(f'"{tmp_path}" created!')
         # ==============================================================
         # Change any empty event values to None which will render as empty.
-        event_row0 = series.event.df_raw.iloc[0]
+        event_row0 = self.series.event.df_raw.iloc[0]
         event_row0_display = {
             col: (None if pd.isna(event_row0[col]) else event_row0[col])
-            for col in series.event.df_raw.columns
+            for col in self.series.event.df_raw.columns
         }
         # --------------------------------------------------------------
         html: str = template.render(
-            # series=series,
             event_title=event_row0_display[Col.EVENT_TITLE],
             event_subtitle="Sign On/Off Sheet",
             event_venue=event_row0_display[Col.EVENT_VENUE],
@@ -94,50 +95,50 @@ class SignOnOffSheetExporter(Exporter):
                 "Generated on %d %b %Y at %H:%M (%Z)."),
             html_head_extra=html_head_extra,
             table=html_table,
-            footnote="",  # (table_spec.footnote if table_spec.footnote else "")
-            # + "* Discarded results are shown in brackets.\n"
-            # + ("* HER means Handicap Establishment Race. Race(s) used to calculate a valid handicap; awarded maximum points and typically discarded.\n" if fleet is FleetType.HANDICAP else "")
-            # + "* NC means Not Counted and is treated like DNC.  Raced but not included in this series calculation."
+            footnote=table_spec.table_notes.render(),
+            filename="&nbsp; Filename: " + filename,
         )
         # --------------------------------------------------------------
-        path: Path = self._path(f"{self.filename}")
+        path: Path = self._path(f"{filename}")
         path.write_text(html, encoding="utf-8")
+        logger.info(f'✅ Table written to "{path}".')
         # ==============================================================
         return path
 
-    def build_display_frame(
-        self,
-        series: Series,
-    ) -> pd.DataFrame:
-        df_competitors = series.df_competitors.copy()
-        df_registered = df_competitors.loc[df_competitors[Col.REGISTERED]]
-        # competitor_colspecs = {
-        #     c: HTML_COLUMN_SPECS[c]
-        #     for c in table_spec.competitor_cols if c in df_registered.columns}
-        # registered_cols: list[str] = [c for c, _ in competitor_colspecs.items()]
-        reg_competitor_cols = (Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW,
-                               Col.CLUB)
-        signing_cols = (Col.SIGN_ON, Col.SIGN_OFF)
-        # Safely select columns from Multi-index dataframe:
-        df_display = df_registered.loc[:, list(reg_competitor_cols)]
-        df_display = df_display.reset_index().drop(columns=[Col.ID])
-        df_display["Sign On"] = ""
-        df_display["Sign Off"] = ""
+    # def build_view(
+    #     self,
+    #     series: Series,
+    # ) -> SeriesStyler:
+    #     df_competitors = series.df_competitors.copy()
+    #     df_registered = df_competitors.loc[df_competitors[Col.REGISTERED]]
+    #     # competitor_colspecs = {
+    #     #     c: HTML_COLUMN_SPECS[c]
+    #     #     for c in table_spec.competitor_cols if c in df_registered.columns}
+    #     # registered_cols: list[str] = [c for c, _ in competitor_colspecs.items()]
+    #     reg_competitor_cols = (Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW,
+    #                            Col.CLUB)
+    #     signing_cols = (Col.SIGN_ON, Col.SIGN_OFF)
+    #     # Safely select columns from Multi-index dataframe:
+    #     df_display = df_registered.loc[:, list(reg_competitor_cols)]
+    #     df_display = df_display.reset_index().drop(columns=[Col.ID])
+    #     df_display["Sign On"] = ""
+    #     df_display["Sign Off"] = ""
 
-        # Create multi-index with nice group headers:
-        multiindex_tuples = []
-        for col in df_display.columns:
-            if col in reg_competitor_cols:
-                multiindex_tuples.append((COLUMN_SPECS[col].group, col))
-            elif col in signing_cols:
-                multiindex_tuples.append((COLUMN_SPECS[col].group, col))
-            else:
-                multiindex_tuples.append(
-                    ("", col))  # optional, for uncategorized columns
-        df_display.columns = pd.MultiIndex.from_tuples(
-            multiindex_tuples, names=[Lvl.GROUP,
-                                      Lvl.FIELD])  # DON'T ALTER THESE!
+    #     # Create multi-index with nice group headers:
+    #     multiindex_tuples = []
+    #     for col in df_display.columns:
+    #         if col in reg_competitor_cols:
+    #             multiindex_tuples.append((COLUMN_SPECS[col].group, col))
+    #         elif col in signing_cols:
+    #             multiindex_tuples.append((COLUMN_SPECS[col].group, col))
+    #         else:
+    #             multiindex_tuples.append(
+    #                 ("", col))  # optional, for uncategorized columns
+    #     df_display.columns = pd.MultiIndex.from_tuples(
+    #         multiindex_tuples, names=[Lvl.GROUP,
+    #                                   Lvl.FIELD])  # DON'T ALTER THESE!
 
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_display  \t= \n{df_display}')
-        return df_display
+    #     # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+    #     #     logger.debug(f'df_display  \t= \n{df_display}')
+    #     # return df_display
+    #     return SeriesStyler(df_display, self, label_meta=col_meta) # type: ignore

@@ -2,16 +2,12 @@ import logging
 import os
 import sys
 from dataclasses import dataclass
-from pprint import pformat
 
 import pandas as pd
 from openpyxl.formatting.rule import FormulaRule
 from openpyxl.styles import Alignment, Font, PatternFill
 
-from fair_sail_racing.excel.specs.competitors import COMPETITORS
-
 from ...columns.canonical import Col
-from ...series import Series
 from ...utils import race_cols_order
 from .base import Exporter
 
@@ -114,8 +110,7 @@ def format_ws_columns(ws,
 
 @dataclass
 class ExcelSanityExporter(Exporter):
-    """Exports all series data for cross-checking and sanity review."""
-    filename: str = "sanity_check.xlsx"
+    """Exports all series data to an Excel Workbook for cross-checking and sanity review."""
 
     def export( # pyright: ignore 
             self,
@@ -145,7 +140,7 @@ class ExcelSanityExporter(Exporter):
         # df_races_annotated = df_races_annotated.map(format_time)
 
         # --------------------------------------------------------------
-        ext = os.path.splitext(self.filename)[1].lower()
+        ext = os.path.splitext(filename)[1].lower()
         if ext == ".xlsx":
             engine = "openpyxl"
         elif ext == ".ods":
@@ -225,7 +220,6 @@ class ExcelSanityExporter(Exporter):
             #         cell = ws[f"{col}{row}"]
             #         cell.number_format = "0."  # 0 decimal places
             # ==============================================================
-            # --------------------------------------------------------------
             # These will be formated if these columns are found in df_races
             race_number_fmts: dict[str, dict] = {
                 "dp0": {"fmt": "0.",
@@ -265,71 +259,7 @@ class ExcelSanityExporter(Exporter):
                 },
 
             } # yapf: disable
-            # --------------------------------------------------------------
 
-            # ws = writer.sheets[RACES_SCRATCH]
-            # # Turn on word wrapping on column headers:
-            # for cell in ws[1]:
-            #     cell.alignment = Alignment(wrap_text=True)
-            # ws.row_dimensions[1].height = 40
-            # format_ws_columns(ws, df_races_basic, race_cols_order, race_number_fmts=race_number_fmts, offset=2)
-
-            # for key, val in race_number_fmts.items():
-            #     if key == "bool":
-            #         for col in val["cols"]:
-            #             c = race_map[col]
-            #             rng = f"{c}2:{c}{max_row}"
-            #             ws.conditional_formatting.add(
-            #                 rng, FormulaRule(formula=[f"{c}2=TRUE"],
-            #                                  fill=green_fill))
-            #             ws.conditional_formatting.add(
-            #                 rng, FormulaRule(formula=[f"{c}2=FALSE"], fill=red_fill))
-            #     else:
-            #         for col in val["cols"]:
-            #             if col not in race_map.keys():
-            #                 logger.error(f'{col!r} not found in race_map \t= \n{race_map.keys()}')
-            #                 continue
-            #             for row in range(2, ws.max_row + 1):
-            #                 cell = ws[f"{race_map[col]}{row}"]
-            #                 cell.number_format = val["fmt"]
-            # --------------------------------------------------------------
-            # # Set Font size:
-            # for row in ws.iter_rows():
-            #     for cell in row:
-            #         cell.font = Font(name="Arial", size=11)
-            # for cell in ws[1]:  # row 1 = first row
-            #     cell.font = Font(name="Arial", size=10, bold=True)
-            # Colour bands:
-            # N = len(df_competitors) # pyright: ignore
-            # max_row = ws.max_row
-            # #max_col = wsr.max_column
-            # for row in range(2, max_row + 1):  # skip header row
-            #     band = (row - 2) // N
-            #     #fill = red_fill if band % 2 == 0 else default_fill
-            #     colour = "000000" if band % 2 == 0 else "AA0000"
-            #     for cell in ws[row]:  # row 1 = first row
-            #         #for col in range(1, max_col + 1):
-            #         #wsr.cell(row=row, column=col).fill = fill
-            #         cell.font = Font(name="Arial",
-            #                          size=10,
-            #                          bold=False,
-            #                          color=colour)
-            # --------------------------------------------------------------
-            # # Colour the boolean columns:
-            # boolean_cols = ("P", "V", "Y", "AP", "AQ")
-            # green_fill = PatternFill(fill_type="solid",
-            #                          fgColor="C6EFCE")  # pale red
-            # red_fill = PatternFill(fill_type="solid",
-            #                        fgColor="FFC7CE")  # pale green
-            # for col in boolean_cols:
-            #     rng = f"{col}2:{col}{max_row}"
-            #     ws.conditional_formatting.add(
-            #         rng, FormulaRule(formula=[f"{col}2=TRUE"],
-            #                          fill=green_fill))
-            #     ws.conditional_formatting.add(
-            #         rng, FormulaRule(formula=[f"{col}2=FALSE"], fill=red_fill))
-            # --------------------------------------------------------------
-            #ws.freeze_panes = "C2"  # top left corner of unfrozen section
             # ==============================================================
             DATA_FONT_SIZE = 11 # pt Note: header is smaller.
             race_wsheets = { #
@@ -412,10 +342,6 @@ class ExcelSanityExporter(Exporter):
                                          bold=False,
                                          color=colour)
 
-            # ==============================================================
-
-
-            # ==============================================================
             logger.info(
                 f"✅ DataFrame written to {path} using engine '{engine}'")
         return path

@@ -126,40 +126,9 @@ def calc_series(
     # ##############################################################
     # TEST CODE - DELETE OR COMMENT OUT!
     # --------------------------------------------------------------
-    get_exporter(
-        ExporterKind.HTML_FLEET_METRICS_BY_RACE,
-        series=series,
-        filename_stem=workbook_stem,
-        ).export(table_key=Tbl.FLEET_METRICS_BY_RACE, is_copy_to_excel=True)
-
-    # get_exporter(
-    #     ExporterKind.HTML_COMPETITOR_METRICS_EVENT,
-    #     series=series,
-    #     filename_stem=workbook_stem).export(
-    #         table_key=Tbl.COMPETITOR_METRICS_EVENT, is_copy_to_excel=True)
-
-    exit(1)
-    # get_exporter(ExporterKind.SANITY,
-    #     series=series,
-    #     filename_stem=workbook_stem).export(
-    #         filename_core="Internals_Check", filename_ext=".xlsx")
-
-    # # Scratch:
-    # get_exporter(ExporterKind.HTML_RACE_RESULTS,
+    # get_exporter(ExporterKind.SAILWAVE,
     #              series=series,
-    #              filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MAX_DETAIL)
-
-    # get_exporter(ExporterKind.HTML_RACE_RESULTS,
-    #     series=series,
-    #     filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MIN_DETAIL)
-
-    # get_exporter(ExporterKind.HTML_RACE_RESULTS,
-    #              series=series,
-    #              filename_stem=workbook_stem).export(table_key=Tbl.PERFORMANCE_MED_DETAIL, is_copy_to_excel=True)
-
-    # get_exporter(ExporterKind.HTML_RACE_RESULTS,
-    #     series=series,
-    #     filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_MAX_DETAIL)
+    #              filename_stem=workbook_stem).export(table_key=Tbl.SAILWAVE_INPUT_FILE)
 
     # exit(1)
 
@@ -227,23 +196,18 @@ def calc_series(
         filename_stem=workbook_stem,
         ).export(table_key=Tbl.FLEET_METRICS_BY_RACE, is_copy_to_excel=True)
 
-    exit(1)
+    # exit(1)
 
     # ==============================================================
     # Extras:
     # --------------------------------------------------------------
     get_exporter(ExporterKind.SIGN_ON_OFF,
         series=series,
-        filename_stem=workbook_stem).export(filename_core="Sign_On_Off", filename_ext=".xlsx")
-
-    # get_exporter(ExporterKind.SANITY,
-    #     series=series,
-    #     filename_stem=workbook_stem).export(filename_core="Internals_Check", filename_ext=".xlsx")
+        filename_stem=workbook_stem).export(table_key=Tbl.SIGN_ON_OFF_SHEET)
 
     get_exporter(ExporterKind.SAILWAVE,
                  series=series,
-                 filename_stem=workbook_stem).export(
-                     filename_core="SailWave_Input", filename_ext=".xlsx")
+                 filename_stem=workbook_stem).export(table_key=Tbl.SAILWAVE_INPUT_FILE)
 
     # ==============================================================
     CompetitorsSheet.update_workbook(series, write_back=write_back)

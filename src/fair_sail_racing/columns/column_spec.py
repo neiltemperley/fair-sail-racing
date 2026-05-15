@@ -237,8 +237,9 @@ def resolve_column_spec(
 ) -> tuple[str, ColumnSpec | None, Callable | None]:
     """Resolve display name, matching column spec, and transform function.
     Use this to map a canonical DataFrame column to its display version.
+    
     This looks up COLUMN_SPECS or COLUMN_TRANSFORM_SPECS as required
-    and is the preferred way to access these.
+    and is the preferred way to access these two dictionaries.
     
     :param col: Canonical column name.
     :param col_requests: Requested display columns for the table.
@@ -282,149 +283,6 @@ def resolve_semantic_col(col: SemanticCol | Col,
             raise ValueError(f"Fleet is required for SemanticCol. col = {col}")
         col = SEMANTIC_TO_CANONICAL_COL[col][fleet]
     return col
-
-
-# def resolve_semantic_column_spec(col: SemanticCol | Col,
-#                                  *,
-#                                  fleet: FleetType | None = None) -> ColumnSpec:
-#     """Resolve a semantic column spec to Scratch or Handicap versions.
-#     Column spec. Single public entry point.
-#     :param col: column enum
-#     :param fleet: SCRATCH or HANDICAP
-#     :returns: HTML column specification.
-#     """
-#     if isinstance(col, SemanticCol):
-#         if fleet is None:
-#             raise ValueError(f"Fleet is required for SemanticCol. col = {col}")
-#         col = SEMANTIC_TO_CANONICAL_COL[col][fleet]
-#     return COLUMN_SPECS[col]
-
-# def html_colspecs(cols: tuple[Col | SemanticCol, ...],
-#                   fleet: FleetType | None = None) -> list[ColumnSpec]:
-#     """Get ColumnSpecs matching cols.
-#     :param cols:
-#     :param fleet: Scratch or Handicap fleets.
-#     :returns:
-
-#     """
-#     return [html_colspec(col, fleet=fleet) for col in cols]
-
-# def html_header(spec: ColumnSpec,
-#                 race_no: int | None = None) -> tuple[str | None, str]:
-#     """df_display is multi-index.
-#     This gets the appropriate column tuple
-#     matching df_display.column
-#     :param spec:
-#     :param race_no:
-#     :returns:
-
-#     """
-#     if spec.group == Grp.RACE and race_no is not None:
-#         return (f"R{race_no}", spec.display_name)
-#     return (spec.group, spec.display_name)
-
-# def rename_canonical_to_two_level_display(
-#     col: Col,
-#     col_requests: dict[Col, ColumnRequest],
-# ) -> tuple[str, str]:
-#     """Create a column rename map for DataFrame.rename.
-
-#     Maps canonical column names to display names.
-#     Intended for use with DataFrame.rename(..., level="Field").
-#     Usage: df.rename( columns=rename_dict(col_specs), level="Field")
-
-#     :param specs: ColumnSpecDEPRECATED definitions
-#     :returns: tuple of display names for (Group, field)
-#     """
-#     display_name, colspec, _ = resolve_column_spec(col,
-#                                                    col_requests=col_requests)
-#     return (colspec.group.value, display_name)  # pyright: ignore
-
-# def rename_col_request_to_display(cols: list[ColumnRequest]) -> dict[str, str]:
-#     """Create a column rename map for DataFrame.rename.
-
-#     Maps canonical column names to display names.
-#     Intended for use with DataFrame.rename(..., level="Field").
-#     Usage: df.rename( columns=rename_dict(col_specs), level="Field")
-
-#     :param specs: ColumnSpecDEPRECATED definitions
-#     :returns: dict mapping canonical -> display names
-#     """
-#     rename: dict[str, str] = {}
-#     for col in cols:
-#         if col.col.value in rename:
-#             raise ValueError(f"Duplicate canonical name: {col.col.value!r}")
-#         colspec = COLUMN_SPECS[col.col]
-#         if col.transform_key == "None":
-#             rename[col.col.value] = colspec.display_name
-#         else:
-#             rename[col.col.value] = colspec.display_name + f' {col.label}'
-#     # logger.debug(f'rename \t= \n{rename}')
-#     return rename
-
-# def rename_canonical_to_display_DEPRECATED(cols: list[Col]) -> dict[str, str]:
-#     """Create a column rename map for DataFrame.rename.
-
-#     Maps canonical column names to display names.
-#     Intended for use with DataFrame.rename(..., level="Field").
-#     Usage: df.rename( columns=rename_dict(col_specs), level="Field")
-
-#     :param specs: ColumnSpecDEPRECATED definitions
-#     :returns: dict mapping canonical -> display names
-#     """
-#     rename: dict[str, str] = {}
-#     for col in cols:
-#         if col.value in rename:
-#             raise ValueError(f"Duplicate canonical name: {col.value!r}")
-#         colspec = COLUMN_SPECS[col]
-#         rename[col.value] = colspec.display_name
-#     # logger.debug(f'rename \t= \n{rename}')
-#     return rename
-
-# def rename_labels(
-#         df: pd.DataFrame,
-#         rename_map: dict[str, str],
-#         axis: Literal["columns", "rows"] = "columns") -> pd.DataFrame:
-#     """
-#     Safely rename row or column labels, handling MultiIndex by only renaming the
-#     lowest level.
-#     Renaming is done as part of styling before display.
-
-#     :param df : pd.DataFrame
-#     :param rename_map : Mapping from old label to new label.
-#     :param axis : {"row", "column"} "row" to rename row labels, "column" to rename column labels.
-#     :returns: pd.DataFrame
-#     """
-#     labels = df.columns if axis == "columns" else df.index
-#     # logger.debug(f'labels \t= \n{labels}')
-
-#     # Handle MultiIndex
-#     if isinstance(labels, pd.MultiIndex):
-#         # Determine which level is the lowest (last)
-#         level = labels.nlevels - 1
-#         # Build new tuples by renaming only the lowest level
-#         new_tuples = [
-#             tuple(
-#                 rename_map.get(l, l) if i == level else l
-#                 for i, l in enumerate(t)) for t in labels
-#         ]
-#         # logger.debug(f'new_tuples \t= \n{new_tuples}')
-
-#         new_labels = pd.MultiIndex.from_tuples(new_tuples, names=labels.names)
-#         if axis == "columns":
-#             df.columns = new_labels
-#         else:
-#             df.index = new_labels
-#     else:
-#         # Single-level index
-#         mapped = labels.map(lambda x: rename_map.get(x, x))
-#         if axis == "columns":
-#             df.columns = mapped
-#         else:
-#             df.index = mapped
-
-#     return df
-
 
 def check_duplicates(obj_dict: dict):
     """
