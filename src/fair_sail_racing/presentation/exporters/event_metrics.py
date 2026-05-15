@@ -11,7 +11,7 @@ from jinja2 import Environment, FileSystemLoader, Template
 from ...columns.canonical import Col
 from ...utils import format_time
 from ..series_styler import SeriesStyler
-from ..series_view import SeriesView, build_division_series_views
+from ..series_view import SeriesView
 from .base import Exporter
 from .html_tables import HTML_TABLES, html_provenance
 

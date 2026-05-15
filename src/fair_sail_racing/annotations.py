@@ -109,7 +109,7 @@ class NotesCollector:
         # --------------------------------------------------------------
 
         if fmt == "html":
-            return "<br>".join(f"&bull; {_format_note(n)}" for n in notes)
+            return "<br>\n".join(f"&bull; {_format_note(n)}" for n in notes)
         if fmt == "latex":
             return " \\\\ ".join(f"\\textbullet\\ {n}" for n in notes)
         return "\n".join(f"• {n}" for n in notes)
