@@ -7,14 +7,13 @@ from datetime import date
 from typing import TYPE_CHECKING
 
 import pandas as pd
+from fair_sail_racing.columns import (YARDSTICK_REFERENCE, Col, Confidence,
+                                      GroupTracker, canonical)
+from fair_sail_racing.utils import create_unique_id_index
 from openpyxl import load_workbook
 from openpyxl.comments import Comment
 from openpyxl.utils import get_column_letter
 
-from ...columns.canonical import Col, Confidence, YARDSTICK_REFERENCE
-from ...columns.semantic import canonical
-from ...columns.group import GroupTracker
-from ...utils import create_unique_id_index
 from ..specs.competitors import COMPETITORS
 from ..validation.engine import run_validation
 from ..validation.rules import FixRule, Severity, ValidationRule
@@ -24,7 +23,7 @@ from .base import Sheet
 from .yardsticks import YardsticksSheet
 
 if TYPE_CHECKING:  # prevent circular reference
-    from ...series import Series
+    from fair_sail_racing.series import Series
 
 # ##############################################################
 logger = logging.getLogger(__name__)

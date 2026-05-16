@@ -5,10 +5,14 @@ from pathlib import Path
 
 import pandas as pd
 
-from .analysis.event import EventAnalysis
+from fair_sail_racing.pipeline import (EventAnalysis, RacePlacings,
+                                       SeriesResults, SeriesScorer)
+
 from .annotations import NoteType
 from .columns.canonical import Col
 from .domain.competitors.competitor_data import CompetitorData
+from .domain.handicap.ema_handicap import HandicapModel, ProgressiveEMAHandicap
+from .domain.races.race_results import RaceResults
 from .excel.models.competitors import CompetitorsSheet
 from .excel.models.event import EventSheet
 from .excel.models.handicap_settings import HandicapSettingsSheet
@@ -21,12 +25,7 @@ from .excel.specs.race import RACE
 from .excel.specs.settings import HANDICAP_SETTINGS, SCRATCH_SETTINGS
 from .excel.specs.yardsticks import YARDSTICKS
 from .excel.workbook import ExcelWorkbook
-from .models.ema_handicap import HandicapModel, ProgressiveEMAHandicap
-from .placing.race_placings import RacePlacings
-from .races.race_results import RaceResults
 from .runcontext import RunContext
-from .scoring.series_results import SeriesResults
-from .scoring.series_scorer import SeriesScorer
 from .utils import FleetType
 
 # ##############################################################

@@ -6,11 +6,9 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
-
-from ..columns.canonical import Col
-from ..columns.semantic import SemanticCol, canonical
-from ..placing.code_specs import scoring_codes_selection
-from ..utils import FleetType, order_columns, race_cols_order
+from fair_sail_racing.columns import Col, SemanticCol, canonical
+from fair_sail_racing.pipeline import scoring_codes_selection
+from fair_sail_racing.utils import FleetType, order_columns, race_cols_order
 
 # ##############################################################
 logger = logging.getLogger(__name__)

@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 import pandas as pd
 
 from ...columns.canonical import Col
-from ...utils import SheetError, SheetWarning, issue_table
+from ...utils import SheetError, issue_table
 from .rules import CrossRule, FixRule, Severity, ValidationRule
 
 if TYPE_CHECKING:  # prevent circular reference

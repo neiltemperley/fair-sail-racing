@@ -1,16 +1,14 @@
 import logging
 import sys
 from dataclasses import dataclass
-from typing import Callable, Literal
-from typing import Self
+from typing import Callable, Literal, Self
 
 import numpy as np
 import pandas as pd
-from pprint import pformat
+from fair_sail_racing.utils import FleetType
 
-from ..columns.semantic import SEMANTIC_TO_CANONICAL_COL, SemanticCol
-from ..utils import FleetType
-from .canonical import Col, Grp, ColumnKind
+from .canonical import Col, ColumnKind, Grp
+from .semantic import SEMANTIC_TO_CANONICAL_COL, SemanticCol
 
 # ##############################################################
 logger = logging.getLogger(__name__)

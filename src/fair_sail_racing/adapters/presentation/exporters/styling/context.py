@@ -3,14 +3,13 @@ from __future__ import annotations
 import logging
 import sys
 from dataclasses import dataclass, field
-from pprint import pformat
 from typing import Literal
 
 import pandas as pd
+from fair_sail_racing.columns import ColumnSpec, Grp
 from pandas.io.formats.style import Styler
 
-from ....columns.canonical import ColumnKey, Grp
-from ..html_tables import TABLE_STYLES, ColumnSpec, HtmlTableSpec
+from ..html_tables import TABLE_STYLES, HtmlTableSpec
 
 # ##############################################################
 logger = logging.getLogger(__name__)

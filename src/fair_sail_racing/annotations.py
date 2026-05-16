@@ -5,7 +5,7 @@ from enum import Enum
 # from pprint import pformat
 from typing import Self
 
-from .placing.code_specs import ALL_CODE_SPECS, Code
+from .pipeline.placing.code_specs import ALL_CODE_SPECS, Code
 
 # ##############################################################
 logger = logging.getLogger(__name__)

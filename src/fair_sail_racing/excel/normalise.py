@@ -11,8 +11,8 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+from fair_sail_racing.columns import Col, Confidence, HandicapBlendingBalance
 
-from ..columns.canonical import Col, Confidence, HandicapBlendingBalance
 from ..utils import SheetWarning
 from .specs.base import ColumnSpec
 
@@ -29,7 +29,6 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 TIME_RE = re.compile(r"^\d+:[0-5]\d:[0-5]\d$")
 
 import datetime
-import pandas as pd
 
 
 def classify_time(series: pd.Series) -> pd.Series:
@@ -91,7 +90,7 @@ class Normalise:
                     if col_spec.pattern.fullmatch(raw_clean):
                         rename_map[raw_col] = col  # canonical name
                         if raw_col != col:
-                            logger.debug(f'Column name issue!')
+                            logger.debug('Column name issue!')
                             warnings.warn(SheetWarning(
                                 f"Assuming '{col_spec.name}' is meant by column name '{raw_col}'.",
                                 workbook_name=workbook_name,

@@ -4,10 +4,9 @@ import sys
 from dataclasses import dataclass, field
 
 import pandas as pd
-
-from ..columns.canonical import Col
-from ..utils import FleetType
-from ..annotations import NotesCollector
+from fair_sail_racing.annotations import NotesCollector
+from fair_sail_racing.columns import Col
+from fair_sail_racing.utils import FleetType
 
 # ##############################################################
 logger = logging.getLogger(__name__)

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from ..columns.canonical import Col
+from fair_sail_racing.columns import Col
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -24,12 +24,12 @@ class HandicapModel:
     def assign_blend_factors(self, df_races: pd.DataFrame,
                              n_her_required: int) -> pd.DataFrame:
         raise NotImplementedError(
-            f'Subclasses must implement "assign_blend_factors()"')
+            'Subclasses must implement "assign_blend_factors()"')
 
     def calc_handicap_data(self, df_competitors: pd.DataFrame,
                            df_races: pd.DataFrame):
         raise NotImplementedError(
-            f'Subclasses must implement "calc_handicap_data()"')
+            'Subclasses must implement "calc_handicap_data()"')
 
     def log_performance_to_performance(self, log_performance):
         """Convert log value back to peformance

@@ -326,7 +326,7 @@ def create_unique_id_index(df: pd.DataFrame,
                    error_columns]).assign(Issue="Duplicate sail number!")
         logger.debug("Probable incorrect entries:\n")
         table_str, _ = issue_table(df_errors)
-        raise SheetError(f'Duplicate IDs based on Sail Numbers found!\n'
+        raise SheetError('Duplicate IDs based on Sail Numbers found!\n'
                          "  Please fix and try again.\n" + table_str,
                          workbook_name=workbook_name,
                          sheet_name=sheet_name)

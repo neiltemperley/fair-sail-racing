@@ -3,9 +3,10 @@ import logging
 import re
 import sys
 
-from .base import ColumnSpec, SheetSpec, sample_sheet_one_value_help
+from fair_sail_racing.columns import Col, HandicapBlendingBalance
+
 from ..normalise import Normalise
-from ...columns.canonical import Col, HandicapBlendingBalance
+from .base import ColumnSpec, SheetSpec, sample_sheet_one_value_help
 
 # ##############################################################
 logger = logging.getLogger(__name__)

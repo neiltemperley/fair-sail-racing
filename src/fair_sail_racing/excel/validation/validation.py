@@ -9,16 +9,15 @@ import re
 import sys
 import warnings
 from dataclasses import dataclass
-from datetime import datetime
 from pprint import pformat
 
 import pandas as pd
 
-from ...placing.code_specs import scoring_codes
+from ...pipeline.placing.code_specs import scoring_codes
 from ...columns.canonical import Col
 from ...utils import SheetError, SheetWarning, format_time
 from ..specs.base import ColumnSpec
-from ..validation.rules import ValidationRule, FixRule, Severity, CrossRule
+from ..validation.rules import ValidationRule, Severity
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -204,7 +203,7 @@ class Validator:
             c for c in unmatched_columns if not c.startswith("#")
         ]
         if unmatched_columns:
-            logger.debug(f'Extra column(s) found that are ignored.')
+            logger.debug('Extra column(s) found that are ignored.')
             warnings.warn(
                 SheetWarning(
                     f'Extra column(s) found that are ignored are: {pformat(list(unmatched_columns))}',

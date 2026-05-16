@@ -3,9 +3,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import pandas as pd
-
-from ...series import Series
+from fair_sail_racing.series import Series
 
 # ##############################################################
 logger = logging.getLogger(__name__)

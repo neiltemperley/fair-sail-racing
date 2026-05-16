@@ -5,14 +5,14 @@ from pprint import pformat
 
 import numpy as np
 import pandas as pd
+from fair_sail_racing.columns import (COLUMN_SPECS, TRANSFORMS, Code, Col,
+                                      ColumnRequest, ColumnSpec, Grp, Lvl,
+                                      SemanticCol, canonical,
+                                      resolve_column_spec)
+from fair_sail_racing.pipeline import SCORING_PENALTY_CODES
+from fair_sail_racing.series import Series
+from fair_sail_racing.utils import FleetType, format_time
 
-from ..columns.canonical import Code, Col, Grp, Lvl
-from ..columns.column_spec import (COLUMN_SPECS, TRANSFORMS, ColumnRequest,
-                                   ColumnSpec, resolve_column_spec)
-from ..columns.semantic import SemanticCol, canonical
-from ..placing.code_specs import SCORING_PENALTY_CODES
-from ..series import Series
-from ..utils import FleetType, format_time
 from .exporters.html_tables import HtmlTableSpec, apply_column_kinds
 from .series_styler import SeriesStyler
 
@@ -105,7 +105,7 @@ class SeriesView:
                 new_col = (col_spec.group, np.nan, col)
                 new_cols.append(new_col)
             else:
-                logger.error(f'No column specification found!')
+                logger.error('No column specification found!')
         df.columns = pd.MultiIndex.from_tuples(
             new_cols,
             names=[Lvl.GROUP, Lvl.RACE, Lvl.FIELD],
@@ -421,7 +421,7 @@ class SeriesView:
         # --------------------------------------------------------------
         # Scores
         df_scores = self.df_scores.copy()
-        assert df_scores[Col.ID].is_unique, f'Values in "Col.ID" aren\'t unique!'
+        assert df_scores[Col.ID].is_unique, 'Values in "Col.ID" aren\'t unique!'
         df_scores = df_scores.set_index(Col.ID, drop=False).sort_index()
         df_series_3level = self._convert_to_three_level_dataframe(
             df_scores, series_col_requests)

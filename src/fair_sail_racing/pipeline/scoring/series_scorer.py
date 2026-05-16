@@ -6,14 +6,13 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import pandas as pd
+from fair_sail_racing.columns import Col, SemanticCol, canonical
+from fair_sail_racing.utils import FleetType
 
-from ..columns.canonical import Col
-from ..columns.semantic import SemanticCol, canonical
-from ..utils import FleetType
 from ..scoring.series_results import ProgressiveScoreStep, ScoreResults
 
 if TYPE_CHECKING:
-    from ..series import Series
+    from fair_sail_racing.series import Series
 
 # ##############################################################
 logger = logging.getLogger(__name__)

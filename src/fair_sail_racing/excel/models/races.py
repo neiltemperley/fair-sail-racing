@@ -7,13 +7,14 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+from fair_sail_racing.columns import (UNKNOWN_CLASS, YARDSTICK_REFERENCE, Code,
+                                      Col, canonical)
+from fair_sail_racing.pipeline import (ALL_INPUT_CODE_SPECS, RRS_CODE_SPECS,
+                                       scoring_codes, scoring_codes_selection)
+from fair_sail_racing.utils import (SheetWarning, create_unique_id_index,
+                                    issue_table, order_columns,
+                                    race_cols_order, sail_no_to_ID)
 
-from ...columns.canonical import UNKNOWN_CLASS, YARDSTICK_REFERENCE, Code, Col
-from ...columns.semantic import canonical
-from ...placing.code_specs import (ALL_INPUT_CODE_SPECS, RRS_CODE_SPECS,
-                                   scoring_codes, scoring_codes_selection)
-from ...utils import (SheetWarning, create_unique_id_index, issue_table,
-                      order_columns, race_cols_order, sail_no_to_ID)
 from ..specs.base import ScoringPenaltyRequirement, ValidTimeRequirement
 from ..specs.race import RACE
 from ..validation.engine import (mask_numeric_pre_normalisation,
@@ -137,7 +138,7 @@ class RaceSheet(Sheet):
                 severity=Severity.ERROR,
             ),
             ValidationRule(
-                id=f"INVALID_STRING",
+                id="INVALID_STRING",
                 mask=lambda df:
                 ((df_masks_timedelta[Col.TIME_START_HMS] == "INVALID_STRING") |
                  (df_masks_timedelta[Col.TIME_FINISH_HMS] == "INVALID_STRING"
@@ -331,7 +332,7 @@ class RaceSheet(Sheet):
         # ==============================================================
         rules = [
             ValidationRule(
-                id=f"UNRECOGNISED",
+                id="UNRECOGNISED",
                 mask=lambda df: (df[Col.SCORING_CODE].notna()
                                  & ~df[Col.SCORING_CODE].isin(
                                      scoring_codes(is_RRS_only=False))),

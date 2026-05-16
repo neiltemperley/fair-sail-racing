@@ -5,7 +5,7 @@ import numpy as np
 import numpy.linalg as linalg
 import pandas as pd
 
-from ..columns.canonical import Col
+from fair_sail_racing.columns import Col
 
 # ##############################################################
 logger = logging.getLogger(__name__)

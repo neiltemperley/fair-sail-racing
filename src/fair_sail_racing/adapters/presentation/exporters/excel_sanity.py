@@ -7,8 +7,8 @@ import pandas as pd
 from openpyxl.formatting.rule import FormulaRule
 from openpyxl.styles import Alignment, Font, PatternFill
 
-from ...columns.canonical import Col
-from ...utils import race_cols_order
+from fair_sail_racing.columns import Col
+from fair_sail_racing.utils import race_cols_order
 from .base import Exporter
 
 # ##############################################################
@@ -144,7 +144,7 @@ class ExcelSanityExporter(Exporter):
         if ext == ".xlsx":
             engine = "openpyxl"
         elif ext == ".ods":
-            logger.error(f'Open Office output probably won\'t work!')
+            logger.error('Open Office output probably won\'t work!')
             engine = "odf"
         else:
             raise ValueError(

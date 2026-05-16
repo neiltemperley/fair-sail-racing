@@ -7,6 +7,9 @@
 # authors = [
 #   { name = "Neil Temperley"},
 # ]
+
+
+
 dependencies = [
    "numpy>=2.2.2",
   "pandas>=2.2.3",
@@ -29,6 +32,7 @@ description = ""
 readme = "README.md"
 authors = ["Neil Temperley"]
 packages = [{ include = "fair_sail_racing", from = "src" }]
+
 
 [tool.poetry.scripts]
 FairSailRacing = "fair_sail_racing.cli:app"

@@ -5,16 +5,14 @@ import sys
 from dataclasses import dataclass
 
 import pandas as pd
+from fair_sail_racing.columns import Col, HandicapBlendingBalance, canonical
 
+from ...utils import SheetError
 from ..specs.settings import HANDICAP_SETTINGS
-from ..workbook import ExcelWorkbook
-from .base import Sheet
-from ...utils import SheetError, SheetWarning
-from ...columns.canonical import Col, HandicapBlendingBalance
-from ...columns.semantic import canonical
-from ...columns.canonical import Col
 from ..validation.engine import run_validation
 from ..validation.rules import Severity, ValidationRule
+from ..workbook import ExcelWorkbook
+from .base import Sheet
 
 # ##############################################################
 logger = logging.getLogger(__name__)

@@ -6,13 +6,12 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from ...columns.canonical import Col
+from fair_sail_racing.columns import Col
 from ..specs.yardsticks import YARDSTICKS
-from ..validation.engine import run_cross_validation, run_validation
-from ..validation.rules import CrossRule, FixRule, Severity, ValidationRule
+from ..validation.engine import run_validation
+from ..validation.rules import Severity, ValidationRule
 from ..workbook import ExcelWorkbook
 from .base import Sheet
-from fair_sail_racing.excel.specs import yardsticks
 
 # ##############################################################
 logger = logging.getLogger(__name__)

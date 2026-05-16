@@ -6,13 +6,12 @@ from pathlib import Path
 
 import pandas as pd
 from fair_sail_racing import __distribution_name__
+from fair_sail_racing.annotations import NoteType
+from fair_sail_racing.columns import Col
+from fair_sail_racing.utils import FleetType, format_time
 from jinja2 import Environment, FileSystemLoader, Template
 
-from fair_sail_racing.annotations import NoteType, NotesCollector
-
-from ...columns.canonical import Col
 from ...presentation.series_styler import SeriesStyler
-from ...utils import FleetType, format_time
 from ..series_view import SeriesView, build_division_series_views
 from .base import Exporter
 from .html_tables import HTML_TABLES, html_provenance

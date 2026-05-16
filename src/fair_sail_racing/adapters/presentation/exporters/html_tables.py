@@ -13,12 +13,10 @@ from importlib.metadata import PackageNotFoundError, metadata
 from typing import Mapping, cast
 
 import pandas as pd
-
-from ...annotations import NotesCollector
-from ...columns.canonical import Col  # , ColumnKey, ColumnKind, canonical
-from ...columns.column_spec import ColumnRequest, ColumnSpec, TransformKey
-from ...columns.semantic import SemanticCol, canonical
-from ...utils import FleetType
+from fair_sail_racing.annotations import NotesCollector
+from fair_sail_racing.columns import (Col, ColumnRequest, ColumnSpec,
+                                      SemanticCol, TransformKey, canonical)
+from fair_sail_racing.utils import FleetType
 
 # ##############################################################
 logger = logging.getLogger(__name__)

@@ -4,20 +4,16 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 from fair_sail_racing import __distribution_name__
+from fair_sail_racing.columns import Col
+from fair_sail_racing.utils import format_time
 from jinja2 import Environment, FileSystemLoader, Template
 
 from ..series_styler import SeriesStyler
-
-from ...columns.canonical import Col
-from ...columns.column_spec import COLUMN_SPECS
-from ...series import Series
-from ...utils import FleetType, format_time
+from ..series_view import SeriesView
 from .base import Exporter
-from .html_tables import HTML_TABLES, HtmlTableSpec, html_provenance
-from ..series_view import SeriesView, build_division_series_views
+from .html_tables import HTML_TABLES, html_provenance
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -31,7 +27,7 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 
 @dataclass
-class HTMLFleetMetricsByRaceExporter(Exporter):
+class HTMLFleetMetricsEventExporter(Exporter):
     template_dir: Path = field(
         default_factory=lambda: Path(__file__).parent / "html_templates")
     env: Environment = field(init=False)
@@ -45,8 +41,8 @@ class HTMLFleetMetricsByRaceExporter(Exporter):
         table_key: str,
         is_copy_to_excel: bool = False,
     ) -> Path:
-        """Render series results to HTML and return the output path.
-        :param series:
+        """Render self.series results to HTML and return the output path.
+        :param self.series:
         :param is_copy_to_excel: True then save diagnostic copy of html table.
         :returns: path to output file
         """
@@ -61,16 +57,14 @@ class HTMLFleetMetricsByRaceExporter(Exporter):
                                        table_spec.filename_core, ".html")
         series_view = SeriesView(self.series,
                                  None, None, None, table_spec=table_spec)  # type: ignore yapf: disable
-
-        series_styler: SeriesStyler = series_view.fleet_metrics_by_race(
+        series_styler: SeriesStyler = series_view.fleet_metrics_event(
             table_spec=table_spec)
-        df_display = series_styler.df
-        styler = series_styler.fleet_metrics_by_race(
-            table_attributes='class="fleet-metrics-by-race"')
+        styler = series_styler.fleet_metrics_event(
+            table_attributes='class="fleet-metrics-event"')
         html_table = styler.to_html(caption="Fleet Metrics")
         # ==============================================================
         if is_copy_to_excel:
-            df_display = df_display.copy()  # don't trash styler.
+            df_display = series_styler.df
             path_temp: Path = self._path(f"{filename}")
             tmp_path = path_temp.with_name(f"z{path_temp.stem}-tmp.xlsx")
             # df_display = df_display.astype(object).fillna("")
@@ -79,7 +73,7 @@ class HTMLFleetMetricsByRaceExporter(Exporter):
             df_display = df_display.map(format_time)
             series_styler.df = df_display
             styler = series_styler.fleet_metrics_by_race(
-                table_attributes='class="fleet-metrics-by-race"')
+                table_attributes='class="fleet-metrics-event"')
             styler.to_excel(tmp_path, engine="openpyxl")
             logger.debug(f'"{tmp_path}" created!')
         # ==============================================================

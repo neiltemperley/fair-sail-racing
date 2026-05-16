@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-import pandas as pd
 
 #from ..utils import FleetType
 from .result import ScoreResults
