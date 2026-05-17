@@ -8,10 +8,10 @@ from enum import Enum, auto
 from pprint import pformat
 from typing import TYPE_CHECKING, Callable, Optional, Pattern, Sequence
 
-from fair_sail_racing.columns import GroupType
+from fair_sail_racing.schema import GroupType
 
 if TYPE_CHECKING:  # prevent circular reference
-    from fair_sail_racing.columns import Col, GroupType
+    from fair_sail_racing.schema import Col, GroupType
 
 # ##############################################################
 logger = logging.getLogger(__name__)

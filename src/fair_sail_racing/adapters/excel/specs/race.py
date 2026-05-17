@@ -1,7 +1,7 @@
 """Schema Only for one a Race sheet of "Race 1", "Race 2" etc."""
 import re
 
-from fair_sail_racing.columns import Col
+from fair_sail_racing.schema import Col
 from fair_sail_racing.pipeline.placing.code_specs import (
     RRS_CODE_SPECS, SCORING_PENALTY_CODES, USER_CODE_SPECS, scoring_codes,
     scoring_codes_short_help)

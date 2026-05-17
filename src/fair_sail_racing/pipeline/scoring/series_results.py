@@ -4,7 +4,7 @@ import sys
 from dataclasses import dataclass, field
 
 import pandas as pd
-from fair_sail_racing.columns import Col
+from fair_sail_racing.schema import Col
 from fair_sail_racing.utils import FleetType
 
 from ..analysis.analysis_results import AnalysisResults

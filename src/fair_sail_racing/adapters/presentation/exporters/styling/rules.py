@@ -7,10 +7,9 @@ import sys
 from typing import Callable, Hashable, Optional
 
 import pandas as pd
-from fair_sail_racing.columns import (COLUMN_SPECS, Col, ColumnSpec, Grp, Lvl,
-                                      SemanticCol, canonical,
-                                      resolve_column_spec,
-                                      resolve_semantic_col)
+from fair_sail_racing.schema import (COLUMN_SPECS, Col, ColumnSpec, Grp, Lvl,
+                                     SemanticCol, canonical,
+                                     resolve_column_spec, resolve_semantic_col)
 
 from .context import StylerContext
 

@@ -12,8 +12,8 @@ from dataclasses import dataclass
 from pprint import pformat
 
 import pandas as pd
-from fair_sail_racing.columns import Col
 from fair_sail_racing.pipeline import scoring_codes
+from fair_sail_racing.schema import Col
 from fair_sail_racing.utils import SheetError, SheetWarning, format_time
 
 from ..specs.base import ColumnSpec

@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import pandas as pd
-from fair_sail_racing.columns import ColumnSpec, Grp
+from fair_sail_racing.schema import ColumnSpec, Grp
 from pandas.io.formats.style import Styler
 
 from .exporters.styling.context import StylerContext

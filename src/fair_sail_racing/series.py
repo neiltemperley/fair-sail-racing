@@ -10,7 +10,7 @@ from fair_sail_racing.adapters.excel import (
     CompetitorsSheet, EventSheet, ExcelWorkbook, HandicapSettingsSheet,
     RaceSheets, ScratchSettingsSheet, YardsticksSheet)
 from fair_sail_racing.annotations import NoteType
-from fair_sail_racing.columns import Col
+from fair_sail_racing.schema import Col
 from fair_sail_racing.domain import (CompetitorData, HandicapModel,
                                      ProgressiveEMAHandicap, RaceResults)
 from fair_sail_racing.domain.races.race_results import RacesData

@@ -4,7 +4,7 @@ from __future__ import annotations
 from fair_sail_racing.adapters.excel.specs.base import (
     CodeSpec, ScoringPenaltyRequirement, ValidTimeRequirement)
 
-from fair_sail_racing.columns import Code
+from fair_sail_racing.schema import Code
 
 from .score_code_scoring import (score_handicap_establishment_race,
                                  score_max_points, score_not_registered)

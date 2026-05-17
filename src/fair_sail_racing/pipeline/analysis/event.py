@@ -4,7 +4,7 @@ from dataclasses import dataclass  # , field
 
 import numpy as np
 import pandas as pd
-from fair_sail_racing.columns import Col
+from fair_sail_racing.schema import Col
 from fair_sail_racing.domain.handicap.performance_fit import (
     calc_race_competitor_characteristics, linear_fit_race_performances)
 

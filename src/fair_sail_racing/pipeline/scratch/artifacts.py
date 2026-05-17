@@ -4,7 +4,7 @@ import logging
 import sys
 
 import pandas as pd
-from fair_sail_racing.columns import Col
+from fair_sail_racing.schema import Col
 from fair_sail_racing.domain.competitors.competitor_data import CompetitorData
 from fair_sail_racing.utils import FleetType
 

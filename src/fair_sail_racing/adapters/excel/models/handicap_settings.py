@@ -5,7 +5,7 @@ import sys
 from dataclasses import dataclass
 
 import pandas as pd
-from fair_sail_racing.columns import Col, HandicapBlendingBalance, canonical
+from fair_sail_racing.schema import Col, HandicapBlendingBalance, canonical
 from fair_sail_racing.utils import SheetError
 
 from ..specs.settings import HANDICAP_SETTINGS

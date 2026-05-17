@@ -13,8 +13,8 @@ from typing import Mapping, cast
 
 import pandas as pd
 from fair_sail_racing.annotations import NotesCollector
-from fair_sail_racing.columns import (Col, ColumnRequest, ColumnSpec,
-                                      SemanticCol, TransformKey, canonical)
+from fair_sail_racing.schema import (Col, ColumnRequest, ColumnSpec,
+                                     SemanticCol, TransformKey, canonical)
 from fair_sail_racing.utils import FleetType
 
 # ##############################################################

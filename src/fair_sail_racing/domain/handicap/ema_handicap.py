@@ -5,8 +5,8 @@ from typing import ClassVar
 
 import numpy as np
 import pandas as pd
-from fair_sail_racing.columns import (BlendFactorConfidenceKey, Col,
-                                      HandicapBlendingBalance)
+from fair_sail_racing.schema import (BlendFactorConfidenceKey, Col,
+                                     HandicapBlendingBalance)
 from scipy.stats import hmean
 
 from .base_handicap import HandicapModel

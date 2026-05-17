@@ -7,7 +7,7 @@ import pandas as pd
 from openpyxl.formatting.rule import FormulaRule
 from openpyxl.styles import Alignment, Font, PatternFill
 
-from fair_sail_racing.columns import Col
+from fair_sail_racing.schema import Col
 from fair_sail_racing.utils import race_cols_order
 from .base import Exporter
 
@@ -226,7 +226,7 @@ class ExcelSanityExporter(Exporter):
                         "cols": [Col.YARDSTICK, Col.RANK_RACE_HANDICAP, Col.RANK_RACE_SCRATCH,]
                         },
                 "dp1": {"fmt": "0.0",
-                        "cols": [Col.TIME_ELAPSED, Col.TIME_YARDSTICK, Col.TIME_HANDICAP,
+                        "cols": [Col.TIME_ELAPSED, Col.TIME_YARDSTICK, Col.TIME_YARDSTICK_REDRESS, Col.TIME_HANDICAP,
                                  Col.TIME_HANDICAP_HARMONIC_MEAN,
                                  Col.POINTS_RACE_HANDICAP, Col.POINTS_RACE_SCRATCH,
                                  Col.POINTS_RACE_HANDICAP_ADJUSTED, Col.POINTS_RACE_SCRATCH_ADJUSTED,

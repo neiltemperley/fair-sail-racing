@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 import pandas as pd
-from fair_sail_racing.columns import ColumnSpec, Grp
+from fair_sail_racing.schema import ColumnSpec, Grp
 from pandas.io.formats.style import Styler
 
 from ..html_tables import TABLE_STYLES, HtmlTableSpec

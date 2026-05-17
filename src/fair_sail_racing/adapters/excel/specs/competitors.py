@@ -1,7 +1,7 @@
 """Schema Only"""
 import re
 
-from fair_sail_racing.columns import Col, GroupType
+from fair_sail_racing.schema import Col, GroupType
 
 from ..normalise import Normalise
 from .base import ColumnSpec  # , sample_sheet_one_value_help

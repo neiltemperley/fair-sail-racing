@@ -9,7 +9,7 @@ from enum import StrEnum
 import pandas as pd
 from tabulate import tabulate
 
-from fair_sail_racing.columns import Col
+from fair_sail_racing.schema import Col
 
 # ##############################################################
 logger = logging.getLogger(__name__)

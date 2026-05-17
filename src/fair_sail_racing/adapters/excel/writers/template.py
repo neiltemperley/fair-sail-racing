@@ -8,7 +8,7 @@ from openpyxl.comments import Comment
 from openpyxl.styles import Alignment, Font
 from openpyxl.worksheet.worksheet import Worksheet
 
-from fair_sail_racing.columns import Col
+from fair_sail_racing.schema import Col
 from ..specs.base import SheetSpec
 
 # ##############################################################

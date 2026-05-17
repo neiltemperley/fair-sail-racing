@@ -7,8 +7,8 @@ from datetime import date
 from typing import TYPE_CHECKING
 
 import pandas as pd
-from fair_sail_racing.columns import (YARDSTICK_REFERENCE, Col, Confidence,
-                                      GroupTracker, canonical)
+from fair_sail_racing.schema import (YARDSTICK_REFERENCE, Col, Confidence,
+                                     GroupTracker, canonical)
 from fair_sail_racing.utils import create_unique_id_index
 from openpyxl import load_workbook
 from openpyxl.comments import Comment

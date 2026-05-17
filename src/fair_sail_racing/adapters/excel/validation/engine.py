@@ -3,7 +3,7 @@ import sys
 from typing import TYPE_CHECKING
 
 import pandas as pd
-from fair_sail_racing.columns import Col
+from fair_sail_racing.schema import Col
 from fair_sail_racing.utils import SheetError, issue_table
 
 from .rules import CrossRule, FixRule, Severity, ValidationRule

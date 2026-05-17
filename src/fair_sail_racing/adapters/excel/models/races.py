@@ -7,8 +7,8 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
-from fair_sail_racing.columns import (UNKNOWN_CLASS, YARDSTICK_REFERENCE, Code,
-                                      Col, canonical)
+from fair_sail_racing.schema import (UNKNOWN_CLASS, YARDSTICK_REFERENCE, Code,
+                                     Col, canonical)
 from fair_sail_racing.pipeline import (ALL_INPUT_CODE_SPECS, RRS_CODE_SPECS,
                                        scoring_codes, scoring_codes_selection)
 from fair_sail_racing.utils import (SheetWarning, create_unique_id_index,

@@ -1,7 +1,7 @@
 """Schema Only"""
 import re
 
-from fair_sail_racing.columns import Col
+from fair_sail_racing.schema import Col
 
 from .base import ColumnSpec, SheetSpec
 

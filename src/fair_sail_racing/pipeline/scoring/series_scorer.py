@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import pandas as pd
-from fair_sail_racing.columns import Col, SemanticCol, canonical
+from fair_sail_racing.schema import Col, SemanticCol, canonical
 from fair_sail_racing.utils import FleetType
 
 from ..scoring.series_results import ProgressiveScoreStep, ScoreResults

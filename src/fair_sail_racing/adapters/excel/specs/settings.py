@@ -3,7 +3,7 @@ import logging
 import re
 import sys
 
-from fair_sail_racing.columns import Col, HandicapBlendingBalance
+from fair_sail_racing.schema import Col, HandicapBlendingBalance
 
 from ..normalise import Normalise
 from .base import ColumnSpec, SheetSpec, sample_sheet_one_value_help

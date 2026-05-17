@@ -5,7 +5,7 @@ import sys
 from dataclasses import dataclass
 
 import pandas as pd
-from fair_sail_racing.columns import Col
+from fair_sail_racing.schema import Col
 from fair_sail_racing.utils import FleetType
 
 # ##############################################################
@@ -52,6 +52,9 @@ class CompetitorData:
         Factory method to create a CompetitorData instance from a validated df_competitors.
         Handles any number of 'Division: XXX' columns.
         """
+        logger.warning(
+            'FIXME: This code works independently of the GroupSpec mechanism.')
+
         # Ensure teams column exists
         if Col.TEAM not in df_competitors.columns:
             df_competitors[Col.TEAM] = pd.NA
@@ -145,6 +148,7 @@ class CompetitorData:
                Col.REGISTERED,
                Col.FLEET,
                Col.TIME_YARDSTICK,
+               Col.TIME_YARDSTICK_REDRESS,
                Col.TIME_HANDICAP,
                Col.VALID,
                Col.NOMINAL_HER,

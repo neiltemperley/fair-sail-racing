@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from fair_sail_racing.columns import Col
+from fair_sail_racing.schema import Col
 from ..specs.event import EVENT
 from ..validation.engine import run_validation
 from ..validation.rules import Severity, ValidationRule
