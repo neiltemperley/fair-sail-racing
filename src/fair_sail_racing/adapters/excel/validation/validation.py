@@ -12,12 +12,12 @@ from dataclasses import dataclass
 from pprint import pformat
 
 import pandas as pd
+from fair_sail_racing.columns import Col
+from fair_sail_racing.pipeline import scoring_codes
+from fair_sail_racing.utils import SheetError, SheetWarning, format_time
 
-from ...pipeline.placing.code_specs import scoring_codes
-from ...columns.canonical import Col
-from ...utils import SheetError, SheetWarning, format_time
 from ..specs.base import ColumnSpec
-from ..validation.rules import ValidationRule, Severity
+from ..validation.rules import Severity, ValidationRule
 
 # ##############################################################
 logger = logging.getLogger(__name__)

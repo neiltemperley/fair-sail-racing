@@ -8,11 +8,10 @@ from enum import Enum, auto
 from pprint import pformat
 from typing import TYPE_CHECKING, Callable, Optional, Pattern, Sequence
 
-from ...columns.group_spec import GroupType
+from fair_sail_racing.columns import GroupType
 
 if TYPE_CHECKING:  # prevent circular reference
-    from ...columns.canonical import Col
-    from ...columns.group_spec import GroupType
+    from fair_sail_racing.columns import Col, GroupType
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -22,7 +21,6 @@ formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
-
 # ##############################################################
 
 sample_sheet_one_value_help = "One value only (in sheet row 2):\n"

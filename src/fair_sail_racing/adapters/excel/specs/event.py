@@ -2,7 +2,7 @@
 import re
 
 from .base import ColumnSpec, SheetSpec, sample_sheet_one_value_help
-from ...columns.canonical import Col
+from fair_sail_racing.columns import Col
 
 # ##############################################################
 

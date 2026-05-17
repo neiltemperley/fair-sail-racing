@@ -18,17 +18,14 @@ from pathlib import Path
 import pandas as pd
 from cyclopts import App
 
+from fair_sail_racing.adapters.excel import (COMPETITORS, EVENT,
+                                             HANDICAP_SETTINGS, RACE,
+                                             SCRATCH_SETTINGS, YARDSTICKS,
+                                             CompetitorsSheet,
+                                             WorkbookTemplateWriter)
 from fair_sail_racing.adapters.presentation import (ExporterKind, Tbl,
                                                     get_exporter)
 from fair_sail_racing.columns import COLUMN_SPECS, check_duplicates
-from fair_sail_racing.excel.models.competitors import CompetitorsSheet
-from fair_sail_racing.excel.specs.competitors import COMPETITORS
-from fair_sail_racing.excel.specs.event import EVENT
-from fair_sail_racing.excel.specs.race import RACE
-from fair_sail_racing.excel.specs.settings import (HANDICAP_SETTINGS,
-                                                   SCRATCH_SETTINGS)
-from fair_sail_racing.excel.specs.yardsticks import YARDSTICKS
-from fair_sail_racing.excel.writers.template import WorkbookTemplateWriter
 from fair_sail_racing.runcontext import RunContext  # config info
 from fair_sail_racing.series import Series
 from fair_sail_racing.utils import simple_showwarning

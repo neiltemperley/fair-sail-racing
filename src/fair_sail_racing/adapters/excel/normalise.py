@@ -12,8 +12,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from fair_sail_racing.columns import Col, Confidence, HandicapBlendingBalance
+from fair_sail_racing.utils import SheetWarning
 
-from ..utils import SheetWarning
 from .specs.base import ColumnSpec
 
 # ##############################################################

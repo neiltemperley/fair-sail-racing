@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pandas as pd
 from fair_sail_racing import __distribution_name__
+from fair_sail_racing.utils import format_time
 from jinja2 import Environment, FileSystemLoader, Template
 
-from ....utils import format_time
 from ..series_styler import SeriesStyler
 from ..series_view import SeriesView
 from .base import Exporter

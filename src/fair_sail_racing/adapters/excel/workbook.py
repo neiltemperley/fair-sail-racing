@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from ..utils import WorkBookError, WorkBookWarning
+from fair_sail_racing.utils import WorkBookError, WorkBookWarning
 from .specs.base import SheetSpec
 
 # ##############################################################

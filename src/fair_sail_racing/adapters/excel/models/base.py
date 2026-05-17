@@ -5,7 +5,7 @@ from functools import partial
 
 import pandas as pd
 
-from ...utils import SheetError
+from fair_sail_racing.utils import SheetError
 from ..normalise import Normalise
 from ..specs.base import SheetSpec
 from ..validation.validation import Validator

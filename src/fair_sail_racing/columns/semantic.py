@@ -1,8 +1,9 @@
 """Column names that depend on FleetType"""
-from ..utils import FleetType
-from .canonical import Col
-
 from enum import Enum, auto
+
+from fair_sail_racing.utils import FleetType
+
+from .canonical import Col
 
 
 # These have Handicap versions and Scratch versions:

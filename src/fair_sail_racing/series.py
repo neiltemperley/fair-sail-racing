@@ -5,28 +5,20 @@ from pathlib import Path
 
 import pandas as pd
 
+from fair_sail_racing.adapters.excel import (
+    COMPETITORS, EVENT, HANDICAP_SETTINGS, RACE, SCRATCH_SETTINGS, YARDSTICKS,
+    CompetitorsSheet, EventSheet, ExcelWorkbook, HandicapSettingsSheet,
+    RaceSheets, ScratchSettingsSheet, YardsticksSheet)
+from fair_sail_racing.annotations import NoteType
+from fair_sail_racing.columns import Col
+from fair_sail_racing.domain import (CompetitorData, HandicapModel,
+                                     ProgressiveEMAHandicap, RaceResults)
 from fair_sail_racing.pipeline import (EventAnalysis, RacePlacings,
                                        SeriesResults, SeriesScorer)
+from fair_sail_racing.runcontext import RunContext
+from fair_sail_racing.utils import FleetType
 
-from .annotations import NoteType
-from .columns.canonical import Col
-from .domain.competitors.competitor_data import CompetitorData
-from .domain.handicap.ema_handicap import HandicapModel, ProgressiveEMAHandicap
-from .domain.races.race_results import RaceResults
-from .excel.models.competitors import CompetitorsSheet
-from .excel.models.event import EventSheet
-from .excel.models.handicap_settings import HandicapSettingsSheet
-from .excel.models.races import RaceSheets
-from .excel.models.scratch_settings import ScratchSettingsSheet
-from .excel.models.yardsticks import YardsticksSheet
-from .excel.specs.competitors import COMPETITORS
-from .excel.specs.event import EVENT
-from .excel.specs.race import RACE
-from .excel.specs.settings import HANDICAP_SETTINGS, SCRATCH_SETTINGS
-from .excel.specs.yardsticks import YARDSTICKS
-from .excel.workbook import ExcelWorkbook
-from .runcontext import RunContext
-from .utils import FleetType
+from fair_sail_racing.pipeline.scratch.artifacts import RaceInput, ScratchAnalysisReady, ScratchPlaced, ScratchPlacingReady
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -119,6 +111,15 @@ class Series:
         # self.df_table_series: see property
         # --------------------------------------------------------------
         return
+
+    def test_chain(self):
+        # ri = RaceInput(self._race_results.scratch._df_raw,
+        #                           fleet=FleetType.SCRATCH)
+        competitor_data = CompetitorData.from_dataframe(
+            self.competitors.df_validated)
+        sar = ScratchAnalysisReady.from_raw(self._race_results.scratch._df_raw)
+        spr = ScratchPlacingReady.from_analysis_ready(sar.df, competitor_data)
+        sp = ScratchPlaced.from_placing_ready(spr.df)
 
     def _raw_to_analysis(
         self,

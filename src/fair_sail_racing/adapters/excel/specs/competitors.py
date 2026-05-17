@@ -1,13 +1,11 @@
 """Schema Only"""
 import re
 
-from ...columns.canonical import Col
-from ...columns.group_spec import GroupType
+from fair_sail_racing.columns import Col, GroupType
+
 from ..normalise import Normalise
-from .base import (
-    ColumnSpec,  # , sample_sheet_one_value_help
-    GroupColumnSpec,
-    SheetSpec)
+from .base import ColumnSpec  # , sample_sheet_one_value_help
+from .base import GroupColumnSpec, SheetSpec
 
 # ##############################################################
 

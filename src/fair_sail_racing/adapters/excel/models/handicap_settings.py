@@ -6,8 +6,8 @@ from dataclasses import dataclass
 
 import pandas as pd
 from fair_sail_racing.columns import Col, HandicapBlendingBalance, canonical
+from fair_sail_racing.utils import SheetError
 
-from ...utils import SheetError
 from ..specs.settings import HANDICAP_SETTINGS
 from ..validation.engine import run_validation
 from ..validation.rules import Severity, ValidationRule
