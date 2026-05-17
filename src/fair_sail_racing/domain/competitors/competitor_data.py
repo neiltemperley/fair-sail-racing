@@ -81,9 +81,9 @@ class CompetitorData:
         ) # yapf: disable
 
 
-        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df_division_counts \t= \n{df_division_counts}')
-            logger.debug(f'df_competitors \t= \n{df_competitors}')
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_division_counts \t= \n{df_division_counts}')
+        #     logger.debug(f'df_competitors \t= \n{df_competitors}')
 
         return cls(df=df_competitors, df_division_counts=df_division_counts)
 

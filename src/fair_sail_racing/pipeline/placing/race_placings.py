@@ -40,8 +40,8 @@ class RacePlacings:
 
     @staticmethod
     def calc_redress_yardstick_time(
-        df_scratch: pd.DataFrame,
-        df_handicap: pd.DataFrame,
+        df_scratch_scoring: pd.DataFrame,
+        df_handicap_base: pd.DataFrame,
     ) -> pd.DataFrame:
         """
         A Redress RDG (``Col.SCORING_PENALTY_OR_REDRESS`` < 0) means a boat finished with a larger elapsed time
@@ -57,39 +57,50 @@ class RacePlacings:
         We can only run this method AFTER the scratch placing step, then we can do the handicap calculation.
 
         This method is stable at fleet boundaries and vectorised.
+        :param df_scratch_scoring: has all placing results.
+        :param df_handicap_placing: No Placing data.  Ready for placing calcs. 
         """
-        df_scratch = df_scratch.copy()
-        df_handicap = df_handicap.copy()
+        df_scratch_scoring = df_scratch_scoring.copy()
+        df_handicap_base = df_handicap_base.copy()
+
+        # Multi-index compatible with
+        df_scratch_scoring = df_scratch_scoring.set_index(
+            [Col.RACE_NO, Col.ID])
+
         penalty_col = Col.SCORING_PENALTY_OR_REDRESS
         points_col = Col.POINTS_RACE_SCRATCH  # not adjusted!
         time_col = Col.TIME_YARDSTICK
         # --------------------------------------------------------------
+        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df_scratch_scoring \t= \n{df_scratch_scoring}') # yapf: disable
+            logger.debug(f'df_handicap_placing \t= \n{df_handicap_base}') # yapf: disable
 
         # Ensure output column exists:
         # df_handicap[Col.TIME_YARDSTICK_REDRESS] = df_handicap[
         #     Col.TIME_YARDSTICK]
 
         # Reference curve:
-        df_ref = df_scratch.sort_values(points_col)
+        df_ref = df_scratch_scoring.sort_values(points_col)
 
         x_ref = df_ref[points_col].to_numpy(float)
         t_ref = df_ref[time_col].to_numpy(float)
 
         # Initialise:
-        df_scratch[Col.TIME_YARDSTICK_REDRESS] = df_scratch[Col.TIME_YARDSTICK]
+        df_scratch_scoring[Col.TIME_YARDSTICK_REDRESS] = df_scratch_scoring[
+            Col.TIME_YARDSTICK]
 
         # ---- reference curve (yardstick) ----
-        df_ref = df_scratch.sort_values(points_col)
+        df_ref = df_scratch_scoring.sort_values(points_col)
 
         x_ref = df_ref[points_col].to_numpy(float)
         t_ref = df_ref[time_col].to_numpy(float)
 
         # ---- RDG mask ----
-        mask = df_scratch[penalty_col] < 0
+        mask = df_scratch_scoring[penalty_col] < 0
         # if not mask.any():
         #     return df_handicap
 
-        x = df_scratch.loc[mask, points_col].to_numpy(float)
+        x = df_scratch_scoring.loc[mask, points_col].to_numpy(float)
 
         # CLAMP (important for scoring stability)
         x = np.clip(x, x_ref[0], x_ref[-1])
@@ -109,13 +120,16 @@ class RacePlacings:
         slope = (x - x0) / denom
         time_yardstick_corrected = t0 + slope * (t1 - t0)
 
-        df_scratch.loc[mask,
-                       Col.TIME_YARDSTICK_REDRESS] = time_yardstick_corrected
+        df_scratch_scoring.loc[
+            mask, Col.TIME_YARDSTICK_REDRESS] = time_yardstick_corrected
 
-        df_handicap = df_handicap.join(df_scratch[Col.TIME_YARDSTICK_REDRESS],
-                                       how="left")
+        df_handicap_base = df_handicap_base.join(
+            df_scratch_scoring[Col.TIME_YARDSTICK_REDRESS], how="left")
 
-        return df_scratch, df_handicap
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_scratch_scoring \t= \n{df_scratch_scoring}') # yapf: disable
+        #     logger.debug(f'df_handicap_placing \t= \n{df_handicap_base}') # yapf: disable
+        return df_handicap_base
 
     @classmethod
     def _compute_race_points_adjustment(

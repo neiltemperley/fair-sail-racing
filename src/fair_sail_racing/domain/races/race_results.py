@@ -26,7 +26,7 @@ class RacesData:
     """
     # 1. Validated Note: normally access via RaceResults:
     # Multi-Index (Col.RACE_NO, Col.ID) x (Pandas Default)
-    _df_raw: pd.DataFrame = None  # type: ignore
+    df_base: pd.DataFrame = None  # type: ignore
 
     # 2. Minimal time data, ready for analysis or to add divisions:
     # Multi-Index (Col.RACE_NO, Col.ID) x (Pandas Default)
@@ -69,7 +69,7 @@ class RacesData:
         """
         if self._frozen:
             raise RuntimeError("Cannot modify frozen RacesData!")
-        if self._df_raw is None:
+        if self.df_base is None:
             raise ValueError(
                 "Cannot add divisions and set df_core without raw data!")
         self.df_analysis = df.copy()
@@ -124,55 +124,22 @@ class RacesData:
 @dataclass
 class RaceResults:
     """
-    Data for scratch and handicap
+    Pipeline data for scratch and handicap racing results.
     """
-    # Validated input race data common to scratch and handicap (mininal derived data):
-    df_raw: pd.DataFrame  # MultiIndex level (Col.RACES_NO, Col.ID) x (Pandas Default)
-    scratch: RacesData = field(init=False)
-    handicap: RacesData = field(init=False)
+    scratch: RacesData
+    # Computed later from scratch results.
+    handicap: RacesData = None  # type: ignore
+    # Shared notes.
+    notes: NotesCollector = field(default_factory=NotesCollector)
 
-    # For notes common to scratch and handicap.
-    # notes: NotesCollector = field(init=False)
+    @classmethod
+    def from_scratch_df_base(cls, df_base: pd.DataFrame) -> "RaceResults":
+        return cls(scratch=RacesData(df_base=df_base), )
 
-    def __post_init__(self):
-        # Ready for filling:
-        self.scratch = RacesData(_df_raw=self.df_raw)
-        self.handicap = RacesData(_df_raw=self.df_raw)
-        self.notes = NotesCollector()
-
-    @property
-    def df_pre_post_series_handicaps_DEPRECATED(self) -> pd.DataFrame:
-        """Return a Series of the HANDICAP_POST_RACE for the last race.
-
-        :returns: DataFrame of post series handicaps.
-
-        """
-        first_race_no = self.handicap.df_analysis.index.get_level_values(
-            Col.RACE_NO).min()
-        last_race_no = self.handicap.df_analysis.index.get_level_values(
-            Col.RACE_NO).max()
-
-        df_pre = self.handicap.df_analysis.xs(
-            first_race_no, level=Col.RACE_NO)[[Col.HANDICAP_PRE_RACE]]
-        df_post = self.handicap.df_analysis.xs(
-            last_race_no, level=Col.RACE_NO)[[Col.HANDICAP_POST_RACE]]
-
-        df = df_pre.join(df_post)
-
-        df = df.rename(
-            columns={
-                Col.HANDICAP_PRE_RACE: Col.HANDICAP_PRE_SERIES,
-                Col.HANDICAP_POST_RACE: Col.HANDICAP_POST_SERIES,
-            })
-
-        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df \t= \n{df}') # yapf: disable
-        return df
-
-    # ##############################################################
-    # COMMENT WHEN NOT NEEDED!
     def __setattr__(self, name, value):
-        """Comment out when not needed.
+        """
+        ##############################################################
+        COMMENT OUT WHEN NOT NEEDED!
         :param name: Attribute name
         :param value: 
         :returns: 

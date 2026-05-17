@@ -300,8 +300,8 @@ class SeriesView:
         """
         if request.col in df:
             return df[request.col]
-        if request.col in self.series.race_results.df_raw.columns:
-            return self.series.race_results.df_raw[request.col]
+        if request.col in self.series.race_results.scratch.df_base.columns:
+            return self.series.race_results.scratch.df_base[request.col]
         if fleet is FleetType.HANDICAP:
             if request.col in self.series.race_results.handicap.df_analysis.columns:
                 return self.series.race_results.handicap.df_analysis[request.col]

@@ -249,12 +249,12 @@ class ProgressiveEMAHandicap(HandicapModel):
             mask_valid = df_race[Col.VALID]
             mask_invalid = ~mask_valid
             # Pre-extract columns:
-            # elapsed = df_race[Col.TIME_ELAPSED]
-            yardstick_elapsed = df_race[Col.TIME_YARDSTICK]
+            # Has any redress time correction:
+            yardstick_elapsed_redress = df_race[Col.TIME_YARDSTICK_REDRESS]
             pre_race_handicap = df_race[Col.HANDICAP_PRE_RACE]
 
             # Corrected elapsed time:
-            time_handicap = (yardstick_elapsed * pre_race_handicap).where(mask_valid)
+            time_handicap = (yardstick_elapsed_redress * pre_race_handicap).where(mask_valid)
 
             # Harmonic mean
             # Note:dropna() not needed because valid covers it....
@@ -263,7 +263,7 @@ class ProgressiveEMAHandicap(HandicapModel):
             time_harmonic_mean = hmean(time_handicap_valid) if not time_handicap_valid.empty else np.nan
             time_harmonic_mean_series = pd.Series(time_harmonic_mean, index=df_race.index)
 
-            race_performance = (time_harmonic_mean / yardstick_elapsed).where(mask_valid)
+            race_performance = (time_harmonic_mean / yardstick_elapsed_redress).where(mask_valid)
             handicap_performance = (time_harmonic_mean / time_handicap).where(mask_valid)
 
             # Blend
@@ -319,51 +319,3 @@ class ProgressiveEMAHandicap(HandicapModel):
         #     logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
 
         return df_races
-
-    # def calc_performance_data_DEVELOPMENTA(self, df_competitors: pd.DataFrame,
-    #                        df_races: pd.DataFrame):
-    #     """Calcs each boat's handicap results and new handicaps.
-    #     The Col.RACE_NO index must be an integer 1..NoOfRaces.
-    #     :param df_competitors:
-    #     :param df_races: Multi-index [ RACE_NO, ID]
-
-    #     """
-    #     # --------------------------------------------------------------
-
-    #     df_races = df_races.copy()
-    #     df_races[Col.PERFORMANCE_RACE_SCRATCH_LOG] = np.log(df_races[Col.PERFORMANCE_RACE_SCRATCH])
-
-    #     # --- Capability regression (vectorized) ---
-    #     P = df_races[Col.PERFORMANCE_RACE_SCRATCH_LOG]
-    #     n = P.shape[0]
-    #     x = np.arange(n)
-    #     X = np.vstack([np.ones(n), x]).T
-
-    #     beta, *_ = np.linalg.lstsq(X, P, rcond=None)
-    #     intercept = beta[0]        # baseline capability a_j
-    #     slope = beta[1]            # improvement rate b_j
-
-    #     # --- Residuals (variation about capability line) ---
-    #     P_fit = X @ beta
-    #     residuals = P - P_fit
-
-    #     # --- Variance decomposition ---
-    #     residual_var = residuals.var(axis=0)
-
-    #     luck_var = residual_var.min()         # fleet luck σ_L²
-    #     risk_var = residual_var - luck_var    # tactical variance
-    #     risk_var = np.clip(risk_var, 0, None)
-
-    #     risk = np.sqrt(risk_var)
-    #     # --- Results ---
-    #     df_results = pd.DataFrame({
-    #         "capability": intercept,
-    #         "improvement": slope,
-    #         "variance": residual_var,
-    #         "risk": risk
-    #     }, index=df_races.columns)
-
-    #     logger.debug(f'Fleet luck std: \t= \n{np.sqrt(luck_var)}')
-    #     with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #         logger.debug(f'df_results \t= \n{df_results}')
-    #     return
