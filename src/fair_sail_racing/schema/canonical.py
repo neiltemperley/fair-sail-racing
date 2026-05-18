@@ -193,7 +193,7 @@ class Col(StrEnum):
     EVENT_TITLE = "Event Title"
     EVENT_VENUE = "Venue"
     HANDICAP_BLENDING_BALANCE = "Handicap Blending Balance"
-    HANDICAP_ESTABLISHMENT_RACE = "Handicap Establishment Race"
+    HANDICAP_ESTABLISHMENT_RACES = "Handicap Establishment Races"
     HELM = "Skipper"
     RACE_NAME = "Race Name"  # e.g. MT1. Usually an abbreviation.
     REGISTERED = "Registered"

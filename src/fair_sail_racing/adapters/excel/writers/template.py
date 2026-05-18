@@ -9,6 +9,7 @@ from openpyxl.styles import Alignment, Font
 from openpyxl.worksheet.worksheet import Worksheet
 
 from fair_sail_racing.schema import Col
+from ..specs.settings import HANDICAP_SETTINGS, SCRATCH_SETTINGS
 from ..specs.base import SheetSpec
 
 # ##############################################################
@@ -43,13 +44,15 @@ class WorkbookTemplateWriter:
                     sheet_spec: SheetSpec,
                     sheet_name: str,
                     race_no: int | None = None) -> None:
-        """Write a complete sheet with optional example data and formatting.
+        """Write a complete input workbook sheet with optional example data and formatting.
 
         :param ws: 
         :param sheet_spec: 
         :returns: None
 
         """
+        settings_sheets = {HANDICAP_SETTINGS.name, SCRATCH_SETTINGS.name}
+        wrap_columns = {Col.COMMENT_DISCARDS.value, Col.COMMENT.value}
 
         ws.title = sheet_name  # sheet_spec.name
 
@@ -88,12 +91,22 @@ class WorkbookTemplateWriter:
 
         if rows:
             for wb_row_idx, row in enumerate(rows, start=2):
+                if sheet_name in settings_sheets:
+                    ws.row_dimensions[wb_row_idx].height = 30
                 for wb_col_idx, value in enumerate(row, start=1):
                     cell = ws.cell(row=wb_row_idx, column=wb_col_idx)
                     # logger.debug(f'value \t= \n{value}')
                     cell.value = value  # type: ignore
                     sheet_col = list(sheet_spec.columns.values())[wb_col_idx -
                                                                   1]
+
+                    col_name = list(sheet_spec.columns.keys())[wb_col_idx - 1]
+                    if (sheet_name in settings_sheets) and (col_name
+                                                            in wrap_columns):
+                        cell.font = Font(name="Arial", size=9, bold=False)
+                        cell.alignment = Alignment(wrap_text=True,
+                                                   vertical="top")
+
                     if sheet_col.cell_number_format:
                         cell.number_format = sheet_col.cell_number_format
         return

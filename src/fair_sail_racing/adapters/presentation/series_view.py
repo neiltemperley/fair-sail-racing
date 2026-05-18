@@ -691,7 +691,7 @@ class SeriesView:
 
         """
         df_competitors = series.df_competitors.copy()
-        df_registered = df_competitors.loc[df_competitors[Col.REGISTERED]]
+        df_registered = df_competitors.loc[df_competitors[Col.REGISTERED]].copy()
         all_col_requests: dict = ColumnRequest.requests(table_spec.all_mixed_cols, df_registered)
         all_col_requests[Col.SIGN_ON] = ColumnRequest(Col.SIGN_ON)
         all_col_requests[Col.SIGN_OFF] = ColumnRequest(Col.SIGN_OFF)

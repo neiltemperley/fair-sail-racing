@@ -5,6 +5,7 @@ import logging
 import sys
 from dataclasses import dataclass
 from enum import Enum, auto
+from itertools import zip_longest
 from pprint import pformat
 from typing import TYPE_CHECKING, Callable, Optional, Pattern, Sequence
 
@@ -129,10 +130,12 @@ class SheetSpec:
 
         for col in columns.values():
             if race_no and col.examples and isinstance(col.examples[0], list):
+                # Race Sheet:
                 assert race_no <= len(col.examples), f'Race No {race_no} too large for length examples:\n{pformat(col.examples)}.' # yapf: disable
                 # Get examples for given race_no
                 examples = col.examples[race_no - 1]
             else:
+                # Other sheet type:
                 examples = col.examples
             if not examples:
                 logger.error(
@@ -141,12 +144,16 @@ class SheetSpec:
                 return []  # fail closed: no partial rows
             # logger.debug(f'col.examples = {col.examples}.')
             example_lists.append(examples)
-        # zip enforces row alignment explicitly
-        rows = [list(row) for row in zip(*example_lists)]
+        # zip enforces row alignment explicitly. zip_longest pada short lists.
+        rows = [
+            list(row) for row in zip_longest(
+                *example_lists,  # type: ignore
+                fillvalue=None)
+        ]
         # if race_no:
         #     logger.debug(f'race_no \t= {race_no}')
-        #     logger.debug(f'example_lists \t= \n{pformat(example_lists)}')
-        #     logger.debug(f'rows \t= \n{pformat(rows)}')
+        # logger.debug(f'example_lists \t= \n{pformat(example_lists)}')
+        # logger.debug(f'rows \t= \n{pformat(rows)}')
         return rows
 
 

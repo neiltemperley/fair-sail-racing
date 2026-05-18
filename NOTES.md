@@ -17,7 +17,7 @@ Demonstrate tie-breaking; effect of redress on handicap results.
 * Embed recommended handicap HER/Discard patterns in template file.
 
 ## 🐞 Bugs/Issues
-[] Fix abbreviated Race names in tables 2026-05-18 08:53
+
 
 ## 🧠 Thoughts
 
