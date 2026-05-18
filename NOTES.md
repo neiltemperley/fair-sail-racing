@@ -1,19 +1,23 @@
 # Project Notes to Self — FairSailRacing
 
 ## Testing
-Trial handicapping tool. To read and write Calc/Excel files.
+Need to create comprehensive testing template.  Produce this
+automatically.
+Demonstrate tie-breaking; effect of redress on handicap results.
 
 ## 🚀 Goals
 
 
 ## ✅ TODOs
+* Table to show progressive results.
 * Do teams.
 * Since the terminal is a bit daunting for many; make a very simple GUI:
   * To help user select the input Excel sheet.
   * View error messages.
+* Embed recommended handicap HER/Discard patterns in template file.
 
 ## 🐞 Bugs/Issues
-[] Fix analytics tables.
+[] Fix abbreviated Race names in tables 2026-05-18 08:53
 
 ## 🧠 Thoughts
 

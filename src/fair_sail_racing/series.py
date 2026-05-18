@@ -10,16 +10,14 @@ from fair_sail_racing.adapters.excel import (
     CompetitorsSheet, EventSheet, ExcelWorkbook, HandicapSettingsSheet,
     RaceSheets, ScratchSettingsSheet, YardsticksSheet)
 from fair_sail_racing.annotations import NoteType
-from fair_sail_racing.schema import Col
 from fair_sail_racing.domain import (CompetitorData, HandicapModel,
                                      ProgressiveEMAHandicap, RaceResults)
 from fair_sail_racing.domain.races.race_results import RacesData
 from fair_sail_racing.pipeline import (EventAnalysis, RacePlacings,
                                        SeriesResults, SeriesScorer)
 from fair_sail_racing.runcontext import RunContext
+from fair_sail_racing.schema import Col
 from fair_sail_racing.utils import FleetType
-
-from fair_sail_racing.pipeline.scratch.artifacts import RaceInput, ScratchAnalysisReady, ScratchPlaced, ScratchPlacingReady
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -82,15 +80,6 @@ class Series:
             df_base=self._join_races())
         return
 
-    def test_chain_OLD(self):
-        # ri = RaceInput(self._race_results.scratch._df_raw,
-        #                           fleet=FleetType.SCRATCH)
-        competitor_data = CompetitorData.from_dataframe(
-            self.competitors.df_validated)
-        sar = ScratchAnalysisReady.from_raw(self._race_results.scratch.df_base)
-        spr = ScratchPlacingReady.from_analysis_ready(sar.df, competitor_data)
-        sp = ScratchPlaced.from_placing_ready(spr.df)
-
     def _raw_to_analysis(
         self,
         df_races: pd.DataFrame,
@@ -133,38 +122,6 @@ class Series:
         ]
         df_races = pd.concat(dfs_races).sort_index()
         return df_races
-
-    # def clear_cache(self):
-    #     """Clear all cached properties.
-    #     Call this before any chaning any inputs to series
-    #     that require a recalc.  See the @property values that will
-    #     use cache or trigger a recalc.
-    #     Usage:
-    #     series.clear_cache()
-    #     df_races_scored = series.df_races_scored # triggers recalc.
-    #     """
-    #     for k in list(self.__dict__):
-    #         if k.startswith("_") and "cache" in k:
-    #             del self.__dict__[k]
-
-    # def _get_races_with_handicap_cached(
-    #     self,
-    #     handicap_model: HandicapModel,
-    # ):
-    #     """Calc or get the cached handicap results.
-    #     Works for different handicap models.
-    #     Doesn't do placings or score the series.
-    #     :param handicap_model:
-    #     :returns: df_races_analysis from cache if available.
-    #     """
-    #     if not hasattr(self, "_races_cache"):
-    #         self._races_cache = {}
-    #     key = type(handicap_model)
-    #     if key not in self._races_cache:
-    #         # logger.debug(f'Calculating handicaps and creating cache!')
-    #         self._races_cache[key] = self._calc_races_with_handicap(
-    #             handicap_model)
-    #     return self._races_cache[key]
 
     def _calc_races_with_handicap(
         self,
@@ -242,13 +199,6 @@ class Series:
                     self.df_competitors, self.handicap_settings.df_validated[
                         Col.HANDICAP_BLENDING_BALANCE].iloc[0])),
             fleet=FleetType.HANDICAP)
-
-        # self._race_results.handicap.set_analysis(
-        #     self._get_races_with_handicap_cached(
-        #         ProgressiveEMAHandicap(
-        #             self.df_competitors, self.handicap_settings.df_validated[
-        #                 Col.HANDICAP_BLENDING_BALANCE].iloc[0])),
-        #     fleet=FleetType.HANDICAP)
 
         self._race_results.handicap.set_placing(
             competitor_data.races_placing_with_divisions(

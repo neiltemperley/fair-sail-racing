@@ -26,6 +26,10 @@ logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
+# Race Nos 1, 2, 3... become R1, R2, R3...
+RACE_DISPLAY_HEADER_PREFIX = "R"
+RACE_DISPLAY_HEADER_SEPARATOR = "<br>"  # OR ": " e.g. R1<br>CC1
+
 
 @dataclass(frozen=True)
 class DivisionInfo:
@@ -161,6 +165,41 @@ class SeriesView:
 
         # --------------------------------------------------------------
         # Create ordered dict of tuples for race blocks:
+        # cols = df.columns
+        # mask_races = cols.get_level_values(Lvl.GROUP) == Grp.RACE
+        # race_cols = cols[mask_races]
+        # race_vals = race_cols.get_level_values(Lvl.RACE).unique()
+        # ordered_races = sorted(r for r in race_vals if pd.notna(r))
+
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df \t= \n{df}') # yapf: disable
+
+        # race_blocks_cols: dict = {}
+        # for r in ordered_races:
+        #     # Lookup race name column for this race number
+        #     race_name_col = (Grp.RACE, r, Col.RACE_NAME)
+        #     logger.debug(f'race_name_col \t= {race_name_col}') # yapf: disable
+        #     race_name = None
+        #     if race_name_col in cols:
+        #         race_name = df[race_name_col].iloc[0]
+
+        #     if pd.notna(race_name) and race_name:
+        #         race_label = f"R{r:.0f}<br>{race_name}"
+        #     else:
+        #         race_label = f"R{r:.0f}"
+
+        #     for col in race_col_requests.keys():
+        #         display_name, col_spec, _ = resolve_column_spec(
+        #             col,
+        #             col_requests=race_col_requests,
+        #         )
+        #         race_blocks_cols[(Grp.RACE, r, col)] = {
+        #             "new": (race_label, display_name), # new name for renaming
+        #             "col_spec": col_spec,              # spec for formatting
+        #         }
+
+
+
         cols = df.columns
         mask_races = (cols.get_level_values(Lvl.GROUP) == Grp.RACE)
         race_vals = cols[mask_races].get_level_values(Lvl.RACE).unique()
@@ -171,7 +210,8 @@ class SeriesView:
                 display_name, col_spec, _ = resolve_column_spec(
                     col, col_requests=race_col_requests)
                 race_blocks_cols[(Grp.RACE, r, col)] = {
-                    "new": (f'R{r:.0f}', display_name), # new name for renaming
+                    # "new": (f'R{r:.0f}', display_name), # new name for renaming
+                    "new": (r, display_name), # new name for renaming
                     "col_spec": col_spec,              # spec for formatting
                 }
 
@@ -290,7 +330,7 @@ class SeriesView:
     def _get_race_result_column(self, request: ColumnRequest, df: pd.DataFrame,
                                 fleet: FleetType):
         """
-        Get the column matching request.
+        Get the column matching request by searching the pipeline of DataFrames.
         The results dataframes contain mostly result data but no all inputs.
         So search starting at raw dataframe and finish with the dataframe provided.
         df_display = pd.concat(
@@ -342,8 +382,6 @@ class SeriesView:
         series_col_requests = ColumnRequest.requests((table_spec.series_cols_lhs or []) + (table_spec.series_cols_rhs or []))
         all_col_requests = ColumnRequest.requests(table_spec.all_mixed_cols)
 
-        race_colspecs = {col: COLUMN_SPECS[col] for col in race_col_requests.keys()}
-
         # --------------------------------------------------------------
         # Rebuild df_races from df_races development stages to match column requests.
 
@@ -359,8 +397,6 @@ class SeriesView:
 
 
         df_races = df_races.reset_index()
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
 
         # logger.debug(f'table_spec.competitor_cols \t= \n{table_spec.competitor_cols}') # yapf: disable
         # logger.debug(f'competitor_col_requests \t= \n{competitor_col_requests}') # yapf: disable
@@ -373,6 +409,16 @@ class SeriesView:
                     # Transform:
                     df_races[col] = TRANSFORMS[req.transform_key](df_races[col])
 
+        # --------------------------------------------------------------
+        # Create a new Race NO combining number and RACE_NAME, e.g., R1<br>CC1
+        # No dangling <br> if Col.RACE_NAME is empty.
+        df_races[Col.RACE_NO] = (
+            RACE_DISPLAY_HEADER_PREFIX +       # usually "R"
+            df_races[Col.RACE_NO].astype("string")
+            + df_races[Col.RACE_NAME].astype("string") #
+            .where(df_races[Col.RACE_NAME].notna(), "")
+            .radd(RACE_DISPLAY_HEADER_SEPARATOR) # usually "<br>"
+        )
         # --------------------------------------------------------------
         # Safety.  An empty value creates an empty column label after pivot.
         # races_cols = [c for c in races_cols if c and c.strip()]
@@ -389,11 +435,14 @@ class SeriesView:
 
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_race_wide \t= \n{df_race_wide}') # yapf: disable
+        # logger.debug(f'df_race_wide.types \t= \n{df_race_wide.dtypes}') # or df.dtypes["A"]
 
 
-        # WARNING: Some items will be coerced to object by pivot!! This may depend on column content!
+        # WARNING: Some items may  be coerced to object by pivot?!! This may depend on column content!
         # Fix the typing of all columns after pivot:
-        apply_column_kinds(df_race_wide, race_colspecs)
+        # logger.warning('FIXME: Not Needed? 2026-05-18 10:40')
+        ############# apply_column_kinds(df_race_wide, race_colspecs)
+
 
         # --------------------------------------------------------------
         # Create 3-level multi-index using canonical column names:

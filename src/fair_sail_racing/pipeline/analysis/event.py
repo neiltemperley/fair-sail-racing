@@ -13,7 +13,7 @@ from .analysis_results import AnalysisResults
 # ##############################################################
 logger = logging.getLogger(__name__)
 handler = logging.StreamHandler(sys.stdout)
-formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
+formatter_str: str = '%(levelname)-8s:%(pathname)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
@@ -189,7 +189,8 @@ class EventAnalysis:
         total_var = df_races[Col.PERFORMANCE_RACE_SCRATCH_LOG].var()
         residual_var = df_races[Col.PERFORMANCE_FIT_RESIDUAL_LOG].var()
         skill_fraction = 1 - residual_var / total_var
-        logger.debug(f'skill_fraction \t= \n{skill_fraction}') # yapf: disable
+        logger.warning('FIXME: Implement skill fraction?')
+        logger.debug(f'skill_fraction \t= {skill_fraction}') # yapf: disable
         luck_std = np.sqrt(residual_var)
 
         event_data = {

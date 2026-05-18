@@ -64,7 +64,6 @@ class HTMLRaceResultsExporter(Exporter):
         template: Template = self.env.get_template(
             "series_race_results-template.html")
         datetime_signature = datetime.now().astimezone()
-        # fleet: FleetType = HTML_TABLES[table_key].fleet
         html_head_extra = html_provenance(__distribution_name__)
         # --------------------------------------------------------------
         styler = series_styler.race_results(
@@ -91,12 +90,7 @@ class HTMLRaceResultsExporter(Exporter):
             df_display = series_styler.df.copy()  # don't trash styler.
             path_temp: Path = self._path(div_filename)
             tmp_path = path_temp.with_name(f"z{path_temp.stem}-tmp.xlsx")
-            # Must convert to object before making blanks:
-            df_display = df_display.astype(object).fillna("")
-            # Tidy ALL times prior to display:
-            df_display = df_display.map(format_time)
-            s = series_styler.race_results()
-            s.to_excel(tmp_path, engine="openpyxl")
+            df_display.to_excel(tmp_path, engine="openpyxl")
             logger.debug(f'"{tmp_path}" created!')
         # ==============================================================
         # Change any empty event values to None which will render as empty.
@@ -144,7 +138,6 @@ class HTMLRaceResultsExporter(Exporter):
         series_views: list[SeriesView] = build_division_series_views(
             self.series, table_spec)
         for series_view in series_views:
-            logger.debug(f'######### Exporter: table_key \t= {table_key}') # yapf: disable
             series_styler = series_view.race_results()
             path = self.export_division(series_styler, filename,
                                         is_copy_to_excel)

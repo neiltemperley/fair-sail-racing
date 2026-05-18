@@ -121,10 +121,9 @@ def calc_series(
     # ##############################################################
     # TEST CODE - DELETE OR COMMENT OUT!
     # --------------------------------------------------------------
-    # get_exporter(ExporterKind.SAILWAVE,
+    # get_exporter(ExporterKind.HTML_RACE_RESULTS,
     #              series=series,
-    #              filename_stem=workbook_stem).export(table_key=Tbl.SAILWAVE_INPUT_FILE)
-
+    #              filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MAX_DETAIL)
     # exit(1)
 
     # --------------------------------------------------------------
@@ -138,6 +137,9 @@ def calc_series(
     # Scratch:
     get_exporter(ExporterKind.HTML_RACE_RESULTS,
                  series=series,
+                 filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MAX_DETAIL)
+    get_exporter(ExporterKind.HTML_RACE_RESULTS,
+                 series=series,
                  filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MED_DETAIL)
 
     get_exporter(ExporterKind.HTML_RACE_RESULTS,
@@ -147,16 +149,16 @@ def calc_series(
     # --------------------------------------------------------------
     get_exporter(ExporterKind.HTML_RACE_RESULTS,
                  series=series,
-                 filename_stem=workbook_stem).export(table_key=Tbl.PERFORMANCE_MED_DETAIL, is_copy_to_excel=True)
+                 filename_stem=workbook_stem).export(table_key=Tbl.PERFORMANCE_MED_DETAIL)
 
     # ==============================================================
     # Handicap:
     get_exporter(ExporterKind.HTML_RACE_RESULTS,
         series=series,
-        filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_MAX_DETAIL)
+        filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_MAX_DETAIL, is_copy_to_excel=True)
     get_exporter(ExporterKind.HTML_RACE_RESULTS,
         series=series,
-        filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_MED_DETAIL_CLUB, is_copy_to_excel=True)
+        filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_MED_DETAIL_CLUB)
     get_exporter(ExporterKind.HTML_RACE_RESULTS,
         series=series,
         filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_MED_DETAIL)
@@ -198,7 +200,7 @@ def calc_series(
     # --------------------------------------------------------------
     get_exporter(ExporterKind.SIGN_ON_OFF,
         series=series,
-        filename_stem=workbook_stem).export(table_key=Tbl.SIGN_ON_OFF_SHEET)
+        filename_stem=workbook_stem).export(table_key=Tbl.SIGN_ON_OFF_SHEET, is_copy_to_excel=True)
 
     get_exporter(ExporterKind.SAILWAVE,
                  series=series,

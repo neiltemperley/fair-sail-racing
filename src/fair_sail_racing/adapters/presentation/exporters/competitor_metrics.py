@@ -68,13 +68,13 @@ class HTMLCompetitorMetricsEventExporter(Exporter):
             df_display = series_styler.df
             path_temp: Path = self._path(f"{filename}")
             tmp_path = path_temp.with_name(f"z{path_temp.stem}-tmp.xlsx")
-            # df_display = df_display.astype(object).fillna("")
-            df_display = df_display.fillna("")
-            # Tidy ALL times prior to display:
-            df_display = df_display.map(format_time)
-            series_styler.df = df_display
-            styler = series_styler.competitor_metrics_event()
-            styler.to_excel(tmp_path, engine="openpyxl")
+            # # df_display = df_display.astype(object).fillna("")
+            # df_display = df_display.fillna("")
+            # # Tidy ALL times prior to display:
+            # df_display = df_display.map(format_time)
+            # series_styler.df = df_display
+            # styler = series_styler.competitor_metrics_event()
+            df_display.to_excel(tmp_path, engine="openpyxl")
             logger.debug(f'"{tmp_path}" created!')
         # ==============================================================
         # Change any empty event values to None which will render as empty.

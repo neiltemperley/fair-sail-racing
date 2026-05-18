@@ -64,7 +64,7 @@ class NotesCollector:
         :returns: N/A
 
         """
-        logger.debug(f'score_codes \t= \n{score_codes}') # yapf: disable
+        # logger.debug(f'score_codes \t= \n{score_codes}') # yapf: disable
         is_short = (len(score_codes) <= line_limit)
 
         for score_code in score_codes:
