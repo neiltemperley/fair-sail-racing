@@ -41,7 +41,7 @@ RACE = SheetSpec(
             # normalise_data_fn=Normalise.sail_no,
             is_column_required=False,
             column_width=7,
-            help=
+            help_text=
             f"{sample_sheet_one_value_help}"
             "Optional name/abbreviation to further identify this race in printouts, e.g. CC1, PS2, MT1/3.\n"
             "Keep it short!",
@@ -56,7 +56,7 @@ RACE = SheetSpec(
             normalise_data_fn=Normalise.excel_date_value,
             cell_number_format="YYYY-MM-DD",
             column_width=11,
-            help=f"{sample_sheet_one_value_help}"
+            help_text=f"{sample_sheet_one_value_help}"
             "Date in any accepted Excel Date format, e.g. DD/MM/YYYY.\n"
             "Safest is always a year-first International format: YYYY-MM-DD.",
             examples=[
@@ -71,7 +71,7 @@ RACE = SheetSpec(
             normalise_data_fn=Normalise.excel_time_value,
             cell_number_format="hh:mm:ss",
             column_width=10,
-            help=f"{sample_sheet_one_value_help}"
+            help_text=f"{sample_sheet_one_value_help}"
             "Time in any accepted Excel Time format, e.g. HH:MM:SS (or fraction of a day).",
             examples=[
                 [td("13:10:00"), None, None, None, None, None,],
@@ -83,7 +83,7 @@ RACE = SheetSpec(
             name=Col.SAIL_NO,
             pattern=re.compile(r"^(Sail\s*No|Sail\s*Number|Number).*", re.I),
             normalise_data_fn=Normalise.sail_no,
-            help=
+            help_text=
             "Sail Numbers. Can be anything BUT...\nMust match Sail Number in Competitors sheet!",
             examples=[["AUS 1885", "1234", "5678", "AUS 98765", "2872", "IRL 1982",],
                       ["AUS 1885", "5678", "AUS 98765", "IRL 1982", "1234", "2872",],
@@ -98,7 +98,7 @@ RACE = SheetSpec(
             is_column_required=False,
             cell_number_format="hh:mm:ss",
             column_width=10,
-            help=
+            help_text=
             ("Finish times in any accepted Excel Time format, e.g. HH:MM:SS\n\n"
              f"Have an entry in this column OR in \"{Col.TIME_ELAPSED_HMS}\" but not in both!\n"
              ),
@@ -116,7 +116,7 @@ RACE = SheetSpec(
             is_column_required=False,
             cell_number_format="hh:mm:ss",
             column_width=10,
-            help=
+            help_text=
             ("Elapsed times in any accepted Excel Time format, e.g. HH:MM:SS\n\n"
              f"Have an entry in this column OR in \"{Col.TIME_FINISH_HMS}\" but not in both!\n"
              ),
@@ -133,7 +133,7 @@ RACE = SheetSpec(
             #validate_data_fn=Validator.scoring_code, # Validate done elsewhere!
             is_column_required=False,
             column_width=10,
-            help=
+            help_text=
             (
             "Optional Scoring (finish) Codes DNF, DNC etc.\n\n"
              f'Valid Scoring Codes are:{sailing_codes_short_help_str()}.\n'
@@ -152,12 +152,12 @@ RACE = SheetSpec(
             #validate_data_fn=Validator.scoring_code,
             is_column_required=False,
             column_width=10,
-            help=
+            help_text=
             (
-            f"Optional Scoring Penalties or Redress added to a competitor's score when \"{Col.SCORING_CODE.value}\" is one of {SCORING_PENALTY_CODES}.\n"
+            f"Optional Scoring Penalties or Redress ADDED to a competitor's score when \"{Col.SCORING_CODE.value}\" is one of {SCORING_PENALTY_CODES}.\n"
             "e.g. ZFP = Z Flag Penalty of 20% of DNF score (RRS 44.3c).\n"
             "e.g. SCP for failing to Sign On or Off according to Sailing Instructions.\n"
-            "e.g. RDG. For redress, set an appropriate correction here (e.g. -4.5 to achieve average points).\n"
+            "e.g. RDG. For redress, set an appropriate NEGATIVE correction here (e.g. -4.5 to achieve average points).\n"
             "\nPermitted Values:\n"
             "Leave Blank for no Scoring Penalty OR a Penalty value (e.g. 5.2) OR an appropriate Redress value (e.g. -3.5).\n"
              ),
@@ -172,7 +172,7 @@ RACE = SheetSpec(
             pattern=re.compile(r"^(Comment|Note).*", re.I),
             column_width=70,
             is_column_required=False,
-            help="Optional comments can be added here.",
+            help_text="Optional comments can be added here.",
             examples=[
                 ["",
                  "This boat ran aground for 5 minutes.",

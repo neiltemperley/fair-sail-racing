@@ -212,8 +212,11 @@ def run_validation(sheet: "Sheet",
         # logger.debug(f'rule.id \t= {rule.id}')
         # logger.debug(f'unique_cols \t= \n{unique_cols}')
         # logger.debug(f'mask \t= \n{mask}')
+
         # Always use raw user input data for reporting:
-        df_issue = sheet.df_raw.loc[mask, unique_cols].copy()
+        cols = [c for c in unique_cols if c in sheet.df_raw.columns]
+        df_issue = sheet.df_raw.loc[mask, cols].copy()
+        # df_issue = sheet.df_raw.loc[mask, unique_cols].copy()
         # Set same for all rows:
         df_issue["error_id"] = rule.id
         df_issue[Col.ISSUE] = rule.issue

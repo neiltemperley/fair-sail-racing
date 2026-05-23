@@ -123,6 +123,9 @@ def calc_race_competitor_characteristics(df_races: pd.DataFrame, ):
     :returns: df_races with extra columns added.
 
     """
+    # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+    #     logger.debug(f'df_races \t= \n{df_races}', stack_info=True) # yapf: disable
+
     # --------------------------------------------------------------
     # OLDER IDEA:
     # Boat residual variance

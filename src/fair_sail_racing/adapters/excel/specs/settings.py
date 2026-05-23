@@ -55,13 +55,6 @@ HANDICAP_SETTING_ORDER = [
 
 
 COMMON_SETTING_COLUMNS = {
-    # Col.UP_TO_INCLUDING_RACE: ColumnSpec(
-    #     name=Col.UP_TO_INCLUDING_RACE,
-    #     pattern=re.compile(r"^(Up to and including).*", re.I),
-    #     column_width=10,
-    #     help="From previous Race Number up to and including this Race Number.",
-    #     examples=[6, 99],
-    # ),
 
 } # yapf: disable
 
@@ -70,7 +63,7 @@ SCRATCH_EXTRA_COLUMNS = {
         name=Col.UP_TO_INCLUDING_RACE,
         pattern=re.compile(r"^(Up to and including).*", re.I),
         column_width=10,
-        help="From previous Race Number up to and including this Race Number."
+        help_text="From previous Race Number up to and including this Race Number."
         ,
         examples=[3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 99],
     ),
@@ -78,14 +71,14 @@ SCRATCH_EXTRA_COLUMNS = {
     Col.DISCARDS: ColumnSpec(
         name=Col.DISCARDS,
         pattern=re.compile(r"^(Discard).*", re.I),
-        help="Number of discards to apply." ,
+        help_text="Number of discards to apply." ,
         examples=[0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 4],
     ),
     Col.COMMENT: ColumnSpec(
         name=Col.COMMENT,
         pattern=re.compile(r"^(Comment|Note|Help)\s*.*", re.I),
         column_width=35,
-        help="Optional comments can be added here.",
+        help_text="Optional comments can be added here.",
         examples=[#
             "NOTE: This is an example of a discard pattern for scratch races...",
              ARROW + " we can start discards around this number of races. One discard, 3 races scored.",
@@ -108,7 +101,7 @@ HANDICAP_EXTRA_COLUMNS = {
         name=Col.UP_TO_INCLUDING_RACE,
         pattern=re.compile(r"^(Up to and including).*", re.I),
         column_width=10,
-        help="From previous Race Number up to and including this Race Number.",
+        help_text="From previous Race Number up to and including this Race Number.",
         examples=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 99],
     ),
 
@@ -116,7 +109,7 @@ HANDICAP_EXTRA_COLUMNS = {
     Col.DISCARDS: ColumnSpec(
         name=Col.DISCARDS,
         pattern=re.compile(r"^(Discard).*", re.I),
-        help="Total number of discards to apply."
+        help_text="Total number of discards to apply."
         f"Should be GREATER THAN OR EQUAL TO the number of \"{Col.HANDICAP_ESTABLISHMENT_RACES}\" and LESS THAN the number of races in the series.",
         examples=[0, 1, 2, 2, 2, 3, 3, 4, 4, 5, 6, 6, 6],
     ),
@@ -124,7 +117,7 @@ HANDICAP_EXTRA_COLUMNS = {
         name=Col.HANDICAP_ESTABLISHMENT_RACES,
         pattern=re.compile(r"^Handicap\s*Establish.*", re.I),
         column_width=14,
-        help=
+        help_text=
         "No. of handicap races to discard or drop when establishing a valid handicap.  Usually 1-3 extra discards compared to scratch settings.\n"
         "One is a minimum.",
         examples=[0, 1, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4],
@@ -133,7 +126,7 @@ HANDICAP_EXTRA_COLUMNS = {
         name=Col.COMMENT_DISCARDS,
         pattern=re.compile(r"^(Comment|Note|Help)\s*-\s*[D].*", re.I),
         column_width=55,
-        help="Optional comments can be added here.",
+        help_text="Optional comments can be added here.",
         examples=[
             ARROW + " we can only count a lone race like this if all competitor's \"Pre-Series Handicaps\" are valid!",
             ARROW + " doing the best we can. Only one race to establish handicaps (one discard)! 1 of 2 races scored.",
@@ -160,7 +153,7 @@ HANDICAP_EXTRA_COLUMNS = {
         pattern=re.compile(r"^(Handicap\s+Blend).*", re.I),
         column_width=14,
         value_range="Recommended, Identical",
-        help=f"{sample_sheet_one_value_help}"
+        help_text=f"{sample_sheet_one_value_help}"
         "Sets balance between Handicap Blend Factor applied for Improving vs Declining race performance.\n\n"
         "Permitted Values:\n"
         f"{HandicapBlendingBalance.RECOMMENDED.value}\n"
@@ -178,7 +171,7 @@ HANDICAP_EXTRA_COLUMNS = {
         pattern=re.compile(r"^(Comment|Note)$", re.I),
         column_width=60,
         is_column_required=False,
-        help="Optional comments can be added here.",
+        help_text="Optional comments can be added here.",
         examples=[ARROW + "Recommend value assumes a worse-than-average performance is twice as likely as a better-than-average one."
                   ,
                   ],
@@ -190,7 +183,7 @@ HANDICAP_EXTRA_COLUMNS = {
 SCRATCH_SETTINGS = SheetSpec(
     name="Scratch Settings",
     pattern=re.compile(r"^(Scratch).*", re.I),
-    help="Contains settings and discard pattern for scratch races.",
+    help_text="Contains settings and discard pattern for scratch races.",
     generate_samples_from_columns=True,
     columns=order_columns(
         COMMON_SETTING_COLUMNS | SCRATCH_EXTRA_COLUMNS,
@@ -201,7 +194,7 @@ SCRATCH_SETTINGS = SheetSpec(
 HANDICAP_SETTINGS = SheetSpec(
     name="Handicap Settings",
     pattern=re.compile(r"^(Handicap).*", re.I),
-    help="Contains settings and discard pattern for handicap races.",
+    help_text="Contains settings and discard pattern for handicap races.",
     generate_samples_from_columns=True,
     columns=order_columns(
         COMMON_SETTING_COLUMNS | HANDICAP_EXTRA_COLUMNS,

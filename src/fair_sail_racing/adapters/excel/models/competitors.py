@@ -21,6 +21,7 @@ from ..validation.validation import validate_ID_rules
 from ..workbook import ExcelWorkbook
 from .base import Sheet
 from .yardsticks import YardsticksSheet
+from ..normalise import Normalise
 
 if TYPE_CHECKING:  # prevent circular reference
     from fair_sail_racing.series import Series
@@ -42,21 +43,16 @@ class CompetitorsSheet(Sheet):
     group_tracker: GroupTracker = field(init=False)
 
     def __post_init__(self):
-        df_pre_normal = self.normalise_column_names(self.df_raw)
-        self.validate_pre_normalisation(df_pre_normal)
+        df_pre_normal = self.to_canonical_column_names(self.df_raw)
+        df_pre_normal = Normalise.to_canonical_group_names(
+            df_pre_normal,
+            group_col_specs=COMPETITORS.group_columns,
+            workbook_name=self.workbook_name,
+            sheet_name=self.sheet_name)
+        self.validate_data_pre_normalisation(df_pre_normal)
         self.normalise_and_validate_data(df_pre_normal)
         self.df_validated = self.validate_extra()
         self.df_validated = self.process()
-
-        self.group_tracker = GroupTracker()
-        for group_col_spec in self.SPEC.group_columns:
-            for col in self.df_validated.columns:
-                if group_col_spec.pattern.fullmatch(str(col)):
-                    # if re.fullmatch(group_col_spec.pattern, col):
-                    self.group_tracker.add_found_group(
-                        col, group_col_spec.group_type)  # type: ignore
-        # Optional: view as DataFrame
-        # df_found = tracker.to_dataframe(self.series.df)
         return
 
     @classmethod
@@ -71,7 +67,7 @@ class CompetitorsSheet(Sheet):
                    SPEC=COMPETITORS,
                    yardsticks=yardsticks)
 
-    def validate_pre_normalisation(self, df: pd.DataFrame) -> None:
+    def validate_data_pre_normalisation(self, df: pd.DataFrame) -> None:
         """Basic validation of the sheet BEFORE normalisation.
         e.g. check SAIL_NO data is correct for ID creation.
         """

@@ -61,8 +61,8 @@ class WorkbookTemplateWriter:
             cell = ws.cell(row=1, column=wb_col_idx, value=col.name)
             cell.font = Font(name="Arial", size=11, bold=True)
             cell.alignment = Alignment(wrap_text=True)
-            if col.help:
-                cell.comment = Comment(col.help, "FairSailRacing")
+            if col.help_text:
+                cell.comment = Comment(col.help_text, "FairSailRacing")
             if col.column_width:
                 width = col.column_width
             else:
@@ -92,7 +92,7 @@ class WorkbookTemplateWriter:
         if rows:
             for wb_row_idx, row in enumerate(rows, start=2):
                 if sheet_name in settings_sheets:
-                    ws.row_dimensions[wb_row_idx].height = 30
+                    ws.row_dimensions[wb_row_idx].height = 130
                 for wb_col_idx, value in enumerate(row, start=1):
                     cell = ws.cell(row=wb_row_idx, column=wb_col_idx)
                     # logger.debug(f'value \t= \n{value}')

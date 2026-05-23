@@ -27,7 +27,7 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 class ScratchSettingsSheet(Sheet):
 
     def __post_init__(self):
-        df_pre_normal = self.normalise_column_names(self.df_raw)
+        df_pre_normal = self.to_canonical_column_names(self.df_raw)
         self.validate_pre_normalisation(df_pre_normal)
         self.normalise_and_validate_data(df_pre_normal)
         self.df_validated = self.validate_extra()
@@ -49,7 +49,7 @@ class ScratchSettingsSheet(Sheet):
         """Validate the sheet BEFORE normalisation.
         Check for missing or extra values.
         """
-        logger.warning('FIXME: Work to do here?')
+        # logger.warning('FIXME: Work to do here?')
         return df
 
     def validate_extra(self) -> pd.DataFrame:

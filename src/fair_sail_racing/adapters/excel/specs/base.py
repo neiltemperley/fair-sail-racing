@@ -83,7 +83,7 @@ class ColumnSpec:
                                | None] | None = None  # check missing data
     value_range: Optional[
         str] = None  # range of valid values, e.g. ["Recommended", "Identical"] or 0 to +1.00
-    help: Optional[str] = None
+    help_text: Optional[str] = None
     examples: list[object] | list[list[object]] | None = None
     column_width: int | None = None  # Excel template column width.
     cell_number_format: str | None = None  # Excel template number format
@@ -95,22 +95,24 @@ class GroupColumnSpec(ColumnSpec):
     """Special group column in Competitors sheet."""
     group_type: Optional[GroupType] = None
     example_name: Optional[str] = None  # column name for an example.
+    # regexp pattern to rename to "canonical" version, e.g. from "Div. A" to "Division: A":
+    rename_pattern: Pattern = None  # # type: ignore
 
 
 @dataclass(frozen=True)
 class SheetSpec:
     """Composition of an spreadsheet in a workbook."""
-    name: str  # canonical name
+    name: str  # canonical sheet name
     columns: dict[Col, ColumnSpec]
-    pattern: Pattern  # regexp matches
+    pattern: Pattern  # regexp matches sheet name
     normalise_fn: Callable[[str, str, str], str] | None = None
     group_columns: Sequence[GroupColumnSpec] = ()  # dynamic group columns
     freeze_panes_corner: str | None = None  # For Excel template.  Typical is ws.freeze_panes = "A2"
-    help: Optional[str] = None
+    help_text: Optional[str] = None
     #
     n_sample_sheet_repeats: int | None = None  # Sheet repeats for Races e.g. Race 1, Race 2 etc.
-    sample_rows: Sequence[
-        Sequence[object]] | None = None  # For Excel template.
+    # For Excel template.
+    sample_rows: Sequence[Sequence[object]] | None = None
     generate_samples_from_columns: bool = False  # fill sample_rows. For Excel template.
     is_required: bool = True  # e.g. Yardsticks is optional
 

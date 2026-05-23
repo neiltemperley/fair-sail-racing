@@ -249,7 +249,7 @@ class ProgressiveEMAHandicap(HandicapModel):
             mask_valid = df_race[Col.VALID]
             mask_invalid = ~mask_valid
             # Pre-extract columns:
-            # Has any redress time correction:
+            # Has redress time correction:
             yardstick_elapsed_redress = df_race[Col.TIME_YARDSTICK_REDRESS]
             pre_race_handicap = df_race[Col.HANDICAP_PRE_RACE]
 
@@ -311,8 +311,14 @@ class ProgressiveEMAHandicap(HandicapModel):
                                          dst_col=Col.HANDICAP_PRE_RACE)
 
         # --------------------------------------------------------------
+        # Get each sailor's final handicap
+        final_handicap = (
+            post_race_handicap
+            .groupby(level=Col.ID) # type: ignore 
+            .last()
+        )
         df_races[Col.HANDICAP_POST_SERIES] = (
-            df_races.index.get_level_values(Col.ID).map(post_race_handicap)
+            df_races.index.get_level_values(Col.ID).map(final_handicap)
         )
 
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable

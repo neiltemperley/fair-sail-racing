@@ -28,7 +28,7 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 class EventSheet(Sheet):
 
     def __post_init__(self):
-        df_pre_normal = self.normalise_column_names(self.df_raw)
+        df_pre_normal = self.to_canonical_column_names(self.df_raw)
         self.validate_pre_normalisation(df_pre_normal)
         self.normalise_and_validate_data(df_pre_normal)
         self.df_validated = self.process()

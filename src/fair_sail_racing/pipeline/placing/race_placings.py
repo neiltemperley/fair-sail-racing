@@ -60,20 +60,30 @@ class RacePlacings:
         :param df_scratch_scoring: has all placing results.
         :param df_handicap_placing: No Placing data.  Ready for placing calcs. 
         """
-        df_scratch_scoring = df_scratch_scoring.copy()
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_scratch_scoring \t= \n{df_scratch_scoring}') # yapf: disable
+
         df_handicap_base = df_handicap_base.copy()
 
-        # Multi-index compatible with
+        # Only all-of-fleet data. Don't need all other division info!
+        mask_all = (
+            (df_scratch_scoring[Col.DIVISION_TYPE] == Col.DIVISION_TYPE_FLEET)
+            &  #
+            (df_scratch_scoring[Col.DIVISION] == Col.DIVISION_VALUE_ALL))
+        df_scratch_scoring = df_scratch_scoring.loc[mask_all].copy()
+        # Multi-index compatible with df_handicap_base:
         df_scratch_scoring = df_scratch_scoring.set_index(
             [Col.RACE_NO, Col.ID])
+        # --------------------------------------------------------------
 
         penalty_col = Col.SCORING_PENALTY_OR_REDRESS
         points_col = Col.POINTS_RACE_SCRATCH  # not adjusted!
         time_col = Col.TIME_YARDSTICK
         # --------------------------------------------------------------
-        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df_scratch_scoring \t= \n{df_scratch_scoring}') # yapf: disable
-            logger.debug(f'df_handicap_placing \t= \n{df_handicap_base}') # yapf: disable
+        # with pd.option_context("display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_scratch_scoring \t= \n{df_scratch_scoring}') # yapf: disable
+        #     logger.debug(f'df_handicap_placing \t= \n{df_handicap_base}') # yapf: disable
+
 
         # Ensure output column exists:
         # df_handicap[Col.TIME_YARDSTICK_REDRESS] = df_handicap[
@@ -126,7 +136,7 @@ class RacePlacings:
         df_handicap_base = df_handicap_base.join(
             df_scratch_scoring[Col.TIME_YARDSTICK_REDRESS], how="left")
 
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_scratch_scoring \t= \n{df_scratch_scoring}') # yapf: disable
         #     logger.debug(f'df_handicap_placing \t= \n{df_handicap_base}') # yapf: disable
         return df_handicap_base
@@ -151,7 +161,7 @@ class RacePlacings:
 
         """
         logger.warning(
-            'FIXME: TODO: Convert points to time for handicap correction.')
+            'FIXME: TODO: CHECK! Convert points to time for handicap correction.')
         pts_col = canonical(SemanticCol.POINTS_RACE, fleet)
         pts_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED, fleet)
 

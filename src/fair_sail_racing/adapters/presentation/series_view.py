@@ -329,27 +329,43 @@ class SeriesView:
 
     def _get_race_result_column(self, request: ColumnRequest, df: pd.DataFrame,
                                 fleet: FleetType):
-        """
-        Get the column matching request by searching the pipeline of DataFrames.
-        The results dataframes contain mostly result data but no all inputs.
+        """Get the column matching request by searching the pipeline of DataFrames.
+        The results dataframes contain mostly result data but not all inputs.
         So search starting at raw dataframe and finish with the dataframe provided.
         df_display = pd.concat(
         [get_column(c) for c in requested_columns],
         axis=1
         )
+        NOTE:
+        This guarantees safe concatenation via pd.concat(axis=1) with no
+        index drift or accidental row expansion (e.g. other Divisions leakage).
+        
+        :param request: 
+        :param df: 
+        :param fleet: 
+        :returns: single-column DataFrame aligned to df.index.
         """
+        # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+        def _wrap(series) -> pd.DataFrame:
+            # Force strict alignment to caller dataframe
+            aligned = series.reindex(df.index)
+            return pd.DataFrame({request.col: aligned}, index=df.index)
+        # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
         if request.col in df:
-            return df[request.col]
+            return _wrap(df[request.col])
+
         if request.col in self.series.race_results.scratch.df_base.columns:
-            return self.series.race_results.scratch.df_base[request.col]
+            return _wrap(self.series.race_results.scratch.df_base[request.col])
+
         if fleet is FleetType.HANDICAP:
             if request.col in self.series.race_results.handicap.df_analysis.columns:
-                return self.series.race_results.handicap.df_analysis[request.col]
+                return _wrap(self.series.race_results.handicap.df_analysis[request.col])
         else:
             if request.col in self.series.race_results.scratch.df_analysis.columns:
-                return self.series.race_results.scratch.df_analysis[request.col]
+                return _wrap(self.series.race_results.scratch.df_analysis[request.col])
 
         raise ValueError(f'Column "{request.col}" not found!')
+
 
     def race_results(self) -> SeriesStyler:  # pd.DataFrame:
         """
@@ -376,6 +392,8 @@ class SeriesView:
         df_races = self._add_compact_points_column(df_races, fleet=self.table_spec.fleet)
         df_races = self._add_her_annotation(df_races, fleet=self.table_spec.fleet)
 
+        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'Division reduce?? df_races \t= \n{df_races}') # yapf: disable
 
         competitor_col_requests = ColumnRequest.requests(table_spec.competitor_cols or [], df=df_registered_competitors)
         race_col_requests = ColumnRequest.requests(table_spec.race_cols or [])
@@ -497,6 +515,7 @@ class SeriesView:
         #     logger.debug(f'df_display       \t= \n{df_display}')
         # logger.debug(f'df_display.types \t= \n{df_display.dtypes}')
         # logger.debug(f'df_display.columns \t= \n{df_display.columns}') # yapf: disable
+
         return SeriesStyler(df_display, self, label_meta=col_spec_map) # type: ignore
 
 

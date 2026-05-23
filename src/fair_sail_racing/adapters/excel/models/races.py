@@ -4,23 +4,26 @@ import logging
 import sys
 import warnings
 from dataclasses import dataclass
+from pprint import pformat
 
 import numpy as np
 import pandas as pd
-from fair_sail_racing.schema import (UNKNOWN_CLASS, YARDSTICK_REFERENCE, Code,
-                                     Col, canonical)
 from fair_sail_racing.pipeline import (ALL_INPUT_CODE_SPECS, RRS_CODE_SPECS,
                                        scoring_codes, scoring_codes_selection)
+from fair_sail_racing.schema import (UNKNOWN_CLASS, YARDSTICK_REFERENCE, Code,
+                                     Col, canonical)
 from fair_sail_racing.utils import (SheetWarning, create_unique_id_index,
                                     issue_table, order_columns,
                                     race_cols_order, sail_no_to_ID)
 
+from ..normalise import Normalise
 from ..specs.base import ScoringPenaltyRequirement, ValidTimeRequirement
 from ..specs.race import RACE
 from ..validation.engine import (mask_numeric_pre_normalisation,
                                  mask_timedeltas_pre_normalisation,
                                  run_validation)
 from ..validation.rules import Severity, ValidationRule
+from ..validation.validation import Validator
 from ..workbook import ExcelWorkbook
 from .base import Sheet
 from .competitors import CompetitorsSheet
@@ -64,8 +67,32 @@ class RaceSheet(Sheet):
     competitors: CompetitorsSheet
 
     def __post_init__(self):
-        df_pre_normal = self.normalise_column_names(self.df_raw)
-        self.validate_pre_normalisation(df_pre_normal)
+        # df_pre_normal = self.to_canonical_column_names(self.df_raw)
+        df_pre_normal = Normalise.to_canonical_column_names(
+            self.df_raw,
+            specs=self.SPEC.columns,
+            workbook_name=self.workbook_name,
+            sheet_name=self.sheet_name)
+
+        # Ensure these columns exist for data tests:
+        for col in [
+                Col.TIME_START_HMS, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS
+        ]:
+            if col not in df_pre_normal.columns:
+                df_pre_normal[col] = pd.Series(
+                    pd.NaT,
+                    index=df_pre_normal.index,
+                    dtype="timedelta64[ns]",
+                )
+
+        Validator.validate_column_names(
+            df_pre_normal,
+            col_specs=self.SPEC.columns,
+            group_col_specs=self.SPEC.group_columns,
+            workbook_name=self.workbook_name,
+            sheet_name=self.sheet_name)
+
+        self.validate_data_pre_normalisation(df_pre_normal)
         self.normalise_and_validate_data(df_pre_normal)
         self.df_validated = self.validate_extra()
         self.df_validated = self.process()
@@ -82,21 +109,39 @@ class RaceSheet(Sheet):
                    race_no=race_no,
                    competitors=competitors)
 
-    def validate_pre_normalisation(self, df: pd.DataFrame) -> None:
-        """Validate the sheet BEFORE normalisation.
+    def validate_data_pre_normalisation(self, df: pd.DataFrame) -> None:
+        """Validate the sheet BEFORE data normalisation.
         e.g. check SAIL_NO data is correct for ID creation.
         For exmaple: Check for scoring_codes in wrong columns or weird strings.
         """
-        logger.warning(
-            'FIXME: Need to check these columns exist before these checks!!!')
         all_codes = scoring_codes(is_RRS_only=False)
+
+        time_cols = [
+            col for col in
+            [Col.TIME_START_HMS, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS]
+            if col in df.columns
+        ]
         df_masks_timedelta = mask_timedeltas_pre_normalisation(
-            df,
-            [Col.TIME_START_HMS, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS],
-            all_codes)
+            df, time_cols, all_codes)
+
         df_masks_numeric = mask_numeric_pre_normalisation(
             df, [Col.SCORING_PENALTY_OR_REDRESS], all_codes)
-        # --------------------------------------------------------------
+
+        # ==============================================================
+        def has_match(df: pd.DataFrame, col: str,
+                      match_str: str) -> pd.Series | bool:
+            """Helper fn."""
+            if col not in df:
+                return False
+            return df[col] == match_str
+
+        def has_scoring_code(df: pd.DataFrame, col: str) -> pd.Series | bool:
+            """Helper fn."""
+            if col not in df:
+                return False
+            return df[col] == "SCORING_CODE"
+
+        # ==============================================================
         rules = [
             # Basic check because unique ID is built on SAIL_NO:
             ValidationRule(
@@ -120,15 +165,24 @@ class RaceSheet(Sheet):
                 ],
                 severity=Severity.ERROR,
             ),
+            # Scoring code found in wrong column:
             ValidationRule(
                 id=f"{Col.SCORING_CODE}_WRONG_COLUMN",
                 mask=lambda df:
-                ((df_masks_timedelta[Col.TIME_START_HMS] == "SCORING_CODE") |
-                 (df_masks_timedelta[Col.TIME_FINISH_HMS] == "SCORING_CODE") |
-                 (df_masks_timedelta[Col.TIME_ELAPSED_HMS] == "SCORING_CODE"
-                  ) |  #
-                 (df_masks_numeric[Col.SCORING_PENALTY_OR_REDRESS] ==
-                  "SCORING_CODE")),
+                (has_scoring_code(df_masks_timedelta, Col.TIME_START_HMS)
+                 | has_scoring_code(df_masks_timedelta, Col.TIME_FINISH_HMS)
+                 | has_scoring_code(df_masks_timedelta, Col.TIME_ELAPSED_HMS)
+                 | has_scoring_code(
+                     df_masks_numeric,
+                     Col.SCORING_PENALTY_OR_REDRESS,
+                 )),
+                # mask=lambda df:
+                # ((df_masks_timedelta[Col.TIME_START_HMS] == "SCORING_CODE") |
+                #  (df_masks_timedelta[Col.TIME_FINISH_HMS] == "SCORING_CODE") |
+                #  (df_masks_timedelta[Col.TIME_ELAPSED_HMS] == "SCORING_CODE"
+                #   ) |  #
+                #  (df_masks_numeric[Col.SCORING_PENALTY_OR_REDRESS] ==
+                #   "SCORING_CODE")),
                 issue=f'"{Col.SCORING_CODE}" found in wrong column!',
                 report_cols=[
                     Col.SAIL_NO, Col.TIME_START_HMS, Col.TIME_FINISH_HMS,
@@ -137,15 +191,24 @@ class RaceSheet(Sheet):
                 ],
                 severity=Severity.ERROR,
             ),
+            # Invalid value/string found:
             ValidationRule(
                 id="INVALID_STRING",
-                mask=lambda df:
-                ((df_masks_timedelta[Col.TIME_START_HMS] == "INVALID_STRING") |
-                 (df_masks_timedelta[Col.TIME_FINISH_HMS] == "INVALID_STRING"
-                  ) |  #
-                 (df_masks_timedelta[Col.TIME_ELAPSED_HMS] == "INVALID_STRING"
-                  ) | (df_masks_numeric[Col.SCORING_PENALTY_OR_REDRESS] ==
-                       "INVALID_STRING")),
+                mask=lambda df: (
+                    has_match(df_masks_timedelta, Col.TIME_START_HMS,
+                              "INVALID_STRING") |  #
+                    has_match(df_masks_timedelta, Col.TIME_FINISH_HMS,
+                              "INVALID_STRING") |  #
+                    has_match(df_masks_timedelta, Col.TIME_ELAPSED_HMS,
+                              "INVALID_STRING") |  #
+                    has_match(df_masks_timedelta, Col.
+                              SCORING_PENALTY_OR_REDRESS, "INVALID_STRING")),
+                #  ((df_masks_timedelta[Col.TIME_START_HMS] == "INVALID_STRING") |
+                # (df_masks_timedelta[Col.TIME_FINISH_HMS] == "INVALID_STRING"
+                #  ) |  #
+                # (df_masks_timedelta[Col.TIME_ELAPSED_HMS] == "INVALID_STRING"
+                #  ) | (df_masks_numeric[Col.SCORING_PENALTY_OR_REDRESS] ==
+                #       "INVALID_STRING")),
                 issue=
                 f'Unrecognised value in "{Col.TIME_START_HMS}" or "{Col.TIME_FINISH_HMS}"\nor "{Col.TIME_ELAPSED_HMS}" or "{Col.SCORING_PENALTY_OR_REDRESS}"!',
                 report_cols=[
@@ -311,6 +374,7 @@ class RaceSheet(Sheet):
         df_validated[Col.SCORING_CODE] = df_validated[Col.SCORING_CODE].astype(
             "string")
         # ==============================================================
+
         # Fill times and ensure correct types:
         # Force fill whole column:
         df_validated[Col.RACE_NAME] = df_validated[
@@ -323,12 +387,14 @@ class RaceSheet(Sheet):
         df_validated[Col.TIME_START_HMS] = pd.to_timedelta(
             df_validated[Col.TIME_START_HMS],  # type: ignore 
             errors="coerce")
-        df_validated[Col.TIME_FINISH_HMS] = pd.to_timedelta(
-            df_validated[Col.TIME_FINISH_HMS],  # type: ignore 
-            errors="coerce")
-        df_validated[Col.TIME_ELAPSED_HMS] = pd.to_timedelta(
-            df_validated[Col.TIME_ELAPSED_HMS],  # type: ignore 
-            errors="coerce")
+        if Col.TIME_FINISH_HMS in df_validated.columns:
+            df_validated[Col.TIME_FINISH_HMS] = pd.to_timedelta(
+                df_validated[Col.TIME_FINISH_HMS],  # type: ignore 
+                errors="coerce")
+        if Col.TIME_ELAPSED_HMS in df_validated.columns:
+            df_validated[Col.TIME_ELAPSED_HMS] = pd.to_timedelta(
+                df_validated[Col.TIME_ELAPSED_HMS],  # type: ignore 
+                errors="coerce")
         # ==============================================================
         rules = [
             ValidationRule(

@@ -108,8 +108,7 @@ def calc_series(
 
     # Code safety check:
     check_duplicates(COLUMN_SPECS)
-    logger.warning('FIXME: Check behaviour when excel file is missing. 2026-03-25 10:31')
-    logger.warning('FIXME: Check scratch sheet Discards.  Names.')
+    # --------------------------------------------------------------
 
     # try:
     series = Series(race_series_workbook=input, run_context=run_context)
@@ -121,10 +120,10 @@ def calc_series(
     # ##############################################################
     # TEST CODE - DELETE OR COMMENT OUT!
     # --------------------------------------------------------------
-    # get_exporter(ExporterKind.HTML_RACE_RESULTS,
-    #              series=series,
-    #              filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MAX_DETAIL)
-    # exit(1)
+    get_exporter(ExporterKind.HTML_RACE_RESULTS,
+                 series=series,
+                 filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MAX_DETAIL)
+    exit(1)
 
     # --------------------------------------------------------------
     # (find-file "./presentation/exporters/html_tables.py")

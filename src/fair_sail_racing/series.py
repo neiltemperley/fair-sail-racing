@@ -133,9 +133,10 @@ class Series:
         :param handicap_model: 
         :returns: df_races ready for analysis
          """
+        logger.warning('FIXME: Check this later...')
         # Start with base data:
-        df_races_handicapping = self._raw_to_analysis(
-            self._race_results.handicap.df_base, fleet=FleetType.HANDICAP)
+        df_races_handicapping = self._race_results.handicap.df_base
+
         n_races = df_races_handicapping.index.get_level_values(
             Col.RACE_NO).nunique()
         _, n_her_required = self.handicap_settings.get_discards_allowed(
@@ -188,6 +189,7 @@ class Series:
         # Initialise to be a copy of scratch:
         self._race_results.handicap = RacesData(
             df_base=self._race_results.scratch.df_base.copy())
+
         # Update with Col.TIME_YARDSTICK_REDRESS:
         self._race_results.handicap.df_base = RacePlacings.calc_redress_yardstick_time(
             self._race_results.scratch.df_scoring,

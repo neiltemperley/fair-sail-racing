@@ -67,8 +67,8 @@ class CompetitorData:
 
         logger.warning(
             'FIXME: TEST!!!!!!!!!!!!!!!!!!!!!!!! TODO Mask registered!!!')
-        div_cols.append("Division: Fleet")
-        df_competitors["Division: Fleet"] = "All"
+        div_cols.append(Col.DIVISION_TYPE_FLEET)
+        df_competitors[Col.DIVISION_TYPE_FLEET] = Col.DIVISION_VALUE_ALL
 
         # Build long-format division counts
         df_division_counts = (
@@ -138,7 +138,7 @@ class CompetitorData:
             self.df[[Col.TEAM] + self.division_columns],
             on=Col.ID,
         )
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_races_joined \t= \n{df_races_joined}') # yapf: disable
         # --------------------------------------------------------------
         if fleet is FleetType.HANDICAP:
@@ -183,7 +183,10 @@ class CompetitorData:
             # )
         )
 
-        # Merge fleet sizes and lose multi-index:
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_races_placing_core \t= \n{df_races_placing_core}') # yapf: disable
+
+        # Merge fleet sizes:
         df_races_placing_core = (
             df_races_placing_core
             .merge(
@@ -196,7 +199,10 @@ class CompetitorData:
                 ascending=[True, True, True, True])
             .reset_index(drop=True)  # for display
         ) # yapf: disable
-        return df_races_placing_core    # not multi-index
+
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_races_placing_core \t= \n{df_races_placing_core}') # yapf: disable
+        return df_races_placing_core    # not multi-index!
 
     def get_teams(self) -> list[str]:
         """Return sorted list of all unique team names (excluding NA)."""

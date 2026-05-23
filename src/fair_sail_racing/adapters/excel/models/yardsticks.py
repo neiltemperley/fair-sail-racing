@@ -32,7 +32,7 @@ class YardsticksSheet(Sheet):
     def __post_init__(self):
         """Note: It won't be called if object is None.
         """
-        df_pre_normal = self.normalise_column_names(self.df_raw)
+        df_pre_normal = self.to_canonical_column_names(self.df_raw)
         self.normalise_and_validate_data(df_pre_normal)
         self.df_validated = self.validate_extra()
         self.df_validated = self.process()
@@ -67,9 +67,9 @@ class YardsticksSheet(Sheet):
             ),
             ValidationRule(
                 id=Col.YARDSTICK + " OUT OF RANGE",
-                mask=lambda df: ~df[Col.YARDSTICK].between(800, 1400),
-                issue=f'"{Col.YARDSTICK}" out of range.\n'
-                'Expecting values between 800 and 1400.',
+                mask=lambda df: ~df[Col.YARDSTICK].between(700, 1400),
+                issue=f'"{Col.YARDSTICK}" out of normal range.\n'
+                'Expecting values between 700 and 1400.',
                 report_cols=[Col.CLASS, Col.YARDSTICK],
                 severity=Severity.WARNING,
             ),

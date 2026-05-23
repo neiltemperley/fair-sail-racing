@@ -7,14 +7,15 @@ import re
 import sys
 import warnings
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Sequence
 
 import numpy as np
 import pandas as pd
 from fair_sail_racing.schema import Col, Confidence, HandicapBlendingBalance
+from fair_sail_racing.schema.group_spec import GroupType
 from fair_sail_racing.utils import SheetWarning
 
-from .specs.base import ColumnSpec
+from .specs.base import ColumnSpec, GroupColumnSpec
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -64,7 +65,54 @@ class Normalise:
     """All methods to Normalise column names and column data."""
 
     @staticmethod
-    def column_names(
+    def to_canonical_group_names(
+        df: pd.DataFrame,
+        group_col_specs: Sequence[GroupColumnSpec],
+        workbook_name: str = "<unknown workbook>",
+        sheet_name: str = "<unknown sheet>",
+    ) -> pd.DataFrame:
+        """
+        Rename group columns of a DataFrame to canonical group based on regex matches.
+        This is for Division and Team columns.
+        :param workbook_name: source
+        :param sheet_name: source
+        :returns: renamed DataFrame
+       """
+        df = df.copy()
+        rename_map = {}  # {OldName: NewName}
+        raw_col = ""
+
+        for group_col_spec in group_col_specs:
+            if group_col_spec.group_type is GroupType.DIVISION:
+                prefix = Col.DIVISION_PREFIX
+            else:
+                prefix = Col.TEAM_PREFIX
+            try:
+                for raw_col in df.columns:
+                    # In case column header is not a string!
+                    if not isinstance(raw_col, str):
+                        continue
+                    raw_clean = raw_col.strip()
+                    # Check if any pattern matches
+                    if group_col_spec.pattern.fullmatch(raw_clean):
+                        col = group_col_spec.rename_pattern.sub(
+                            rf"{prefix}\1", raw_clean)
+                        # col_spec.name = col
+                        rename_map[raw_col] = col  # canonical name
+                    else:  # Keep going
+                        continue
+
+            except Exception as exc:
+                raise TypeError(
+                    f"Failed to normalise column name \"{raw_col}\":\n"
+                    f"  col_spec\t= {group_col_spec}\n"
+                    f"  value   \t= {raw_col!r}\n"  # pyright: ignore
+                    f"  type    \t= {type(raw_col).__name__}\n"  # pyright: ignore
+                    f"  columns \t= {list(df.columns)!r}") from exc
+        return df.rename(columns=rename_map)
+
+    @staticmethod
+    def to_canonical_column_names(
         df: pd.DataFrame,
         specs: dict[Col, ColumnSpec],
         workbook_name: str = "<unknown workbook>",
@@ -73,6 +121,7 @@ class Normalise:
         """
         Rename columns of a DataFrame to canonical names based on regex matches.
         Alters df in place.
+        This does not apply to Division or Team columns.
         :param workbook_name: source
         :param sheet_name: source
        """
@@ -89,6 +138,7 @@ class Normalise:
                     # Check if any pattern matches
                     if col_spec.pattern.fullmatch(raw_clean):
                         rename_map[raw_col] = col  # canonical name
+                        # Then check name match:
                         if raw_col != col:
                             logger.debug('Column name issue!')
                             warnings.warn(SheetWarning(

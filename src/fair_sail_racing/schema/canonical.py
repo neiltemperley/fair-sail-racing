@@ -212,11 +212,14 @@ class Col(StrEnum):
     # Stats
     HANDICAP_CHANGE = "Handicap Change"
     # --------------------------------------------------------------
-
+    DIVISION_PREFIX = "Division: "  # canonical prefix
     DIVISION_TYPE = "Div. Type"
     DIVISION = "Div."
     DIVISION_SIZE = "Div. Size"
+    DIVISION_VALUE_ALL = "All"  # not a column name, but a value.
+    DIVISION_TYPE_FLEET = f"{DIVISION_PREFIX}Fleet"  # column name
     TEAM = "Team"
+    TEAM_PREFIX = "Team: "  # canonical prefix
 
 
 # Type alias:

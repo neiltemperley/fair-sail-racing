@@ -42,20 +42,31 @@ class Sheet:
         # self.df_validated = self.validate()
         return
 
-    def normalise_and_validate_data(self, df: pd.DataFrame):
-        self.df_normalised = self.normalise_data(df)
+    def normalise_and_validate_data(self, df_canonical: pd.DataFrame) -> None:
+        """
+        :param df_canonical: sheet dataframe with canonical column label names.
+        :returns: None
+        """
+        self.df_normalised = self.normalise_data(df_canonical)
         self.df_validated = self.validate()
 
-    def normalise_column_names(self, df: pd.DataFrame):
+    def to_canonical_column_names(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Renames column labels to canonical names.
+        This doesn't apply to Division or Team columns.
+        Do this as the first step after reading a sheet.
+
+        :param df: Sheet dataframe
+        :returns: dataframe with canonical column labels.
+        """
         df_normalised_names = df.copy()
-        df_normalised_names = Normalise.column_names(
+        df_normalised_names = Normalise.to_canonical_column_names(
             df_normalised_names,
             specs=self.SPEC.columns,
             workbook_name=self.workbook_name,
             sheet_name=self.sheet_name)
         return df_normalised_names
 
-    def normalise_data(self, df: pd.DataFrame):
+    def normalise_data(self, df: pd.DataFrame) -> pd.DataFrame:
         """Normalise column names to canonical names then normalise column data
         if a function is provided in the specification.
         """
@@ -68,9 +79,10 @@ class Sheet:
             spec.name: spec
             for spec in self.SPEC.columns.values()
         }
+
         for name, spec in expected_columns.items():
             if name not in df_normalised.columns:
-                continue  # optional + missing already handled
+                continue  # optional + missing handled elsewhere
 
             if not spec.normalise_data_fn:
                 continue
@@ -89,15 +101,17 @@ class Sheet:
                     sheet_name=self.sheet_name) from exc
         return df_normalised
 
-    def validate(self):
+    def validate(self) -> pd.DataFrame:
         """Validate column names then valid column data if a
         function is provided in the specification.
         """
         df_validated = self.df_normalised.copy()
-        Validator.validate_column_names(df_validated,
-                                        specs=self.SPEC.columns,
-                                        workbook_name=self.workbook_name,
-                                        sheet_name=self.sheet_name)
+        Validator.validate_column_names(
+            df_validated,
+            col_specs=self.SPEC.columns,
+            group_col_specs=self.SPEC.group_columns,
+            workbook_name=self.workbook_name,
+            sheet_name=self.sheet_name)
         # Validator.validate_group_column_names(self.df,
         #                                       specs=self.SPEC.group_columns,
         #                                       workbook_name=self.workbook_name,
@@ -108,12 +122,15 @@ class Sheet:
                 continue
 
             try:
-                df_validated[spec.name] = df_validated[spec.name].map(
-                    partial(
-                        spec.validate_data_fn,
-                        column_name=spec.name,  # pyright: ignore
-                        workbook_name=self.workbook_name,  # pyright: ignore
-                        sheet_name=self.sheet_name))  # pyright: ignore
+                logger.debug(f'spec.name  \t= \n{spec.name}') # yapf: disable
+                if spec.name in df_validated.columns:
+                    df_validated[spec.name] = df_validated[spec.name].map(
+                        partial(
+                            spec.validate_data_fn,
+                            column_name=spec.name,  # pyright: ignore
+                            workbook_name=self.
+                            workbook_name,  # pyright: ignore
+                            sheet_name=self.sheet_name))  # pyright: ignore
             except Exception as exc:
                 with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
                     logger.error(

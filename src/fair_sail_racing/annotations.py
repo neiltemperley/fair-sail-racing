@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 # from pprint import pformat
 from typing import Self
-
+from pprint import pformat
 from .pipeline.placing.code_specs import ALL_CODE_SPECS, Code
 
 # ##############################################################
@@ -36,19 +36,27 @@ class TableNote:
 @dataclass(slots=True)
 class NotesCollector:
     _notes: list[TableNote] = field(default_factory=list)
+    _seen: set[tuple[str, NoteType, Code | None]] = field(default_factory=set)
 
-    def __post_init__(self):
-        self._notes: list[TableNote] = []
-
-    def add(self,
+    def add(
+            self,
             text: str,
             *,
             note_type: NoteType = NoteType.INFO,
-            score_code: Code = None):  # type: ignore
+            score_code: Code = None,  # type: ignore
+    ):
+        key = (text, note_type, score_code)
+        # Fast check using sets:
+        if key in self._seen:
+            return  # already added
+        self._seen.add(key)
         self._notes.append(TableNote(text, note_type, score_code))
+        return
 
     def extend(self, nc: Self):
-        self._notes.extend(nc._notes)
+        for tn in nc._notes:
+            self.add(tn.text, note_type=tn.note_type,
+                     score_code=tn.score_code)  # type: ignore
 
     @property
     def all(self) -> list[TableNote]:

@@ -9,13 +9,13 @@ from fair_sail_racing.schema import Col
 EVENT = SheetSpec(
     name="Event",
     pattern=re.compile(r"^(Event)$", re.I),
-    help="Event details.",
+    help_text="Event details.",
     generate_samples_from_columns=True,
     columns={
         Col.EVENT_TITLE: ColumnSpec(
             name=Col.EVENT_TITLE,
             pattern=re.compile(r"^(Event|Title).*", re.I),
-            help=f"{sample_sheet_one_value_help}"
+            help_text=f"{sample_sheet_one_value_help}"
             "Title of the event OR leave blank. Will appear on printouts.",
             examples=["Legends Championships 2027"],
             column_width=40,
@@ -23,7 +23,7 @@ EVENT = SheetSpec(
         Col.EVENT_SUBTITLE: ColumnSpec(
             name=Col.EVENT_SUBTITLE,
             pattern=re.compile(r"^(Subtitle|Sub[- ]*Title).*", re.I),
-            help=f"{sample_sheet_one_value_help}"
+            help_text=f"{sample_sheet_one_value_help}"
             "Optional subtitle to appear on printouts.",
             examples=["Preliminary Results"],
             is_column_required=False,
@@ -32,7 +32,7 @@ EVENT = SheetSpec(
         Col.EVENT_VENUE: ColumnSpec(
             name=Col.EVENT_VENUE,
             pattern=re.compile(r"^(Venue|Location|Host|Club).*", re.I),
-            help=f"{sample_sheet_one_value_help}"
+            help_text=f"{sample_sheet_one_value_help}"
             "Venue or location where event was held OR leave blank.\n"
             "This will appear on printouts.",
             examples=["Stormy Waters Sailing Club"],
@@ -43,7 +43,7 @@ EVENT = SheetSpec(
             pattern=re.compile(r"^(Comment|Note).*", re.I),
             column_width=40,
             is_column_required=False,
-            help="Optional comments can be added here.",
+            help_text="Optional comments can be added here.",
             examples=["This event featured many visitors.",],
         ),
     }) # yapf: disable

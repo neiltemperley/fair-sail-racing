@@ -11,11 +11,11 @@ from fair_sail_racing.utils import FleetType
 # ##############################################################
 logger = logging.getLogger(__name__)
 handler = logging.StreamHandler(sys.stdout)
-formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
+formatter_str: str = '%(levelname)-8s:%(pathname)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -93,7 +93,7 @@ class RacesData:
             raise ValueError(
                 "Cannot add divisions and set df_placing without core data!")
         self.df_placing = df
-        self.df_placing.attrs["name"] = "df_placing"  # for simple tracking
+        # self.df_placing.attrs["name"] = "df_placing"  # for simple tracking
         with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
             logger.debug(f'SETTING: self.df_placing \t= \n{df}') # yapf: disable
         return self
@@ -108,7 +108,7 @@ class RacesData:
         if self.df_placing is None:
             raise ValueError("Cannot set df_scoring before df_placing!")
         self.df_scoring = df
-        self.df_scoring.attrs["name"] = "df_scoring"  # for simple tracking
+        # self.df_scoring.attrs["name"] = "df_scoring"  # for simple tracking
         with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
             logger.debug(f'SETTING: self.df_scoring \t= \n{df}') # yapf: disable
         return self
@@ -136,17 +136,18 @@ class RaceResults:
     def from_scratch_df_base(cls, df_base: pd.DataFrame) -> "RaceResults":
         return cls(scratch=RacesData(df_base=df_base), )
 
-    def __setattr__(self, name, value):
-        """
-        ##############################################################
-        COMMENT OUT WHEN NOT NEEDED!
-        :param name: Attribute name
-        :param value: 
-        :returns: 
+    # def __setattr__(self, name, value):
+    #     """
+    #     Prints whenever a value is set!
+    #     ##############################################################
+    #     COMMENT OUT WHOLE FUNCTION WHEN NOT NEEDED!
+    #     :param name: Attribute name
+    #     :param value:
+    #     :returns:
 
-        """
-        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'SETTING: {name} \t= \n{value}') # yapf: disable
-            # logger.debug(f'{name} = {type(value)}') # yapf: disable
-        super().__setattr__(name, value) # set it
-    # ##############################################################
+    #     """
+    #     with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+    #         logger.debug(f'SETTING: {name} \t= \n{value}') # yapf: disable
+    #         # logger.debug(f'{name} = {type(value)}') # yapf: disable
+    #     super().__setattr__(name, value) # set it
+    # # ##############################################################
