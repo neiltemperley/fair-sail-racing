@@ -3,18 +3,18 @@ import sys
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from pprint import pformat
+
 import pandas as pd
 from fair_sail_racing import __distribution_name__
 from fair_sail_racing.annotations import NoteType
 from fair_sail_racing.schema import Col
-from fair_sail_racing.utils import FleetType, format_time
+from fair_sail_racing.utils import FleetType
 from jinja2 import Environment, FileSystemLoader, Template
 
-from ...presentation.series_styler import SeriesStyler
-from ..series_view import SeriesView, build_division_series_views
+from ..specs.html_tables import HTML_TABLES, html_provenance
+from ..styling.series_styler import SeriesStyler
+from ..views.series_view import SeriesView, build_division_series_views
 from .base import Exporter
-from .html_tables import HTML_TABLES, html_provenance
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -29,8 +29,8 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 @dataclass
 class HTMLRaceResultsExporter(Exporter):
-    template_dir: Path = field(
-        default_factory=lambda: Path(__file__).parent / "html_templates")
+    template_dir: Path = field(default_factory=lambda: Path(__file__).parent.
+                               parent / "html_templates")
     env: Environment = field(init=False)
 
     def __post_init__(self):
@@ -60,7 +60,7 @@ class HTMLRaceResultsExporter(Exporter):
         table_spec.table_notes.add("Discarded results are shown in brackets.",
                                    note_type=NoteType.INFO)
         # --------------------------------------------------------------
-        # (find-file "./html_templates/series_race_results-template.html")
+        # (find-file "../html_templates/series_race_results-template.html")
         template: Template = self.env.get_template(
             "series_race_results-template.html")
         datetime_signature = datetime.now().astimezone()
@@ -129,7 +129,7 @@ class HTMLRaceResultsExporter(Exporter):
         :param is_copy_to_excel: True then save diagnostic copy of html table.
         :returns: path to output file
         """
-        # (find-file "./html_templates/series_race_results-template.html")
+        # (find-file "../html_templates/series_race_results-template.html")
         # --------------------------------------------------------------
         logger.debug(f'######### Exporter: table_key \t= {table_key}') # yapf: disable
         table_spec = HTML_TABLES[table_key]

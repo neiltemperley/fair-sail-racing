@@ -3,9 +3,9 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..series_view import SeriesView
+from ..specs.html_tables import HTML_TABLES
+from ..views.series_view import SeriesView
 from .base import Exporter
-from .html_tables import HTML_TABLES
 
 # ##############################################################
 logger = logging.getLogger(__name__)

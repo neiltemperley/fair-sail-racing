@@ -6,13 +6,12 @@ from pathlib import Path
 
 import pandas as pd
 from fair_sail_racing import __distribution_name__
-from fair_sail_racing.utils import format_time
 from jinja2 import Environment, FileSystemLoader, Template
 
-from ..series_styler import SeriesStyler
-from ..series_view import SeriesView
+from ..specs.html_tables import HTML_TABLES, Col, html_provenance
+from ..styling.series_styler import SeriesStyler
+from ..views.series_view import SeriesView
 from .base import Exporter
-from .html_tables import HTML_TABLES, Col, html_provenance
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -27,8 +26,8 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 @dataclass
 class HTMLCompetitorMetricsEventExporter(Exporter):
-    template_dir: Path = field(
-        default_factory=lambda: Path(__file__).parent / "html_templates")
+    template_dir: Path = field(default_factory=lambda: Path(__file__).parent.
+                               parent / "html_templates")
     env: Environment = field(init=False)
 
     def __post_init__(self):
@@ -46,7 +45,7 @@ class HTMLCompetitorMetricsEventExporter(Exporter):
         :returns: path to output file
         """
         # --------------------------------------------------------------
-        # (find-file "./html_templates/competitor_metrics_event-template.html")
+        # (find-file "../html_templates/competitor_metrics_event-template.html")
         template: Template = self.env.get_template(
             "competitor_metrics_event-template.html")
         datetime_signature = datetime.now().astimezone()

@@ -9,7 +9,7 @@ import pandas as pd
 from fair_sail_racing.schema import ColumnSpec, Grp
 from pandas.io.formats.style import Styler
 
-from ..html_tables import TABLE_STYLES, HtmlTableSpec
+from ..specs.html_tables import TABLE_STYLES, HtmlTableSpec
 
 # ##############################################################
 logger = logging.getLogger(__name__)

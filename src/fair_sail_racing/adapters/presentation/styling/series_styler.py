@@ -7,14 +7,13 @@ import pandas as pd
 from fair_sail_racing.schema import ColumnSpec, Grp
 from pandas.io.formats.style import Styler
 
-from .exporters.styling.context import StylerContext
-from .exporters.styling.rules import (apply_column_formatters,
-                                      apply_competitor_metric_formatters,
-                                      apply_discards, apply_race_positions,
-                                      apply_single_level_row_formatters)
+from .context import StylerContext
+from .rules import (apply_column_formatters,
+                    apply_competitor_metric_formatters, apply_discards,
+                    apply_race_positions, apply_single_level_row_formatters)
 
 if TYPE_CHECKING:
-    from .series_view import SeriesView
+    from ..views.series_view import SeriesView
 
 # ##############################################################
 logger = logging.getLogger(__name__)

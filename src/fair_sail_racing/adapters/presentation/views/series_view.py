@@ -5,16 +5,16 @@ from pprint import pformat
 
 import numpy as np
 import pandas as pd
+from fair_sail_racing.pipeline import SCORING_PENALTY_CODES
 from fair_sail_racing.schema import (COLUMN_SPECS, TRANSFORMS, Code, Col,
                                      ColumnRequest, ColumnSpec, Grp, Lvl,
                                      SemanticCol, canonical,
                                      resolve_column_spec)
-from fair_sail_racing.pipeline import SCORING_PENALTY_CODES
 from fair_sail_racing.series import Series
 from fair_sail_racing.utils import FleetType, format_time
 
-from .exporters.html_tables import HtmlTableSpec, apply_column_kinds
-from .series_styler import SeriesStyler
+from ..specs.html_tables import HtmlTableSpec
+from ..styling.series_styler import SeriesStyler
 
 # ##############################################################
 logger = logging.getLogger(__name__)

@@ -7,13 +7,12 @@ from pathlib import Path
 import pandas as pd
 from fair_sail_racing import __distribution_name__
 from fair_sail_racing.schema import Col
-from fair_sail_racing.utils import format_time
 from jinja2 import Environment, FileSystemLoader, Template
 
-from ..series_styler import SeriesStyler
-from ..series_view import SeriesView
+from ..specs.html_tables import HTML_TABLES, html_provenance
+from ..styling.series_styler import SeriesStyler
+from ..views.series_view import SeriesView
 from .base import Exporter
-from .html_tables import HTML_TABLES, html_provenance
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -28,8 +27,8 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 @dataclass
 class SignOnOffSheetExporter(Exporter):
-    template_dir: Path = field(
-        default_factory=lambda: Path(__file__).parent / "html_templates")
+    template_dir: Path = field(default_factory=lambda: Path(__file__).parent.
+                               parent / "html_templates")
     filename: str = "sign_on_off_sheet.html"
     env: Environment = field(init=False)
 
@@ -47,7 +46,7 @@ class SignOnOffSheetExporter(Exporter):
         :param is_copy_to_excel: True then save diagnostic copy of html table.
         :returns: path to output file
         """
-        # (find-file "./html_templates/sign_on_off_sheet-template.html")
+        # (find-file "../html_templates/sign_on_off_sheet-template.html")
         template: Template = self.env.get_template(
             "sign_on_off_sheet-template.html")
         datetime_signature = datetime.now().astimezone()

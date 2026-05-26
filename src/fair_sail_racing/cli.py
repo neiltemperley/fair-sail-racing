@@ -120,16 +120,16 @@ def calc_series(
     # ##############################################################
     # TEST CODE - DELETE OR COMMENT OUT!
     # --------------------------------------------------------------
-    get_exporter(ExporterKind.HTML_RACE_RESULTS,
-                 series=series,
-                 filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MAX_DETAIL)
-    get_exporter(ExporterKind.HTML_RACE_RESULTS,
-                 series=series,
-                 filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MIN_DETAIL)
-    exit(1)
+    # get_exporter(ExporterKind.HTML_RACE_RESULTS,
+    #              series=series,
+    #              filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MAX_DETAIL)
+    # get_exporter(ExporterKind.HTML_RACE_RESULTS,
+    #              series=series,
+    #              filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MIN_DETAIL)
+    # exit(1)
 
     # --------------------------------------------------------------
-    # (find-file "./presentation/exporters/html_tables.py")
+    # (find-file "./presentation/specs/html_tables.py")
     # ##############################################################
     get_exporter(ExporterKind.SANITY,
         series=series,
