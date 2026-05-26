@@ -28,6 +28,7 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 RowSelector = Callable[[StylerContext, Hashable, object], Optional[pd.Series]]
 #RACE_AND_SERIES_PATTERN = r"^(?:(?:R|Race)\s*\d+|Series)"
 RACE_AND_SERIES_PATTERN = r"^(?:(?:R|Race)\s*\d+)"
+RACE_AND_SERIES_PATTERN = r"^(?:(?:R|Race)\s*\d+).*"
 
 
 def select_rank(ctx: StylerContext, race: str, placing):
@@ -70,7 +71,7 @@ def select_rank(ctx: StylerContext, race: str, placing):
     return mask
 
 
-def select_discard(ctx: StylerContext, race: str, _criteria=None):
+def fn_select_discard(ctx: StylerContext, race: str, _criteria=None):
     """Select a column that has discard at its base level.
 
     :param ctx: context 
@@ -92,6 +93,9 @@ def per_race_mask(ctx: StylerContext,
                   criteria=None) -> pd.DataFrame:
     """
     Build a per-cell boolean mask based on a per-race row selection rule.
+    For each boat in a race, its mask values for that race match its Col.DISCARD.
+
+    Used to select cells to give discard styling.
 
     :param ctx: shared StylerContext data, including DataFrame with MultiIndex columns (GROUP, FIELD)
     :param row_selector: function (df, race) -> boolean Series indexed like df.index
@@ -99,25 +103,33 @@ def per_race_mask(ctx: StylerContext,
     """
     df_mask = pd.DataFrame(False, index=ctx.df.index, columns=ctx.df.columns)
 
+    # --------------------------------------------------------------
+    # Get the group names for races:
+    # Assume each has a discard col:
+    discard_col = resolve_semantic_col(SemanticCol.DISCARD_RACE,
+                                       fleet=ctx.table_spec.fleet)
+    discard_col_display_name, discard_col_spec, _ = resolve_column_spec(
+        discard_col)
+
+    race_groups: list[str] = []
+    for label, spec in ctx.label_meta.items():
+        if (spec.group, spec.display_name) == (discard_col_spec.group,
+                                               discard_col_display_name):
+            race_groups.append(label[0])
+
+    # logger.debug(f'race_groups \t= \n{race_groups}') # yapf: disable
+    # --------------------------------------------------------------
+
     all_groups = ctx.df.columns.get_level_values(Lvl.GROUP)
-
-    pattern = re.compile(RACE_AND_SERIES_PATTERN)
-
+    # pattern = re.compile(RACE_AND_SERIES_PATTERN)
     for group in pd.unique(all_groups):
 
-        if isinstance(group, str) and pattern.fullmatch(group):
+        # if isinstance(group, str) and pattern.fullmatch(group):
+        if group in race_groups:
             mask_series_row = row_selector(ctx, group,
                                            criteria)  # pyright: ignore
         else:
             mask_series_row = pd.Series(False, index=ctx.df.index, dtype=bool)
-
-        #     for group in pd.unique(all_groups):
-
-        # if re.search(RACE_AND_SERIES_PATTERN, group):
-        #     mask_series_row = row_selector(ctx, group,
-        #                                    criteria)  # pyright: ignore
-        # else:
-        #     mask_series_row = pd.Series(False, index=ctx.df.index)
 
         if mask_series_row is None:
             continue
@@ -128,6 +140,9 @@ def per_race_mask(ctx: StylerContext,
         df_mask |= pd.DataFrame(mask_race_2d,
                                 index=ctx.df.index,
                                 columns=ctx.df.columns)
+
+    # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+    #     logger.debug(f'df_mask \t= \n{df_mask}') # yapf: disable
     return df_mask
 
 
@@ -404,7 +419,7 @@ def apply_column_formatters(ctx: StylerContext) -> None:
 
 
 
-def apply_race_result_formatters(ctx: StylerContext) -> None:
+def apply_race_result_formatters_OLD(ctx: StylerContext) -> None:
     """Apply formatting to columns or rows that specify it.
     Also track columns or rows that should be hidden.
     WARNING: A column can disappear if its lowest level group name matches
@@ -496,44 +511,71 @@ def apply_discards(ctx: StylerContext) -> None:
     :returns: N/A
     """
     if ctx.axis == "columns":
-        discard_label_specs: list[ColumnSpec] = [
-            # HTML_COLUMN_SPECS[canonical(SemanticCol.RACE_POINTS,
-            #                             fleet=table_spec.fleet)],
-            # HTML_COLUMN_SPECS[canonical(SemanticCol.CORRECTED_RACE_POINTS,
-            #                             fleet=table_spec.fleet)],
-            COLUMN_SPECS[canonical(SemanticCol.POINTS_RACE_COMPACT,
-                                   fleet=ctx.table_spec.fleet)],
-            # HTML_COLUMN_SPECS[canonical(Col.ELAPSED_TIME)],
-        ]
-        # Mask of strings and object columns; these are safe to add discard brackets:
-        df_str_cols = ctx.df.select_dtypes(include=["object", "string"])
-        mask_str_cols = ctx.df.columns.isin(df_str_cols.columns)
-        df_mask_str_cols = pd.DataFrame([mask_str_cols] * len(ctx.df),
-                                        index=ctx.df.index,
-                                        columns=ctx.df.columns)
-        df_mask_per_race = per_race_mask(ctx, select_discard, # type: ignore 
-                                         None)
-        for label_spec in discard_label_specs:
-            # logger.debug(
-            #     f"Looking for display_name = {label_spec.display_name}")
-            # logger.debug(
-            #     f"Available FIELD values = {set(df.columns.get_level_values(Level.FIELD))}"
-            # )
-            mask_label = match_last_level_columns(ctx.df, label_spec)
-            df_mask_label = pd.DataFrame([mask_label] * len(ctx.df),
-                                         index=ctx.df.index,
-                                         columns=ctx.df.columns)
-            df_mask_final = df_mask_per_race & df_mask_label
-            df_td_classes = ctx.df_td_classes.fillna("")
-            ctx.df_td_classes = df_td_classes.where(~df_mask_final,
-                                                    df_td_classes + " discard")
+        # If present these columns get discard styling:
+        # discard_label_specs: list[ColumnSpec] = [
+        #     # HTML_COLUMN_SPECS[canonical(SemanticCol.RACE_POINTS,
+        #     #                             fleet=table_spec.fleet)],
+        #     # HTML_COLUMN_SPECS[canonical(SemanticCol.CORRECTED_RACE_POINTS,
+        #     #                             fleet=table_spec.fleet)],
+        #     COLUMN_SPECS[canonical(SemanticCol.POINTS_RACE_COMPACT,
+        #                            fleet=ctx.table_spec.fleet)],
+        #     # COLUMN_SPECS[canonical(Col.ELAPSED_TIME)],
+        # ]
+        cols: list = [
+            # DONT INLCUDE THESE!!!!! 2026-05-25 20:15
+            # THEY CAUSE TYPE PROBLEMS...
+            # canonical(SemanticCol.POINTS_RACE, fleet=ctx.table_spec.fleet),
+            # canonical(SemanticCol.POINTS_RACE_ADJUSTED, fleet=ctx.table_spec.fleet),
+            # canonical(Col.TIME_ELAPSED),
 
-            if ctx.is_discard_brackets:
-                # Only on str columns; don't try and add brackets to timedelta for example:
-                df_mask_col_str = df_mask_final & df_mask_str_cols
-                ctx.df.where(~df_mask_col_str,
-                             "(" + ctx.df.astype(str) + ")",
-                             inplace=True)
+            canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=ctx.table_spec.fleet),
+        ]
+
+        # --------------------------------------------------------------
+        # Discard mask for all columns in each race.
+        df_mask_cols_discard_candidates_per_race = (
+            per_race_mask(ctx, fn_select_discard, # type: ignore 
+                          None))
+
+        # --------------------------------------------------------------
+        # Unique list of column tuple names from discard styling:
+        discard_label_cols = set()
+        for col in cols:
+            display_name, col_spec, _ = resolve_column_spec(col)
+            discard_label_cols.add((col_spec.group, display_name)) # type: ignore
+
+        # Note: We know column tuple names in ctx.label_meta match DataFrame ctx.df.columns
+        cols_to_mask = [
+            label
+            for label, spec in ctx.label_meta.items()
+            if (spec.group, spec.display_name) in discard_label_cols
+        ]
+
+        # --------------------------------------------------------------
+        df_mask_final = (
+            df_mask_cols_discard_candidates_per_race &
+            ctx.df.columns.isin(cols_to_mask)[None, :]
+        )
+
+
+        ctx.df_td_classes = ctx.df_td_classes.fillna("")
+        masked_classes = ctx.df_td_classes.where(df_mask_final)
+        ctx.df_td_classes[df_mask_final] = (masked_classes[df_mask_final].astype(str) + " discard")
+        if ctx.is_discard_brackets:
+            df_masked = ctx.df.where(df_mask_final)
+            ctx.df[df_mask_final] = ("(" + df_masked[df_mask_final].astype(str) + ")")
+        # --------------------------------------------------------------
+
+        #             ctx.df_td_classes = df_td_classes.where(~df_mask_final,
+        #                                                     df_td_classes + " discard")
+
+        #             if ctx.is_discard_brackets:
+        #                 # Only on str columns; don't try and add brackets to timedelta for example:
+        #                 df_mask_col_str = df_mask_final & df_mask_str_cols
+        #                 ctx.df.where(~df_mask_col_str,
+        #                              "(" + ctx.df.astype(str) + ")",
+        #                              inplace=True)
+
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'ctx.df_td_classes \t= \n{ctx.df_td_classes}')
         #     logger.debug(f'ctx.df \t= \n{ctx.df}')

@@ -123,6 +123,9 @@ def calc_series(
     get_exporter(ExporterKind.HTML_RACE_RESULTS,
                  series=series,
                  filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MAX_DETAIL)
+    get_exporter(ExporterKind.HTML_RACE_RESULTS,
+                 series=series,
+                 filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MIN_DETAIL)
     exit(1)
 
     # --------------------------------------------------------------

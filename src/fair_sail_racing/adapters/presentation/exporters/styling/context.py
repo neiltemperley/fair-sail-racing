@@ -27,7 +27,8 @@ class StylerContext:
     """Lightweight context data container for styler.
     Holds state information of the styler as it is built from
     various functions.
-    Usage: pass this around to functions that build a styled dataframe."""
+    Usage: pass this around to functions that build a styled dataframe.
+    """
     df: pd.DataFrame
     table_spec: "HtmlTableSpec"
     # Column label map to col_spec

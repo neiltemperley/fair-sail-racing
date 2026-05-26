@@ -335,6 +335,8 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
                   race_cols=[ #
                       canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
                       Col.RACE_NAME, # MUST BE PRESENT!
+                      Col.SCORING_CODE,
+                      Col.SCORING_PENALTY_OR_REDRESS,
                       Col.TIME_ELAPSED_HMS,
                       Col.TIME_ELAPSED,
                       Col.TIME_YARDSTICK,
