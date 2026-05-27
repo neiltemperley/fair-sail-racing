@@ -330,7 +330,7 @@ class SeriesView:
             code = df_races_annotated[scoring_code_col].astype(str)
             pen = df_races_annotated[scoring_pen_col].astype(str)
             extra_text = pd.Series(index=df_races_annotated.index, dtype="object")
-            logger.debug(f'extra_text \t= \n{extra_text}') # yapf: disable
+
             # Masks:
             # Note: HER already factors in that this is not a fatal code like DSQ.
             mask_code = pd.notna(df_races_annotated[scoring_code_col])
@@ -339,27 +339,38 @@ class SeriesView:
             mask_fatal = mask_code & ~mask_spcs                           # e.g. DSQ
             mask_her = df_races_annotated[her_col]   # .fillna(False) # & mask_spcs
 
-            mask_pen = mask_spcs & ~mask_her
+            mask_pen = mask_spcs # & ~mask_her
             mask_rdg = mask_spc_rdg
             mask_penA = mask_spcs & ~mask_spc_rdg & ~mask_her
 
-            # 1) Fatal codes: no extras, just code
-            extra_text.loc[mask_fatal] = code.loc[mask_fatal]
 
-            # 2) HER overrides penalty formatting
             extra_text.loc[mask_her] = Code.HANDICAP_ESTABLISHMENT_RACE # df_races_annotated.loc[mask_her, her_col].astype(str)
-            with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-                logger.debug(f'extra_text \t= \n{extra_text}') # yapf: disable
-            logger.debug(f'mask_her \t= \n{mask_her}') # yapf: disable
-
-            # 3) Penalty/redress (non-HER)
+            logger.debug(f'extra_text \t= \n{extra_text}') # yapf: disable
+            extra_text.loc[mask_code] = code.loc[mask_code]
+            logger.debug(f'extra_text \t= \n{extra_text}') # yapf: disable
             extra_text.loc[mask_pen] = (
-                "[" + code.loc[mask_pen] + pen.loc[mask_pen].astype(str) + "]"
+                "[" + code.loc[mask_pen] + "<br>= " + pen.loc[mask_pen].astype(str) + "]"
             )
+            logger.debug(f'extra_text \t= \n{extra_text}') # yapf: disable
+
+            # # 1) Fatal codes: no extras, just code
+            # extra_text.loc[mask_fatal] = code.loc[mask_fatal]
+
+            # # 2) HER overrides penalty formatting
+            # extra_text.loc[mask_her] = Code.HANDICAP_ESTABLISHMENT_RACE # df_races_annotated.loc[mask_her, her_col].astype(str)
+            # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            #     logger.debug(f'extra_text \t= \n{extra_text}') # yapf: disable
+            # logger.debug(f'mask_her \t= \n{mask_her}') # yapf: disable
+
+            # # 3) Penalty/redress (non-HER)
+            # extra_text.loc[mask_pen] = (
+            #     "[" + code.loc[mask_pen] + pen.loc[mask_pen].astype(str) + "]"
+            # )
 
             extra_text = "<br>" + extra_text
-            df_races_annotated.loc[mask_code, compact_points_col] += extra_text
+            df_races_annotated.loc[:, compact_points_col] += extra_text
 
+            logger.debug(f'df_races_annotated[compact_points_col] \t= \n{df_races_annotated[compact_points_col]}') # yapf: disable
 
             # mask_both = mask_code & mask_penalty_redress
             # extra_text.loc[mask_both] += ("<br> =" +
@@ -401,8 +412,6 @@ class SeriesView:
 
         with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
             logger.debug(f'df_races_annotated \t= \n{df_races_annotated}') # yapf: disable
-        logger.warning('FIXME: Remove PDB!')
-        import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
 
         return df_races_annotated
 

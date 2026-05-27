@@ -156,11 +156,11 @@ class Col(StrEnum):
     # These values preserve the suspect times:
     TIME_ELAPSED_RAW = "Scr Raw Elapsed"  # [s] raw
     TIME_YARDSTICK_SCRATCH = "Scr Yardstick Elapsed"  # [s] after yardstick correction (scratch)
-    TIME_YARDSTICK_HANDICAP_REDRESS = "TIME_YARDSTICK_HCP_RDG"  #"Hcp Yardstick Elapsed Redress"  # [s] after Redress Correction (handicap only) yardstick correction
+    TIME_YARDSTICK_HANDICAP_REDRESS = "Hcp Yardstick Elapsed Redress"  # [s] after Redress Correction (handicap only) yardstick correction
     #
     # Final valid times used for placing.  These are no longer suspect; if DSQ then value is NA.
-    TIME_PLACING_SCRATCH = "TIME_PLACING_SCRATCH"  # "Scr Elapsed Time"
-    TIME_PLACING_HANDICAP = "TIME_PLACING_HANDICAP"  # "Hcp Elapsed"  # [s] after yardstick, redress and handicap corrections (handicap only)
+    TIME_PLACING_SCRATCH = "Scr Placing Elapsed"
+    TIME_PLACING_HANDICAP = "Hcp Placing Elapsed"  # [s] after yardstick, redress and handicap corrections (handicap only)
     #
     TIME_HANDICAP_HARMONIC_MEAN = "Adjusted Elapsed Harmonic Mean"
     # --------------------------------------------------------------
@@ -181,7 +181,7 @@ class Col(StrEnum):
     # Handicap:
     #   True means TIME_YARDSTICK_REDRESS is trustworthy and may be
     #   used for performance, handicapping and placing.
-    VALID_PLACING_TIME = "Valid Placing Time"  # True if placing can use time.
+    # VALID_PLACING_TIME = "Valid Placing Time"  # True if placing can use time.
     #
     EXCEL_ROW = "_excel_row"  # Used to write back to competitors sheet.
     A81_TIE_BREAK = "A8.1 Tie Break Key: Kept Scores Best to Worst"  # tuples for sorting

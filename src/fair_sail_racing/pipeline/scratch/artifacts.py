@@ -70,10 +70,10 @@ class ScratchAnalysisReady(Artifact):
                 Col.REGISTERED,
                 Col.TIME_ELAPSED_RAW,
                 Col.TIME_YARDSTICK_SCRATCH,
-                Col.TIME_PLACING_SCRATCH,
+                Col.TIME_PLACING_HANDICAP,
                 Col.SCORING_CODE,
                 Col.SCORING_PENALTY_OR_REDRESS,
-                Col.VALID_PLACING_TIME,
+                #Col.VALID_PLACING_TIME,
             ]
         else:
             keep = [
@@ -84,7 +84,7 @@ class ScratchAnalysisReady(Artifact):
                 Col.TIME_PLACING_SCRATCH,
                 Col.SCORING_CODE,
                 Col.SCORING_PENALTY_OR_REDRESS,
-                Col.VALID_PLACING_TIME,
+                #Col.VALID_PLACING_TIME,
             ]
         return cls(df_races[keep].copy().df)  # type: ignore
 

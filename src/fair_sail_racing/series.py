@@ -102,7 +102,7 @@ class Series:
                 Col.TIME_PLACING_HANDICAP,
                 Col.SCORING_CODE,
                 Col.SCORING_PENALTY_OR_REDRESS,
-                Col.VALID_PLACING_TIME,
+                # Col.VALID_PLACING_TIME,
             ]
         else:
             keep = [
@@ -113,7 +113,7 @@ class Series:
                 Col.TIME_PLACING_SCRATCH,
                 Col.SCORING_CODE,
                 Col.SCORING_PENALTY_OR_REDRESS,
-                Col.VALID_PLACING_TIME,
+                # Col.VALID_PLACING_TIME,
             ]
         return df_races[keep].copy()  # type: ignore
 

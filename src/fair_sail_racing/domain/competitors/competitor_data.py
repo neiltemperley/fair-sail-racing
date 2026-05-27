@@ -150,7 +150,7 @@ class CompetitorData:
                Col.TIME_YARDSTICK_SCRATCH,
                Col.TIME_YARDSTICK_HANDICAP_REDRESS,
                Col.TIME_PLACING_HANDICAP,
-               Col.VALID_PLACING_TIME,
+               # Col.VALID_PLACING_TIME,
                Col.NOMINAL_HER,
                Col.SCORING_CODE,
                Col.SCORING_PENALTY_OR_REDRESS,
@@ -163,7 +163,7 @@ class CompetitorData:
                 Col.FLEET,
                 Col.TIME_YARDSTICK_SCRATCH,
                 Col.TIME_PLACING_SCRATCH,
-                Col.VALID_PLACING_TIME,
+                # Col.VALID_PLACING_TIME,
                 Col.SCORING_CODE,
                 Col.SCORING_PENALTY_OR_REDRESS,
             ]

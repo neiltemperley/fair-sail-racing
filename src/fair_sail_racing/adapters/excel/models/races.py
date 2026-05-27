@@ -501,7 +501,7 @@ class RaceSheet(Sheet):
 
         # --------------------------------------------------------------
         # Initialise
-        df_validated[Col.VALID_PLACING_TIME] = False
+        # df_validated[Col.VALID_PLACING_TIME] = False
         df_validated[Col.TIME_ELAPSED_RAW] = np.nan  # 0.0
         # logger.debug(f'self.df.types \t= \n{self.df.dtypes}')
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
@@ -522,7 +522,7 @@ class RaceSheet(Sheet):
             (df_validated[Col.SCORING_CODE].isin(
                 scoring_codes_selection(is_points_adjustment=True))
              | df_validated[Col.SCORING_CODE].isna()))
-        df_validated.loc[mask_elapsed_valid, Col.VALID_PLACING_TIME] = True
+        # df_validated.loc[mask_elapsed_valid, Col.VALID_PLACING_TIME] = True
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'mask_elapsed_valid \t= \n{mask_elapsed_valid}')
         #     logger.debug(f'df_validated \t= \n{df_validated}')
@@ -542,7 +542,7 @@ class RaceSheet(Sheet):
         # Don't place score not registered boats:
         mask_not_registered = (
             df_validated[Col.SCORING_CODE] == Code.DID_NOT_REGISTER)
-        df_validated.loc[mask_not_registered, Col.VALID_PLACING_TIME] = False
+        # df_validated.loc[mask_not_registered, Col.VALID_PLACING_TIME] = False
 
         # ==============================================================
         # Multi-Index DataFrame with Columns in order
@@ -597,10 +597,13 @@ class RaceSheet(Sheet):
 
         # ==============================================================
         if non_counted_ids:
+            logger.warning(
+                'FIXME: Col.VALID_PLACING_TIME is deprecated! Need alternative approach here.'
+            )
             idx = pd.IndexSlice
             race_no = df_validated.index.get_level_values(Col.RACE_NO)[0]
-            df_validated.loc[idx[race_no, list(non_counted_ids)],
-                             Col.VALID_PLACING_TIME] = False
+            # df_validated.loc[idx[race_no, list(non_counted_ids)],
+            #                  Col.VALID_PLACING_TIME] = False
             # race_no = self.df.index.get_level_values(Col.RACE_NO)[0]
             # self.df.loc[list(non_counted_ids),
             #             (race_no, Col.STATUS)] = CODE_SPECS["NOT_REGISTERED"]  # Not Counted
@@ -660,7 +663,7 @@ class RaceSheet(Sheet):
                               dtype="timedelta64[ns]"),  # trick to get NaTs.
                     Col.TIME_ELAPSED_RAW: np.nan,
                     Col.SCORING_CODE: RRS_CODE_SPECS["DNC"].code,
-                    Col.VALID_PLACING_TIME: False,  # MUST BE SCALAR LIKE THIS TO BE CREATED CORRECTLY IN MULTI-INDEX.
+                    # Col.VALID_PLACING_TIME: False,  # MUST BE SCALAR LIKE THIS TO BE CREATED CORRECTLY IN MULTI-INDEX.
                     Col.COMMENT: "Missing race entry for this registered competitor added!",
                 },
                 index=multi_idx) # yapf: disable

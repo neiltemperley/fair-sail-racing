@@ -147,13 +147,9 @@ class RacePlacings:
             )
         )
 
-        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df_scratch_scoring \t= \n{df_scratch_scoring}') # yapf: disable
-            logger.debug(f'df_handicap_placing \t= \n{df_handicap_base}') # yapf: disable
-
-        logger.warning('FIXME: Remove PDB!')
-        import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
-
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_scratch_scoring \t= \n{df_scratch_scoring}') # yapf: disable
+        #     logger.debug(f'df_handicap_placing \t= \n{df_handicap_base}') # yapf: disable
         return df_handicap_base
 
     @classmethod

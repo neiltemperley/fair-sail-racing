@@ -124,11 +124,14 @@ def calc_series(
         series=series,
         filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_MAX_DETAIL, is_copy_to_excel=True)
     # get_exporter(ExporterKind.HTML_RACE_RESULTS,
-    #              series=series,
-    #              filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MAX_DETAIL)
-    # get_exporter(ExporterKind.HTML_RACE_RESULTS,
-    #              series=series,
-    #              filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MIN_DETAIL)
+    #     series=series,
+    #     filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_MAX_DETAIL, is_copy_to_excel=True)
+    # # get_exporter(ExporterKind.HTML_RACE_RESULTS,
+    # #              series=series,
+    # #              filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MAX_DETAIL)
+    # # get_exporter(ExporterKind.HTML_RACE_RESULTS,
+    # #              series=series,
+    # #              filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MIN_DETAIL)
     exit(1)
 
     # --------------------------------------------------------------
@@ -139,7 +142,7 @@ def calc_series(
         filename_stem=workbook_stem).export(
             filename_core="Internals_Check", filename_ext=".xlsx")
     # ==============================================================
-    # Scratch:
+    # SCRATCH:
     get_exporter(ExporterKind.HTML_RACE_RESULTS,
                  series=series,
                  filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MAX_DETAIL)
@@ -157,7 +160,7 @@ def calc_series(
                  filename_stem=workbook_stem).export(table_key=Tbl.PERFORMANCE_MED_DETAIL)
 
     # ==============================================================
-    # Handicap:
+    # HANDICAP:
     get_exporter(ExporterKind.HTML_RACE_RESULTS,
         series=series,
         filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_MAX_DETAIL, is_copy_to_excel=True)

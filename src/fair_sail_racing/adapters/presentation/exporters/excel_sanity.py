@@ -178,10 +178,10 @@ class ExcelSanityExporter(Exporter):
                                                               sheet_name=RACES_HANDICAP,
                                                               index=False)
             df_races_scratch_scored.reset_index().to_excel(writer,
-                                                           sheet_name=RACES_HANDICAP_SCORED,
+                                                           sheet_name=RACES_SCRATCH_SCORED,
                                                            index=False)
             df_races_handicap_scored.reset_index().to_excel(writer,
-                                                           sheet_name=RACES_SCRATCH_SCORED,
+                                                           sheet_name=RACES_HANDICAP_SCORED,
                                                            index=False)
             scratch_scores.df_scores.reset_index().to_excel(
                 writer, sheet_name=SERIES_SCRATCH_SCORES, index=False)
@@ -256,8 +256,9 @@ class ExcelSanityExporter(Exporter):
                          "cols": [Col.TIME_START_HMS, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS, Col.TIME_LAG_RACE_YARDSTICK, Col.TIME_LAG_RACE_HANDICAP],
                          },
                 "bool": {"fmt": "",
-                         "cols": [Col.VALID_PLACING_TIME, Col.NOMINAL_HER, Col.FIRST_VALID_PRE_RACE_HANDICAP,
-                                  Col.DISCARD_SCRATCH, Col.DISCARD_HANDICAP, Col.AVERAGING, Col.REGISTERED],
+                         "cols": [# Col.VALID_PLACING_TIME,
+                             Col.NOMINAL_HER, Col.FIRST_VALID_PRE_RACE_HANDICAP,
+                             Col.DISCARD_SCRATCH, Col.DISCARD_HANDICAP, Col.AVERAGING, Col.REGISTERED],
                 },
 
             } # yapf: disable
