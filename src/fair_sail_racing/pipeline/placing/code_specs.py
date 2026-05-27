@@ -102,7 +102,7 @@ RRS_CODE_SPECS: dict[str, CodeSpec] = {
                     scoring_penalty_req=ScoringPenaltyRequirement.NONE_ALLOWED,
                     is_points_adjustment=False,
                     description="Retired."),
-    "RDG": CodeSpec("RDG",
+    Code.REDRESS: CodeSpec(Code.REDRESS,
                     full_name="Redress Given",
                     times_req=ValidTimeRequirement.REQUIRED,
                     scoring_penalty_req=ScoringPenaltyRequirement.NEGATIVE_REQUIRED,
@@ -134,9 +134,7 @@ ALL_CODE_SPECS = USER_CODE_SPECS | RRS_CODE_SPECS | EXTRA_CODE_SPECS
 # --------------------------------------------------------------
 # These are the codes where special scoring penalties may apply
 # in the Col.SCORING_PENALTY column
-SCORING_PENALTY_CODES = ["DPI", "RDG", "SCP", "ZFP"]
-# POSITIVE_SCORING_PENALTY_CODES = ["DPI", "SCP", "ZFP"] # Require positive SCORING_PENALTY_OR_REDRESS value yapf: disable
-# NEGATIVE_SCORING_PENALTY_CODES = ["RDG"] # Require negative SCORING_PENALTY_OR_REDRESS value yapf: disable
+SCORING_PENALTY_CODES = ["DPI", Code.REDRESS, "SCP", "ZFP"]
 # --------------------------------------------------------------
 
 
@@ -145,7 +143,10 @@ def scoring_codes_selection(is_points_adjustment: bool = False) -> list[str]:
     :param is_placing_penalty: If True return only only penalties that need a placing first then correct it.
     :returns: list of scoring code abbreviations
     """
-    return [codespec.code for codespec in ALL_CODE_SPECS.values() if codespec.is_points_adjustment == is_points_adjustment]
+    return [
+        codespec.code for codespec in ALL_CODE_SPECS.values()
+        if codespec.is_points_adjustment == is_points_adjustment
+    ]
 
 
 def scoring_codes(is_RRS_only: bool = False) -> list[str]:

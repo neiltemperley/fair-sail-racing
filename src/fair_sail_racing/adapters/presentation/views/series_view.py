@@ -265,13 +265,14 @@ class SeriesView:
         return df, col_spec_map
 
 
-    def _add_her_annotation(self, df_races_annotated: pd.DataFrame,
+    def _add_her_annotation_REDUNDANT_Q(self, df_races_annotated: pd.DataFrame,
                            fleet: FleetType) -> pd.DataFrame:
         """Writes "HER" Handicap Establishment Race to a handicap race place or points column if relevant.
         :param df_races_annotated: 
         :param fleet: 
         :returns: 
         """
+        logger.warning('FIXME: Redundant?? 2026-05-26 14:22')
         her_col = Col.NOMINAL_HER
         if fleet is FleetType.SCRATCH:
             return df_races_annotated
@@ -288,42 +289,120 @@ class SeriesView:
     def _add_compact_points_column(self, df_races_annotated: pd.DataFrame,
                                   fleet: FleetType) -> pd.DataFrame:
         """Add COMPACT_RACE_POINTS HTML scoring column to ``df_races_annotated`` for display
-        :param df_races_annotated: 
+        :param df_races_annotated: long format (one boat result per row)
         :param fleet: 
         :returns: 
 
         """
         scoring_code_col = Col.SCORING_CODE
+        scoring_pen_col = Col.SCORING_PENALTY_OR_REDRESS
         her_col = Col.NOMINAL_HER
         compact_points_col = canonical(SemanticCol.POINTS_RACE_COMPACT,
                                        fleet=fleet)
         points_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED,
                                         fleet=fleet)
+        mask_penalty_redress = pd.notna(df_races_annotated[scoring_pen_col])
+
+        # Initialise extra_text to scoring code if present:
+        mask_code = pd.notna(df_races_annotated[scoring_code_col])
+        extra_text = df_races_annotated.loc[mask_code, scoring_code_col]
+
         # Initialise:
         df_races_annotated[compact_points_col] = df_races_annotated[
             points_adjusted_col].astype(str)
 
+        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df_races_annotated \t= \n{df_races_annotated}') # yapf: disable
+
         if fleet is FleetType.SCRATCH:
             # Append scoring code:
-            mask_code = pd.Series(pd.notna(df_races_annotated[scoring_code_col]))
-            df_races_annotated.loc[
-                mask_code, compact_points_col] += "<br>" + df_races_annotated.loc[
-                    mask_code, scoring_code_col]
-        else:
-            # With SCORING_PENALTY_CODES, HER takes precedence but not over other CODES, e.g. DSQ:
-            mask_spcs = pd.Series(df_races_annotated[scoring_code_col].isin(SCORING_PENALTY_CODES))
-            mask_na = df_races_annotated[scoring_code_col].isna()
-            mask_fatal = ~mask_spcs & ~mask_na # "Fatal" codes like DSQ.
-            # Codes such as DSQ:
-            df_races_annotated.loc[
-                mask_fatal, compact_points_col] += "<br>" + df_races_annotated.loc[
-                    mask_fatal, scoring_code_col]
+            # Add line only for Col.SCORING_PENALTY_OR_REDRESS values:
+            mask_both = mask_code & mask_penalty_redress
+            extra_text.loc[mask_both] += ("<br> =" +
+                                          df_races_annotated.loc[mask_both, scoring_pen_col].astype(str))
+            # Bracket penalty-code text:
+            mask_spcs = (df_races_annotated[scoring_code_col].isin(SCORING_PENALTY_CODES))
+            extra_text.loc[mask_spcs] = ("[" + extra_text.loc[mask_spcs] + "]")
+            df_races_annotated.loc[mask_code, compact_points_col] += "<br>" + extra_text
 
-            # With HER takes precedence over other codes:
-            mask_her = pd.Series(df_races_annotated[her_col])
-            mask = mask_her & ~mask_fatal
-            df_races_annotated.loc[
-                mask, compact_points_col] += "<br>" + Code.HANDICAP_ESTABLISHMENT_RACE
+        else:
+            # Series:
+            code = df_races_annotated[scoring_code_col].astype(str)
+            pen = df_races_annotated[scoring_pen_col].astype(str)
+            extra_text = pd.Series(index=df_races_annotated.index, dtype="object")
+            logger.debug(f'extra_text \t= \n{extra_text}') # yapf: disable
+            # Masks:
+            # Note: HER already factors in that this is not a fatal code like DSQ.
+            mask_code = pd.notna(df_races_annotated[scoring_code_col])
+            mask_spcs = df_races_annotated[scoring_code_col].isin(SCORING_PENALTY_CODES)
+            mask_spc_rdg =  df_races_annotated[scoring_code_col] == Code.REDRESS
+            mask_fatal = mask_code & ~mask_spcs                           # e.g. DSQ
+            mask_her = df_races_annotated[her_col]   # .fillna(False) # & mask_spcs
+
+            mask_pen = mask_spcs & ~mask_her
+            mask_rdg = mask_spc_rdg
+            mask_penA = mask_spcs & ~mask_spc_rdg & ~mask_her
+
+            # 1) Fatal codes: no extras, just code
+            extra_text.loc[mask_fatal] = code.loc[mask_fatal]
+
+            # 2) HER overrides penalty formatting
+            extra_text.loc[mask_her] = Code.HANDICAP_ESTABLISHMENT_RACE # df_races_annotated.loc[mask_her, her_col].astype(str)
+            with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+                logger.debug(f'extra_text \t= \n{extra_text}') # yapf: disable
+            logger.debug(f'mask_her \t= \n{mask_her}') # yapf: disable
+
+            # 3) Penalty/redress (non-HER)
+            extra_text.loc[mask_pen] = (
+                "[" + code.loc[mask_pen] + pen.loc[mask_pen].astype(str) + "]"
+            )
+
+            extra_text = "<br>" + extra_text
+            df_races_annotated.loc[mask_code, compact_points_col] += extra_text
+
+
+            # mask_both = mask_code & mask_penalty_redress
+            # extra_text.loc[mask_both] += ("<br> =" +
+            #                               df_races_annotated.loc[mask_both, scoring_pen_col].astype(str))
+            # # Bracket penalty-code text:
+            # mask_spcs = (df_races_annotated[scoring_code_col].isin(SCORING_PENALTY_CODES))
+            # extra_text.loc[mask_spcs] = ("[" + extra_text.loc[mask_spcs] + "]")
+            # df_races_annotated.loc[mask_code, compact_points_col] += "<br>" + extra_text
+
+            # mask_fatal = ~mask_spcs # & ~mask_na # "Fatal" codes like DSQ.
+            # # With HER takes precedence over other codes:
+            # mask_her = pd.Series(df_races_annotated[her_col])
+            # mask = mask_her & ~mask_fatal
+            # extra_text.loc[mask] = ("[" + extra_text.loc[mask_spcs] + "]")
+
+            # df_races_annotated.loc[
+            #     mask, compact_points_col] += extra_text.loc[mask_both] + "<br>" + Code.HANDICAP_ESTABLISHMENT_RACE
+
+
+
+
+
+            # # With SCORING_PENALTY_CODES, HER takes precedence but not over other "fatal" CODES, e.g. DSQ:
+            # mask_spcs = df_races_annotated[scoring_code_col].isin(SCORING_PENALTY_CODES)
+            # mask_na = df_races_annotated[scoring_code_col].isna()
+            # mask_fatal = ~mask_spcs & ~mask_na # "Fatal" codes like DSQ.
+            # extra_text = df_races_annotated.loc[mask_fatal, scoring_code_col]
+
+            # # Codes such as DSQ:
+            # df_races_annotated.loc[
+            #     mask_fatal, compact_points_col] += "<br>" + df_races_annotated.loc[
+            #         mask_fatal, scoring_code_col]
+
+            # # With HER takes precedence over other codes:
+            # mask_her = pd.Series(df_races_annotated[her_col])
+            # mask = mask_her & ~mask_fatal
+            # df_races_annotated.loc[
+            #     mask, compact_points_col] += "<br>" + Code.HANDICAP_ESTABLISHMENT_RACE
+
+        with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df_races_annotated \t= \n{df_races_annotated}') # yapf: disable
+        logger.warning('FIXME: Remove PDB!')
+        import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
 
         return df_races_annotated
 
@@ -390,7 +469,7 @@ class SeriesView:
         assert not df_registered_competitors.empty, "Empty competitors dataframe!"
         df_races = self.df_races_scored.copy()
         df_races = self._add_compact_points_column(df_races, fleet=self.table_spec.fleet)
-        df_races = self._add_her_annotation(df_races, fleet=self.table_spec.fleet)
+        # df_races = self._add_her_annotation(df_races, fleet=self.table_spec.fleet)
 
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'Division reduce?? df_races \t= \n{df_races}') # yapf: disable

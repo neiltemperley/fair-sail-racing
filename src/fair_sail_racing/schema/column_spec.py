@@ -144,10 +144,10 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.RACE_NAME:                      ColumnSpec(Grp.RACE, Col.RACE_NAME,        kind="string", fmt="{}", is_visible=False), # it appears in header instead.
     Col.SCORING_CODE:                   ColumnSpec(Grp.RACE, Col.SCORING_CODE,     kind="string", fmt="{}"),
     Col.SCORING_PENALTY_OR_REDRESS:     ColumnSpec(Grp.RACE, "Penalty (or Redress)", kind="float", fmt="{:.1f}"),
-    Col.TIME_ELAPSED:                   ColumnSpec(Grp.RACE, "Elapsed [s]",        kind="float", fmt="{:.1f}"),
+    Col.TIME_ELAPSED_RAW:                   ColumnSpec(Grp.RACE, "Elapsed [s]",        kind="float", fmt="{:.1f}"),
     Col.TIME_ELAPSED_HMS:               ColumnSpec(Grp.RACE, "Elapsed [HMS]",        kind="timedelta", fmt=fmt_timedelta),
-    Col.TIME_HANDICAP:                  ColumnSpec(Grp.RACE, "Hcp Corrected Elapsed [s]", kind="float", fmt="{:.1f}"),
-    Col.TIME_YARDSTICK:                 ColumnSpec(Grp.RACE, "Yardstick Corrected Elapsed [s]", kind="float", fmt="{:.1f}"),
+    Col.TIME_PLACING_HANDICAP:                  ColumnSpec(Grp.RACE, "Hcp Corrected Elapsed [s]", kind="float", fmt="{:.1f}"),
+    Col.TIME_YARDSTICK_SCRATCH:                 ColumnSpec(Grp.RACE, "Yardstick Corrected Elapsed [s]", kind="float", fmt="{:.1f}"),
     # --------------------------------------------------------------
     Col.SAIL_NO:                        ColumnSpec(Grp.COMPETITOR, Col.SAIL_NO,     kind="string"),
     Col.BOAT_NAME:                      ColumnSpec(Grp.COMPETITOR, Col.BOAT_NAME,   kind="string", css_class="left-align"),

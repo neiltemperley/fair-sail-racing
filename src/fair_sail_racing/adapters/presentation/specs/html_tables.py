@@ -338,8 +338,8 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
                       Col.SCORING_CODE,
                       Col.SCORING_PENALTY_OR_REDRESS,
                       Col.TIME_ELAPSED_HMS,
-                      Col.TIME_ELAPSED,
-                      Col.TIME_YARDSTICK,
+                      Col.TIME_ELAPSED_RAW,
+                      Col.TIME_YARDSTICK_SCRATCH,
                       canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=FleetType.SCRATCH),
                       canonical(SemanticCol.RANK_RACE, fleet=FleetType.SCRATCH),
                   ],
@@ -403,9 +403,9 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
         race_cols=[             #
             canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
             Col.RACE_NAME, # MUST BE PRESENT!
-            Col.TIME_ELAPSED,
-            Col.TIME_YARDSTICK,
-            Col.TIME_HANDICAP,
+            Col.TIME_ELAPSED_RAW,
+            Col.TIME_YARDSTICK_SCRATCH,
+            Col.TIME_PLACING_HANDICAP,
             canonical(SemanticCol.PLACE_RACE, fleet=FleetType.HANDICAP),
             # resolve_col(SemanticCol.RACE_POINTS, fleet=FleetType.HANDICAP),
             # resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=FleetType.HANDICAP),

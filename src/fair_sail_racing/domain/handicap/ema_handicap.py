@@ -246,11 +246,13 @@ class ProgressiveEMAHandicap(HandicapModel):
 
             # Slice once:
             df_race = df_races.loc[race_n]
-            mask_valid = df_race[Col.VALID]
+            logger.warning('FIXME: ')
+            # mask_valid = df_race[Col.VALID_PLACING_TIME]
+            mask_valid = df_race[Col.TIME_YARDSTICK_HANDICAP_REDRESS].notna()
             mask_invalid = ~mask_valid
             # Pre-extract columns:
             # Has redress time correction:
-            yardstick_elapsed_redress = df_race[Col.TIME_YARDSTICK_REDRESS]
+            yardstick_elapsed_redress = df_race[Col.TIME_YARDSTICK_HANDICAP_REDRESS]
             pre_race_handicap = df_race[Col.HANDICAP_PRE_RACE]
 
             # Corrected elapsed time:
@@ -293,7 +295,7 @@ class ProgressiveEMAHandicap(HandicapModel):
 
             # -----------------------------
             # Assign back (single write per column)
-            df_races.loc[race_n, Col.TIME_HANDICAP] = time_handicap.values
+            df_races.loc[race_n, Col.TIME_PLACING_HANDICAP] = time_handicap.values
             df_races.loc[race_n, Col.TIME_HANDICAP_HARMONIC_MEAN] = time_harmonic_mean_series.values
             df_races.loc[race_n, Col.PERFORMANCE_RACE_SCRATCH] = race_performance.values
             df_races.loc[race_n, Col.PERFORMANCE_RACE_HANDICAP] = handicap_performance.values

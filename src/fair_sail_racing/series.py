@@ -3,6 +3,7 @@ import sys
 from functools import cached_property
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from fair_sail_racing.adapters.excel import (
@@ -16,7 +17,7 @@ from fair_sail_racing.domain.races.race_results import RacesData
 from fair_sail_racing.pipeline import (EventAnalysis, RacePlacings,
                                        SeriesResults, SeriesScorer)
 from fair_sail_racing.runcontext import RunContext
-from fair_sail_racing.schema import Col
+from fair_sail_racing.schema import Code, Col
 from fair_sail_racing.utils import FleetType
 
 # ##############################################################
@@ -95,22 +96,24 @@ class Series:
             keep = [
                 Col.SAIL_NO,
                 Col.REGISTERED,
-                Col.TIME_ELAPSED,
-                Col.TIME_YARDSTICK,
-                Col.TIME_YARDSTICK_REDRESS,
+                Col.TIME_ELAPSED_RAW,
+                Col.TIME_YARDSTICK_SCRATCH,
+                Col.TIME_YARDSTICK_HANDICAP_REDRESS,
+                Col.TIME_PLACING_HANDICAP,
                 Col.SCORING_CODE,
                 Col.SCORING_PENALTY_OR_REDRESS,
-                Col.VALID,
+                Col.VALID_PLACING_TIME,
             ]
         else:
             keep = [
                 Col.SAIL_NO,
                 Col.REGISTERED,
-                Col.TIME_ELAPSED,
-                Col.TIME_YARDSTICK,
+                Col.TIME_ELAPSED_RAW,
+                Col.TIME_YARDSTICK_SCRATCH,
+                Col.TIME_PLACING_SCRATCH,
                 Col.SCORING_CODE,
                 Col.SCORING_PENALTY_OR_REDRESS,
-                Col.VALID,
+                Col.VALID_PLACING_TIME,
             ]
         return df_races[keep].copy()  # type: ignore
 
@@ -190,11 +193,13 @@ class Series:
         self._race_results.handicap = RacesData(
             df_base=self._race_results.scratch.df_base.copy())
 
-        # Update with Col.TIME_YARDSTICK_REDRESS:
-        self._race_results.handicap.df_base = RacePlacings.calc_redress_yardstick_time(
+        # --------------------------------------------------------------
+        # Add Col.TIME_YARDSTICK_HANDICAP (valid time with redress correction):
+        self._race_results.handicap.df_base = RacePlacings.calc_time_yardstick_handicap_redress(
             self._race_results.scratch.df_scoring,
             self._race_results.handicap.df_base)
 
+        # --------------------------------------------------------------
         self._race_results.handicap.set_analysis(
             self._calc_races_with_handicap(
                 ProgressiveEMAHandicap(

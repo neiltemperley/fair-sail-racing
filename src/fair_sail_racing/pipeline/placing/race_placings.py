@@ -6,8 +6,8 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
-from fair_sail_racing.schema import Col, SemanticCol, canonical
-from fair_sail_racing.pipeline import scoring_codes_selection
+from fair_sail_racing.pipeline import scoring_codes_selection, SCORING_PENALTY_CODES
+from fair_sail_racing.schema import Code, Col, SemanticCol, canonical
 from fair_sail_racing.utils import FleetType, order_columns, race_cols_order
 
 # ##############################################################
@@ -39,7 +39,7 @@ class RacePlacings:
             return df_races[Col.DIVISION_SIZE]
 
     @staticmethod
-    def calc_redress_yardstick_time(
+    def calc_time_yardstick_handicap_redress(
         df_scratch_scoring: pd.DataFrame,
         df_handicap_base: pd.DataFrame,
     ) -> pd.DataFrame:
@@ -58,7 +58,8 @@ class RacePlacings:
 
         This method is stable at fleet boundaries and vectorised.
         :param df_scratch_scoring: has all placing results.
-        :param df_handicap_placing: No Placing data.  Ready for placing calcs. 
+        :param df_handicap_placing: No Placing data.  Ready for placing calcs.
+        :returns: DataFrame with Col.TIME_YARDSTICK_HANDICAP valid for handicapping calcs, e.g. times with DSQ are now NA values.
         """
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_scratch_scoring \t= \n{df_scratch_scoring}') # yapf: disable
@@ -78,7 +79,7 @@ class RacePlacings:
 
         penalty_col = Col.SCORING_PENALTY_OR_REDRESS
         points_col = Col.POINTS_RACE_SCRATCH  # not adjusted!
-        time_col = Col.TIME_YARDSTICK
+        time_col = Col.TIME_PLACING_SCRATCH
         # --------------------------------------------------------------
         # with pd.option_context("display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_scratch_scoring \t= \n{df_scratch_scoring}') # yapf: disable
@@ -96,8 +97,7 @@ class RacePlacings:
         t_ref = df_ref[time_col].to_numpy(float)
 
         # Initialise:
-        df_scratch_scoring[Col.TIME_YARDSTICK_REDRESS] = df_scratch_scoring[
-            Col.TIME_YARDSTICK]
+        df_scratch_scoring[Col.TIME_YARDSTICK_HANDICAP_REDRESS] = df_scratch_scoring[time_col]
 
         # ---- reference curve (yardstick) ----
         df_ref = df_scratch_scoring.sort_values(points_col)
@@ -131,14 +131,29 @@ class RacePlacings:
         time_yardstick_corrected = t0 + slope * (t1 - t0)
 
         df_scratch_scoring.loc[
-            mask, Col.TIME_YARDSTICK_REDRESS] = time_yardstick_corrected
+            mask, Col.TIME_YARDSTICK_HANDICAP_REDRESS] = time_yardstick_corrected
 
         df_handicap_base = df_handicap_base.join(
-            df_scratch_scoring[Col.TIME_YARDSTICK_REDRESS], how="left")
+            df_scratch_scoring[Col.TIME_YARDSTICK_HANDICAP_REDRESS], how="left")
 
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_scratch_scoring \t= \n{df_scratch_scoring}') # yapf: disable
-        #     logger.debug(f'df_handicap_placing \t= \n{df_handicap_base}') # yapf: disable
+        # Correct Col.TIME_YARDSTICK_HANDICAP
+        # Time used for handicap placing including redress time correction
+        # This = np.nan in rare case of not valid, e.g. with DSQ:
+        df_handicap_base[Col.TIME_YARDSTICK_HANDICAP_REDRESS] = (
+            df_handicap_base[Col.TIME_YARDSTICK_HANDICAP_REDRESS]
+            .where(
+                df_handicap_base[Col.SCORING_CODE].isin(SCORING_PENALTY_CODES)
+                | df_handicap_base[Col.SCORING_CODE].isna()
+            )
+        )
+
+        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df_scratch_scoring \t= \n{df_scratch_scoring}') # yapf: disable
+            logger.debug(f'df_handicap_placing \t= \n{df_handicap_base}') # yapf: disable
+
+        logger.warning('FIXME: Remove PDB!')
+        import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+
         return df_handicap_base
 
     @classmethod
@@ -160,6 +175,9 @@ class RacePlacings:
         :returns: df adjusted.
 
         """
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'BEFORE: df \t= \n{df}') # yapf: disable
+        #     logger.debug(f'mask_scoring \t= \n{mask_scoring}') # yapf: disable
         logger.warning(
             'FIXME: TODO: CHECK! Convert points to time for handicap correction.')
         pts_col = canonical(SemanticCol.POINTS_RACE, fleet)
@@ -171,21 +189,25 @@ class RacePlacings:
         df[pts_adjusted_col] = df[pts_col]
 
         # A points adjustment only applies to scratch results.
-        # A handicap adjustment must be done by equivalent time instead!
-        if fleet is FleetType.SCRATCH:
-            # Apply adjustments
-            mask = df[Col.SCORING_CODE].isin(scs) & mask_scoring
+        # A handicap adjustment pts only applies to codes other than Code.REDRESS
+        # which is transferred to an equivalent time elsewhere.
 
-            df.loc[mask, pts_adjusted_col] = (
-                df.loc[mask, pts_col] +
-                df.loc[mask, Col.SCORING_PENALTY_OR_REDRESS])
+        mask = df[Col.SCORING_CODE].isin(scs) & mask_scoring
+        if fleet is FleetType.HANDICAP:
+            mask = (mask & df[Col.SCORING_CODE].ne(Code.REDRESS))
+            logger.debug(f'df[pts_col] \t= \n{df[pts_col]}') # yapf: disable
 
-            # Clamp to [0, max_penalty]
-            df[pts_adjusted_col] = df[pts_adjusted_col].clip(
-                lower=0,
-                upper=max_penalty,
-            )
+        df.loc[mask, pts_adjusted_col] = (
+            df.loc[mask, pts_col] +
+            df.loc[mask, Col.SCORING_PENALTY_OR_REDRESS])
 
+        # Clamp to [0, max_penalty]
+        df[pts_adjusted_col] = df[pts_adjusted_col].clip(
+            lower=0,
+            upper=max_penalty,
+        )
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'AFTER: df \t= \n{df}') # yapf: disable
         return df
 
     @classmethod
@@ -225,14 +247,12 @@ class RacePlacings:
         her_points = fleet_size
 
         # --- Column setup ---
-        time_col = canonical(Col.TIME_HANDICAP if fleet is
-                             FleetType.HANDICAP else Col.TIME_YARDSTICK)
+        time_placing_col = canonical(SemanticCol.TIME_PLACING, fleet)
         placing_col = canonical(SemanticCol.PLACE_RACE, fleet)
         pts_col = canonical(SemanticCol.POINTS_RACE, fleet)
         pts_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED, fleet)
         rank_col = canonical(SemanticCol.RANK_RACE, fleet)
         time_lag_col = canonical(SemanticCol.TIME_LAG_RACE, fleet)
-        time_placing_col = canonical(SemanticCol.TIME_PLACING, fleet)
 
         # --- Competitor count ---
         # n_registered = self.series.df_competitors[Col.REGISTERED].sum()
@@ -248,8 +268,10 @@ class RacePlacings:
         #         logger.warning(f"Found NAs in \"{Col.VALID}\" for race {race_no}:\n{df_na}")
 
         # --- Masks ---
-        mask_valid = (df_races_placed[Col.VALID] == True
-                      )  # NA and False are ignored.
+        # mask_valid = (df_races_placed[Col.VALID_PLACING_TIME] == True
+        #               )  # NA and False are ignored.
+
+        mask_valid = df_races_placed[time_placing_col].notna()
 
         if fleet is FleetType.HANDICAP:
             mask_her = df_races_placed[Col.NOMINAL_HER].fillna(False).astype(
@@ -279,12 +301,12 @@ class RacePlacings:
         # --- Scoring boats (VALID and not HER)---
         df_races_placed.loc[mask_scoring,
                             placing_col] = (df_races_placed.loc[mask_scoring].
-                                            groupby(group_cols)[time_col].rank(
+                                            groupby(group_cols)[time_placing_col].rank(
                                                 method="min").astype("Int64"))
 
         df_races_placed.loc[mask_scoring,
                             pts_col] = (df_races_placed.loc[mask_scoring].
-                                        groupby(group_cols)[time_col].rank(
+                                        groupby(group_cols)[time_placing_col].rank(
                                             method="average").astype(float))
 
         if fleet is FleetType.HANDICAP:

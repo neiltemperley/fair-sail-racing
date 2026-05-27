@@ -501,8 +501,8 @@ class RaceSheet(Sheet):
 
         # --------------------------------------------------------------
         # Initialise
-        df_validated[Col.VALID] = False
-        df_validated[Col.TIME_ELAPSED] = np.nan  # 0.0
+        df_validated[Col.VALID_PLACING_TIME] = False
+        df_validated[Col.TIME_ELAPSED_RAW] = np.nan  # 0.0
         # logger.debug(f'self.df.types \t= \n{self.df.dtypes}')
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'self.df \t= \n{self.df}')
@@ -522,7 +522,7 @@ class RaceSheet(Sheet):
             (df_validated[Col.SCORING_CODE].isin(
                 scoring_codes_selection(is_points_adjustment=True))
              | df_validated[Col.SCORING_CODE].isna()))
-        df_validated.loc[mask_elapsed_valid, Col.VALID] = True
+        df_validated.loc[mask_elapsed_valid, Col.VALID_PLACING_TIME] = True
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'mask_elapsed_valid \t= \n{mask_elapsed_valid}')
         #     logger.debug(f'df_validated \t= \n{df_validated}')
@@ -535,14 +535,14 @@ class RaceSheet(Sheet):
             df_validated.loc[mask_elapsed_and_start, Col.TIME_ELAPSED_HMS])
         # --------------------------------------------------------------
         mask_elapsed_present = df_validated[Col.TIME_ELAPSED_HMS].notna()
-        df_validated.loc[mask_elapsed_present, Col.TIME_ELAPSED] = (
+        df_validated.loc[mask_elapsed_present, Col.TIME_ELAPSED_RAW] = (
             df_validated.loc[mask_elapsed_present,
                              Col.TIME_ELAPSED_HMS].dt.total_seconds())
         # --------------------------------------------------------------
         # Don't place score not registered boats:
         mask_not_registered = (
             df_validated[Col.SCORING_CODE] == Code.DID_NOT_REGISTER)
-        df_validated.loc[mask_not_registered, Col.VALID] = False
+        df_validated.loc[mask_not_registered, Col.VALID_PLACING_TIME] = False
 
         # ==============================================================
         # Multi-Index DataFrame with Columns in order
@@ -600,7 +600,7 @@ class RaceSheet(Sheet):
             idx = pd.IndexSlice
             race_no = df_validated.index.get_level_values(Col.RACE_NO)[0]
             df_validated.loc[idx[race_no, list(non_counted_ids)],
-                             Col.VALID] = False
+                             Col.VALID_PLACING_TIME] = False
             # race_no = self.df.index.get_level_values(Col.RACE_NO)[0]
             # self.df.loc[list(non_counted_ids),
             #             (race_no, Col.STATUS)] = CODE_SPECS["NOT_REGISTERED"]  # Not Counted
@@ -658,9 +658,9 @@ class RaceSheet(Sheet):
                     # For NaT to be the right type do this trick:
                     Col.TIME_ELAPSED_HMS: pd.Series([pd.NaT] * len(sail_nos),
                               dtype="timedelta64[ns]"),  # trick to get NaTs.
-                    Col.TIME_ELAPSED: np.nan,
+                    Col.TIME_ELAPSED_RAW: np.nan,
                     Col.SCORING_CODE: RRS_CODE_SPECS["DNC"].code,
-                    Col.VALID: False,  # MUST BE SCALAR LIKE THIS TO BE CREATED CORRECTLY IN MULTI-INDEX.
+                    Col.VALID_PLACING_TIME: False,  # MUST BE SCALAR LIKE THIS TO BE CREATED CORRECTLY IN MULTI-INDEX.
                     Col.COMMENT: "Missing race entry for this registered competitor added!",
                 },
                 index=multi_idx) # yapf: disable
@@ -699,7 +699,7 @@ class RaceSheet(Sheet):
 
             # Score as Not Counted.
             df_validated.loc[mask_unknown_ids, Col.SCORING_CODE] = Code.DID_NOT_REGISTER.value  # Not Registered so not counted
-            df_validated.loc[mask_unknown_ids, Col.VALID] = False
+            df_validated.loc[mask_unknown_ids, Col.VALID_PLACING_TIME] = False
             # --------------------------------------------------------------
             # Create matching entry in self.competitors.df
             sail_nos = df_validated.loc[mask_unknown_ids, Col.SAIL_NO]
@@ -749,6 +749,18 @@ class RaceSheet(Sheet):
         # Map class and yardsticks:
         df[Col.CLASS] = (df.index.get_level_values(Col.ID).map(self.competitors.df_validated[Col.CLASS]))
         df[Col.YARDSTICK] = (df.index.get_level_values(Col.ID).map(self.competitors.df_validated[Col.YARDSTICK]))
-        df[Col.TIME_YARDSTICK] = df[Col.TIME_ELAPSED] * YARDSTICK_REFERENCE / df[Col.YARDSTICK]
+        df[Col.TIME_YARDSTICK_SCRATCH] = df[Col.TIME_ELAPSED_RAW] * YARDSTICK_REFERENCE / df[Col.YARDSTICK]
+
+        # --------------------------------------------------------------
+        # Time used for initial scratch placing before any points correction, e.g. redress.
+        # This = np.nan in rare case of not valid, e.g. with DSQ:
+        df[Col.TIME_PLACING_SCRATCH] = np.nan  # 0.0
+        mask_elapsed_valid = (
+            df[Col.TIME_YARDSTICK_SCRATCH].notna() &
+            (df[Col.SCORING_CODE].isin(
+                scoring_codes_selection(is_points_adjustment=True))
+             | df[Col.SCORING_CODE].isna()))
+        df.loc[mask_elapsed_valid, Col.TIME_PLACING_SCRATCH] = (
+            df.loc[mask_elapsed_valid, Col.TIME_YARDSTICK_SCRATCH])
 
         return df

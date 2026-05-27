@@ -39,8 +39,8 @@ SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
         FleetType.HANDICAP: Col.DISCARD_HANDICAP,
     },
     SemanticCol.TIME_PLACING: {
-        FleetType.SCRATCH: Col.TIME_YARDSTICK,
-        FleetType.HANDICAP: Col.TIME_HANDICAP,
+        FleetType.SCRATCH: Col.TIME_PLACING_SCRATCH,
+        FleetType.HANDICAP: Col.TIME_PLACING_HANDICAP,
     },
     SemanticCol.TIME_LAG_RACE: {
         FleetType.SCRATCH: Col.TIME_LAG_RACE_YARDSTICK,

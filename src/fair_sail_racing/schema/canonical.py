@@ -34,7 +34,8 @@ class Code(StrEnum):
     """Scoring Codes"""
     DID_NOT_REGISTER = "DNR"
     HANDICAP_ESTABLISHMENT_RACE = "HER"
-    # TODO Add RRS Codes
+    REDRESS = "RDG"
+    # TODO Add other RRS Codes
 
 
 # Yardstick factor is Col.TIME_YARDSTICK = Col.TIME_ELAPSED * (Col.YARDSTICK / YARDSTICK_REFERENCE)
@@ -44,7 +45,7 @@ UNKNOWN_CLASS = "Unknown"
 
 @unique
 class Lvl(StrEnum):
-    """Multi-index DataFrame column level names. NOT column headings."""
+    """Multi-index DataFrame column level names. NOT column heading labels."""
     GROUP = "GROUP"  # multi-index parent level name
     RACE = "RACE"
     FIELD = "FIELD"  # multi-index lowest level name
@@ -52,7 +53,7 @@ class Lvl(StrEnum):
 
 @unique
 class Grp(StrEnum):
-    # Column headings for MultiIndex output:
+    # Column heading labels for MultiIndex output:
     # MultiIndex DataFrame Columns may be 3-level or 2-level:
     COMPETITOR = "Competitor"  # 3-level e.g. (Grp.COMPETITOR, pd.NA, "Sail No")
     SERIES = "Series"
@@ -150,22 +151,38 @@ class Col(StrEnum):
     RANK_RACE_SCRATCH = "Scr Rank"
     RANK_SERIES_HANDICAP = "SeriesHcpRank"
     RANK_SERIES_SCRATCH = "SeriesScrRank"
-    TIME_ELAPSED = "Scr Elapsed"  # [s] raw
-    TIME_HANDICAP = "Hcp Elapsed"  # [s] after yardstick and handicap corrections
+    # --------------------------------------------------------------
+    # In rare cases may get DSQ AND a TIME_ELAPSED_RAW.
+    # These values preserve the suspect times:
+    TIME_ELAPSED_RAW = "Scr Raw Elapsed"  # [s] raw
+    TIME_YARDSTICK_SCRATCH = "Scr Yardstick Elapsed"  # [s] after yardstick correction (scratch)
+    TIME_YARDSTICK_HANDICAP_REDRESS = "TIME_YARDSTICK_HCP_RDG"  #"Hcp Yardstick Elapsed Redress"  # [s] after Redress Correction (handicap only) yardstick correction
+    #
+    # Final valid times used for placing.  These are no longer suspect; if DSQ then value is NA.
+    TIME_PLACING_SCRATCH = "TIME_PLACING_SCRATCH"  # "Scr Elapsed Time"
+    TIME_PLACING_HANDICAP = "TIME_PLACING_HANDICAP"  # "Hcp Elapsed"  # [s] after yardstick, redress and handicap corrections (handicap only)
+    #
     TIME_HANDICAP_HARMONIC_MEAN = "Adjusted Elapsed Harmonic Mean"
-    TIME_YARDSTICK = "Yardstick Elapsed"  # [s] after yardstick correction
-    TIME_YARDSTICK_REDRESS = "Yardstick Elapsed Redress"  # [s] after Redress Correction (handicap only) yardstick correction
     # --------------------------------------------------------------
     STATUS = "Status"
     SHEET = "Sheet"
     POINTS_TEAM_SCRATCH = "Team Scr Points"
     POINTS_TEAM_HANDICAP = "Team Hcp Points"
-    NOMINAL_HER = "HER"  # True its a Handicap Establishment Race.
+    NOMINAL_HER = Code.HANDICAP_ESTABLISHMENT_RACE  # True its a Handicap Establishment Race.
     FIRST_VALID_PRE_RACE_HANDICAP = "First Valid Pre-Race Handicap"  # First value after Handicap Establishment Race
     VALID_COUNT = "Valid Count"  # count of valid races
     NOMINAL_BLEND_FACTOR = "Nominal Blend Factor"  # Nominal value is same for increasing and decreasing performance.
     AVERAGING = "Averaging Handicaps"  # True when using progressive blend factors to obtain an average.
-    VALID = "Valid"  # True if boat has a valid Elapsed time.
+    #
+    # VALID_PLACING_TIME NOTES:
+    # Scratch:
+    #   True means TIME_YARDSTICK_CORRECTED is trustworthy and may be
+    #   used for placing (e.g. not DSQ). Note: Code.REDRESS affects points, not time.
+    # Handicap:
+    #   True means TIME_YARDSTICK_REDRESS is trustworthy and may be
+    #   used for performance, handicapping and placing.
+    VALID_PLACING_TIME = "Valid Placing Time"  # True if placing can use time.
+    #
     EXCEL_ROW = "_excel_row"  # Used to write back to competitors sheet.
     A81_TIE_BREAK = "A8.1 Tie Break Key: Kept Scores Best to Worst"  # tuples for sorting
     A81_SAILBOARD_TIE_BREAK = "Sailboard A8.1 Tie Break Key: Discarded Scores Best to Worst"  # tuples for sorting

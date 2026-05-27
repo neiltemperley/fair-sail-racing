@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from fair_sail_racing.schema import Col
+from fair_sail_racing.schema import Code, Col
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -62,10 +62,30 @@ class HandicapModel:
         #     logger.debug(f'df_work \t= \n{df_work}')
         # logger.debug(f'df_work[Col.VALID).dtype    \t= \n{df_work[Col.VALID].dtype}')
         # logger.debug(f'df_work[Col.VALID].head(10) \t= \n{df_work[Col.VALID].head(10)}')
+
+        # --------------------------------------------------------------
         # Numpy sum won't work on pandas dtype:
-        df_work[Col.VALID] = df_work[Col.VALID].astype(bool)
-        df_work[Col.VALID_COUNT] = df_work.groupby(level=Col.ID)[Col.VALID].cumsum() # yapf: disable
-        df_work[Col.NOMINAL_HER] = (df_work[Col.VALID] & (df_work[Col.VALID_COUNT] <= n_her_required))
+        # df_work[Col.VALID_PLACING_TIME] = df_work[Col.VALID_PLACING_TIME].astype(bool)
+        logger.warning('FIXME: OLD CODE....')
+        # df_work[Col.VALID_COUNT] = df_work.groupby(level=Col.ID)[Col.VALID_PLACING_TIME].cumsum() # yapf: disable
+
+        valid_time = df_work[Col.TIME_YARDSTICK_HANDICAP_REDRESS].notna()
+        df_work[Col.VALID_COUNT] = (
+            valid_time.groupby(level=Col.ID).cumsum()
+        )
+
+        # --------------------------------------------------------------
+        # Note: We convert a Redress RDG into a revised finishing time for handicapping.
+        # This means that a result with an Col.SCORING_PENALTY_OR_REDRESS == "RDG" is a valid HER
+        logger.warning('FIXME: ')
+        mask_rdg = (df_work[Col.SCORING_PENALTY_OR_REDRESS] == Code.REDRESS)
+        # is_valid_for_her = df_work[Col.VALID_PLACING_TIME] | mask_rdg
+        is_valid_for_her = df_work[Col.TIME_YARDSTICK_HANDICAP_REDRESS].notna() # | mask_rdg
+        df_work[Col.NOMINAL_HER] = (
+            is_valid_for_her
+            & (df_work[Col.VALID_COUNT] <= n_her_required))
+
+        # --------------------------------------------------------------
         df_work[Col.FIRST_VALID_PRE_RACE_HANDICAP] = False
         df_work[Col.FIRST_VALID_PRE_RACE_HANDICAP] = (df_work[Col.VALID_COUNT] == n_her_required+1)
 

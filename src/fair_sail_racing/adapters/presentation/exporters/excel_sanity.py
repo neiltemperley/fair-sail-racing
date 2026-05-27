@@ -226,7 +226,9 @@ class ExcelSanityExporter(Exporter):
                         "cols": [Col.YARDSTICK, Col.RANK_RACE_HANDICAP, Col.RANK_RACE_SCRATCH,]
                         },
                 "dp1": {"fmt": "0.0",
-                        "cols": [Col.TIME_ELAPSED, Col.TIME_YARDSTICK, Col.TIME_YARDSTICK_REDRESS, Col.TIME_HANDICAP,
+                        "cols": [Col.TIME_ELAPSED_RAW,
+                                 Col.TIME_YARDSTICK_SCRATCH, Col.TIME_YARDSTICK_HANDICAP_REDRESS,
+                                 Col.TIME_PLACING_SCRATCH, Col.TIME_PLACING_HANDICAP,
                                  Col.TIME_HANDICAP_HARMONIC_MEAN,
                                  Col.POINTS_RACE_HANDICAP, Col.POINTS_RACE_SCRATCH,
                                  Col.POINTS_RACE_HANDICAP_ADJUSTED, Col.POINTS_RACE_SCRATCH_ADJUSTED,
@@ -254,7 +256,7 @@ class ExcelSanityExporter(Exporter):
                          "cols": [Col.TIME_START_HMS, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS, Col.TIME_LAG_RACE_YARDSTICK, Col.TIME_LAG_RACE_HANDICAP],
                          },
                 "bool": {"fmt": "",
-                         "cols": [Col.VALID, Col.NOMINAL_HER, Col.FIRST_VALID_PRE_RACE_HANDICAP,
+                         "cols": [Col.VALID_PLACING_TIME, Col.NOMINAL_HER, Col.FIRST_VALID_PRE_RACE_HANDICAP,
                                   Col.DISCARD_SCRATCH, Col.DISCARD_HANDICAP, Col.AVERAGING, Col.REGISTERED],
                 },
 
