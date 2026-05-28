@@ -35,6 +35,7 @@ class Tbl(Enum):
     SCRATCH_MED_DETAIL_CLUB = auto()
     SCRATCH_MIN_DETAIL = auto()
     #
+    HANDICAP_TEST = auto()  # testing only lots of columns
     HANDICAP_MAX_DETAIL = auto()
     HANDICAP_MED_DETAIL_CLUB = auto()
     HANDICAP_MED_DETAIL = auto()
@@ -395,6 +396,32 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
                   caption="Scratch",
     ),
     # ==============================================================
+    Tbl.HANDICAP_TEST:
+    HtmlTableSpec(
+        fleet=FleetType.HANDICAP,
+        series_cols_lhs = [canonical(SemanticCol.RANK_SERIES, fleet=FleetType.HANDICAP)],
+        competitor_cols=[Col.SAIL_NO, Col.HANDICAP_PRE_SERIES, Col.HANDICAP_CONFIDENCE_PRE_SERIES],
+        race_cols=[             #
+            canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
+            Col.RACE_NAME, # MUST BE PRESENT!
+            Col.TIME_ELAPSED_RAW,
+            Col.TIME_YARDSTICK_SCRATCH,
+            Col.TIME_PLACING_HANDICAP,
+            Col.SCORING_CODE,
+            Col.SCORING_PENALTY_OR_REDRESS,
+            canonical(SemanticCol.PLACE_RACE, fleet=FleetType.HANDICAP),
+            canonical(SemanticCol.POINTS_RACE, fleet=FleetType.HANDICAP),
+            canonical(SemanticCol.POINTS_RACE_ADJUSTED, fleet=FleetType.HANDICAP),
+            canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=FleetType.HANDICAP),
+            Col.PERFORMANCE_RACE_SCRATCH,
+            Col.BLEND_FACTOR,
+            Col.HANDICAP_POST_RACE,
+            canonical(SemanticCol.RANK_RACE, fleet=FleetType.HANDICAP),
+        ],
+        series_cols_rhs = [canonical(SemanticCol.POINTS_SERIES_NET, fleet=FleetType.HANDICAP)],
+        filename_core="Handicap_Results-TestOnly",
+        caption="Hcp Test",
+    ),
     Tbl.HANDICAP_MAX_DETAIL:
     HtmlTableSpec(
         fleet=FleetType.HANDICAP,

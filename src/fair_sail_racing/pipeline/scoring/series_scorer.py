@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import pandas as pd
-from fair_sail_racing.schema import Col, SemanticCol, canonical
+from fair_sail_racing.schema import Code, Col, SemanticCol, canonical
 from fair_sail_racing.utils import FleetType
 
 from ..scoring.series_results import ProgressiveScoreStep, ScoreResults
@@ -127,8 +127,9 @@ class SeriesScorer:
 
         # --------------------------------------------------------------
         # Compute discard order per competitor per division
-        # Note: DNE = "Disqualified, Not Excludable"... cannot discard!
-        mask_discard_candidates = (df_races_scored[Col.SCORING_CODE].ne("DNE")
+        # Note: "Disqualified, Not Excludable"... cannot discard!
+        mask_discard_candidates = (df_races_scored[Col.SCORING_CODE].ne(
+            Code.DISQUALIFIED_NOT_EXCLUDABLE)
                                    | df_races_scored[Col.SCORING_CODE].isna())
 
         # Rank scores descending per competitor/division

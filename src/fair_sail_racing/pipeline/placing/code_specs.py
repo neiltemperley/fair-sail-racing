@@ -54,7 +54,7 @@ RRS_CODE_SPECS: dict[str, CodeSpec] = {
                     score_code_placer_fn=score_max_points,
                     is_points_adjustment=False,
                     description="Did not start; did not come to the starting area."),
-    "DNE": CodeSpec("DNE",
+    Code.DISQUALIFIED_NOT_EXCLUDABLE: CodeSpec(Code.DISQUALIFIED_NOT_EXCLUDABLE,
                     full_name="Disqualified, Not Excludable",
                     times_req=ValidTimeRequirement.OPTIONAL,
                     scoring_penalty_req=ScoringPenaltyRequirement.NONE_ALLOWED,

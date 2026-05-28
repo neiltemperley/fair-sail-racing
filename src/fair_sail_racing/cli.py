@@ -122,7 +122,7 @@ def calc_series(
     # --------------------------------------------------------------
     get_exporter(ExporterKind.HTML_RACE_RESULTS,
         series=series,
-        filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_MAX_DETAIL, is_copy_to_excel=True)
+        filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_TEST, is_copy_to_excel=True)
     # get_exporter(ExporterKind.HTML_RACE_RESULTS,
     #     series=series,
     #     filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_MAX_DETAIL, is_copy_to_excel=True)

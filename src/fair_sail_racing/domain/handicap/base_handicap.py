@@ -85,6 +85,11 @@ class HandicapModel:
             is_valid_for_her
             & (df_work[Col.VALID_COUNT] <= n_her_required))
 
+        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df_work \t= \n{df_work}') # yapf: disable
+        logger.warning('FIXME: Remove PDB!')
+        import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+
         # --------------------------------------------------------------
         df_work[Col.FIRST_VALID_PRE_RACE_HANDICAP] = False
         df_work[Col.FIRST_VALID_PRE_RACE_HANDICAP] = (df_work[Col.VALID_COUNT] == n_her_required+1)

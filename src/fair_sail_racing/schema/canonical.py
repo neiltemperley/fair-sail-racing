@@ -35,6 +35,7 @@ class Code(StrEnum):
     DID_NOT_REGISTER = "DNR"
     HANDICAP_ESTABLISHMENT_RACE = "HER"
     REDRESS = "RDG"
+    DISQUALIFIED_NOT_EXCLUDABLE = "DNE"
     # TODO Add other RRS Codes
 
 

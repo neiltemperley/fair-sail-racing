@@ -191,7 +191,7 @@ class RacePlacings:
         mask = df[Col.SCORING_CODE].isin(scs) & mask_scoring
         if fleet is FleetType.HANDICAP:
             mask = (mask & df[Col.SCORING_CODE].ne(Code.REDRESS))
-            logger.debug(f'df[pts_col] \t= \n{df[pts_col]}') # yapf: disable
+            logger.debug(f'df[pts_col] \t= \n{pd.DataFrame(df[pts_col])}') # yapf: disable
 
         df.loc[mask, pts_adjusted_col] = (
             df.loc[mask, pts_col] +
