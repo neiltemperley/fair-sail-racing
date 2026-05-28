@@ -246,8 +246,6 @@ class ProgressiveEMAHandicap(HandicapModel):
 
             # Slice once:
             df_race = df_races.loc[race_n]
-            logger.warning('FIXME: ')
-            # mask_valid = df_race[Col.VALID_PLACING_TIME]
             mask_valid = df_race[Col.TIME_YARDSTICK_HANDICAP_REDRESS].notna()
             mask_invalid = ~mask_valid
             # Pre-extract columns:

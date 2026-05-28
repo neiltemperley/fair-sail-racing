@@ -174,8 +174,6 @@ class RacePlacings:
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'BEFORE: df \t= \n{df}') # yapf: disable
         #     logger.debug(f'mask_scoring \t= \n{mask_scoring}') # yapf: disable
-        logger.warning(
-            'FIXME: TODO: CHECK! Convert points to time for handicap correction.')
         pts_col = canonical(SemanticCol.POINTS_RACE, fleet)
         pts_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED, fleet)
 
@@ -191,7 +189,7 @@ class RacePlacings:
         mask = df[Col.SCORING_CODE].isin(scs) & mask_scoring
         if fleet is FleetType.HANDICAP:
             mask = (mask & df[Col.SCORING_CODE].ne(Code.REDRESS))
-            logger.debug(f'df[pts_col] \t= \n{pd.DataFrame(df[pts_col])}') # yapf: disable
+            # logger.debug(f'df[pts_col] \t= \n{pd.DataFrame(df[pts_col])}') # yapf: disable
 
         df.loc[mask, pts_adjusted_col] = (
             df.loc[mask, pts_col] +

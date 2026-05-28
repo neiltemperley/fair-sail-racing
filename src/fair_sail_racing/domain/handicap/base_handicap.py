@@ -58,43 +58,26 @@ class HandicapModel:
         # logger.debug(f'n_her_required \t= {n_her_required}')
 
         df_work = df_races.copy()
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_work \t= \n{df_work}')
-        # logger.debug(f'df_work[Col.VALID).dtype    \t= \n{df_work[Col.VALID].dtype}')
-        # logger.debug(f'df_work[Col.VALID].head(10) \t= \n{df_work[Col.VALID].head(10)}')
 
         # --------------------------------------------------------------
-        # Numpy sum won't work on pandas dtype:
-        # df_work[Col.VALID_PLACING_TIME] = df_work[Col.VALID_PLACING_TIME].astype(bool)
-        logger.warning('FIXME: OLD CODE....')
-        # df_work[Col.VALID_COUNT] = df_work.groupby(level=Col.ID)[Col.VALID_PLACING_TIME].cumsum() # yapf: disable
-
         valid_time = df_work[Col.TIME_YARDSTICK_HANDICAP_REDRESS].notna()
-        df_work[Col.VALID_COUNT] = (
-            valid_time.groupby(level=Col.ID).cumsum()
-        )
+        df_work[Col.VALID_COUNT] = (valid_time.groupby(level=Col.ID).cumsum())
 
         # --------------------------------------------------------------
-        # Note: We convert a Redress RDG into a revised finishing time for handicapping.
-        # This means that a result with an Col.SCORING_PENALTY_OR_REDRESS == "RDG" is a valid HER
-        logger.warning('FIXME: ')
-        mask_rdg = (df_work[Col.SCORING_PENALTY_OR_REDRESS] == Code.REDRESS)
-        # is_valid_for_her = df_work[Col.VALID_PLACING_TIME] | mask_rdg
-        is_valid_for_her = df_work[Col.TIME_YARDSTICK_HANDICAP_REDRESS].notna() # | mask_rdg
+        # Any result with a valid Col.TIME_YARDSTICK_HANDICAP_REDRESS can be used
+        # as a Handicap Establishment Race!
+        is_valid_for_her = df_work[Col.TIME_YARDSTICK_HANDICAP_REDRESS].notna()
         df_work[Col.NOMINAL_HER] = (
             is_valid_for_her
             & (df_work[Col.VALID_COUNT] <= n_her_required))
 
-        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df_work \t= \n{df_work}') # yapf: disable
-        logger.warning('FIXME: Remove PDB!')
-        import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
-
         # --------------------------------------------------------------
         df_work[Col.FIRST_VALID_PRE_RACE_HANDICAP] = False
-        df_work[Col.FIRST_VALID_PRE_RACE_HANDICAP] = (df_work[Col.VALID_COUNT] == n_her_required+1)
+        df_work[Col.FIRST_VALID_PRE_RACE_HANDICAP] = (
+            df_work[Col.VALID_COUNT] == n_her_required + 1)
 
-        her_counts: pd.Series = pd.Series(df_work.groupby(level=Col.ID)[Col.NOMINAL_HER].sum())
+        her_counts: pd.Series = pd.Series(
+            df_work.groupby(level=Col.ID)[Col.NOMINAL_HER].sum())
         assert her_counts.le(
             n_her_required).all(), "A boat has more HERs scored than allowed"
 
@@ -108,7 +91,7 @@ class HandicapModel:
         return df_work
 
     def race_statistics_OLD(self, df_races, race_n, ids_valid, read_name: str,
-                        write_name: str):
+                            write_name: str):
         """Helper  function
         :param df_races: 
         :param race_n: 
@@ -134,7 +117,8 @@ class HandicapModel:
 
         """
         # Expected vs Predicted
-        deviations = df_race[Col.PERFORMANCE_RACE_SCRATCH] - df_race[Col.HANDICAP_PRE_RACE]
+        deviations = df_race[Col.PERFORMANCE_RACE_SCRATCH] - df_race[
+            Col.HANDICAP_PRE_RACE]
         mad = deviations.abs().mean()
         # Alternative [more robust in large fleets.]
         #median_residual = deviations.median()

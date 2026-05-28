@@ -265,37 +265,39 @@ class SeriesView:
         return df, col_spec_map
 
 
-    def _add_her_annotation_REDUNDANT_Q(self, df_races_annotated: pd.DataFrame,
-                           fleet: FleetType) -> pd.DataFrame:
-        """Writes "HER" Handicap Establishment Race to a handicap race place or points column if relevant.
-        :param df_races_annotated: 
-        :param fleet: 
-        :returns: 
-        """
-        logger.warning('FIXME: Redundant?? 2026-05-26 14:22')
-        her_col = Col.NOMINAL_HER
-        if fleet is FleetType.SCRATCH:
-            return df_races_annotated
-        place_col = canonical(SemanticCol.PLACE_RACE, fleet=fleet)
-        mask_her = pd.Series(df_races_annotated[her_col])
-        # Alter from Int64() to string type:
-        # NOTE: Alternative: df_races_annotated[place_col] = df_races_annotated[place_col].map(lambda x:
-        #             (pd.NA if pd.isna(x) else f"{x:d}")).astype("string")
-        df_races_annotated[place_col] = (df_races_annotated[place_col].astype("string"))
-        df_races_annotated.loc[mask_her, place_col] = Code.HANDICAP_ESTABLISHMENT_RACE
-        return df_races_annotated
+    # def _add_her_annotation_REDUNDANT_Q(self, df_races_annotated: pd.DataFrame,
+    #                        fleet: FleetType) -> pd.DataFrame:
+    #     """Writes "HER" Handicap Establishment Race to a handicap race place or points column if relevant.
+    #     :param df_races_annotated:
+    #     :param fleet:
+    #     :returns:
+    #     """
+    #     logger.warning('FIXME: Redundant?? 2026-05-26 14:22')
+    #     her_col = Col.NOMINAL_HER
+    #     if fleet is FleetType.SCRATCH:
+    #         return df_races_annotated
+    #     place_col = canonical(SemanticCol.PLACE_RACE, fleet=fleet)
+    #     mask_her = pd.Series(df_races_annotated[her_col])
+    #     # Alter from Int64() to string type:
+    #     # NOTE: Alternative: df_races_annotated[place_col] = df_races_annotated[place_col].map(lambda x:
+    #     #             (pd.NA if pd.isna(x) else f"{x:d}")).astype("string")
+    #     df_races_annotated[place_col] = (df_races_annotated[place_col].astype("string"))
+    #     df_races_annotated.loc[mask_her, place_col] = Code.HANDICAP_ESTABLISHMENT_RACE
+    #     return df_races_annotated
 
 
     def _add_compact_points_column(self, df_races_annotated: pd.DataFrame,
                                   fleet: FleetType) -> pd.DataFrame:
         """Add COMPACT_RACE_POINTS HTML scoring column to ``df_races_annotated`` for display
+        NOTE: This is a relatively complex process with careful building of the annotation.
+        We write to extra columns in df_extra_text for debugging purposes.
         :param df_races_annotated: long format (one boat result per row)
         :param fleet: 
-        :returns: 
+        :returns: df_races_annotated with extra Col.POINTS_RACE_COMPACT
 
         """
-        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'BEFORE: df_races_annotated \t= \n{df_races_annotated}') # yapf: disable
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'BEFORE: df_races_annotated \t= \n{df_races_annotated}') # yapf: disable
 
         scoring_code_col = Col.SCORING_CODE
         scoring_pen_col = Col.SCORING_PENALTY_OR_REDRESS
@@ -311,29 +313,24 @@ class SeriesView:
         mask_code = pd.notna(df_races_annotated[scoring_code_col])
         mask_spcs = df_races_annotated[scoring_code_col].isin(SCORING_PENALTY_CODES)
         mask_her = pd.Series(False, index=df_races_annotated.index)
-        her = mask_her
 
         # Initialise:
-        extra_text = pd.Series(index=df_races_annotated.index, dtype="object")
-        # df_extra_text = pd.DataFrame(index=df_races_annotated.index)
-
-        cols = [time_placing_col, points_adjusted_col, scoring_code_col, her_col]
+        # df_extra_text has extra columns for diagnostics/debugging:
+        cols = [time_placing_col, points_adjusted_col, scoring_code_col]
+        if fleet is FleetType.HANDICAP:
+            cols.append(her_col)
         df_extra_text = pd.DataFrame(df_races_annotated[cols].copy())
         df_extra_text["EXTRA_TEXT"] = ""
         df_extra_text["MASK"] = False
 
+        # Create result column:
         df_races_annotated[compact_points_col] = df_races_annotated[
             points_adjusted_col].astype(str)
-
-        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df_races_annotated \t= \n{df_races_annotated}') # yapf: disable
-
 
         if fleet is FleetType.HANDICAP:
             # Masks:
             # Note: HER already factors in that this is not a fatal code like DSQ.
             mask_her = df_races_annotated[her_col]   # .fillna(False) # & mask_spcs
-            her = df_races_annotated[her_col]
 
         # --------------------------------------------------------------
         # Four mutally exclusive cases/states:
@@ -343,35 +340,23 @@ class SeriesView:
         mask_redress_her = mask_spcs & mask_her    # Redress and HER
         mask_pen_noher = mask_spcs & ~mask_her     # Penalty not HER
 
-        # --------------------------------------------------------------
-        # Create text for each case/state:
-        # Since each overwrites the other it is safest if they are mutually exclusive.
-        extra_text.loc[mask_fatal] = code.loc[mask_fatal]
-        #logger.debug(f'mask_fatal: extra_text \t= \n{extra_text}') # yapf: disable
+        # ==============================================================
+        # Build text for each case/state:
+        # df_extra_text has extra columns for diagnostics/debugging:
 
         df_extra_text.loc[mask_fatal, "EXTRA_TEXT"] = code.loc[mask_fatal]
         df_extra_text.loc[mask_fatal, "MASK"] = mask_fatal
 
         df_extra_text["mask_fatal_text1"] = code.loc[mask_fatal]
         df_extra_text["mask_fatal"] = mask_fatal
-        # df_extra_text["source_code"] = code.loc[mask_fatal]
 
         # --------------------------------------------------------------
-        extra_text.loc[mask_nopen_her] = her # Code.HANDICAP_ESTABLISHMENT_RACE # df_races_annotated.loc[mask_her, her_col].astype(str)
-        #logger.debug(f'mask_nopen_her: extra_text \t= \n{extra_text}') # yapf: disable
-
         df_extra_text.loc[mask_nopen_her, "EXTRA_TEXT"] = Code.HANDICAP_ESTABLISHMENT_RACE
         df_extra_text.loc[mask_nopen_her, "MASK"] = mask_nopen_her
         df_extra_text["mask_nopen_her_text2"] = np.where(mask_nopen_her, Code.HANDICAP_ESTABLISHMENT_RACE, "")
         df_extra_text["mask_nopen_her"] = mask_nopen_her
 
         # --------------------------------------------------------------
-        extra_text.loc[mask_redress_her] = (
-            Code.HANDICAP_ESTABLISHMENT_RACE + "<br>" +
-            "[" + code.loc[mask_redress_her] + "<br>= " + pen.loc[mask_redress_her].astype(str) + "]"
-        )
-
-
         df_extra_text.loc[mask_redress_her, "EXTRA_TEXT"] = (
             Code.HANDICAP_ESTABLISHMENT_RACE + "<br>" +
             "[" + code.loc[mask_redress_her] + "<br>= " + pen.loc[mask_redress_her].astype(str) + "]")
@@ -384,10 +369,6 @@ class SeriesView:
         df_extra_text["mask_redress_her"] = mask_redress_her
 
         # --------------------------------------------------------------
-        extra_text.loc[mask_pen_noher] = (
-            "[" + code.loc[mask_pen_noher] + "<br>= " + pen.loc[mask_pen_noher].astype(str) + "]"
-        )
-
         df_extra_text.loc[mask_pen_noher, "EXTRA_TEXT"] = (
             "[" + code.loc[mask_pen_noher] + "<br>= " + pen.loc[mask_pen_noher].astype(str) + "]")
         df_extra_text.loc[mask_pen_noher, "MASK"] = mask_pen_noher
@@ -398,27 +379,18 @@ class SeriesView:
         df_extra_text["mask_pen_noher"] = mask_pen_noher
 
         # --------------------------------------------------------------
-
-        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df_extra_text \t= \n{df_extra_text}') # yapf: disable
-
         df_extra_text["EXTRA_TEXT"] = np.where(
             df_extra_text["EXTRA_TEXT"].eq(""), "", "<br>" + df_extra_text["EXTRA_TEXT"])
-
-        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df_races_annotated.loc[:, compact_points_col] \t= \n{pd.DataFrame(df_races_annotated.loc[:, compact_points_col])}') # yapf: disable
 
         # Only append where extra_text is not NA:
         df_races_annotated[compact_points_col] = (
             df_races_annotated[compact_points_col].fillna("").astype(str)
-            #+ extra_text.fillna("").astype(str)
             + df_extra_text["EXTRA_TEXT"].fillna("").astype(str)
         )
 
         # --------------------------------------------------------------
-        logger.debug(f'df_races_annotated[compact_points_col] \t= \n{df_races_annotated[compact_points_col]}') # yapf: disable
-        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df_races_annotated \t= \n{df_races_annotated}') # yapf: disable
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'AFTER: df_races_annotated \t= \n{df_races_annotated}') # yapf: disable
 
         return df_races_annotated
 

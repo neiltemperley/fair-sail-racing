@@ -120,19 +120,10 @@ def calc_series(
     # ##############################################################
     # TEST CODE - DELETE OR COMMENT OUT!
     # --------------------------------------------------------------
-    get_exporter(ExporterKind.HTML_RACE_RESULTS,
-        series=series,
-        filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_TEST, is_copy_to_excel=True)
     # get_exporter(ExporterKind.HTML_RACE_RESULTS,
     #     series=series,
-    #     filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_MAX_DETAIL, is_copy_to_excel=True)
-    # # get_exporter(ExporterKind.HTML_RACE_RESULTS,
-    # #              series=series,
-    # #              filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MAX_DETAIL)
-    # # get_exporter(ExporterKind.HTML_RACE_RESULTS,
-    # #              series=series,
-    # #              filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MIN_DETAIL)
-    exit(1)
+    #     filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_TEST, is_copy_to_excel=True)
+    # exit(1)
 
     # --------------------------------------------------------------
     # (find-file "./presentation/specs/html_tables.py")
