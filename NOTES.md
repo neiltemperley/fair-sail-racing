@@ -15,9 +15,15 @@ Demonstrate tie-breaking; effect of redress on handicap results.
   * To help user select the input Excel sheet.
   * View error messages.
 * Embed recommended handicap HER/Discard patterns in template file.
+* Implement ded handicap HER/Discard patterns in template file.
+* Implement PySide6
+* Check windows version.
 
 ## 🐞 Bugs/Issues
-
+* Fix recommended handicap HER/Discard patterns in template file.
+* Don't score unregistered boats.
+** Check fleet size for penalties make sense.
+* Fix when unknown boat participates in a race.
 
 ## 🧠 Thoughts
 

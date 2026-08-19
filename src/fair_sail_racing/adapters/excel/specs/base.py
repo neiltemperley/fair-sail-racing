@@ -154,6 +154,7 @@ class SheetSpec:
         ]
         # if race_no:
         #     logger.debug(f'race_no \t= {race_no}')
+        # logger.debug(f'columns \t= \n{columns}') # yapf: disable
         # logger.debug(f'example_lists \t= \n{pformat(example_lists)}')
         # logger.debug(f'rows \t= \n{pformat(rows)}')
         return rows

@@ -26,13 +26,14 @@ def sailing_codes_short_help_str():
     return f'\n{"-"*20}\nExtras:\n{s1}\n{"-"*20}\nStandard RRS:\n{s2}'
 
 
-# Columns in a Race Sheet. T
+# SheetSpec contains columns in a Race Sheet.
 # These are in order they will appear in a sample sheet.
+# Each ColumnSpec() has a matching matrix of examples, rows=races, cols=competitors.
 RACE = SheetSpec(
     name="Race",  # Note in reality "Race 1", "Race 2" etc.
     pattern=re.compile(r"^(Race\s+)[0-9]+$", re.I),
     freeze_panes_corner="A2",    # For template.  Typical is ws.freeze_panes = "A2"
-    n_sample_sheet_repeats=3,   # Create sheets "Race 1", "Race 2" etc. Must match len(examples) below.
+    n_sample_sheet_repeats=7,   # Create sheets "Race 1", "Race 2" etc. Must match len(examples) below.
     generate_samples_from_columns=True,
     columns={
         Col.RACE_NAME: ColumnSpec(
@@ -43,12 +44,17 @@ RACE = SheetSpec(
             column_width=7,
             help_text=
             f"{sample_sheet_one_value_help}"
-            "Optional name/abbreviation to further identify this race in printouts, e.g. CC1, PS2, MT1/3.\n"
+            "Optional name/abbreviation/date to further identify this race in printouts, e.g. CC1, PS2, MT1/3.\n"
             "Keep it short!",
-            examples=[["CC1", None, None, None, None, None,],
-                      ["CC2", None, None, None, None, None,],
-                      ["CC3", None, None, None, None, None,],
-                      ],
+            examples=[
+                ["CC1", None, None, None, None, None, None, None,],
+                ["CC2", None, None, None, None, None, None, None,],
+                ["CC3", None, None, None, None, None, None, None,],
+                ["CC4", None, None, None, None, None, None, None,],
+                ["CC5", None, None, None, None, None, None, None,],
+                ["CC6", None, None, None, None, None, None, None,],
+                ["CC7", None, None, None, None, None, None, None,],
+            ],
         ),
         Col.START_DATE: ColumnSpec(
             name=Col.START_DATE, # "Start Date",
@@ -60,9 +66,13 @@ RACE = SheetSpec(
             "Date in any accepted Excel Date format, e.g. DD/MM/YYYY.\n"
             "Safest is always a year-first International format: YYYY-MM-DD.",
             examples=[
-                [edv("30/01/2027"), None, None, None, None, None,],
-                [edv("31/01/2027"), None, None, None, None, None,],
-                [edv("01/02/2027"), None, None, None, None, None,],
+                [edv("31/01/2027"), None, None, None, None, None, None, None,],
+                [edv("01/02/2027"), None, None, None, None, None, None, None,],
+                [edv("02/02/2027"), None, None, None, None, None, None, None,],
+                [edv("03/02/2027"), None, None, None, None, None, None, None,],
+                [edv("04/02/2027"), None, None, None, None, None, None, None,],
+                [edv("05/02/2027"), None, None, None, None, None, None, None,],
+                [edv("06/02/2027"), None, None, None, None, None, None, None,],
             ],
         ),
         Col.TIME_START_HMS: ColumnSpec(
@@ -74,9 +84,13 @@ RACE = SheetSpec(
             help_text=f"{sample_sheet_one_value_help}"
             "Time in any accepted Excel Time format, e.g. HH:MM:SS (or fraction of a day).",
             examples=[
-                [td("13:10:00"), None, None, None, None, None,],
-                [td("12:15:00"), None, None, None, None, None,],
-                [td("14:00:00"), None, None, None, None, None,],
+                [td("12:00:00"), None, None, None, None, None, None, None,],
+                [td("12:00:00"), None, None, None, None, None, None, None,],
+                [td("12:05:00"), None, None, None, None, None, None, None,],
+                [td("12:05:00"), None, None, None, None, None, None, None,],
+                [td("12:05:00"), None, None, None, None, None, None, None,],
+                [td("12:05:00"), None, None, None, None, None, None, None,],
+                [td("12:05:00"), None, None, None, None, None, None, None,],
             ],
         ),
         Col.SAIL_NO: ColumnSpec(
@@ -85,9 +99,14 @@ RACE = SheetSpec(
             normalise_data_fn=Normalise.sail_no,
             help_text=
             "Sail Numbers. Can be anything BUT...\nMust match Sail Number in Competitors sheet!",
-            examples=[["AUS 1885", "1234", "5678", "AUS 98765", "2872", "IRL 1982",],
-                      ["AUS 1885", "5678", "AUS 98765", "IRL 1982", "1234", "2872",],
-                      ["AUS 1885", "5678", "AUS 98765", "1234", "IRL 1982", "2872",],
+            examples=[
+                ["IRL 1982", "AUS 98765", "5678", "UK 2000", "1234", "USA 1984", "AUS 1885", "2872",],
+                ["IRL 1982", "AUS 98765", "UK 2000", "1234", "5678", "2872", "AUS 1885", "USA 1984",],
+                ["AUS 98765", "IRL 1982", "5678", "UK 2000", "AUS 1885", "1234", "2872", "USA 1984",],
+                ["IRL 1982", "5678", "UK 2000", "AUS 98765", "AUS 1885", "2872", "1234", "USA 1984",],
+                ["5678", "IRL 1982", "AUS 98765", "UK 2000", "AUS 1885", "1234", "2872", "USA 1984",],
+                ["IRL 1982", "5678", "UK 2000", "AUS 98765", "AUS 1885", "2872", "USA 1984", "1234",],
+                ["5678", "AUS 98765", "IRL 1982", "UK 2000", "AUS 1885", "2872", "1234", "USA 1984",],
                       ],
         ),
         Col.TIME_FINISH_HMS: ColumnSpec(
@@ -103,9 +122,13 @@ RACE = SheetSpec(
              f"Have an entry in this column OR in \"{Col.TIME_ELAPSED_HMS}\" but not in both!\n"
              ),
             examples=[
-                [None, None, None, None, None, None,],
-                [None, None, None, None, None, None,],
-                [td("14:45:00"), td("14:45:10"), td("14:45:10"), td("14:45:15"), td("14:45:15"), td("14:45:30")],
+                [td("13:33:02"), td("13:34:07"), td("13:38:37"), td("13:38:53"), td("13:40:43"), td("13:45:43"), td("13:46:54"), td("13:47:16"),],
+                [None, None, None, None, None, None, None, None,],
+                [td("13:36:02"), td("13:42:36"), td("13:43:02"), td("13:44:28"), td("13:47:25"), td("13:52:12"), td("13:52:53"), td("13:55:21"),],
+                [td("13:38:18"), td("13:39:54"), td("13:40:10"), td("13:41:30"), td("13:48:05"), td("13:48:33"), td("13:49:37"), td("13:51:01"),],
+                [td("13:39:16"), td("13:41:47"), td("13:41:54"), td("13:43:38"), td("13:48:24"), td("13:51:58"), td("13:52:00"), td("13:54:25"),],
+                [td("13:38:00"), td("13:39:32"), td("13:39:51"), td("13:43:02"), td("13:46:41"), td("13:48:12"), td("13:50:40"), td("13:51:13"),],
+                [td("13:40:23"), td("13:40:34"), td("13:42:18"), td("13:44:09"), td("13:44:21"), td("13:52:33"), td("13:54:23"), td("13:55:00"),],
             ],
         ),
         Col.TIME_ELAPSED_HMS: ColumnSpec(
@@ -121,9 +144,13 @@ RACE = SheetSpec(
              f"Have an entry in this column OR in \"{Col.TIME_FINISH_HMS}\" but not in both!\n"
              ),
             examples=[
-                [td("00:45:00"), td("00:45:30"), td("00:46:00"), td("00:46:25"), td("00:46:30"), td("00:46:30"),],
-                [td("00:40:00"), td("00:40:00"), td("00:41:00"), td("00:41:30"), td("00:42:30"), td("00:42:31"),],
-                [None, None, None, None, None, None,],
+                [None, None, None, None, None, None, None, None,],
+                [td("01:33:17"), td("01:34:19"), td("01:35:09"), td("01:39:26"), td("01:41:02"), td("01:43:32"), td("01:44:14"), td("01:46:00"),],
+                [None, None, None, None, None, None, None, None,],
+                [None, None, None, None, None, None, None, None,],
+                [None, None, None, None, None, None, None, None,],
+                [None, None, None, None, None, None, None, None,],
+                [None, None, None, None, None, None, None, None,],
             ],
         ),
         Col.SCORING_CODE: ColumnSpec(
@@ -140,9 +167,13 @@ RACE = SheetSpec(
              f"\nNote: Codes {SCORING_PENALTY_CODES} require an entry in \"{Col.SCORING_PENALTY_OR_REDRESS.value}\"."
              ),
             examples=[
-                ["", "", "DSQ", "", "", Code.REDRESS,],
-                ["SCP", "", "", "", "DSQ", "",],
-                ["", "", "", "", "", "",],
+                ["", "", "DSQ", "", "", Code.REDRESS, "", "",],
+                ["SCP", "", "", "", "DSQ", "", "", "",],
+                ["", "", "", "", "", "", "", "",],
+                ["", "", "", "", "", "", "", "",],
+                ["", "", "", "", "", "", "", "",],
+                ["", "", "", "", "", "", "", "",],
+                ["", "", "", "", "", "", "", "",],
             ],
         ),
         Col.SCORING_PENALTY_OR_REDRESS: ColumnSpec(
@@ -162,9 +193,13 @@ RACE = SheetSpec(
             "Leave Blank for no Scoring Penalty OR a Penalty value (e.g. 5.2) OR an appropriate Redress value (e.g. -3.5).\n"
              ),
             examples=[
-                [None, None, None, None, None, -1.5,],
-                [2, None, None, None, None, None,],
-                [None, None, None, None, None, None,],
+                [None, None, None, None, None, -1.5, None, None,],
+                [2, None, None, None, None, None, None, None,],
+                [None, None, None, None, None, None, None, None,],
+                [None, None, None, None, None, None, None, None,],
+                [None, None, None, None, None, None, None, None,],
+                [None, None, None, None, None, None, None, None,],
+                [None, None, None, None, None, None, None, None,],
             ],
         ),
         Col.COMMENT: ColumnSpec(
@@ -180,6 +215,8 @@ RACE = SheetSpec(
                  "",
                  "",
                  "Rescue boat accidentally interfered.  Redress given.",
+                 "",
+                 "",
                  ],
                 ["Failed to sign off. Three point penalty in accordance with SIs.",
                  "",
@@ -187,14 +224,22 @@ RACE = SheetSpec(
                  "",
                  "",
                  "[See next Race sheet for instructions on quickly creating more races.]",
+                 "",
+                 "",
                  ],
                 ["",
                  "",
                  "To create a new Race sheet copy an existing one: ",
-                 " Right click on the sheet name and select \"Move or Copy Sheet\". ",
-                 " Double click on the sheet name to rename it to the next race number, e.g. \"Race 4\".",
-                 " Click and hold the sheet name to drag the sheet into the right race order.",
+                 "  Right click on the sheet name and select \"Move or Copy Sheet\". ",
+                 "  Double click on the sheet name to rename it to the next race number, e.g. \"Race 4\".",
+                 "  Click and hold the sheet name to drag the sheet into the correct race order.",
+                 "",
+                 "",
                  ],
+                ["", "", "", "", "", "", "", "",],
+                ["", "", "", "", "", "", "", "",],
+                ["", "", "", "", "", "", "", "",],
+                ["", "", "", "", "", "", "", "",],
             ],
         ),
     })   # yapf: disable

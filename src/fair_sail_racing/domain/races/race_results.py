@@ -33,11 +33,11 @@ class RacesData:
     # Note: Doesn't hold HANDICAP_POST_SERIES.
     df_analysis: pd.DataFrame = None  # type: ignore
 
-    # 3. Divisions added, ready for placing
+    # 3. Divisions added, READY FOR placing
     # Single Index (Pandas Default) x (Pandas Default)
     df_placing: pd.DataFrame = None  # type: ignore
 
-    # 4. Placing done, ready for series scoring. Has discard column.
+    # 4. Placing done, READY FOR series scoring. Has discard column.
     # Single Index (Pandas Default) x (Pandas Default)
     df_scoring: pd.DataFrame = None  # type: ignore
 
