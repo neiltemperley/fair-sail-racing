@@ -97,14 +97,16 @@ def linear_fit_race_performances(df_races: pd.DataFrame, ) -> pd.DataFrame:
     race_no = df_races.index.get_level_values(Col.RACE_NO)
     y_fit = (df_races[Col.PERFORMANCE_FIT_INITIAL_CAPABILITY_LOG] +
              df_races[Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG] * race_no)
+
     # Compute residuals (NaN if performance missing or not enough races):
     df_races[Col.PERFORMANCE_FIT_RESIDUAL_LOG] = (
         df_races[Col.PERFORMANCE_RACE_SCRATCH_LOG] - y_fit)
 
+    # Variance of Linear Fit of Log data:
     df_races[Col.PERFORMANCE_FIT_RESIDUAL_LOG_VARIANCE] = (df_races.groupby(
         level=Col.ID)[Col.PERFORMANCE_FIT_RESIDUAL_LOG].transform("var"))
 
-    # Residual Standard Error for Linear Fit:
+    # Residual Standard Error for Linear Fit of Log data:
     df_races[Col.PERFORMANCE_FIT_RESIDUAL_LOG_RSE] = (df_races.groupby(
         level=Col.ID)[Col.PERFORMANCE_FIT_RESIDUAL_LOG].transform(
             residual_std_error, n_fit_params=2))

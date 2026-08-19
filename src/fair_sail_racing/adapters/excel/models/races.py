@@ -96,6 +96,8 @@ class RaceSheet(Sheet):
         self.normalise_and_validate_data(df_pre_normal)
         self.df_validated = self.validate_extra()
         self.df_validated = self.process()
+        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'self.competitors.df_validated \t= \n{self.competitors.df_validated}') # yapf: disable
         return
 
     @classmethod
@@ -574,7 +576,7 @@ class RaceSheet(Sheet):
         """Validates the race in terms of competitors.
         Did we have unregistered visitors?
         Note: self.df is multi-index[Col.RACE_NO, Col.ID] with one race number.
-        :returns: 
+        :returns: races df_validated
 
         """
         # Easy access to useful once-per-race data:
@@ -694,17 +696,17 @@ class RaceSheet(Sheet):
                 SheetWarning(
                     f'Note: Extra unrecognised competitors participated in Race {self.race_no}.\n'
                     f'  The {len(new_unknown_ids)} extra competitor(s) are:\n{table_str}\n'
-                    f'  Since they are unregisterd for this series they will be ignored for this race!'
+                    f'  Since they are unregistered for this series they will be ignored for this race!'
+                    f'  These boats need proper entries in the "Competitors" sheet!'
                     ,
                     workbook_name=self.workbook_name, sheet_name=self.sheet_name),
                 stacklevel=2,
             )
-
             # Score as Not Counted.
             df_validated.loc[mask_unknown_ids, Col.SCORING_CODE] = Code.DID_NOT_REGISTER.value  # Not Registered so not counted
-            df_validated.loc[mask_unknown_ids, Col.VALID_PLACING_TIME] = False
+            # df_validated.loc[mask_unknown_ids, Col.VALID_PLACING_TIME] = False
             # --------------------------------------------------------------
-            # Create matching entry in self.competitors.df
+            # Create matching entry df_validated:
             sail_nos = df_validated.loc[mask_unknown_ids, Col.SAIL_NO]
             # Extract the IDs explicitly
             ids = sail_nos.index.get_level_values(Col.ID)
@@ -725,19 +727,15 @@ class RaceSheet(Sheet):
             )
             self.competitors.df_validated = pd.concat([self.competitors.df_validated, df_new_competitors])
 
-            # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            #     logger.debug(f'self.df \t= \n{self.df}')
-            #     logger.debug(f'self.competitors.df \t= \n{self.competitors.df}')
-            # logger.debug(f'self.competitors.df.types \t= \n{self.competitors.df.dtypes}') # or df.dtypes["A"]
+            with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+                logger.debug(f'self.competitors.df_validated \t= \n{self.competitors.df_validated}')
+            logger.warning('FIXME: Remove PDB!')
+            import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+
         # ==============================================================
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'self.competitors.df \t= \n{self.competitors.df}')
-        #     logger.debug(f'self.df \t= \n{self.df}')
         #     logger.debug(f'missing_ids \t= \n{missing_ids}')
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'self.df \t= \n{self.df}')
-        # logger.debug(f'self.df.types \t= \n{self.df.dtypes}') # or df.dtypes["A"]
-        assert isinstance(df_validated.index, pd.MultiIndex)
+        assert isinstance(df_validated.index, pd.MultiIndex), "Must be MultiIndex!"
         return df_validated
 
     def process(self) -> pd.DataFrame:

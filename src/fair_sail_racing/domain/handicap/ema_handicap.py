@@ -24,7 +24,7 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 @dataclass
 class ProgressiveEMAHandicap(HandicapModel):
-    competitors: pd.DataFrame
+    df_competitors: pd.DataFrame
     blend_factor_adjustment_choice: str  # e.g. "Recommended"
     blend_factor_adjustment: dict = field(
         init=False)  # Multiply blend factor by this factor before applying.
@@ -144,9 +144,15 @@ class ProgressiveEMAHandicap(HandicapModel):
             :returns: df_boat with added HER and Blend Factor columns
             """
             # df_boat is all races for one boat
+            with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+                logger.debug(f'df_boat \t= \n{df_boat}') # yapf: disable
+                logger.debug(f'self.df_competitors \t= \n{self.df_competitors}') # yapf: disable
+            # logger.warning('FIXME: Remove PDB!')
+            # import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+
             boat_id = df_boat.name  # this is the ID when using groupby(level=Col.ID)
-            sail_no = self.competitors.loc[boat_id, Col.SAIL_NO]
-            confidence = self.competitors.loc[
+            sail_no = self.df_competitors.loc[boat_id, Col.SAIL_NO]
+            confidence = self.df_competitors.loc[
                 boat_id, Col.HANDICAP_CONFIDENCE_PRE_SERIES]
 
             # Collapse Series → scalar
@@ -184,7 +190,7 @@ class ProgressiveEMAHandicap(HandicapModel):
             blend_factor_indices = np.clip(df_boat[Col.VALID_COUNT] - 1, 0,
                                            len(blend_factors) - 1)
             # Assign values from list:
-            # NOte: until Col.VALID_COUNT ==1, index = 0...
+            # Note: until Col.VALID_COUNT ==1, index = 0...
             df_boat[Col.NOMINAL_BLEND_FACTOR] = np.array(
                 blend_factors)[blend_factor_indices]
             # True when applying a PROGRESSIVE_BLEND_FACTOR to create an average handicap.

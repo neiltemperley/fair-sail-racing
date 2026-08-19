@@ -68,9 +68,10 @@ class Grp(StrEnum):
 @unique
 class Col(StrEnum):
     """Unique identifiers for all DataFrame column types.
-    These are also the canonical column names that appear in DataFrames and diagnostic Excel workbooks.
-    SOME ARE NAMES OF INPUT FILE COLUMNS AND SHOULDN'T BE CHANGED BECAUSE RUINS BACK COMPATIBILITY!
-    HTML table display names may be different."""
+    NOTE:
+     These are also the internal canonical column names that appear in DataFrames and diagnostic Excel workbooks.
+     SOME ARE NAMES OF INPUT FILE COLUMNS AND SHOULDN'T BE CHANGED BECAUSE RUINS BACK COMPATIBILITY!
+     HTML table display names may be different."""
     #
     # Derived data OUTPUT column names (not inputs):
     BLEND_FACTOR = "Blend Factor"
@@ -92,12 +93,12 @@ class Col(StrEnum):
     PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG = "Log Perf. Improvement Per Race"
     PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG_STD_DEV = "Log Perf. Improvement Per Race Std Devn"
     PERFORMANCE_FIT_RESIDUAL_LOG = "Log Perf. Residual"
-    PERFORMANCE_FIT_RESIDUAL_LOG_RSE = "Log Perf. Residual Std Error"
+    PERFORMANCE_FIT_RESIDUAL_LOG_RSE = "Log Perf. Residual Std Error"  # Standard Error for (Linear) Fit of Log data:
     RISK_APPETITE_PCT = "Risk Appetite %"
     RISK_APPETITE = "Risk Appetite"
     RACE_CHAOS = "Race Chaos"
     RACE_RANDOMNESS = "Race Randomness"  # scatter of boats
-    PERFORMANCE_FIT_RESIDUAL_LOG_VARIANCE = "Log Perf. Fit Variance"  #
+    PERFORMANCE_FIT_RESIDUAL_LOG_VARIANCE = "Log Perf. Fit Variance"  # Variance of (Linear) Fit of Log data
     # --------------------------------------------------------------
     # TODO: 2026-03-30 10:48. Implement.
     PERFORMANCE_LAG_RACE_SCRATCH_PCT = "Performance Lag %"  # % performance behind winner
@@ -191,10 +192,10 @@ class Col(StrEnum):
     HANDICAP_A81_TIE_BREAK = "HcP A8.1 Tie Break Key: Kept Scores Best to Worst"  # tuples for sorting
     HANDICAP_A81_SAILBOARD_TIE_BREAK = "HcP Sailboard A8.1 Tie Break Key: Discarded Scores Best to Worst"  # tuples for sorting
     HANDICAP_A82_TIE_BREAK = "HcP A8.2 Tie Break Key: All Scores Last to First"  # tuples for sorting
-    SCORES_SCRATCH_ALL_NET = "Net Scores"  # tuple list
-    SCORES_HANDICAP_ALL_NET = "Hcp Net Scores"
-    SCORES_SCRATCH_ALL_GROSS = "Gross Scores"
-    SCORES_HANDICAP_ALL_GROSS = "Hcp Gross Scores"
+    SCORES_SCRATCH_ALL_NET = "Net Scores In Order"  # tuple list
+    SCORES_HANDICAP_ALL_NET = "Hcp Net Scores In Order"
+    SCORES_SCRATCH_ALL_GROSS = "Gross Scores In Order"
+    SCORES_HANDICAP_ALL_GROSS = "Hcp Gross Scores In Order"
     # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
     # !!! BEWARE !!!
     # These are INPUT SPREADSHEET COLUMN NAMES (and canonical names).

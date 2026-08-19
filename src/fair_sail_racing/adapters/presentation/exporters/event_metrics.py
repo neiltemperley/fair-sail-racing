@@ -45,9 +45,9 @@ class HTMLFleetMetricsEventExporter(Exporter):
         :param is_copy_to_excel: True then save diagnostic copy of html table.
         :returns: path to output file
         """
-        # (find-file "../html_templates/series_fleet_metrics-template.html")
+        # (find-file "../html_templates/fleet_metrics_event-template.html")
         template: Template = self.env.get_template(
-            "series_fleet_metrics-template.html")
+            "fleet_metrics_event-template.html")
         datetime_signature = datetime.now().astimezone()
         html_head_extra = html_provenance(__distribution_name__)
         # --------------------------------------------------------------

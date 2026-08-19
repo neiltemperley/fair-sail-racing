@@ -41,10 +41,11 @@ def fmt_timedelta(x):
 TransformKey = Literal["identity", "log2pct", "log2exp", "pct"]
 
 # Transform a column for display (typically of log data).
+# Note: Log performance data is used for curve fitting.
 # Usage: df_races[col] = TRANSFORMS[req.transform_key](df_races[col])
 TRANSFORMS: dict[TransformKey, Callable] = {
-    "identity": lambda x: x,
-    "log2exp": np.exp,
+    "identity": lambda x: x,  # no change
+    "log2exp": np.exp,  # undo log
     "log2pct": lambda x: (np.exp(x) - 1) * 100,
     "pct": lambda x: x * 100,
 }
