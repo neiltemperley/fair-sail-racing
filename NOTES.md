@@ -17,19 +17,17 @@ Demonstrate tie-breaking; effect of redress on handicap results.
 * Embed recommended handicap HER/Discard patterns in template file.
 * Implement ded handicap HER/Discard patterns in template file.
 * Implement PySide6
-* Check windows version.
-* Maybe flag participating Unregistered boats with an UNREG penalty code.  This way
-  they get maximum points but can show in printouts if its a mistake.
-  Not showing them means the problem OR data entry error is hidden.
+* Check windows version will work.
 
 ## 🐞 Bugs/Issues
 * Fix recommended handicap HER/Discard patterns in template file.
-* Don't score unregistered boats.
-** Check fleet size for penalties make sense.
-* Fix when unknown boat participates in a race.
+* Check definition of Discards for Handicap is now **extra discards**!!!!
+* Check fleet size for penalties make sense.
+
+
 
 ## 🧠 Thoughts
-
+* None!
 
 
 # Design Notes

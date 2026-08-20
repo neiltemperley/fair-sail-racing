@@ -167,8 +167,8 @@ RACE = SheetSpec(
              f"\nNote: Codes {SCORING_PENALTY_CODES} require an entry in \"{Col.SCORING_PENALTY_OR_REDRESS.value}\"."
              ),
             examples=[
-                ["", "", "DSQ", "", "", Code.REDRESS, "", "",],
-                ["SCP", "", "", "", "DSQ", "", "", "",],
+                ["", "", Code.DISQUALIFIED, "", "", Code.REDRESS, "", "",],
+                [Code.SCORING_PENALTY, "", "", "", Code.DISQUALIFIED, "", "", "",],
                 ["", "", "", "", "", "", "", "",],
                 ["", "", "", "", "", "", "", "",],
                 ["", "", "", "", "", "", "", "",],

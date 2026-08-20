@@ -501,7 +501,7 @@ class SeriesView:
         if (table_spec.fleet is FleetType.HANDICAP
             and bool(self.df_races_scored[Col.NOMINAL_HER].any())):
             scoring_codes.add(Code.HANDICAP_ESTABLISHMENT_RACE)
-        if  (self.df_races_scored[Col.REGISTERED]==False).any():
+        if  bool(self.df_races_scored[Col.REGISTERED].eq(False).any()):
             scoring_codes.add(Code.DID_NOT_REGISTER)
         if scoring_codes:
             table_spec.table_notes.add_score_code_help(sorted(scoring_codes), line_limit=0,)
