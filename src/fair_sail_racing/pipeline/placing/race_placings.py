@@ -216,6 +216,7 @@ class RacePlacings:
         #
         Ties are given equal positions and average points (e.g. two tied for 2nd each receive 2.5 points).
         Non-finishers (e.g. DNS, DNF, DSQ) receive points equal to number_of_finishers + 1.
+        Unregistered boats also receive DNC points, i.e. equal to number_of_finishers + 1.
         Note: HERs are ignored.
         * Uses this for progressive placings by passing slice including some races.
 
@@ -240,19 +241,13 @@ class RacePlacings:
         max_penalty_pts = fleet_size + 1
         her_points = fleet_size
 
-        # --- Column setup ---
+        # Column setup
         time_placing_col = canonical(SemanticCol.TIME_PLACING, fleet)
         placing_col = canonical(SemanticCol.PLACE_RACE, fleet)
         pts_col = canonical(SemanticCol.POINTS_RACE, fleet)
         pts_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED, fleet)
         rank_col = canonical(SemanticCol.RANK_RACE, fleet)
         time_lag_col = canonical(SemanticCol.TIME_LAG_RACE, fleet)
-
-        # --- Competitor count ---
-        # n_registered = self.series.df_competitors[Col.REGISTERED].sum()
-        # # n_competitors_per_race = df_races.groupby(level=Col.RACE_NO)[Col.VALID].sum()
-        # max_penalty_pts = n_registered + 1
-        # her_points = n_registered
 
         # --------------------------------------------------------------
         # --- Flag NA issues ---
@@ -261,11 +256,10 @@ class RacePlacings:
         #     with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #         logger.warning(f"Found NAs in \"{Col.VALID}\" for race {race_no}:\n{df_na}")
 
-        # --- Masks ---
-        # mask_valid = (df_races_placed[Col.VALID_PLACING_TIME] == True
-        #               )  # NA and False are ignored.
-
+        # --------------------------------------------------------------
+        # Set up masks:
         mask_valid = df_races_placed[time_placing_col].notna()
+        mask_registered = df_races_placed[Col.REGISTERED] == True
 
         if fleet is FleetType.HANDICAP:
             mask_her = df_races_placed[Col.NOMINAL_HER].fillna(False).astype(
@@ -273,7 +267,8 @@ class RacePlacings:
         else:
             # Set False for scratch results:
             mask_her = pd.Series(False, index=df_races_placed.index)
-        mask_scoring = mask_valid & ~mask_her
+
+        mask_scoring = mask_valid & ~mask_her & mask_registered
 
         # ==============================================================
         # Initialise:
@@ -291,8 +286,7 @@ class RacePlacings:
                                                   dtype="timedelta64[ns]")
 
         # --------------------------------------------------------------
-
-        # --- Scoring boats (VALID and not HER)---
+        # Scoring boats (VALID and not HER and REGISTERED)
         df_races_placed.loc[mask_scoring,
                             placing_col] = (df_races_placed.loc[mask_scoring].
                                             groupby(group_cols)[time_placing_col].rank(
@@ -303,8 +297,12 @@ class RacePlacings:
                                         groupby(group_cols)[time_placing_col].rank(
                                             method="average").astype(float))
 
+        with pd.option_context("display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df_races_placed \t= \n{df_races_placed}') # yapf: disable
+
+
         if fleet is FleetType.HANDICAP:
-            df_races_placed.loc[(mask_valid & mask_her), pts_col] = her_points
+            df_races_placed.loc[(mask_valid & mask_her & mask_registered), pts_col] = her_points
 
         # --- Apply scoring corrections ---
         df_races_placed = cls._compute_race_points_adjustment(
