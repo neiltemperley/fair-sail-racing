@@ -313,10 +313,11 @@ class SeriesView:
         mask_code = pd.notna(df_races_annotated[scoring_code_col])
         mask_spcs = df_races_annotated[scoring_code_col].isin(SCORING_PENALTY_CODES)
         mask_her = pd.Series(False, index=df_races_annotated.index)
+        mask_not_registered = df_races_annotated[Col.REGISTERED] == False
 
         # Initialise:
         # df_extra_text has extra columns for diagnostics/debugging:
-        cols = [time_placing_col, points_adjusted_col, scoring_code_col]
+        cols = [Col.REGISTERED, time_placing_col, points_adjusted_col, scoring_code_col]
         if fleet is FleetType.HANDICAP:
             cols.append(her_col)
         df_extra_text = pd.DataFrame(df_races_annotated[cols].copy())
@@ -339,6 +340,7 @@ class SeriesView:
         mask_nopen_her = mask_her # no penalties (includes redress)
         mask_redress_her = mask_spcs & mask_her    # Redress and HER
         mask_pen_noher = mask_spcs & ~mask_her     # Penalty not HER
+
 
         # ==============================================================
         # Build text for each case/state:
@@ -379,6 +381,17 @@ class SeriesView:
         df_extra_text["mask_pen_noher"] = mask_pen_noher
 
         # --------------------------------------------------------------
+        # Append Code.DID_NOT_REGISTER where applicable:
+        # Note: Different/opposite args to np.where()!
+        df_extra_text.loc[mask_not_registered, "EXTRA_TEXT"] = (
+            df_extra_text.loc[mask_not_registered, "EXTRA_TEXT"].where(
+                df_extra_text.loc[mask_not_registered, "EXTRA_TEXT"].eq(""),
+                df_extra_text.loc[mask_not_registered, "EXTRA_TEXT"] + "<br>"
+            )
+            + Code.DID_NOT_REGISTER
+        )
+
+        # --------------------------------------------------------------
         df_extra_text["EXTRA_TEXT"] = np.where(
             df_extra_text["EXTRA_TEXT"].eq(""), "", "<br>" + df_extra_text["EXTRA_TEXT"])
 
@@ -389,6 +402,8 @@ class SeriesView:
         )
 
         # --------------------------------------------------------------
+        # with pd.option_context("display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_extra_text \t= \n{df_extra_text}') # yapf: disable
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'AFTER: df_races_annotated \t= \n{df_races_annotated}') # yapf: disable
 
@@ -480,11 +495,15 @@ class SeriesView:
         df_races = df_races.set_index([Col.RACE_NO, Col.ID])
         df_races = pd.concat([self._get_race_result_column(cr, df_races, table_spec.fleet) for cr in race_col_requests.values()], axis=1) # type: ignore
 
+        scoring_codes = set()   # ensures unique contents.
         if Col.SCORING_CODE in self.df_races_scored.columns:
             scoring_codes = set(self.df_races_scored[Col.SCORING_CODE].dropna().unique())
-            if (table_spec.fleet is FleetType.HANDICAP
-                and bool(self.df_races_scored[Col.NOMINAL_HER].any())):
-                scoring_codes.add(Code.HANDICAP_ESTABLISHMENT_RACE)
+        if (table_spec.fleet is FleetType.HANDICAP
+            and bool(self.df_races_scored[Col.NOMINAL_HER].any())):
+            scoring_codes.add(Code.HANDICAP_ESTABLISHMENT_RACE)
+        if  (self.df_races_scored[Col.REGISTERED]==False).any():
+            scoring_codes.add(Code.DID_NOT_REGISTER)
+        if scoring_codes:
             table_spec.table_notes.add_score_code_help(sorted(scoring_codes), line_limit=0,)
 
 

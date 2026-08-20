@@ -3,6 +3,7 @@ from enum import StrEnum, unique
 from typing import Literal
 
 
+# TODO: Duplicate of Confidence?
 @unique
 class BlendFactorConfidenceKey(StrEnum):
     """Permitted values for BLEND_FACTOR_CONFIDENCES dict keys
@@ -31,12 +32,25 @@ class HandicapBlendingBalance(StrEnum):
 
 @unique
 class Code(StrEnum):
-    """Scoring Codes"""
+    """Scoring Codes. See also CodeSpec()"""
+    # Special User Codes
     DID_NOT_REGISTER = "DNR"
     HANDICAP_ESTABLISHMENT_RACE = "HER"
-    REDRESS = "RDG"
+    # RRS Codes:
+    BLACK_FLAG_DISQUALIFIED = "BFD"
+    DID_NOT_COMPETE = "DNC"
+    DID_NOT_FINISH = "DNF"
+    DID_NOT_START = "DNS"
+    DISCRETIONARY_PENALTY_IMPOSED = "DPI"
+    DISQUALIFIED = "DSQ"
     DISQUALIFIED_NOT_EXCLUDABLE = "DNE"
-    # TODO Add other RRS Codes
+    NOT_SAILED_COURSE = "NSC"
+    ON_COURSE_SIDE = "OCS"
+    REDRESS = "RDG"
+    RETIRED = "RET"
+    SCORING_PENALTY = "SCP"
+    U_FLAG_DISQUALIFIED = "UFD"
+    Z_FLAG_PENALTY = "ZFP"
 
 
 # Yardstick factor is Col.TIME_YARDSTICK = Col.TIME_ELAPSED * (Col.YARDSTICK / YARDSTICK_REFERENCE)
