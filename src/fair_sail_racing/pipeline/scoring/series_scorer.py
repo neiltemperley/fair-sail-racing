@@ -55,6 +55,10 @@ class SeriesScorer:
                 # Slice up to and including this race
                 df_n_races = pd.DataFrame(df_races_scoring[df_races_scoring[
                     Col.RACE_NO] <= race_no]).copy()
+
+                logger.warning('FIXME: Remove PDB!')
+                import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+
                 # Compute progressive scores for this slice
                 score_result: ProgressiveScoreStep = self.compute_progressive_scores(
                     series, df_n_races, fleet=fleet)
@@ -253,7 +257,13 @@ class SeriesScorer:
             by=[Col.DIVISION_TYPE, Col.DIVISION, Col.ID],
             ascending=[True, True, True])
 
-        # NOTE: Sometimes? this breaks on empty tuples or pd.NA or NaN in tuples??.  They must all be float("inf") instead!
+        with pd.option_context("display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            logger.debug(f'df_n_race_scores \t= \n{df_n_race_scores}') # yapf: disable
+        logger.warning('FIXME: Remove PDB!')
+        import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+
+        # NOTE: This breaks on pd.NA or NaN in tuples.
+        #   May break on empty tuples too??.  They must all be float("inf") instead!
         # Get rank from tuple:
         df_n_race_scores[rank_col] = (df_n_race_scores.groupby(
             [Col.DIVISION_TYPE, Col.DIVISION],

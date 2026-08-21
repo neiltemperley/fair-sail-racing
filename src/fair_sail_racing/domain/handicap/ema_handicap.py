@@ -144,11 +144,9 @@ class ProgressiveEMAHandicap(HandicapModel):
             :returns: df_boat with added HER and Blend Factor columns
             """
             # df_boat is all races for one boat
-            with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-                logger.debug(f'df_boat \t= \n{df_boat}') # yapf: disable
-                logger.debug(f'self.df_competitors \t= \n{self.df_competitors}') # yapf: disable
-            # logger.warning('FIXME: Remove PDB!')
-            # import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+            # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            #     logger.debug(f'df_boat \t= \n{df_boat}') # yapf: disable
+            #     logger.debug(f'self.df_competitors \t= \n{self.df_competitors}') # yapf: disable
 
             boat_id = df_boat.name  # this is the ID when using groupby(level=Col.ID)
             sail_no = self.df_competitors.loc[boat_id, Col.SAIL_NO]

@@ -62,6 +62,8 @@ class RaceSheets:
 class RaceSheet(Sheet):
     """Read and verify a worksheet containing one race.
     Core scratch data is calculated: e.g Elapsed Times, and Yardstick Times.
+    Note that competitor data may be updated from race data, i.e. when a new competitor ID is found
+    in the race sheet.
     """
     race_no: int  # 1...N races in order
     competitors: CompetitorsSheet
@@ -96,8 +98,9 @@ class RaceSheet(Sheet):
         self.normalise_and_validate_data(df_pre_normal)
         self.df_validated = self.validate_extra()
         self.df_validated = self.process()
-        with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'self.competitors.df_validated \t= \n{self.competitors.df_validated}') # yapf: disable
+        # Competitor list may be updated from race data!
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'self.competitors.df_validated \t= \n{self.competitors.df_validated}') # yapf: disable
         return
 
     @classmethod
@@ -595,13 +598,11 @@ class RaceSheet(Sheet):
         #
         missing_ids = expected_ids - present_ids  # should be counted but missing from race.
         new_unknown_ids = present_ids - all_known_ids  # seen for the first time in this race.  Perhaps an error!
-        non_counted_ids = present_ids - expected_ids  # These shouldn't be counted.
+        new_known_ids = present_ids - expected_ids  # These shouldn't be counted.
 
         # ==============================================================
-        if non_counted_ids:
-            logger.warning(
-                'FIXME: Col.VALID_PLACING_TIME is deprecated! Need alternative approach here.'
-            )
+        if new_known_ids:
+            logger.warning('FIXME: Nothing to do here??')
             idx = pd.IndexSlice
             race_no = df_validated.index.get_level_values(Col.RACE_NO)[0]
             # df_validated.loc[idx[race_no, list(non_counted_ids)],
@@ -727,10 +728,8 @@ class RaceSheet(Sheet):
             )
             self.competitors.df_validated = pd.concat([self.competitors.df_validated, df_new_competitors])
 
-            with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-                logger.debug(f'self.competitors.df_validated \t= \n{self.competitors.df_validated}')
-            logger.warning('FIXME: Remove PDB!')
-            import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+            # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+            #     logger.debug(f'self.competitors.df_validated \t= \n{self.competitors.df_validated}')
 
         # ==============================================================
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable

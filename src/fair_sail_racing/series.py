@@ -73,8 +73,10 @@ class Series:
         self.yardsticks = YardsticksSheet.from_workbook(wb)
         self.competitors = CompetitorsSheet.from_workbook(
             wb, yardsticks=self.yardsticks)
-        self.df_competitors = self.competitors.df_validated
         self.races_raw = RaceSheets.from_workbook(wb, self.competitors)
+        # --------------------------------------------------------------
+        # Must come after races are read:
+        self.df_competitors = self.competitors.df_validated
 
         # Initialise RaceResults pipeline:
         self._race_results = RaceResults.from_scratch_df_base(
