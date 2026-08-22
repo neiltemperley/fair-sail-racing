@@ -4,12 +4,11 @@ import logging
 import sys
 import warnings
 from dataclasses import dataclass
-from pprint import pformat
 
 import numpy as np
 import pandas as pd
-from fair_sail_racing.pipeline import (ALL_INPUT_CODE_SPECS, RRS_CODE_SPECS,
-                                       scoring_codes, scoring_codes_selection)
+from fair_sail_racing.pipeline import (ALL_INPUT_CODE_SPECS, scoring_codes,
+                                       scoring_codes_selection)
 from fair_sail_racing.schema import (UNKNOWN_CLASS, YARDSTICK_REFERENCE, Code,
                                      Col, canonical)
 from fair_sail_racing.utils import (SheetWarning, create_unique_id_index,
@@ -425,10 +424,7 @@ class RaceSheet(Sheet):
             ),
         ]
 
-        # # Note: We expect Col.START_TIME has been filled!
-        # mask_valid_time = ((self.df[Col.TIME_FINISH_HMS].notna()
-        #                     & self.df[Col.START_TIME].notna())
-        #                    | self.df[Col.TIME_ELAPSED_HMS].notna())
+
         # ==============================================================
         # Check Col.SCORING_PENALTY_OR_REDRESS values make sense:
         rules.extend([
@@ -592,7 +588,7 @@ class RaceSheet(Sheet):
         # ==============================================================
         # Registered competitors and unregistered participants.
         expected_ids = set(self.competitors.df_validated.index[
-            self.competitors.df_validated[Col.SCORING_INCLUDE]])
+            self.competitors.df_validated[Col.PARTICIPANT]])
         all_known_ids = set(self.competitors.df_validated.index)
         # present_ids = set(self.df.index)  # assuming ID is the index
         present_ids = set(df_validated.index.get_level_values(Col.ID))
@@ -653,10 +649,9 @@ class RaceSheet(Sheet):
                     # For NaT to be the right type do this trick:
                     Col.TIME_ELAPSED_HMS: pd.Series([pd.NaT] * len(sail_nos),
                               dtype="timedelta64[ns]"),  # trick to get NaTs.
+                    Col.SCORING_CODE: Code.DID_NOT_COMPETE,
                     Col.TIME_ELAPSED_RAW: np.nan,
-                    # Col.SCORING_CODE: RRS_CODE_SPECS["DNC"].code,
-                    # Col.VALID_PLACING_TIME: False,  # MUST BE SCALAR LIKE THIS TO BE CREATED CORRECTLY IN MULTI-INDEX.
-                    Col.COMMENT: "Missing race entry for this registered competitor added!",
+                    Col.COMMENT: "Missing race entry for this competitor added!",
                 },
                 index=multi_idx) # yapf: disable
             df_validated = pd.concat(
@@ -701,7 +696,7 @@ class RaceSheet(Sheet):
                     Col.HANDICAP_PRE_SERIES: pd.Series([np.nan]*len(sail_nos), dtype=float),
                     Col.HANDICAP_CONFIDENCE_PRE_SERIES: "Zero",
                     Col.REGISTERED: False,
-                    Col.SCORING_INCLUDE: True,
+                    Col.PARTICIPANT: True,
                     Col.COMMENT: f"Missing entry added from sheet {self.sheet_name}!",
                 },
                 index=ids,  # <--- THIS sets the correct ID for each new row

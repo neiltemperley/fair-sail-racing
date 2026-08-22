@@ -66,7 +66,8 @@ class CompetitorData:
             df_competitors[col] = df_competitors[col].astype(str).str.strip()
 
         logger.warning(
-            'FIXME: TEST!!!!!!!!!!!!!!!!!!!!!!!! TODO Mask registered!!!')
+            'FIXME: TEST!!!!!!!!!!!!!!!!!!!!!!!! TODO Mask registered boats? Participants?!!!'
+        )
         div_cols.append(Col.DIVISION_TYPE_FLEET)
         df_competitors[Col.DIVISION_TYPE_FLEET] = Col.DIVISION_VALUE_ALL
 

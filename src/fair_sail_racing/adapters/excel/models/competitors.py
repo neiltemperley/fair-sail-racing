@@ -336,6 +336,6 @@ class CompetitorsSheet(Sheet):
             df_validated[Col.YARDSTICK] = YARDSTICK_REFERENCE
 
         #  Initialise SCORING_INCLUDE:
-        df_validated[Col.SCORING_INCLUDE] = df_validated[Col.REGISTERED]
+        df_validated[Col.PARTICIPANT] = df_validated[Col.REGISTERED]
 
         return df_validated

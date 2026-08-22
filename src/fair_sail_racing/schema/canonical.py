@@ -230,7 +230,7 @@ class Col(StrEnum):
     HELM = "Skipper"
     RACE_NAME = "Race Name"  # e.g. MT1. Usually an abbreviation.
     REGISTERED = "Registered"
-    SCORING_INCLUDE = "Include for Scoring"  # New competitors (not registered) and registered are included.
+    PARTICIPANT = "Participant"  # Unexpected competitors (not registered) and registered.
     SAIL_NO = "Sail Number"
     SCORING_CODE = "Scoring Code"
     SCORING_PENALTY_OR_REDRESS = "Scoring Penalty (or Redress)"

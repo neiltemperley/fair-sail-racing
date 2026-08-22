@@ -256,9 +256,9 @@ class ExcelSanityExporter(Exporter):
                          "cols": [Col.TIME_START_HMS, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS, Col.TIME_LAG_RACE_YARDSTICK, Col.TIME_LAG_RACE_HANDICAP],
                          },
                 "bool": {"fmt": "",
-                         "cols": [# Col.VALID_PLACING_TIME,
+                         "cols": [
                              Col.NOMINAL_HER, Col.FIRST_VALID_PRE_RACE_HANDICAP,
-                             Col.DISCARD_SCRATCH, Col.DISCARD_HANDICAP, Col.AVERAGING, Col.REGISTERED],
+                             Col.DISCARD_SCRATCH, Col.DISCARD_HANDICAP, Col.AVERAGING, Col.REGISTERED, Col.PARTICIPANT],
                 },
 
             } # yapf: disable

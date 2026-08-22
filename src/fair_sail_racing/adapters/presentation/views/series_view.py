@@ -467,15 +467,7 @@ class SeriesView:
         #     logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
 
         df_competitors = self.series.df_competitors.copy()
-
-        # Only display registered competitors:
-        df_registered_competitors = df_competitors.loc[df_competitors[Col.REGISTERED]]
-        assert not df_registered_competitors.empty, "Empty competitors dataframe!"
-
-        logger.warning('FIXME: 2026-08-20 10:22 TESTING. Fix blank competitor printed for unregistered competitor problem...')
-        df_registered_competitors = df_competitors # TMP TEST 2026-08-20 10:23
-
-
+        df_registered_competitors = df_competitors
 
         df_races = self.df_races_scored.copy()
         df_races = self._add_compact_points_column(df_races, fleet=self.table_spec.fleet)
