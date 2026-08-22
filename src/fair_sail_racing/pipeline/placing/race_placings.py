@@ -297,8 +297,8 @@ class RacePlacings:
                                         groupby(group_cols)[time_placing_col].rank(
                                             method="average").astype(float))
 
-        with pd.option_context("display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df_races_placed \t= \n{df_races_placed}') # yapf: disable
+        # with pd.option_context("display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_races_placed \t= \n{df_races_placed}') # yapf: disable
 
 
         if fleet is FleetType.HANDICAP:

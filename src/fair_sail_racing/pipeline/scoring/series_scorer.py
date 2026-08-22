@@ -55,10 +55,6 @@ class SeriesScorer:
                 # Slice up to and including this race
                 df_n_races = pd.DataFrame(df_races_scoring[df_races_scoring[
                     Col.RACE_NO] <= race_no]).copy()
-
-                logger.warning('FIXME: Remove PDB!')
-                import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
-
                 # Compute progressive scores for this slice
                 score_result: ProgressiveScoreStep = self.compute_progressive_scores(
                     series, df_n_races, fleet=fleet)
@@ -104,6 +100,9 @@ class SeriesScorer:
         # We add temporary data to this copy:
         df_races_scored = df_n_races.copy()
         group_cols = [Col.ID, Col.DIVISION_TYPE, Col.DIVISION]
+
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_n_races \t= \n{df_n_races}') # yapf: disable
         # --------------------------------------------------------------
         # Total number of races in the series (constant for all)
         n_races = int(df_races_scored[Col.RACE_NO].nunique())
@@ -257,10 +256,8 @@ class SeriesScorer:
             by=[Col.DIVISION_TYPE, Col.DIVISION, Col.ID],
             ascending=[True, True, True])
 
-        with pd.option_context("display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'df_n_race_scores \t= \n{df_n_race_scores}') # yapf: disable
-        logger.warning('FIXME: Remove PDB!')
-        import pdb; pdb.set_trace()  #### FIXME PDB #### yapf: disable
+        # with pd.option_context("display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_n_race_scores \t= \n{df_n_race_scores}') # yapf: disable
 
         # NOTE: This breaks on pd.NA or NaN in tuples.
         #   May break on empty tuples too??.  They must all be float("inf") instead!

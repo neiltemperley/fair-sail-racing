@@ -83,9 +83,9 @@ class Grp(StrEnum):
 class Col(StrEnum):
     """Unique identifiers for all DataFrame column types.
     NOTE:
-     These are also the internal canonical column names that appear in DataFrames and diagnostic Excel workbooks.
-     SOME ARE NAMES OF INPUT FILE COLUMNS AND SHOULDN'T BE CHANGED BECAUSE RUINS BACK COMPATIBILITY!
-     HTML table display names may be different."""
+     * These are also the internal canonical column names that appear in DataFrames and diagnostic Excel workbooks.
+     * SOME ARE NAMES OF INPUT FILE COLUMNS AND SHOULDN'T BE CHANGED BECAUSE THAT WILL RUIN BACK COMPATIBILITY!
+     * HTML table display names may be different to these canonical names."""
     #
     # Derived data OUTPUT column names (not inputs):
     BLEND_FACTOR = "Blend Factor"
@@ -230,6 +230,7 @@ class Col(StrEnum):
     HELM = "Skipper"
     RACE_NAME = "Race Name"  # e.g. MT1. Usually an abbreviation.
     REGISTERED = "Registered"
+    SCORING_INCLUDE = "Include for Scoring"  # New competitors (not registered) and registered are included.
     SAIL_NO = "Sail Number"
     SCORING_CODE = "Scoring Code"
     SCORING_PENALTY_OR_REDRESS = "Scoring Penalty (or Redress)"

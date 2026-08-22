@@ -39,6 +39,8 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 @dataclass
 class CompetitorsSheet(Sheet):
+    """Note: When RaceSheets are parsed any unknown competitors are appended
+    to ``self.df_validated``."""
     yardsticks: YardsticksSheet | None
     group_tracker: GroupTracker = field(init=False)
 
@@ -66,6 +68,16 @@ class CompetitorsSheet(Sheet):
                    sheet_name=COMPETITORS.name,
                    SPEC=COMPETITORS,
                    yardsticks=yardsticks)
+
+    def add_competitors(self, df_new_competitors: pd.DataFrame) -> None:
+        """Append a newly discovered competitor to ``self.df_validated``.
+        We do this if we find an Unknown boat on a RaceSheet.
+        :returns: N/A
+        """
+
+        self.df_validated = pd.concat([self.df_validated,
+                                       df_new_competitors]).drop_duplicates()
+        return
 
     def validate_data_pre_normalisation(self, df: pd.DataFrame) -> None:
         """Basic validation of the sheet BEFORE normalisation.
@@ -312,7 +324,7 @@ class CompetitorsSheet(Sheet):
                                               workbook_name=self.workbook_name,
                                               sheet_name=self.sheet_name)
         self.validate_ID(df_validated)  # double check!
-        mask = (df_validated[Col.REGISTERED] == True)  # Note: NA == False
+        # mask = (df_validated[Col.REGISTERED] == True)  # Note: NA == False
         # Map yardsticks to competitors:
         if self.yardsticks:
             yardstick_map = (self.yardsticks.df_validated.set_index(
@@ -322,5 +334,8 @@ class CompetitorsSheet(Sheet):
                 df_validated[Col.CLASS].str.upper().map(yardstick_map))
         else:
             df_validated[Col.YARDSTICK] = YARDSTICK_REFERENCE
+
+        #  Initialise SCORING_INCLUDE:
+        df_validated[Col.SCORING_INCLUDE] = df_validated[Col.REGISTERED]
 
         return df_validated
