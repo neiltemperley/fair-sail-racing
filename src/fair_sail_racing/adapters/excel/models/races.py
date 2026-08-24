@@ -86,7 +86,7 @@ class RaceSheet(Sheet):
                     dtype="timedelta64[ns]",
                 )
 
-        Validator.validate_column_names(
+        df_pre_normal = Validator.validate_column_names(
             df_pre_normal,
             col_specs=self.SPEC.columns,
             group_col_specs=self.SPEC.group_columns,
@@ -97,7 +97,8 @@ class RaceSheet(Sheet):
         self.normalise_and_validate_data(df_pre_normal)
         self.df_validated = self.validate_extra()
         self.df_validated = self.process()
-        # Competitor list may be updated from race data!
+
+        # Note: Competitor list may be updated from race data!
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'self.competitors.df_validated \t= \n{self.competitors.df_validated}') # yapf: disable
         return
@@ -146,6 +147,7 @@ class RaceSheet(Sheet):
             return df[col] == "SCORING_CODE"
 
         # ==============================================================
+        # Data check rules.
         rules = [
             # Basic check because unique ID is built on SAIL_NO:
             ValidationRule(
@@ -180,13 +182,6 @@ class RaceSheet(Sheet):
                      df_masks_numeric,
                      Col.SCORING_PENALTY_OR_REDRESS,
                  )),
-                # mask=lambda df:
-                # ((df_masks_timedelta[Col.TIME_START_HMS] == "SCORING_CODE") |
-                #  (df_masks_timedelta[Col.TIME_FINISH_HMS] == "SCORING_CODE") |
-                #  (df_masks_timedelta[Col.TIME_ELAPSED_HMS] == "SCORING_CODE"
-                #   ) |  #
-                #  (df_masks_numeric[Col.SCORING_PENALTY_OR_REDRESS] ==
-                #   "SCORING_CODE")),
                 issue=f'"{Col.SCORING_CODE}" found in wrong column!',
                 report_cols=[
                     Col.SAIL_NO, Col.TIME_START_HMS, Col.TIME_FINISH_HMS,
@@ -205,16 +200,11 @@ class RaceSheet(Sheet):
                               "INVALID_STRING") |  #
                     has_match(df_masks_timedelta, Col.TIME_ELAPSED_HMS,
                               "INVALID_STRING") |  #
-                    has_match(df_masks_timedelta, Col.
-                              SCORING_PENALTY_OR_REDRESS, "INVALID_STRING")),
-                #  ((df_masks_timedelta[Col.TIME_START_HMS] == "INVALID_STRING") |
-                # (df_masks_timedelta[Col.TIME_FINISH_HMS] == "INVALID_STRING"
-                #  ) |  #
-                # (df_masks_timedelta[Col.TIME_ELAPSED_HMS] == "INVALID_STRING"
-                #  ) | (df_masks_numeric[Col.SCORING_PENALTY_OR_REDRESS] ==
-                #       "INVALID_STRING")),
+                    has_match(df_masks_numeric, Col.SCORING_PENALTY_OR_REDRESS,
+                              "INVALID_STRING")),
                 issue=
-                f'Unrecognised value in "{Col.TIME_START_HMS}" or "{Col.TIME_FINISH_HMS}"\nor "{Col.TIME_ELAPSED_HMS}" or "{Col.SCORING_PENALTY_OR_REDRESS}"!',
+                f'Unrecognised value in "{Col.TIME_START_HMS}" or "{Col.TIME_FINISH_HMS}"\n'
+                f'or "{Col.TIME_ELAPSED_HMS}" or "{Col.SCORING_PENALTY_OR_REDRESS}"!',
                 report_cols=[
                     Col.SAIL_NO,
                     Col.TIME_START_HMS,
@@ -475,7 +465,7 @@ class RaceSheet(Sheet):
                 mask=lambda df: (df[Col.SCORING_CODE].isna()
                                  & ~self.valid_time(df)),
                 issue=f'This entry requires a proper:\n'
-                f'"{Col.TIME_START_HMS}" and "{Col.TIME_FINISH_HMS}"; OR "{Col.TIME_ELAPSED_HMS}";\nOR a "DNC", "DNF" or similar "{Col.SCORING_CODE}"!',
+                f'"{Col.TIME_START_HMS}" and "{Col.TIME_FINISH_HMS}"; OR "{Col.TIME_ELAPSED_HMS}";\nOR a "{Code.DID_NOT_COMPETE}", "{Code.DID_NOT_FINISH}" or similar "{Col.SCORING_CODE}"!',
                 report_cols=[
                     Col.SAIL_NO, Col.TIME_START_HMS, Col.TIME_FINISH_HMS,
                     Col.TIME_ELAPSED_HMS, Col.SCORING_CODE,
@@ -541,6 +531,7 @@ class RaceSheet(Sheet):
                              Col.TIME_ELAPSED_HMS].dt.total_seconds())
         # --------------------------------------------------------------
         # Don't place score not registered boats:
+        # 2026-08-24 08:02: Putting Code.DID_NOT_REGISTER in a column is DEPRECATED.
         mask_not_registered = (
             df_validated[Col.SCORING_CODE] == Code.DID_NOT_REGISTER)
         # df_validated.loc[mask_not_registered, Col.VALID_PLACING_TIME] = False
@@ -611,7 +602,7 @@ class RaceSheet(Sheet):
                 SheetWarning(
                     f'Note: Entries for registered or previously participating competitors are missing from Race {self.race_no}.\n'
                     f'  The {len(missing_ids)} missing competitor(s) are:\n{table_str}\n'
-                    f'  They will be awarded "DNC" for this race.\n'
+                    f'  They will be awarded "{Code.DID_NOT_COMPETE}" for this race.\n'
                     f'  Check the "{Col.SAIL_NO}s" entered in this race sheet are correct and match those of expected competitors.\n'
                     f'  Have you missed someone?',
                     workbook_name=self.workbook_name,

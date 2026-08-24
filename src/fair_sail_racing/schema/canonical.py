@@ -222,6 +222,7 @@ class Col(StrEnum):
     COMPETITORS = "Competitors"
     CREW = "Crew"
     DISCARDS = "Discards"
+    ADDITIONAL_DISCARDS = "Additional Discards"  # Additional to HANDICAP_ESTABLISHMENT_RACES discards.
     EVENT_SUBTITLE = "Subtitle"
     EVENT_TITLE = "Event Title"
     EVENT_VENUE = "Venue"

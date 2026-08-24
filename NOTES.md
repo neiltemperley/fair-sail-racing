@@ -18,12 +18,18 @@ Demonstrate tie-breaking; effect of redress on handicap results.
 * Implement ded handicap HER/Discard patterns in template file.
 * Implement PySide6
 * Check windows version will work.
+* Create dummy columns in not essential and not present.
 
 ## 🐞 Bugs/Issues
 * Fix recommended handicap HER/Discard patterns in template file.
 * Check definition of Discards for Handicap is now **extra discards**!!!!
 * Check fleet size for penalties make sense.
+* 2026-08-23 16:13: **Crash** when Race Name heading is deleted in a Race
+  sheet.  Problem when is_column_required=False, 
+  * Crash when Scoring Code OR Col.SCORING_PENALTY_OR_REDRESS Column missing.
 
+* 2026-08-24 10:47: Differences in Handicap Sheet to Scratch Sheet. Sanity check internals missing Race Name etc in Scratch sheet.
+  
 
 
 ## 🧠 Thoughts
@@ -36,6 +42,12 @@ robust designs.  So the current version should be
 pretty robust.
 * I've favoured flexibility and extendability.
 * I output a nice diagnostics Excel file.
+
+## Programmer Notes
+* Most columns must be present.  A column like Comments is an
+  exception because it is never used or printed.
+  * However, some columns can safely be empty of data.
+
 
 ### df_races 
 Contains times.

@@ -134,7 +134,10 @@ ALL_CODE_SPECS = USER_CODE_SPECS | RRS_CODE_SPECS | EXTRA_CODE_SPECS
 # --------------------------------------------------------------
 # These are the codes where special scoring penalties may apply
 # in the Col.SCORING_PENALTY column
-SCORING_PENALTY_CODES = ["DPI", Code.REDRESS, "SCP", "ZFP"]
+SCORING_PENALTY_CODES = [
+    Code.DISCRETIONARY_PENALTY_IMPOSED.value, Code.REDRESS.value,
+    Code.SCORING_PENALTY.value, Code.Z_FLAG_PENALTY.value
+]
 # --------------------------------------------------------------
 
 

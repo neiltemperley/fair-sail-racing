@@ -1,6 +1,7 @@
 """Schema Only"""
 import re
 
+import pandas as pd
 from fair_sail_racing.schema import Col, GroupType
 
 from ..normalise import Normalise
@@ -21,8 +22,6 @@ COMPETITORS = SheetSpec(
             pattern=re.compile(r"^(Class)", re.I),
             help_text="Class of boat.",
             examples=["Tasar", "Tasar", "Corsair", "Tasar", "49er", "Corsair"],
-            #normalise_data_fn=Normalise.sail_no,
-            is_column_required=False,
         ),
         Col.SAIL_NO: ColumnSpec(
             name=Col.SAIL_NO,
@@ -54,7 +53,10 @@ COMPETITORS = SheetSpec(
         Col.CREW: ColumnSpec(
             name=Col.CREW,
             pattern=re.compile(r"^(Crew).*", re.I),
-            help_text="Crew's full name.",
+            is_column_required=False,
+            create_col_fn=lambda df: df.assign(
+                **{Col.CREW: pd.Series(pd.NA, index=df.index, dtype="string",)}),
+            help_text="Crew's full name(s).",
             examples=[
                 "Tom Hardy", "William Hennah", "John Tancock", "Frank Lamar", "Charles Chaplin", "Edge"
             ],
@@ -62,6 +64,9 @@ COMPETITORS = SheetSpec(
         Col.CLUB: ColumnSpec(
             name=Col.CLUB,
             pattern=re.compile(r"^(Club).*", re.I),
+            is_column_required=False,
+            create_col_fn=lambda df: df.assign(
+                **{Col.CLUB: pd.Series(pd.NA, index=df.index, dtype="string",)}),
             help_text="Boat's club's full name with Sailing Club abbreviated to SC.",
             examples=[
                 "Stormy Bay SC", "Quiet Bay SC", "Dumpy Waves SC", "Stormy Bay SC", "Balmy Waters SC", "Rocky Roll SC"
@@ -109,6 +114,8 @@ COMPETITORS = SheetSpec(
             pattern=re.compile(r"^(Comment).*", re.I),
             column_width=40,
             is_column_required=False,
+            create_col_fn=lambda df: df.assign(
+                **{Col.COMMENT: pd.Series(pd.NA, index=df.index, dtype="string",)}),
             help_text="Optional comments can be added here.",
             examples=[
                 "",

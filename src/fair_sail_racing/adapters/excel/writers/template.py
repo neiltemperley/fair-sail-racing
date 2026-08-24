@@ -2,16 +2,17 @@ import logging
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from pprint import pformat
 
+from fair_sail_racing.schema import Col
 from openpyxl import Workbook
 from openpyxl.comments import Comment
 from openpyxl.styles import Alignment, Font
 from openpyxl.worksheet.worksheet import Worksheet
 
-from fair_sail_racing.schema import Col
-from ..specs.settings import HANDICAP_SETTINGS, SCRATCH_SETTINGS
 from ..specs.base import SheetSpec
+from ..specs.settings import HANDICAP_SETTINGS, SCRATCH_SETTINGS
+
+# from pprint import pformat
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -93,7 +94,7 @@ class WorkbookTemplateWriter:
         if rows:
             for wb_row_idx, row in enumerate(rows, start=2):
                 if sheet_name in settings_sheets:
-                    ws.row_dimensions[wb_row_idx].height = 130
+                    ws.row_dimensions[wb_row_idx].height = 26  # 130
                 for wb_col_idx, value in enumerate(row, start=1):
                     cell = ws.cell(row=wb_row_idx, column=wb_col_idx)
                     # logger.debug(f'value \t= \n{value}')

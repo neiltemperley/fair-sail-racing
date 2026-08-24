@@ -1,10 +1,11 @@
 """Schema Only for one a Race sheet of "Race 1", "Race 2" etc."""
 import re
 
-from fair_sail_racing.schema import Col, Code
+import pandas as pd
 from fair_sail_racing.pipeline.placing.code_specs import (
     RRS_CODE_SPECS, SCORING_PENALTY_CODES, USER_CODE_SPECS, scoring_codes,
     scoring_codes_short_help)
+from fair_sail_racing.schema import Code, Col
 
 from ..normalise import Normalise
 from ..validation.validation import Validator
@@ -23,7 +24,9 @@ def sailing_codes_short_help_str():
     """
     s1 = "\n".join(scoring_codes_short_help(USER_CODE_SPECS))
     s2 = "\n".join(scoring_codes_short_help(RRS_CODE_SPECS))
-    return f'\n{"-"*20}\nExtras:\n{s1}\n{"-"*20}\nStandard RRS:\n{s2}'
+    # s = f'\n{"-"*20}\nExtras:\n{s1}\n{"-"*20}\nStandard RRS:\n{s2}'
+    s = f'\n{"-"*20}\nStandard RRS:\n{s2}'
+    return s
 
 
 # SheetSpec contains columns in a Race Sheet.
@@ -39,8 +42,9 @@ RACE = SheetSpec(
         Col.RACE_NAME: ColumnSpec(
             name=Col.RACE_NAME,
             pattern=re.compile(r"^Race\s*(N|A).*", re.I),
-            # normalise_data_fn=Normalise.sail_no,
             is_column_required=False,
+            create_col_fn=lambda df: df.assign(
+                **{Col.RACE_NAME: pd.Series(pd.NA, index=df.index, dtype="string",)}),
             column_width=7,
             help_text=
             f"{sample_sheet_one_value_help}"
@@ -158,11 +162,11 @@ RACE = SheetSpec(
             pattern=re.compile(r"^(Scoring|Fin|Finish)\s*(C).*", re.I),
             normalise_data_fn=Normalise.scoring_code,
             #validate_data_fn=Validator.scoring_code, # Validate done elsewhere!
-            is_column_required=False,
+            is_column_required=True,
             column_width=10,
             help_text=
             (
-            "Optional Scoring (finish) Codes DNF, DNC etc.\n\n"
+            f"Optional Scoring (finish) Codes {Code.DID_NOT_FINISH.value}, {Code.DID_NOT_COMPETE.value} etc.\n\n"
              f'Valid Scoring Codes are:{sailing_codes_short_help_str()}.\n'
              f"\nNote: Codes {SCORING_PENALTY_CODES} require an entry in \"{Col.SCORING_PENALTY_OR_REDRESS.value}\"."
              ),
@@ -179,18 +183,16 @@ RACE = SheetSpec(
         Col.SCORING_PENALTY_OR_REDRESS: ColumnSpec(
             name=Col.SCORING_PENALTY_OR_REDRESS,
             pattern=re.compile(r"^(Scoring)\s*(P).*", re.I),
-            #normalise_data_fn=Normalise.scoring_code,
-            #validate_data_fn=Validator.scoring_code,
-            is_column_required=False,
+            is_column_required=True,
             column_width=10,
             help_text=
             (
             f"Optional Scoring Penalties or Redress ADDED to a competitor's score when \"{Col.SCORING_CODE.value}\" is one of {SCORING_PENALTY_CODES}.\n"
-            "e.g. ZFP = Z Flag Penalty of 20% of DNF score (RRS 44.3c).\n"
-            "e.g. SCP for failing to Sign On or Off according to Sailing Instructions.\n"
-            "e.g. RDG. For redress, set an appropriate NEGATIVE correction here (e.g. -4.5 to achieve average points).\n"
+            f"e.g. {Code.Z_FLAG_PENALTY.value} = Z Flag Penalty of 20% of DNF score (RRS 44.3c).\n"
+            f"e.g. {Code.SCORING_PENALTY.value} for failing to Sign On or Off according to Sailing Instructions.\n"
+            f"e.g. {Code.REDRESS.value}. For redress, set an appropriate NEGATIVE correction here (e.g. -4.5 to achieve average points).\n"
             "\nPermitted Values:\n"
-            "Leave Blank for no Scoring Penalty OR a Penalty value (e.g. 5.2) OR an appropriate Redress value (e.g. -3.5).\n"
+            "Leave Blank for no Scoring Penalty\n OR an appropriate penalty value (e.g. 5.2)\n OR an appropriate negative Redress value (e.g. -3.5).\n"
              ),
             examples=[
                 [None, None, None, None, None, -1.5, None, None,],
@@ -207,6 +209,8 @@ RACE = SheetSpec(
             pattern=re.compile(r"^(Comment|Note).*", re.I),
             column_width=70,
             is_column_required=False,
+            create_col_fn=lambda df: df.assign(
+                **{Col.COMMENT: pd.Series(pd.NA, index=df.index, dtype="string",)}),
             help_text="Optional comments can be added here.",
             examples=[
                 ["",

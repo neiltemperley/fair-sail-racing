@@ -54,7 +54,7 @@ class Validator:
         workbook_name: str,
         sheet_name: str,
         group_col_specs: Sequence[GroupColumnSpec] = [],
-    ):
+    ) -> pd.DataFrame:
         """Validate column name.
         :param df: 
         :param specs: 
@@ -103,18 +103,26 @@ class Validator:
                 if isinstance(col, str) and col_spec.pattern.fullmatch(col)
             ]
 
-            if not matches and col_spec.is_column_required:
-                with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-                    logger.debug(f'df \t= \n{df}')
-                logger.debug(
-                    f"Missing column name matching /{col_spec.pattern.pattern}/.  See exception for details."
-                )
-                raise SheetError(
-                    f"Missing column name \"{col_spec.name}\"!\n"
-                    f"  Note: Column names must be in first (top) row of the spreadsheet.\n"
-                    f'  {help_str}',
-                    workbook_name=workbook_name,
-                    sheet_name=sheet_name)
+            if not matches:
+                if col_spec.is_column_required:
+                    with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+                        logger.debug(f'df \t= \n{df}')
+                        logger.debug(
+                            f"Missing column name matching /{col_spec.pattern.pattern}/.  See exception for details."
+                        )
+                        raise SheetError(
+                            f"Missing # comment #######################################umn name \"{col_spec.name}\"!\n"
+                            f"  Note: Column names must be in first (top) row of the spreadsheet.\n"
+                            f'  {help_str}',
+                            workbook_name=workbook_name,
+                            sheet_name=sheet_name)
+                else:
+                    if col_spec.create_col_fn:
+                        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+                        #     logger.debug(f'BEFORE COLUMN ADDED: df \t= \n{df}') # yapf: disable
+                        df = col_spec.create_col_fn(df)
+                        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+                        #     logger.debug(f'AFTER COLUMN ADDED: df \t= \n{df}') # yapf: disable
 
             if len(matches) > 1:
                 with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
@@ -163,95 +171,8 @@ class Validator:
                 ),
                 stacklevel=2,
             )
-        return
+        return df
 
-    # @staticmethod
-    # def validate_column_names_OLD(
-    #     df: pd.DataFrame,
-    #     col_specs: dict[Col, ColumnSpec],
-    #     workbook_name: str,
-    #     sheet_name: str,
-    # ):
-    #     """Validate column name.
-    #     :param df:
-    #     :param specs:
-    #     :param workbook_name:
-    #     :param sheet_name:
-    #     :returns:
-
-    #     """
-    #     if df.empty:  # No sheet to check.
-    #         return df
-
-    #     rename_map = {}
-    #     used_columns = set()
-
-    #     for specification in col_specs.values():
-    #         matches = [
-    #             col for col in df.columns if isinstance(col, str)
-    #             and specification.pattern.fullmatch(col)
-    #         ]
-
-    #         if not matches and specification.is_column_required:
-    #             with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #                 logger.debug(f'df \t= \n{df}')
-    #             logger.debug(
-    #                 f"Missing column name matching /{specification.pattern.pattern}/.  See exception for details."
-    #             )
-    #             raise SheetError(
-    #                 f"Missing column name \"{specification.name}\"!\n"
-    #                 f"  Note: Column names must be in first (top) row of the spreadsheet.\n"
-    #                 f'  {help_str}',
-    #                 workbook_name=workbook_name,
-    #                 sheet_name=sheet_name)
-
-    #         if len(matches) > 1:
-    #             with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #                 logger.debug(f'df \t= \n{df}')
-    #             raise SheetError(
-    #                 f"Ambiguous column names {matches} match "
-    #                 f"/{specification.pattern.pattern}/ for '{specification.name}'",
-    #                 workbook_name=workbook_name,
-    #                 sheet_name=sheet_name)
-
-    #         if matches:
-    #             src = matches[0]
-    #             if src in used_columns:
-    #                 with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #                     logger.debug(f'df \t= \n{df}')
-
-    #                 raise SheetError(
-    #                     f"Column '{src}' matched multiple specifications",
-    #                     workbook_name=workbook_name,
-    #                     sheet_name=sheet_name,
-    #                 )
-    #             # rename_map[src] = specification.name
-    #             used_columns.add(src)
-
-    #     df = df.rename(columns=rename_map)
-
-    #     # --------------------------------------------------------------
-    #     # Columns that exist but didn't match any spec
-    #     # If they consist of a datetime convert back to string.
-    #     unmatched_columns = [
-    #         format_time(col) for col in df.columns if col not in used_columns
-    #     ]
-    #     # Don't report those starting with '#'
-    #     unmatched_columns = [
-    #         c for c in unmatched_columns if not c.startswith("#")
-    #     ]
-    #     if unmatched_columns:
-    #         logger.debug('Extra column(s) found that are ignored.',
-    #                      stack_info=True)
-    #         warnings.warn(
-    #             SheetWarning(
-    #                 f'Extra column(s) found that are ignored are: {pformat(list(unmatched_columns))}',
-    #                 workbook_name=workbook_name,
-    #                 sheet_name=sheet_name,
-    #             ),
-    #             stacklevel=2,
-    #         )
-    #     return
 
     @staticmethod
     def finish_or_elapsed_time_value(

@@ -9,6 +9,7 @@ from itertools import zip_longest
 from pprint import pformat
 from typing import TYPE_CHECKING, Callable, Optional, Pattern, Sequence
 
+import pandas as pd
 from fair_sail_racing.schema import GroupType
 
 if TYPE_CHECKING:  # prevent circular reference
@@ -81,12 +82,14 @@ class ColumnSpec:
     normalise_data_fn: Callable[[object], object | None] | None = None
     validate_data_fn: Callable[[object], object
                                | None] | None = None  # check missing data
-    value_range: Optional[
-        str] = None  # range of valid values, e.g. ["Recommended", "Identical"] or 0 to +1.00
+    # Create column if not present.  e.g. usage: df = spec.create_fn(df)
+    create_col_fn: Callable[[pd.DataFrame], pd.DataFrame] | None = None  # e.g. = lambda df: df.assign(**{Col.RACE_NAME: pd.NA}) # yapf: disable
+    value_range: Optional[str] = None  # range of valid values, e.g. ["Recommended", "Identical"] or 0 to +1.00 # yapf: disable
     help_text: Optional[str] = None
     examples: list[object] | list[list[object]] | None = None
     column_width: int | None = None  # Excel template column width.
     cell_number_format: str | None = None  # Excel template number format
+    # 2026-08-23 20:03 FIXME: Must be True!!! Crash if not.  Maybe deprecate!
     is_column_required: bool = True
 
 

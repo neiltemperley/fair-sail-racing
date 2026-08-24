@@ -46,7 +46,7 @@ SCRATCH_SETTING_ORDER = [
 HANDICAP_SETTING_ORDER = [
     Col.UP_TO_INCLUDING_RACE,
     Col.HANDICAP_ESTABLISHMENT_RACES,
-    Col.DISCARDS,
+    Col.ADDITIONAL_DISCARDS,
     Col.COMMENT_DISCARDS,
     Col.HANDICAP_BLENDING_BALANCE,
     Col.COMMENT,
@@ -54,11 +54,7 @@ HANDICAP_SETTING_ORDER = [
 # ==============================================================
 
 
-COMMON_SETTING_COLUMNS = {
-
-} # yapf: disable
-
-SCRATCH_EXTRA_COLUMNS = {
+SCRATCH_COLUMNS = {
     Col.UP_TO_INCLUDING_RACE: ColumnSpec(
         name=Col.UP_TO_INCLUDING_RACE,
         pattern=re.compile(r"^(Up to and including).*", re.I),
@@ -71,6 +67,7 @@ SCRATCH_EXTRA_COLUMNS = {
     Col.DISCARDS: ColumnSpec(
         name=Col.DISCARDS,
         pattern=re.compile(r"^(Discard).*", re.I),
+        column_width=10,
         help_text="Number of discards to apply." ,
         examples=[0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 4],
     ),
@@ -96,7 +93,7 @@ SCRATCH_EXTRA_COLUMNS = {
     ),
 } # yapf: disable
 
-HANDICAP_EXTRA_COLUMNS = {
+HANDICAP_COLUMNS = {
      Col.UP_TO_INCLUDING_RACE: ColumnSpec(
         name=Col.UP_TO_INCLUDING_RACE,
         pattern=re.compile(r"^(Up to and including).*", re.I),
@@ -104,23 +101,22 @@ HANDICAP_EXTRA_COLUMNS = {
         help_text="From previous Race Number up to and including this Race Number.",
         examples=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 99],
     ),
-
-   # logger.warning('FIXME: Maybe switch to 2026-05-18 11:33')
-    Col.DISCARDS: ColumnSpec(
-        name=Col.DISCARDS,
-        pattern=re.compile(r"^(Discard).*", re.I),
-        help_text="Total number of discards to apply."
-        f"Should be GREATER THAN OR EQUAL TO the number of \"{Col.HANDICAP_ESTABLISHMENT_RACES}\" and LESS THAN the number of races in the series.",
-        examples=[0, 1, 2, 2, 2, 3, 3, 4, 4, 5, 6, 6, 6],
-    ),
     Col.HANDICAP_ESTABLISHMENT_RACES: ColumnSpec(
         name=Col.HANDICAP_ESTABLISHMENT_RACES,
         pattern=re.compile(r"^Handicap\s*Establish.*", re.I),
-        column_width=14,
+        column_width=12,
         help_text=
-        "No. of handicap races to discard or drop when establishing a valid handicap.  Usually 1-3 extra discards compared to scratch settings.\n"
-        "One is a minimum.",
+        "No. of handicap races to discard or drop when establishing a valid handicap.  Usually 1-3.",
         examples=[0, 1, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4],
+    ),
+    Col.ADDITIONAL_DISCARDS: ColumnSpec(
+        name=Col.ADDITIONAL_DISCARDS,
+        pattern=re.compile(r"^(Additional Discard).*", re.I),
+        column_width=12,
+        help_text=f"Extra discards to apply over and above number of \"{Col.HANDICAP_ESTABLISHMENT_RACES}\".\n"
+        f"Total number of discards will be \"{Col.HANDICAP_ESTABLISHMENT_RACES}\" + \"{Col.ADDITIONAL_DISCARDS}\".",
+        # f"Should be GREATER THAN OR EQUAL TO the number of \"{Col.HANDICAP_ESTABLISHMENT_RACES}\" and LESS THAN the number of races in the series.",
+        examples=[0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 2],
     ),
     Col.COMMENT_DISCARDS: ColumnSpec(
         name=Col.COMMENT_DISCARDS,
@@ -135,16 +131,12 @@ HANDICAP_EXTRA_COLUMNS = {
             ARROW + " compromise. Only two races to establish handicaps (two discards). 3 of 5 races scored.",
             ARROW + " good. Three races to establish handicaps (three discards). 3 of 6 races scored.",
             ARROW + " good. Three races to establish handicaps (three discards). 4 of 7 races scored.",
-            ARROW + " good. Three races to establish handicaps plus one extra discard = four discards. 4 of 8 races scored.",
-            ARROW + " good. Three races to establish handicaps plus one extra discard = four discards. 5 of 9 races scored.",
-            ARROW + " good. Three races to establish handicaps plus two extra discards = five discards. 5 of 10 races scored.",
-            ARROW + " very good. Four races to establish handicaps plus two extra discards = six discards. 5 of 11 races scored.",
-            ARROW + " very good. Four races to establish handicaps plus two extra discards = six discards. 6 of 12 races scored.",
+            ARROW + " good. Three races to establish handicaps plus one additional discard = four discards. 4 of 8 races scored.",
+            ARROW + " good. Three races to establish handicaps plus one additional discard = four discards. 5 of 9 races scored.",
+            ARROW + " good. Three races to establish handicaps plus two additional discards = five discards. 5 of 10 races scored.",
+            ARROW + " very good. Four races to establish handicaps plus two additional discards = six discards. 5 of 11 races scored.",
+            ARROW + " very good. Four races to establish handicaps plus two additional discards = six discards. 6 of 12 races scored.",
             ARROW + " this applies to 13 or more races.  But you may want to adjust this.",
-            "NOTE: The process of establishing valid handicaps unavoidably uses up discards!\n"
-            "We need at least one dicard per Handicap Establishment Race (HER)\n"
-            "This can only be avoided by having better quality (higher confidence) \"Pre-Series Handicaps\"!",
-            "NOTE: For short series try and get \"Pre-Series Handicap\" data for your competitors!",
         ],
         is_column_required=False,
     ),
@@ -186,7 +178,7 @@ SCRATCH_SETTINGS = SheetSpec(
     help_text="Contains settings and discard pattern for scratch races.",
     generate_samples_from_columns=True,
     columns=order_columns(
-        COMMON_SETTING_COLUMNS | SCRATCH_EXTRA_COLUMNS,
+        SCRATCH_COLUMNS,
         SCRATCH_SETTING_ORDER,
     ),
 )
@@ -197,7 +189,7 @@ HANDICAP_SETTINGS = SheetSpec(
     help_text="Contains settings and discard pattern for handicap races.",
     generate_samples_from_columns=True,
     columns=order_columns(
-        COMMON_SETTING_COLUMNS | HANDICAP_EXTRA_COLUMNS,
+        HANDICAP_COLUMNS,
         HANDICAP_SETTING_ORDER,
     ),
 )

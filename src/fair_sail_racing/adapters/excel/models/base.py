@@ -106,7 +106,7 @@ class Sheet:
         function is provided in the specification.
         """
         df_validated = self.df_normalised.copy()
-        Validator.validate_column_names(
+        df_validated = Validator.validate_column_names(
             df_validated,
             col_specs=self.SPEC.columns,
             group_col_specs=self.SPEC.group_columns,

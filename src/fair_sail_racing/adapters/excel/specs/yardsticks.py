@@ -38,6 +38,7 @@ YARDSTICKS = SheetSpec(
             is_column_required=False,
             help_text="Optional comments can be added here.",
             examples=["",
+                      "",
                       "De Havilland 16' Corsair.",],
         ),
     }) # yapf: disable
