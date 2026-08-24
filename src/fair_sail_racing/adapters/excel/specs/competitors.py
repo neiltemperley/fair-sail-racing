@@ -67,7 +67,7 @@ COMPETITORS = SheetSpec(
             is_column_required=False,
             create_col_fn=lambda df: df.assign(
                 **{Col.CLUB: pd.Series(pd.NA, index=df.index, dtype="string",)}),
-            help_text="Boat's club's full name with Sailing Club abbreviated to SC.",
+            help_text="Boat's club's name or abbreviation.",
             examples=[
                 "Stormy Bay SC", "Quiet Bay SC", "Dumpy Waves SC", "Stormy Bay SC", "Balmy Waters SC", "Rocky Roll SC"
             ],
@@ -104,8 +104,8 @@ COMPETITORS = SheetSpec(
             is_column_required=True,
             help_text=
             "Whether this competitor was registered for this event.\n"
-            "Unregistered competitor's results are ignored when scoring.\n"
-            "Yes OR No.",
+            "Unregistered competitor's results are ignored when scoring.\n\n"
+            "Permitted Values:\nYes OR No.",
             examples=["Yes", "No", "Yes", "Yes", "Yes", "Yes"],
             normalise_data_fn=Normalise.yes_no_value,
         ),
@@ -116,7 +116,8 @@ COMPETITORS = SheetSpec(
             is_column_required=False,
             create_col_fn=lambda df: df.assign(
                 **{Col.COMMENT: pd.Series(pd.NA, index=df.index, dtype="string",)}),
-            help_text="Optional comments can be added here.",
+            help_text="Optional comments can be added here.\n\n"
+            "Permitted Values:\nAnything you like!",
             examples=[
                 "",
                 "Missed the entry deadline so is not registered for this series!",

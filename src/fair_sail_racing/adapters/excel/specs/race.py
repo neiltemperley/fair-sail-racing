@@ -211,7 +211,8 @@ RACE = SheetSpec(
             is_column_required=False,
             create_col_fn=lambda df: df.assign(
                 **{Col.COMMENT: pd.Series(pd.NA, index=df.index, dtype="string",)}),
-            help_text="Optional comments can be added here.",
+            help_text="Optional comments can be added here.\n\n"
+            "Permitted Values:\nAnything you like!",
             examples=[
                 ["",
                  "This boat ran aground for 5 minutes.",

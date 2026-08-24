@@ -477,6 +477,7 @@ class SeriesView:
         #     logger.debug(f'Division reduce?? df_races \t= \n{df_races}') # yapf: disable
 
         competitor_col_requests = ColumnRequest.requests(table_spec.competitor_cols or [], df=df_registered_competitors)
+        logger.debug(f'table_spec.race_cols \t= \n{table_spec.race_cols}') # yapf: disable
         race_col_requests = ColumnRequest.requests(table_spec.race_cols or [])
         series_col_requests = ColumnRequest.requests((table_spec.series_cols_lhs or []) + (table_spec.series_cols_rhs or []))
         all_col_requests = ColumnRequest.requests(table_spec.all_mixed_cols)

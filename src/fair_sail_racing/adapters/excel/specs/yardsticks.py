@@ -36,7 +36,8 @@ YARDSTICKS = SheetSpec(
             pattern=re.compile(r"^(Comment|Note).*", re.I),
             column_width=40,
             is_column_required=False,
-            help_text="Optional comments can be added here.",
+            help_text="Optional comments can be added here.\n\n"
+            "Permitted Values:\nAnything you like!",
             examples=["",
                       "",
                       "De Havilland 16' Corsair.",],

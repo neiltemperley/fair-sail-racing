@@ -75,7 +75,8 @@ SCRATCH_COLUMNS = {
         name=Col.COMMENT,
         pattern=re.compile(r"^(Comment|Note|Help)\s*.*", re.I),
         column_width=35,
-        help_text="Optional comments can be added here.",
+        help_text="Optional comments can be added here.\n\n"
+        "Permitted Values:\nAnything you like!",
         examples=[#
             "NOTE: This is an example of a discard pattern for scratch races...",
              ARROW + " we can start discards around this number of races. One discard, 3 races scored.",
@@ -122,7 +123,8 @@ HANDICAP_COLUMNS = {
         name=Col.COMMENT_DISCARDS,
         pattern=re.compile(r"^(Comment|Note|Help)\s*-\s*[D].*", re.I),
         column_width=55,
-        help_text="Optional comments can be added here.",
+        help_text="Optional comments can be added here.\n\n"
+        "Permitted Values:\nAnything you like!",
         examples=[
             ARROW + " we can only count a lone race like this if all competitor's \"Pre-Series Handicaps\" are valid!",
             ARROW + " doing the best we can. Only one race to establish handicaps (one discard)! 1 of 2 races scored.",
@@ -163,7 +165,8 @@ HANDICAP_COLUMNS = {
         pattern=re.compile(r"^(Comment|Note)$", re.I),
         column_width=60,
         is_column_required=False,
-        help_text="Optional comments can be added here.",
+        help_text="Optional comments can be added here.\n\n"
+        "Permitted Values:\nAnything you like!",
         examples=[ARROW + "Recommend value assumes a worse-than-average performance is twice as likely as a better-than-average one."
                   ,
                   ],

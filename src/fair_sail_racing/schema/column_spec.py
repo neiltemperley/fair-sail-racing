@@ -22,23 +22,46 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 
 def fmt_timedelta(x):
-    """Format pandas timedelta64 type.
-    e.g. Col.ELAPSED_TIME
-    Usage: styler.format(fmt_td, subset=[Col.ELAPSED_TIME])
-    :param x: 
-    :returns: "HH:MM:SS" where hours can be >24.
-
+    """Format pandas timedelta64 as HH:MM:SS.
+    Works with a single pandas Timedelta or a Series of timedeltas.
+    Hours can be >24.
+    :param x: pandas Timedelta, float or Series of either
+    :returns: Formatted string or Series of strings.
     """
+    if isinstance(x, pd.Series):
+        return x.map(fmt_timedelta)
+
     if pd.isna(x):
         return ""
-    total = int(x.total_seconds())
+
+    if isinstance(x, (int, float)):
+        total = int(x)
+    else:
+        total = int(x.total_seconds())
+
     h, rem = divmod(total, 3600)
     m, s = divmod(rem, 60)
     return f"{h:02d}:{m:02d}:{s:02d}"
 
 
+# def fmt_timedelta(x):
+#     """Format pandas timedelta64 type.
+#     e.g. Col.ELAPSED_TIME
+#     Usage: styler.format(fmt_td, subset=[Col.ELAPSED_TIME])
+#     :param x:
+#     :returns: "HH:MM:SS" where hours can be >24.
+
+#     """
+#     if pd.isna(x):
+#         return ""
+#     total = int(x.total_seconds())
+#     h, rem = divmod(total, 3600)
+#     m, s = divmod(rem, 60)
+#     return f"{h:02d}:{m:02d}:{s:02d}"
+
 # ##############################################################
-TransformKey = Literal["identity", "log2pct", "log2exp", "pct"]
+# Permitted keys:
+TransformKey = Literal["identity", "log2pct", "log2exp", "pct", "s2hms"]
 
 # Transform a column for display (typically of log data).
 # Note: Log performance data is used for curve fitting.
@@ -48,6 +71,7 @@ TRANSFORMS: dict[TransformKey, Callable] = {
     "log2exp": np.exp,  # undo log
     "log2pct": lambda x: (np.exp(x) - 1) * 100,
     "pct": lambda x: x * 100,
+    "s2hms": fmt_timedelta,
 }
 
 
@@ -145,11 +169,11 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.RACE_NAME:                      ColumnSpec(Grp.RACE, Col.RACE_NAME,        kind="string", fmt="{}", is_visible=False), # it appears in header instead.
     Col.SCORING_CODE:                   ColumnSpec(Grp.RACE, Col.SCORING_CODE,     kind="string", fmt="{}"),
     Col.SCORING_PENALTY_OR_REDRESS:     ColumnSpec(Grp.RACE, "Penalty (or Redress)", kind="float", fmt="{:.1f}"),
-    Col.TIME_ELAPSED_RAW:                   ColumnSpec(Grp.RACE, "Elapsed [s]",        kind="float", fmt="{:.1f}"),
-    Col.TIME_ELAPSED_HMS:               ColumnSpec(Grp.RACE, "Elapsed [HMS]",        kind="timedelta", fmt=fmt_timedelta),
-    Col.TIME_PLACING_HANDICAP:                  ColumnSpec(Grp.RACE, "Hcp Corrected Elapsed [s]", kind="float", fmt="{:.1f}"),
-    Col.TIME_YARDSTICK_SCRATCH:                 ColumnSpec(Grp.RACE, "Yardstick Corrected Elapsed [s]", kind="float", fmt="{:.1f}"),
-    # --------------------------------------------------------------
+    Col.TIME_ELAPSED_RAW:               ColumnSpec(Grp.RACE, "Elapsed [s]",        kind="float", fmt="{:.1f}"),
+    Col.TIME_ELAPSED_HMS:               ColumnSpec(Grp.RACE, "Elapsed [HMS]",      kind="timedelta", fmt=fmt_timedelta),
+    Col.TIME_PLACING_HANDICAP:          ColumnSpec(Grp.RACE, "Hcp Corrected Elapsed [s]",       kind="float", fmt="{:.1f}"),
+    Col.TIME_YARDSTICK_SCRATCH:         ColumnSpec(Grp.RACE, "Yardstick Corrected Elapsed [s]", kind="float", fmt="{:.1f}"),
+   # --------------------------------------------------------------
     Col.SAIL_NO:                        ColumnSpec(Grp.COMPETITOR, Col.SAIL_NO,     kind="string"),
     Col.BOAT_NAME:                      ColumnSpec(Grp.COMPETITOR, Col.BOAT_NAME,   kind="string", css_class="left-align"),
     Col.HELM:                           ColumnSpec(Grp.COMPETITOR, Col.HELM,        kind="string", css_class="left-align"),
@@ -185,6 +209,18 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
 # These colums have various display versions:
 # Keys are the canonical names that appear in non-display DataFrames.
 COLUMN_TRANSFORM_SPECS: dict[Col, dict[TransformKey, ColumnSpec]] = {
+    Col.TIME_ELAPSED_RAW: {# Not stictly needed since have a Col.TIME_ELAPSED_HMS from data input.  Here for completeness.
+            "identity": ColumnSpec(Grp.RACE, "Elapsed [s]",   kind="float", fmt="{:.1f}"),
+            "s2hms":    ColumnSpec(Grp.RACE, "Elapsed [HMS]", kind="string"),
+    },
+    Col.TIME_YARDSTICK_SCRATCH: {#
+            "identity": ColumnSpec(Grp.RACE, "Yardstick Corrected Elapsed [s]",   kind="float", fmt="{:.1f}"),
+            "s2hms":    ColumnSpec(Grp.RACE, "Yardstick Corrected Elapsed [HMS]", kind="string"),
+    },
+    Col.TIME_PLACING_HANDICAP: {#
+            "identity": ColumnSpec(Grp.RACE, "Hcp Corrected Elapsed [s]",   kind="float", fmt="{:.1f}"),
+            "s2hms":    ColumnSpec(Grp.RACE, "Hcp Corrected Elapsed [HMS]", kind="string"),
+    },
     Col.PERFORMANCE_FIT_INITIAL_CAPABILITY_LOG: {#
             "identity": ColumnSpec(Grp.METRIC, "Log Perf. Initial Capability", kind="float", fmt="{:.4f}"),
             "log2exp":  ColumnSpec(Grp.METRIC, "Perf. Initial Capability",     kind="float", fmt="{:.4f}"),

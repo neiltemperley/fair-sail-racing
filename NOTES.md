@@ -14,22 +14,14 @@ Demonstrate tie-breaking; effect of redress on handicap results.
 * Since the terminal is a bit daunting for many; make a very simple GUI:
   * To help user select the input Excel sheet.
   * View error messages.
-* Embed recommended handicap HER/Discard patterns in template file.
-* Implement ded handicap HER/Discard patterns in template file.
 * Implement PySide6
 * Check windows version will work.
-* Create dummy columns in not essential and not present.
+* Gnuplot? graphs of performance, risk.  Maybe performance vs risk.
+* Show yardstick elapsed as HMS.
 
 ## 🐞 Bugs/Issues
-* Fix recommended handicap HER/Discard patterns in template file.
-* Check definition of Discards for Handicap is now **extra discards**!!!!
 * Check fleet size for penalties make sense.
-* 2026-08-23 16:13: **Crash** when Race Name heading is deleted in a Race
-  sheet.  Problem when is_column_required=False, 
-  * Crash when Scoring Code OR Col.SCORING_PENALTY_OR_REDRESS Column missing.
-
 * 2026-08-24 10:47: Differences in Handicap Sheet to Scratch Sheet. Sanity check internals missing Race Name etc in Scratch sheet.
-  
 
 
 ## 🧠 Thoughts
@@ -38,15 +30,12 @@ Demonstrate tie-breaking; effect of redress on handicap results.
 
 # Design Notes
 * I tested a lot of different designs and altered the code favouring
-robust designs.  So the current version should be
-pretty robust.
+  robust designs.  So the current version should be pretty robust.
 * I've favoured flexibility and extendability.
 * I output a nice diagnostics Excel file.
 
 ## Programmer Notes
-* Most columns must be present.  A column like Comments is an
-  exception because it is never used or printed.
-  * However, some columns can safely be empty of data.
+
 
 
 ### df_races 
