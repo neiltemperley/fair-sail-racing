@@ -684,6 +684,7 @@ class RaceSheet(Sheet):
                     Col.HELM: "[Unknown CHECK YOUR DATA!]",
                     Col.CREW: "[Unknown CHECK YOUR DATA!]",
                     Col.CLUB: "[Unknown CHECK YOUR DATA!]",
+                    Col.YARDSTICK: np.nan,
                     Col.HANDICAP_PRE_SERIES: pd.Series([np.nan]*len(sail_nos), dtype=float),
                     Col.HANDICAP_CONFIDENCE_PRE_SERIES: "Zero",
                     Col.REGISTERED: False,

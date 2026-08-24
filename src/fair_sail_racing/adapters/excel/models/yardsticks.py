@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import pandas as pd
 
 from fair_sail_racing.schema import Col
+from fair_sail_racing.schema.canonical import UNKNOWN_CLASS, YARDSTICK_REFERENCE
 from ..specs.yardsticks import YARDSTICKS
 from ..validation.engine import run_validation
 from ..validation.rules import Severity, ValidationRule
@@ -89,7 +90,20 @@ class YardsticksSheet(Sheet):
     def process(self) -> pd.DataFrame:
         """Extra processing of sheet if required.
             """
-        # Ensure yardstick scaling is normalised to reference 100:
+        # Ensure yardstick scaling is normalised to reference 1000:
         self.df_validated[Col.YARDSTICK] = self.normalise_yardstick(
             self.df_validated)
+
+        # Not Needed! This is added directly into competitor info when an unknown boat is found...
+        # self.df_validated = pd.concat(
+        #     [
+        #         self.df_validated,
+        #         pd.DataFrame([[
+        #             UNKNOWN_CLASS, YARDSTICK_REFERENCE,
+        #             "Dummy value for any unknown boat found in one or more races."
+        #         ]],
+        #                      columns=self.df_validated.columns)
+        #     ],
+        #     ignore_index=True,
+        # )
         return self.df_validated
