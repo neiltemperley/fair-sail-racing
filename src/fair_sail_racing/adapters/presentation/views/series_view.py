@@ -265,25 +265,6 @@ class SeriesView:
         return df, col_spec_map
 
 
-    # def _add_her_annotation_REDUNDANT_Q(self, df_races_annotated: pd.DataFrame,
-    #                        fleet: FleetType) -> pd.DataFrame:
-    #     """Writes "HER" Handicap Establishment Race to a handicap race place or points column if relevant.
-    #     :param df_races_annotated:
-    #     :param fleet:
-    #     :returns:
-    #     """
-    #     logger.warning('FIXME: Redundant?? 2026-05-26 14:22')
-    #     her_col = Col.NOMINAL_HER
-    #     if fleet is FleetType.SCRATCH:
-    #         return df_races_annotated
-    #     place_col = canonical(SemanticCol.PLACE_RACE, fleet=fleet)
-    #     mask_her = pd.Series(df_races_annotated[her_col])
-    #     # Alter from Int64() to string type:
-    #     # NOTE: Alternative: df_races_annotated[place_col] = df_races_annotated[place_col].map(lambda x:
-    #     #             (pd.NA if pd.isna(x) else f"{x:d}")).astype("string")
-    #     df_races_annotated[place_col] = (df_races_annotated[place_col].astype("string"))
-    #     df_races_annotated.loc[mask_her, place_col] = Code.HANDICAP_ESTABLISHMENT_RACE
-    #     return df_races_annotated
 
 
     def _add_compact_points_column(self, df_races_annotated: pd.DataFrame,
@@ -440,11 +421,11 @@ class SeriesView:
             return _wrap(self.series.race_results.scratch.df_base[request.col])
 
         if fleet is FleetType.HANDICAP:
-            if request.col in self.series.race_results.handicap.df_analysis.columns:
-                return _wrap(self.series.race_results.handicap.df_analysis[request.col])
+            if request.col in self.series.race_results.handicap.df_for_analysis.columns:
+                return _wrap(self.series.race_results.handicap.df_for_analysis[request.col])
         else:
-            if request.col in self.series.race_results.scratch.df_analysis.columns:
-                return _wrap(self.series.race_results.scratch.df_analysis[request.col])
+            if request.col in self.series.race_results.scratch.df_for_analysis.columns:
+                return _wrap(self.series.race_results.scratch.df_for_analysis[request.col])
 
         raise ValueError(f'Column "{request.col}" not found!')
 
@@ -850,7 +831,7 @@ class SeriesView:
         # all_col_requests: dict = ColumnRequest.requests(table_spec.all_mixed_cols)
         race_col_requests: dict = ColumnRequest.requests(table_spec.race_cols) # type: ignore
 
-        df_races: pd.DataFrame = self.series.race_results.scratch.df_analysis
+        df_races: pd.DataFrame = self.series.race_results.scratch.df_for_analysis
         # Get any missing columns:
         df_races = pd.concat([self._get_race_result_column(cr, df_races, table_spec.fleet)
                               for cr in race_col_requests.values()], axis=1) # type: ignore

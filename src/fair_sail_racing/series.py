@@ -17,7 +17,7 @@ from fair_sail_racing.domain.races.race_results import RacesData
 from fair_sail_racing.pipeline import (EventAnalysis, RacePlacings,
                                        SeriesResults, SeriesScorer)
 from fair_sail_racing.runcontext import RunContext
-from fair_sail_racing.schema import Code, Col
+from fair_sail_racing.schema import Col
 from fair_sail_racing.utils import FleetType
 
 # ##############################################################
@@ -75,7 +75,7 @@ class Series:
             wb, yardsticks=self.yardsticks)
         self.races_raw = RaceSheets.from_workbook(wb, self.competitors)
         # --------------------------------------------------------------
-        # Must come after races are read:
+        # Must come after races are read because races can add competitors:
         self.df_competitors = self.competitors.df_validated
 
         # Initialise RaceResults pipeline:
@@ -171,21 +171,21 @@ class Series:
         competitor_data = CompetitorData.from_dataframe(
             self.competitors.df_validated)
 
-        self._race_results.scratch.set_analysis(  #
+        self._race_results.scratch.set_for_analysis(  #
             self._raw_to_analysis(self._race_results.scratch.df_base,
                                   fleet=FleetType.SCRATCH),
             fleet=FleetType.SCRATCH)
 
-        self._race_results.scratch.set_placing(
+        self._race_results.scratch.set_for_placing(
             competitor_data.races_placing_with_divisions(
-                self._race_results.scratch.df_analysis,
+                self._race_results.scratch.df_for_analysis,
                 fleet=FleetType.SCRATCH))
 
         # Scratch race scoring:
         #if self._race_results.scratch.df_scoring is None:
-        self._race_results.scratch.set_scoring(
+        self._race_results.scratch.set_for_scoring(
             RacePlacings.compute_race_placings_and_rank(
-                self._race_results.scratch.df_placing,
+                self._race_results.scratch.df_for_placing,
                 fleet=FleetType.SCRATCH))
 
         # ==============================================================
@@ -198,25 +198,25 @@ class Series:
         # --------------------------------------------------------------
         # Add Col.TIME_YARDSTICK_HANDICAP (valid time with redress correction):
         self._race_results.handicap.df_base = RacePlacings.calc_time_yardstick_handicap_redress(
-            self._race_results.scratch.df_scoring,
+            self._race_results.scratch.df_for_scoring,
             self._race_results.handicap.df_base)
 
         # --------------------------------------------------------------
-        self._race_results.handicap.set_analysis(
+        self._race_results.handicap.set_for_analysis(
             self._calc_races_with_handicap(
                 ProgressiveEMAHandicap(
                     self.df_competitors, self.handicap_settings.df_validated[
                         Col.HANDICAP_BLENDING_BALANCE].iloc[0])),
             fleet=FleetType.HANDICAP)
 
-        self._race_results.handicap.set_placing(
+        self._race_results.handicap.set_for_placing(
             competitor_data.races_placing_with_divisions(
-                self._race_results.handicap.df_analysis,
+                self._race_results.handicap.df_for_analysis,
                 fleet=FleetType.HANDICAP))
 
-        self._race_results.handicap.set_scoring(
+        self._race_results.handicap.set_for_scoring(
             RacePlacings.compute_race_placings_and_rank(
-                self._race_results.handicap.df_placing,
+                self._race_results.handicap.df_for_placing,
                 fleet=FleetType.HANDICAP))
         # ==============================================================
 
@@ -243,18 +243,18 @@ class Series:
         # Note: Reference to self.race_results triggers the placing calc.
         ss_scratch = ss.compute_series_scores(
             self,
-            self.race_results.scratch.df_scoring,
+            self.race_results.scratch.df_for_scoring,
             fleet=FleetType.SCRATCH)
         ss_handicap = ss.compute_series_scores(
             self,
-            self.race_results.handicap.df_scoring,
+            self.race_results.handicap.df_for_scoring,
             fleet=FleetType.HANDICAP)
         df_fleet_stats = ea.compute_series_statistics(
-            self.race_results.handicap.df_analysis)
+            self.race_results.handicap.df_for_analysis)
         df_competitor_stats_event = ea.compute_competitor_statistics_event(
-            self.race_results.handicap.df_analysis)
+            self.race_results.handicap.df_for_analysis)
         analysis_results = ea.calc_performance_data(
-            self.race_results.handicap.df_analysis)
+            self.race_results.handicap.df_for_analysis)
         series_results = SeriesResults(
             ss_scratch,
             ss_handicap,

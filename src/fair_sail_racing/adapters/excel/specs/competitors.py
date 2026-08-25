@@ -20,7 +20,10 @@ COMPETITORS = SheetSpec(
         Col.CLASS: ColumnSpec(
             name=Col.CLASS,
             pattern=re.compile(r"^(Class)", re.I),
-            help_text="Class of boat.",
+            help_text="Class of boat.\n"
+            "Must match class names in the \"Yardsticks\" sheet!\n"
+            "Use N/A if all competing boats are the same class \n"
+            "and yardsticks aren't of interest.",
             examples=["Tasar", "Tasar", "Corsair", "Tasar", "49er", "Corsair"],
         ),
         Col.SAIL_NO: ColumnSpec(

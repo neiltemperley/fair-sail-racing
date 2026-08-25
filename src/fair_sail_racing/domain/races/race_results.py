@@ -28,18 +28,18 @@ class RacesData:
     # Multi-Index (Col.RACE_NO, Col.ID) x (Pandas Default)
     df_base: pd.DataFrame = None  # type: ignore
 
-    # 2. Minimal time data, ready for analysis or to add divisions:
+    # 2. Minimal time data, READY FOR analysis or to add divisions:
     # Multi-Index (Col.RACE_NO, Col.ID) x (Pandas Default)
     # Note: Doesn't hold HANDICAP_POST_SERIES.
-    df_analysis: pd.DataFrame = None  # type: ignore
+    df_for_analysis: pd.DataFrame = None  # type: ignore
 
     # 3. Divisions added, READY FOR placing
     # Single Index (Pandas Default) x (Pandas Default)
-    df_placing: pd.DataFrame = None  # type: ignore
+    df_for_placing: pd.DataFrame = None  # type: ignore
 
     # 4. Placing done, READY FOR series scoring. Has discard column.
     # Single Index (Pandas Default) x (Pandas Default)
-    df_scoring: pd.DataFrame = None  # type: ignore
+    df_for_scoring: pd.DataFrame = None  # type: ignore
 
     # Safety. When True DataFrame is read-only.
     _frozen: bool = field(default=False, init=False, repr=False)
@@ -58,7 +58,8 @@ class RacesData:
     #         logger.debug(f'df_raw \t= \n{self._df_raw}') # yapf: disable
     #     return self
 
-    def set_analysis(self, df: pd.DataFrame, fleet: FleetType) -> "RacesData":
+    def set_for_analysis(self, df: pd.DataFrame,
+                         fleet: FleetType) -> "RacesData":
         """Sets the core race data and analysis-ready dataframe.
         No Divisions.
         Handicap version has all handicap-related derived data, performances etc.
@@ -72,15 +73,16 @@ class RacesData:
         if self.df_base is None:
             raise ValueError(
                 "Cannot add divisions and set df_core without raw data!")
-        self.df_analysis = df.copy()
+        self.df_for_analysis = df.copy()
         # Embed to make clear:
-        self.df_analysis[Col.FLEET] = fleet
-        self.df_analysis.attrs["name"] = "df_analysis"  # for simple tracking
+        self.df_for_analysis[Col.FLEET] = fleet
+        self.df_for_analysis.attrs[
+            "name"] = "df_for_analysis"  # for simple tracking
         with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            logger.debug(f'SETTING: Fleet = {fleet.value}: self.df_analysis \t= \n{self.df_analysis}') # yapf: disable
+            logger.debug(f'SETTING: Fleet = {fleet.value}: self.df_analysis \t= \n{self.df_for_analysis}') # yapf: disable
         return self
 
-    def set_placing(self, df: pd.DataFrame):
+    def set_for_placing(self, df: pd.DataFrame):
         """Sets the placing-ready dataframe.
         Has Divisions added.
         :param df: Essentials for placings calcs for all races. Index levels (Pandas Integers) x (Pandas Default)
@@ -89,25 +91,25 @@ class RacesData:
         """
         if self._frozen:
             raise RuntimeError("Cannot modify frozen RacesData!")
-        if self.df_analysis is None:
+        if self.df_for_analysis is None:
             raise ValueError(
                 "Cannot add divisions and set df_placing without core data!")
-        self.df_placing = df
+        self.df_for_placing = df
         # self.df_placing.attrs["name"] = "df_placing"  # for simple tracking
         with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
             logger.debug(f'SETTING: self.df_placing \t= \n{df}') # yapf: disable
         return self
 
-    def set_scoring(self, df: pd.DataFrame):
+    def set_for_scoring(self, df: pd.DataFrame):
         """Sets the scoring-ready dataframe
         :param df: Essentials for series scoring all races. Has all placings. Index levels (Pandas Integers) x (Pandas Default)
         :returns: self
         """
         if self._frozen:
             raise RuntimeError("Cannot modify frozen RacesData!")
-        if self.df_placing is None:
+        if self.df_for_placing is None:
             raise ValueError("Cannot set df_scoring before df_placing!")
-        self.df_scoring = df
+        self.df_for_scoring = df
         # self.df_scoring.attrs["name"] = "df_scoring"  # for simple tracking
         with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
             logger.debug(f'SETTING: self.df_scoring \t= \n{df}') # yapf: disable

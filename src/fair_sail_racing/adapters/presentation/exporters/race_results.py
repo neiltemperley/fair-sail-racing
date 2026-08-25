@@ -37,7 +37,7 @@ class HTMLRaceResultsExporter(Exporter):
         super().__post_init__()  # ensure output_dir exists
         self.env = Environment(loader=FileSystemLoader(self.template_dir))
 
-    def export_division(
+    def _export_division(
         self,
         series_styler: SeriesStyler,
         filename: str,
@@ -139,7 +139,7 @@ class HTMLRaceResultsExporter(Exporter):
             self.series, table_spec)
         for series_view in series_views:
             series_styler = series_view.race_results()
-            path = self.export_division(series_styler, filename,
-                                        is_copy_to_excel)
+            path = self._export_division(series_styler, filename,
+                                         is_copy_to_excel)
             logger.info(f'✅ Table written to "{path}".')
         return
