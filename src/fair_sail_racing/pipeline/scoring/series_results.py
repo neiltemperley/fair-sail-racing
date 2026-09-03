@@ -29,8 +29,19 @@ class ProgressiveScoreStep:
     n_races: int  # no. of races scored
     # Points and ranks (gross and net) with tie-break data:
     df_scores: pd.DataFrame  # progressive aggregated for n_races
-    # df_races( with divisions) with discard annotations added for n_races:
+    # df_races (with divisions) with discard annotations added for n_races:
     df_races_scored: pd.DataFrame
+    # Results by team (if teams are present)
+    df_team_races_scored: pd.DataFrame  #= pd.DataFrame()
+
+    def __repr__(self):
+        s = f"Class: {self.__class__.__name__} >>>>\n"
+        s += f"fleet     \t= {self.fleet}\n"
+        s += f"n_races   \t= {self.n_races}\n"
+        s += ("df_scores            \t=\n" +       self.df_scores.to_string(max_rows=8, float_format=lambda x: f"{x:.3f}") + "\n") # yapf: disable
+        s += ("df_races_scored      \t=\n" + self.df_races_scored.to_string(max_rows=8, float_format=lambda x: f"{x:.3f}") + "\n") # yapf: disable
+        s += ("df_team_races_scored \t=\n" + self.df_team_races_scored.to_string(max_rows=8, float_format=lambda x: f"{x:.3f}") + "\n") # yapf: disable
+        return s
 
 
 @dataclass
@@ -43,6 +54,13 @@ class ScoreResults:
     #
     _steps: dict[int, ProgressiveScoreStep] = field(
         default_factory=dict)  # progressive score steps.
+
+    def __repr__(self):
+        s = f"Class: {self.__class__.__name__} >>>>\n"
+        s += f"fleet  \t= {self.fleet}\n"
+        for step, value in self._steps.items():
+            s += f"  {step}: {value!r}\n"
+        return s
 
     @property
     def df_all_progressive_scores(self):

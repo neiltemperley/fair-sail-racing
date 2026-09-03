@@ -104,7 +104,6 @@ class Series:
                 Col.TIME_PLACING_HANDICAP,
                 Col.SCORING_CODE,
                 Col.SCORING_PENALTY_OR_REDRESS,
-                # Col.VALID_PLACING_TIME,
             ]
         else:
             keep = [
@@ -115,7 +114,6 @@ class Series:
                 Col.TIME_PLACING_SCRATCH,
                 Col.SCORING_CODE,
                 Col.SCORING_PENALTY_OR_REDRESS,
-                # Col.VALID_PLACING_TIME,
             ]
         return df_races[keep].copy()  # type: ignore
 
@@ -156,7 +154,7 @@ class Series:
     @cached_property
     def race_results(self) -> RaceResults:
         """Compute placings using cacheing.
-        Results in df_scoring are ready for series scoring.
+        Results in df_for_scoring are ready for series scoring.
         """
 
         n_races = self._race_results.scratch.df_base.index.get_level_values(
@@ -235,7 +233,7 @@ class Series:
 
     @cached_property
     def results(self) -> SeriesResults:
-        """Calculate results using cacheing.
+        """Calculate series results using cacheing.
         :returns: Complete scoring results.
         """
         ss = SeriesScorer()
@@ -245,6 +243,7 @@ class Series:
             self,
             self.race_results.scratch.df_for_scoring,
             fleet=FleetType.SCRATCH)
+
         ss_handicap = ss.compute_series_scores(
             self,
             self.race_results.handicap.df_for_scoring,
@@ -255,6 +254,12 @@ class Series:
             self.race_results.handicap.df_for_analysis)
         analysis_results = ea.calc_performance_data(
             self.race_results.handicap.df_for_analysis)
+
+        logger.debug(f'ss_scratch \t= \n{ss_scratch}') # yapf: disable
+
+        logger.warning('FIXME: Remove breakpoint()!')
+        breakpoint()  #### FIXME BREAKPOINT #### yapf: disable
+
         series_results = SeriesResults(
             ss_scratch,
             ss_handicap,

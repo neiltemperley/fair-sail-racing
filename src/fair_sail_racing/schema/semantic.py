@@ -20,13 +20,16 @@ class SemanticCol(Enum):
     POINTS_RACE = auto()
     POINTS_RACE_ADJUSTED = auto()
     POINTS_RACE_COMPACT = auto()
+    POINTS_RACE_TEAM = auto()
     POINTS_SERIES_NET = auto()
     POINTS_SERIES_TOTAL = auto()
+    POINTS_SERIES_TEAM = auto()
     RANK_RACE = auto()
+    RANK_RACE_TEAM = auto()
     RANK_SERIES = auto()
+    RANK_SERIES_TEAM = auto()
     SCORES_ALL_GROSS = auto()
     SCORES_ALL_NET = auto()
-    TEAM_POINTS = auto()
     TIME_GAPS_RACE = auto()
     TIME_LAG_RACE = auto()
     TIME_PLACING = auto()  # placings are based on this elapsed time
@@ -58,21 +61,29 @@ SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
         FleetType.SCRATCH: Col.RANK_RACE_SCRATCH,
         FleetType.HANDICAP: Col.RANK_RACE_HANDICAP,
     },
+    SemanticCol.RANK_RACE_TEAM: {
+        FleetType.SCRATCH: Col.RANK_RACE_SCRATCH_TEAM,
+        FleetType.HANDICAP: Col.RANK_RACE_HANDICAP_TEAM,
+    },
     SemanticCol.RANK_SERIES: {
         FleetType.SCRATCH: Col.RANK_SERIES_SCRATCH,
         FleetType.HANDICAP: Col.RANK_SERIES_HANDICAP,
+    },
+    SemanticCol.RANK_SERIES_TEAM: {
+        FleetType.SCRATCH: Col.RANK_SERIES_SCRATCH_TEAM,
+        FleetType.HANDICAP: Col.RANK_SERIES_HANDICAP_TEAM,
     },
     SemanticCol.POINTS_SERIES_TOTAL: {
         FleetType.SCRATCH: Col.POINTS_SERIES_SCRATCH_TOTAL,
         FleetType.HANDICAP: Col.POINTS_SERIES_HANDICAP_TOTAL,
     },
-    SemanticCol.TEAM_POINTS: {
-        FleetType.SCRATCH: Col.POINTS_TEAM_SCRATCH,
-        FleetType.HANDICAP: Col.POINTS_TEAM_HANDICAP,
-    },
     SemanticCol.PLACE_RACE: {
         FleetType.SCRATCH: Col.PLACE_RACE_SCRATCH,
         FleetType.HANDICAP: Col.PLACE_RACE_HANDICAP,
+    },
+    SemanticCol.POINTS_RACE_TEAM: {
+        FleetType.SCRATCH: Col.POINTS_RACE_SCRATCH_TEAM,
+        FleetType.HANDICAP: Col.POINTS_RACE_HANDICAP_TEAM,
     },
     SemanticCol.POINTS_RACE: {
         FleetType.SCRATCH: Col.POINTS_RACE_SCRATCH,
@@ -94,6 +105,10 @@ SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
     SemanticCol.POINTS_PROGRESSIVE_NET: {
         FleetType.SCRATCH: Col.POINTS_PROGRESSIVE_SCRATCH_NET,
         FleetType.HANDICAP: Col.POINTS_PROGRESSIVE_HANDICAP_NET,
+    },
+    SemanticCol.POINTS_SERIES_TEAM: {
+        FleetType.SCRATCH: Col.POINTS_SERIES_SCRATCH_TEAM,
+        FleetType.HANDICAP: Col.POINTS_SERIES_HANDICAP_TEAM,
     },
     SemanticCol.A81_TIE_BREAK: {
         FleetType.SCRATCH: Col.A81_TIE_BREAK,

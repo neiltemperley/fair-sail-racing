@@ -44,21 +44,6 @@ def fmt_timedelta(x):
     return f"{h:02d}:{m:02d}:{s:02d}"
 
 
-# def fmt_timedelta(x):
-#     """Format pandas timedelta64 type.
-#     e.g. Col.ELAPSED_TIME
-#     Usage: styler.format(fmt_td, subset=[Col.ELAPSED_TIME])
-#     :param x:
-#     :returns: "HH:MM:SS" where hours can be >24.
-
-#     """
-#     if pd.isna(x):
-#         return ""
-#     total = int(x.total_seconds())
-#     h, rem = divmod(total, 3600)
-#     m, s = divmod(rem, 60)
-#     return f"{h:02d}:{m:02d}:{s:02d}"
-
 # ##############################################################
 # Permitted keys:
 TransformKey = Literal["identity", "log2pct", "log2exp", "pct", "s2hms"]
@@ -164,6 +149,8 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.POINTS_RACE_SCRATCH_COMPACT:    ColumnSpec(Grp.RACE, "Points",             kind="string", fmt="{}"),
     Col.POINTS_RACE_SCRATCH_ADJUSTED:   ColumnSpec(Grp.RACE, "Cor. Points",        kind="float",  fmt="{:.1f}"),
     Col.POINTS_PROGRESSIVE_SCRATCH_NET: ColumnSpec(Grp.RACE, "Prog. Pts",          kind="float",  fmt="{:.1f}"),
+    Col.POINTS_RACE_HANDICAP_TEAM:      ColumnSpec(Grp.RACE, "Hcp Team Points",    kind="float",  fmt="{:.1f}", css_class="highlight"),
+    Col.POINTS_RACE_SCRATCH_TEAM:       ColumnSpec(Grp.RACE, "Team Points",        kind="float",  fmt="{:.1f}", css_class="highlight"),
     Col.RANK_RACE_HANDICAP:             ColumnSpec(Grp.RACE, "Hcp Rank",           kind="int",    fmt="{}", is_visible=True),
     Col.RANK_RACE_SCRATCH:              ColumnSpec(Grp.RACE, "Race Rank",          kind="int",    fmt="{}", is_visible=True),
     Col.RACE_NAME:                      ColumnSpec(Grp.RACE, Col.RACE_NAME,        kind="string", fmt="{}", is_visible=False), # it appears in header instead.

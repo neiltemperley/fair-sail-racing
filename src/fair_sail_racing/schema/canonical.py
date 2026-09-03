@@ -91,6 +91,7 @@ class Col(StrEnum):
     BLEND_FACTOR = "Blend Factor"
     UNSIGNED = "Unsigned"  # True if missing sign on or off
     ID = "ID"
+    IDS_TEAM = "Team IDs"
     ISSUE = "Issue"  # error reporting column.
     RACE_NO = "Race No"
     RACE_COUNT = "Race Count"
@@ -158,15 +159,23 @@ class Col(StrEnum):
     POINTS_RACE_SCRATCH = "Raw Scr Pts"  # FIXME 2026-02-17 14:25 Raw Points
     POINTS_RACE_SCRATCH_ADJUSTED = "Adjusted Scr Pts"
     POINTS_RACE_SCRATCH_COMPACT = "Compact Scr Pts"  # Combined ADJUSTED_RACE_POINTS with SCORING CODE
+    POINTS_RACE_SCRATCH_TEAM = "Team Pts: Race"
+    POINTS_RACE_HANDICAP_TEAM = "Team Hcp Pts: Race"
     POINTS_SERIES_HANDICAP_NET = "Hcp Net Pts"  # Note: Handicap names in series scoring are identical with Scratch.
     POINTS_SERIES_HANDICAP_TOTAL = "Hcp Total Pts"
     POINTS_SERIES_SCRATCH_NET = "Net Pts"
     POINTS_SERIES_SCRATCH_TOTAL = "Total Pts"
+    POINTS_SERIES_SCRATCH_TEAM = "Team Pts"
+    POINTS_SERIES_HANDICAP_TEAM = "Team Hcp Pts"
     RANK_POST_SERIES_HANDICAP = "Post-Series Handicap Rank"
     RANK_RACE_HANDICAP = "Hcp Rank"
     RANK_RACE_SCRATCH = "Scr Rank"
+    RANK_RACE_HANDICAP_TEAM = "Team Hcp Rank"
+    RANK_RACE_SCRATCH_TEAM = "Team Scr Rank"
     RANK_SERIES_HANDICAP = "SeriesHcpRank"
     RANK_SERIES_SCRATCH = "SeriesScrRank"
+    RANK_SERIES_HANDICAP_TEAM = "TeamSeriesHcpRank"
+    RANK_SERIES_SCRATCH_TEAM = "TeamSeriesScrRank"
     # --------------------------------------------------------------
     # In rare cases may get DSQ AND a TIME_ELAPSED_RAW.
     # These values preserve the suspect times:
@@ -247,12 +256,13 @@ class Col(StrEnum):
     # Stats
     HANDICAP_CHANGE = "Handicap Change"
     # --------------------------------------------------------------
+    DIVISION = "Div."  # e.g. Masters, Female Helm
     DIVISION_PREFIX = "Division: "  # canonical prefix
-    DIVISION_TYPE = "Div. Type"
-    DIVISION = "Div."
-    DIVISION_SIZE = "Div. Size"
-    DIVISION_VALUE_ALL = "All"  # not a column name, but a value.
     DIVISION_TYPE_FLEET = f"{DIVISION_PREFIX}Fleet"  # column name
+    DIVISION_VALUE_ALL = "All"  # not a column name, but a value.
+    GROUP_META_TYPE = "Meta Type"  # = Col.TEAM OR Col.DIVISION
+    DIVISION_TYPE = "Div. Type"  # e.g. "Division: Age"
+    GROUP_SIZE = "Grp Size"
     TEAM = "Team"
     TEAM_PREFIX = "Team: "  # canonical prefix
 

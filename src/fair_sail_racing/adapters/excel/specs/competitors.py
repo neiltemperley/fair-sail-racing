@@ -176,7 +176,7 @@ COMPETITORS = SheetSpec(
             "There can be any number of Division columns with unique names.\n"
             "This column heading MUST start with the word \"Division\", e.g. \"Division: Age\", \"Division Performance\".\n"
             "Leave entries blank for Not Applicable.\n"
-            "You can have as many different Division columns as you like."
+            "You can create as many different Division columns, i.e. types of division, as you like."
             ,
             example_name = "Division: Age",
             examples=[
