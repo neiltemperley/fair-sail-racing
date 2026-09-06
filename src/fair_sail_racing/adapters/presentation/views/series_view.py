@@ -77,7 +77,7 @@ class SeriesView:
     A map is created mapping new (often multi-index) names back to original canonical
     names and formatting and styling information.  This map simplifys the styling step
     that follows these.
-    Note: Styling cannot rename or reshape DataFrames... all that is done here."""
+    Note: Styling cannot rename or reshape DataFrames... so all that is done here."""
     series: Series
     df_races_scored: pd.DataFrame
     df_scores: pd.DataFrame

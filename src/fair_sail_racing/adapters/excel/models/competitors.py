@@ -338,4 +338,10 @@ class CompetitorsSheet(Sheet):
         #  Initialise SCORING_INCLUDE:
         df_validated[Col.PARTICIPANT] = df_validated[Col.REGISTERED]
 
+        # Tidy:
+        logger.warning('FIXME: TODO: Put cols in preferred order.')
+        col = df_validated.pop(Col.YARDSTICK)
+        col_no = df_validated.columns.get_loc(Col.CLASS)
+        df_validated.insert(col_no + 1, Col.YARDSTICK, col)  # type: ignore
+
         return df_validated

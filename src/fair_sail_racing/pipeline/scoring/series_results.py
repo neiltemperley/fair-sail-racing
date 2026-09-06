@@ -69,7 +69,7 @@ class ScoreResults:
 
     def __repr__(self):
         s = f"Class: {self.__class__.__name__} >>>>\n"
-        s += f"fleet  \t= {self.fleet}\n"
+        s += f"fleet \t= {self.fleet}\n"
         for step, value in self._steps.items():
             s += f"  {step}: {value}\n"
         return s

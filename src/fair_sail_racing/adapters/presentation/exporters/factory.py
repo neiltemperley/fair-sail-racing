@@ -5,6 +5,7 @@ from .event_metrics import HTMLFleetMetricsEventExporter
 from .excel_sanity import ExcelSanityExporter
 from .fleet_metrics import HTMLFleetMetricsByRaceExporter
 from .race_results import HTMLRaceResultsExporter
+from .team_race_results import HTMLTeamRaceResultsExporter
 from .sailwave_import import SailWaveImportExporter
 from .sign_onoff import SignOnOffSheetExporter
 
@@ -13,6 +14,7 @@ class ExporterKind(Enum):
     SANITY = auto()
     # Is effectively HTML_COMPETITOR_METRICS_BY_RACE:
     HTML_RACE_RESULTS = auto()
+    HTML_TEAM_RACE_RESULTS = auto()
     HTML_COMPETITOR_METRICS_EVENT = auto()
     HTML_FLEET_METRICS_BY_RACE = auto()
     HTML_FLEET_METRICS_EVENT = auto()
@@ -28,6 +30,7 @@ def get_exporter(kind: ExporterKind, **kwargs):
 
     """
     mapping = {
+        ExporterKind.HTML_TEAM_RACE_RESULTS: HTMLTeamRaceResultsExporter,
         ExporterKind.HTML_RACE_RESULTS: HTMLRaceResultsExporter,
         ExporterKind.HTML_COMPETITOR_METRICS_EVENT: HTMLCompetitorMetricsEventExporter,
         #

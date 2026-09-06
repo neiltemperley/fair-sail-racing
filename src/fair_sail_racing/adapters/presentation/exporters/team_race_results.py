@@ -1,0 +1,145 @@
+import logging
+import sys
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+
+import pandas as pd
+from fair_sail_racing import __distribution_name__
+from fair_sail_racing.annotations import NoteType
+from fair_sail_racing.schema import Col
+from fair_sail_racing.utils import FleetType
+from jinja2 import Environment, FileSystemLoader, Template
+
+from ..specs.html_tables import HTML_TABLES, html_provenance
+from ..styling.series_styler import SeriesStyler
+from ..views.series_view import SeriesView, build_division_series_views
+from .base import Exporter
+
+# ##############################################################
+logger = logging.getLogger(__name__)
+handler = logging.StreamHandler(sys.stdout)
+formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
+formatter = logging.Formatter(formatter_str)
+handler.setFormatter(formatter)
+logger.addHandler(handler)
+logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+# ##############################################################
+
+
+@dataclass
+class HTMLRaceResultsExporter(Exporter):
+    template_dir: Path = field(default_factory=lambda: Path(__file__).parent.
+                               parent / "html_templates")
+    env: Environment = field(init=False)
+
+    def __post_init__(self):
+        super().__post_init__()  # ensure output_dir exists
+        self.env = Environment(loader=FileSystemLoader(self.template_dir))
+
+    def _export_division(
+        self,
+        series_styler: SeriesStyler,
+        filename: str,
+        is_copy_to_excel: bool = False,
+    ) -> Path:
+        """Render series results to HTML and return the output path.
+        :param table_key: determines table columns
+        :param is_copy_to_excel: True then save diagnostic copy of html table.
+        :returns: path to output file
+        """
+        series = series_styler.series_view.series
+        division_info = series_styler.series_view.division_info
+        table_spec = series_styler.series_view.table_spec
+        fleet = table_spec.fleet
+        #
+        if fleet is FleetType.HANDICAP:
+            table_spec.table_notes.extend(series.race_results.handicap.notes)
+        else:
+            table_spec.table_notes.extend(series.race_results.scratch.notes)
+        table_spec.table_notes.add("Discarded results are shown in brackets.",
+                                   note_type=NoteType.INFO)
+        # --------------------------------------------------------------
+        # (find-file "../html_templates/series_race_results-template.html")
+        template: Template = self.env.get_template(
+            "series_race_results-template.html")
+        datetime_signature = datetime.now().astimezone()
+        html_head_extra = html_provenance(__distribution_name__)
+        # --------------------------------------------------------------
+        styler = series_styler.race_results(
+            is_discard_brackets=True,
+            table_attributes='class="series-race-results"')
+
+        html_table = styler.to_html(
+            caption=division_info.caption)  # table caption goes here.
+        # ==============================================================
+        # FIXME: This belongs in "series_race_results-template.html"
+        # Thicker column line between Race headings. BUT THIS TRASHES DISCARD STYLES!!
+        # styler.set_table_styles([
+        #     {
+        #         "selector": "thead tr:first-child th:not(:last-child)",
+        #         "props": [("border-right", "2px solid black")]
+        #     }
+        # ])
+        # CSS class specific to this template and HTMLRaceResultsExporter:
+
+        # Filename with division info:
+        div_filename = f"{division_info.filename_key}-{filename}"
+        # ==============================================================
+        if is_copy_to_excel:
+            df_display = series_styler.df.copy()  # don't trash styler.
+            path_temp: Path = self._path(div_filename)
+            tmp_path = path_temp.with_name(f"z{path_temp.stem}-tmp.xlsx")
+            df_display.to_excel(tmp_path, engine="openpyxl")
+            logger.debug(f'"{tmp_path}" created!')
+        # ==============================================================
+        # Change any empty event values to None which will render as empty.
+        event_row0 = series.event.df_raw.iloc[0]
+        event_row0_display = {
+            col: (None if pd.isna(event_row0[col]) else event_row0[col])
+            for col in series.event.df_raw.columns
+        }
+        # --------------------------------------------------------------
+        html: str = template.render(
+            event_title=event_row0_display[Col.EVENT_TITLE],
+            event_subtitle=event_row0_display[Col.EVENT_SUBTITLE],
+            event_venue=event_row0_display[Col.EVENT_VENUE],
+            processed_date=datetime_signature.isoformat(),
+            created_date=datetime_signature.strftime(
+                "Generated on %d %b %Y at %H:%M (%Z)."),
+            html_head_extra=html_head_extra,
+            fleet="Scratch" if fleet is FleetType.SCRATCH else "Handicap",
+            table=html_table,
+            footnote=table_spec.table_notes.render(),
+            filename="&nbsp; Filename: " + div_filename,
+        )
+        # --------------------------------------------------------------
+        path: Path = self._path(div_filename)
+        path.write_text(html, encoding="utf-8")
+        # ==============================================================
+        return path
+
+    def export(
+        self,
+        table_key: str,
+        is_copy_to_excel: bool = False,
+    ) -> None:
+        """Render series results to HTML and return the output path.
+        :param table_key: determines table choice
+        :param is_copy_to_excel: True then save diagnostic copy of html table.
+        :returns: path to output file
+        """
+        # (find-file "../html_templates/series_race_results-template.html")
+        # --------------------------------------------------------------
+        logger.debug(f'######### Exporter: table_key \t= {table_key}') # yapf: disable
+        table_spec = HTML_TABLES[table_key]
+        filename = self.build_filename(self.filename_stem,
+                                       table_spec.filename_core, ".html")
+        series_views: list[SeriesView] = build_division_series_views(
+            self.series, table_spec)
+        for series_view in series_views:
+            series_styler = series_view.race_results()
+            path = self._export_division(series_styler, filename,
+                                         is_copy_to_excel)
+            logger.info(f'✅ Table written to "{path}".')
+        return
