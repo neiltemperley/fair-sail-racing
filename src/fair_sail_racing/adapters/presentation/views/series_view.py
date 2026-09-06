@@ -598,7 +598,7 @@ class SeriesView:
         """
         # --------------------------------------------------------------
         df_competitors = self.series.df_competitors.copy()
-        df_competitor_metrics = self.series.results.analysis.df_competitor_metrics_event.copy()
+        df_competitor_metrics = self.series.division_results.analysis.df_competitor_metrics_event.copy()
 
         all_col_requests = ColumnRequest.requests(table_spec.all_mixed_cols)
 
@@ -656,8 +656,8 @@ class SeriesView:
         """
         # Trigger scoring or read cache:
         # Shape is level index (Col.RACE_NO) x (Pandas Default)
-        df = self.series.results.analysis.df_fleet_metrics_by_race.join(
-            self.series.results.df_fleet_stats_by_race)
+        df = self.series.division_results.analysis.df_fleet_metrics_by_race.join(
+            self.series.division_results.df_fleet_stats_by_race)
         all_col_requests = ColumnRequest.requests(table_spec.all_mixed_cols)
 
         # --------------------------------------------------------------
@@ -718,7 +718,7 @@ class SeriesView:
         """
         # Trigger scoring or read cache:
         # Shape is level index (Col.RACE_NO) x (Pandas Default)
-        df = self.series.results.analysis.df_fleet_metrics_event #.join(self.series.results.df_fleet_stats_by_race)
+        df = self.series.division_results.analysis.df_fleet_metrics_event #.join(self.series.results.df_fleet_stats_by_race)
         df = df.T
         all_col_requests = ColumnRequest.requests(table_spec.all_mixed_cols)
 
@@ -879,9 +879,9 @@ def build_division_series_views(series: Series, table_spec: HtmlTableSpec) -> li
     :returns: 
     """
     series_results = (
-        series.results.handicap
+        series.division_results.handicap
         if table_spec.fleet is FleetType.HANDICAP
-        else series.results.scratch
+        else series.division_results.scratch
     )
 
     df_races = series_results.final.df_races_scored

@@ -29,19 +29,31 @@ class ProgressiveScoreStep:
     n_races: int  # no. of races scored
     # Points and ranks (gross and net) with tie-break data:
     df_scores: pd.DataFrame  # progressive aggregated for n_races
-    # df_races (with divisions) with discard annotations added for n_races:
+    # df_races with discard annotations added for n_races:
+    # FIXME: 2026-09-06 09:13 The team version may be deceptive.  That is team column data only relevant to the fleet divisions!!!...
+    # FIXME: 2026-09-06 09:13 Maybe put NAs in data???
     df_races_scored: pd.DataFrame
-    # Results by team (if teams are present)
-    df_team_races_scored: pd.DataFrame  #= pd.DataFrame()
 
-    def __repr__(self):
+    def __str__(self):
         s = f"Class: {self.__class__.__name__} >>>>\n"
         s += f"fleet     \t= {self.fleet}\n"
         s += f"n_races   \t= {self.n_races}\n"
-        s += ("df_scores            \t=\n" +       self.df_scores.to_string(max_rows=8, float_format=lambda x: f"{x:.3f}") + "\n") # yapf: disable
-        s += ("df_races_scored      \t=\n" + self.df_races_scored.to_string(max_rows=8, float_format=lambda x: f"{x:.3f}") + "\n") # yapf: disable
-        s += ("df_team_races_scored \t=\n" + self.df_team_races_scored.to_string(max_rows=8, float_format=lambda x: f"{x:.3f}") + "\n") # yapf: disable
+        s += ("df_scores \t=\n" +       self.df_scores.to_string(max_rows=8,  max_colwidth=None, float_format=lambda x: f"{x:.3f}") + "\n") # yapf: disable
+        s += ("df_races_scored \t=\n" + self.df_races_scored.to_string(max_rows=50, max_colwidth=None, float_format=lambda x: f"{x:.3f}") + "\n") # yapf: disable
+        # s += ("df_team_races_scored \t=\n" + self.df_team_races_scored.to_string(max_rows=8, float_format=lambda x: f"{x:.3f}") + "\n") # yapf: disable
         return s
+
+@dataclass(frozen=True)
+class ProgressiveDivisionScoreStep(ProgressiveScoreStep):
+    """
+    Progressive result after n races.
+    """
+
+@dataclass(frozen=True)
+class ProgressiveTeamScoreStep(ProgressiveScoreStep):
+    """
+    Progressive result after n races.
+    """
 
 
 @dataclass
@@ -59,7 +71,7 @@ class ScoreResults:
         s = f"Class: {self.__class__.__name__} >>>>\n"
         s += f"fleet  \t= {self.fleet}\n"
         for step, value in self._steps.items():
-            s += f"  {step}: {value!r}\n"
+            s += f"  {step}: {value}\n"
         return s
 
     @property
@@ -111,7 +123,6 @@ class ScoreResults:
         return [self._steps[n] for n in sorted(self._steps)]
 
 
-
 @dataclass
 class SeriesResults:
     """
@@ -120,9 +131,31 @@ class SeriesResults:
     """
     scratch: ScoreResults
     handicap: ScoreResults
+    # analysis: AnalysisResults
+    # df_competitor_stats_event: pd.DataFrame # type: ignore # Index level (Col.ID) x (Pandas Default)
+    # df_fleet_stats_by_race: pd.DataFrame  # type: ignore # Index level (Col.RACE_NO) x (Pandas Default)
+
+@dataclass
+class SeriesDivisionResults(SeriesResults):
+    """
+    Contains all series results including progressive scores for divisions
+    including whole of fleet.
+    Also includes analytics.
+    Usage: final_scratch = seriesresults.scratch.final()
+    """
+    # scratch: ScoreResults
+    # handicap: ScoreResults
     analysis: AnalysisResults
     df_competitor_stats_event: pd.DataFrame # type: ignore # Index level (Col.ID) x (Pandas Default)
     df_fleet_stats_by_race: pd.DataFrame  # type: ignore # Index level (Col.RACE_NO) x (Pandas Default)
+
+
+@dataclass
+class SeriesTeamResults(SeriesResults):
+    """
+    Contains all series results including progressive scores for teams.
+    """
+
 
     # ##############################################################
     # KEEP. UNCOMMENT FOR DEBUGGING!

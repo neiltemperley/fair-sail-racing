@@ -15,7 +15,9 @@ from fair_sail_racing.domain import (CompetitorData, HandicapModel,
                                      ProgressiveEMAHandicap, RaceResults)
 from fair_sail_racing.domain.races.race_results import RacesData
 from fair_sail_racing.pipeline import (EventAnalysis, RacePlacings,
-                                       SeriesResults, SeriesScorer)
+                                       SeriesDivisionResults,
+                                       SeriesDivisionScorer, SeriesTeamResults,
+                                       SeriesTeamScorer)
 from fair_sail_racing.runcontext import RunContext
 from fair_sail_racing.schema import Col
 from fair_sail_racing.utils import FleetType
@@ -232,11 +234,11 @@ class Series:
         return self._race_results  # scoring ready
 
     @cached_property
-    def results(self) -> SeriesResults:
+    def division_results(self) -> SeriesDivisionResults:
         """Calculate series results using cacheing.
         :returns: Complete scoring results.
         """
-        ss = SeriesScorer()
+        ss = SeriesDivisionScorer()
         ea = EventAnalysis()
         # Note: Reference to self.race_results triggers the placing calc.
         ss_scratch = ss.compute_series_scores(
@@ -255,15 +257,35 @@ class Series:
         analysis_results = ea.calc_performance_data(
             self.race_results.handicap.df_for_analysis)
 
-        logger.debug(f'ss_scratch \t= \n{ss_scratch}') # yapf: disable
+        # logger.debug(f'DIVISION: ss_scratch \t= \n{ss_scratch}') # yapf: disable
 
-        logger.warning('FIXME: Remove breakpoint()!')
-        breakpoint()  #### FIXME BREAKPOINT #### yapf: disable
 
-        series_results = SeriesResults(
+        series_results = SeriesDivisionResults(
             ss_scratch,
             ss_handicap,
             analysis_results,
             df_competitor_stats_event=df_competitor_stats_event,
             df_fleet_stats_by_race=df_fleet_stats)
+        return series_results
+
+    @cached_property
+    def team_results(self) -> SeriesTeamResults:
+        """Calculate series results using cacheing.
+        :returns: Complete scoring results.
+        """
+        ss = SeriesTeamScorer()
+        # Note: Reference to self.race_results triggers the placing calc.
+        ss_scratch = ss.compute_series_scores(
+            self,
+            self.race_results.scratch.df_for_scoring,
+            fleet=FleetType.SCRATCH)
+
+        ss_handicap = ss.compute_series_scores(
+            self,
+            self.race_results.handicap.df_for_scoring,
+            fleet=FleetType.HANDICAP)
+
+        # logger.debug(f'TEAM: ss_scratch \t= \n{ss_scratch}') # yapf: disable
+
+        series_results = SeriesTeamResults(ss_scratch, ss_handicap)
         return series_results

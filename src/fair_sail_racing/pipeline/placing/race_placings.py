@@ -401,8 +401,9 @@ class RacePlacings:
         #     .groupby(team_group_rank_cols)
         #     [team_pts_col].rank(method="min").astype("Int64"))
 
-        logger.debug("Scoring by Team within various Divisions:\n%s",
-                     pd.DataFrame(df_races_placed.loc[df_races_placed[Col.DIVISION_TYPE].eq(Col.DIVISION_TYPE_FLEET), team_group_cols + [pts_adjusted_col, team_pts_col, team_rank_col], ]
+        logger.debug("TEAM Scoring in df_races_placed:\n%s",
+                     pd.DataFrame(df_races_placed.loc[df_races_placed[Col.DIVISION_TYPE].eq(Col.DIVISION_TYPE_FLEET),
+                                                      [*team_group_cols, Col.FLEET, pts_adjusted_col, team_pts_col, team_rank_col], ]
                          ).sort_values([Col.RACE_NO, Col.TEAM]).to_string(max_rows=40, float_format=lambda x: f"{x:.3f}"),) # yapf: disable
         # logger.warning('FIXME: Remove breakpoint()!')
         # breakpoint()  #### FIXME BREAKPOINT #### yapf: disable

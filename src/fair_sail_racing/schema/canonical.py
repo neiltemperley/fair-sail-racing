@@ -209,9 +209,9 @@ class Col(StrEnum):
     # VALID_PLACING_TIME = "Valid Placing Time"  # True if placing can use time.
     #
     EXCEL_ROW = "_excel_row"  # Used to write back to competitors sheet.
-    A81_TIE_BREAK = "A8.1 Tie Break Key: Kept Scores Best to Worst"  # tuples for sorting
+    A81_TIE_BREAK = "A8.1 Tie Break Key: Net Scores Best to Worst"  # tuples for sorting
     A81_SAILBOARD_TIE_BREAK = "Sailboard A8.1 Tie Break Key: Discarded Scores Best to Worst"  # tuples for sorting
-    A82_TIE_BREAK = "A8.2 Tie Break Key: All Scores Last to First"  # tuples for sorting
+    A82_TIE_BREAK = "A8.2 Tie Break Key: Gross Scores Last to First"  # tuples for sorting
     HANDICAP_A81_TIE_BREAK = "HcP A8.1 Tie Break Key: Kept Scores Best to Worst"  # tuples for sorting
     HANDICAP_A81_SAILBOARD_TIE_BREAK = "HcP Sailboard A8.1 Tie Break Key: Discarded Scores Best to Worst"  # tuples for sorting
     HANDICAP_A82_TIE_BREAK = "HcP A8.2 Tie Break Key: All Scores Last to First"  # tuples for sorting

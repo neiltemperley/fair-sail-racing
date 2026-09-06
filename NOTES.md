@@ -9,6 +9,7 @@ Demonstrate tie-breaking; effect of redress on handicap results.
 
 
 ## ✅ TODOs
+### Features
 * Table to show progressive results.
 * Do teams.
 * Since the terminal is a bit daunting for many; make a very simple GUI:
@@ -17,12 +18,12 @@ Demonstrate tie-breaking; effect of redress on handicap results.
 * Implement PySide6
 * Check windows version will work.
 * Gnuplot? graphs of performance, risk.  Maybe performance vs risk.
-* Show yardstick elapsed as HMS.
 
-## 🐞 Bugs/Issues
+### 🐞 Bugs/Issues
+* 2026-09-04 07:33 Check: A8.2 Tie Break Key: All Scores Last to First On teams this is wrong!
 * Check fleet size for penalties make sense.
 * 2026-08-24 10:47: Differences in Handicap Sheet to Scratch Sheet. Sanity check internals missing Race Name etc in Scratch sheet.
-
+* 2026-09-04 10:50: SeriesScrRank is always 1.
 
 ## 🧠 Thoughts
 * None!
@@ -42,7 +43,7 @@ Demonstrate tie-breaking; effect of redress on handicap results.
 Contains times.
 Long format.
 
-## placings_ready
+## df_for_placings
 * Append division counts for placings.
 
 ### df_placings
