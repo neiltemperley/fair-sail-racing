@@ -33,7 +33,7 @@ class SailWaveImportExporter(Exporter):
                                        table_spec.filename_core, ".csv")
         # --------------------------------------------------------------
         series_view = SeriesView(self.series,
-                                 None, None, None, table_spec=table_spec)  # type: ignore yapf: disable
+                                 None, None, table_spec=table_spec)  # type: ignore yapf: disable
         df = series_view.sailwave_input(self.series, table_spec=table_spec)
 
         path = self._path(f"{filename}")

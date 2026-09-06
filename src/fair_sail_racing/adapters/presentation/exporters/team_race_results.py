@@ -13,7 +13,7 @@ from jinja2 import Environment, FileSystemLoader, Template
 
 from ..specs.html_tables import HTML_TABLES, html_provenance
 from ..styling.series_styler import SeriesStyler
-from ..views.series_view import SeriesView, build_division_series_views
+from ..views.series_view import SeriesTeamView, build_division_series_views
 from .base import Exporter
 
 # ##############################################################
@@ -28,7 +28,7 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 
 @dataclass
-class HTMLRaceResultsExporter(Exporter):
+class HTMLTeamRaceResultsExporter(Exporter):
     template_dir: Path = field(default_factory=lambda: Path(__file__).parent.
                                parent / "html_templates")
     env: Environment = field(init=False)
@@ -37,7 +37,7 @@ class HTMLRaceResultsExporter(Exporter):
         super().__post_init__()  # ensure output_dir exists
         self.env = Environment(loader=FileSystemLoader(self.template_dir))
 
-    def _export_division(
+    def _export_team(
         self,
         series_styler: SeriesStyler,
         filename: str,
@@ -135,11 +135,11 @@ class HTMLRaceResultsExporter(Exporter):
         table_spec = HTML_TABLES[table_key]
         filename = self.build_filename(self.filename_stem,
                                        table_spec.filename_core, ".html")
-        series_views: list[SeriesView] = build_division_series_views(
-            self.series, table_spec)
-        for series_view in series_views:
-            series_styler = series_view.race_results()
-            path = self._export_division(series_styler, filename,
-                                         is_copy_to_excel)
-            logger.info(f'✅ Table written to "{path}".')
+        # series_views: list[SeriesTeamView] = build_division_series_views(
+        #     self.series, table_spec)
+        # for series_view in series_views:
+        logger.warning('FIXME: WIP')
+        series_styler = None  # series_view.race_results()
+        path = self._export_team(series_styler, filename, is_copy_to_excel)
+        logger.info(f'✅ Table written to "{path}".')
         return

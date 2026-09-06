@@ -55,7 +55,7 @@ class HTMLCompetitorMetricsEventExporter(Exporter):
         table_spec = HTML_TABLES[table_key]
         filename = self.build_filename(self.filename_stem,
                                        table_spec.filename_core, ".html")
-        series_view = SeriesView(self.series, None, None, None, table_spec=table_spec) # type: ignore # yapf: disable
+        series_view = SeriesView(self.series, None, None, table_spec=table_spec) # type: ignore # yapf: disable
 
         series_styler: "SeriesStyler" = series_view.competitors_metrics_event(
             table_spec=table_spec)

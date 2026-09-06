@@ -13,7 +13,7 @@ from jinja2 import Environment, FileSystemLoader, Template
 
 from ..specs.html_tables import HTML_TABLES, html_provenance
 from ..styling.series_styler import SeriesStyler
-from ..views.series_view import SeriesView, build_division_series_views
+from ..views.series_view import SeriesDivisionView, build_division_series_views
 from .base import Exporter
 
 # ##############################################################
@@ -135,7 +135,7 @@ class HTMLRaceResultsExporter(Exporter):
         table_spec = HTML_TABLES[table_key]
         filename = self.build_filename(self.filename_stem,
                                        table_spec.filename_core, ".html")
-        series_views: list[SeriesView] = build_division_series_views(
+        series_views: list[SeriesDivisionView] = build_division_series_views(
             self.series, table_spec)
         for series_view in series_views:
             series_styler = series_view.race_results()
