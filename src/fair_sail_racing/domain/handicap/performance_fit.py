@@ -57,7 +57,9 @@ def linear_fit_race_performances(df_races: pd.DataFrame, ) -> pd.DataFrame:
     # That's all we need. An alternative is Col.VALID and not Col.HER which is fewer races but has valid reference.
     df_valid = df_races[df_races[Col.PERFORMANCE_RACE_SCRATCH_LOG].notna(
     )].copy()  # copy() required here!
-    df_valid["_x"] = df_valid.index.get_level_values(Col.RACE_NO)
+    logger.warning('FIXME: INDEX REMOVAL')
+    #df_valid["_x"] = df_valid.index.get_level_values(Col.RACE_NO)
+    df_valid["_x"] = df_valid[Col.RACE_NO]
     df_valid["_y"] = df_valid[Col.PERFORMANCE_RACE_SCRATCH_LOG]
 
     # ==============================================================
@@ -85,16 +87,19 @@ def linear_fit_race_performances(df_races: pd.DataFrame, ) -> pd.DataFrame:
 
     # ==============================================================
 
-    params = df_valid.groupby(level=Col.ID).apply(fit)
+    params = df_valid.groupby(Col.ID).apply(
+        fit,
+        include_groups=False,
+    )
     # Write back to all Col.IDs:
-    id_index = df_races.index.get_level_values(Col.ID)
+    id_index = df_races[Col.ID]
     df_races[Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG] = id_index.map(
         params["slope"])
     df_races[Col.PERFORMANCE_FIT_INITIAL_CAPABILITY_LOG] = id_index.map(
         params["intercept"])
 
     # Compute fitted y:
-    race_no = df_races.index.get_level_values(Col.RACE_NO)
+    race_no = df_races[Col.RACE_NO]
     y_fit = (df_races[Col.PERFORMANCE_FIT_INITIAL_CAPABILITY_LOG] +
              df_races[Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG] * race_no)
 
@@ -104,12 +109,13 @@ def linear_fit_race_performances(df_races: pd.DataFrame, ) -> pd.DataFrame:
 
     # Variance of Linear Fit of Log data:
     df_races[Col.PERFORMANCE_FIT_RESIDUAL_LOG_VARIANCE] = (df_races.groupby(
-        level=Col.ID)[Col.PERFORMANCE_FIT_RESIDUAL_LOG].transform("var"))
+        Col.ID)[Col.PERFORMANCE_FIT_RESIDUAL_LOG].transform("var"))
 
     # Residual Standard Error for Linear Fit of Log data:
-    df_races[Col.PERFORMANCE_FIT_RESIDUAL_LOG_RSE] = (df_races.groupby(
-        level=Col.ID)[Col.PERFORMANCE_FIT_RESIDUAL_LOG].transform(
-            residual_std_error, n_fit_params=2))
+    df_races[Col.PERFORMANCE_FIT_RESIDUAL_LOG_RSE] = (
+        df_races  #
+        .groupby(Col.ID)[Col.PERFORMANCE_FIT_RESIDUAL_LOG]  #
+        .transform(residual_std_error, n_fit_params=2))
 
     # --------------------------------------------------------------
     # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
@@ -167,11 +173,17 @@ def calc_race_competitor_characteristics(df_races: pd.DataFrame, ):
     # ==============================================================
     # Build residual matrix (boats × races)
     # Note: Col.RESIDUAL is after capability is removed so it is a handicap residual.
-    Residuals = df_races[Col.PERFORMANCE_FIT_RESIDUAL_LOG].unstack(Col.RACE_NO)
-
+    logger.warning('FIXME: INDEX REMOVAL')
+    # Residuals = df_races[Col.PERFORMANCE_FIT_RESIDUAL_LOG].unstack(Col.RACE_NO)
+    Residuals = df_races.pivot(
+        index=Col.ID,
+        columns=Col.RACE_NO,
+        values=Col.PERFORMANCE_FIT_RESIDUAL_LOG,
+    )
     # Count valid residuals per boat
-    boat_counts = df_races.groupby(
-        level=Col.ID)[Col.PERFORMANCE_FIT_RESIDUAL_LOG].count()
+    logger.warning('FIXME: INDEX REMOVAL')
+    #boat_counts = df_races.groupby(level=Col.ID)[Col.PERFORMANCE_FIT_RESIDUAL_LOG].count()
+    boat_counts = df_races.groupby(Col.ID)[Col.PERFORMANCE_FIT_RESIDUAL_LOG].count()
     # Minimum number of races to compute risk
     MIN_RACES_FOR_RISK = 2
     valid_boats_mask = boat_counts >= MIN_RACES_FOR_RISK
@@ -219,12 +231,13 @@ def calc_race_competitor_characteristics(df_races: pd.DataFrame, ):
     boat_risk_appetite_absolute = boat_risk_appetite * race_std.mean()
     # --------------------------------------------------------------
     # Map race metrics to df_races by RACE_NO:
-    df_races[Col.PERFORMANCE_FLEET_RACE] = df_races.index.get_level_values(
-        Col.RACE_NO).map(fleet_performance)
-    df_races[Col.RACE_CHAOS] = df_races.index.get_level_values(
-        Col.RACE_NO).map(race_chaos_absolute)
+    logger.warning('FIXME: INDEX REMOVAL')
+    # df_races[Col.PERFORMANCE_FLEET_RACE] = df_races.index.get_level_values(Col.RACE_NO).map(fleet_performance)
+    # df_races[Col.RACE_CHAOS] = df_races.index.get_level_values(Col.RACE_NO).map(race_chaos_absolute)
+    df_races[Col.PERFORMANCE_FLEET_RACE] = df_races[Col.RACE_NO].map(fleet_performance)
+    df_races[Col.RACE_CHAOS] = df_races[Col.RACE_NO].map(race_chaos_absolute)
     # --------------------------------------------------------------
     # Map boat metrics to df_races by boat ID:
-    df_races[Col.RISK_APPETITE] = df_races.index.get_level_values(
-        Col.ID).map(boat_risk_appetite_absolute)
+    # df_races[Col.RISK_APPETITE] = df_races.index.get_level_values(Col.ID).map(boat_risk_appetite_absolute)
+    df_races[Col.RISK_APPETITE] = df_races[Col.ID].map(boat_risk_appetite_absolute)
     return df_races

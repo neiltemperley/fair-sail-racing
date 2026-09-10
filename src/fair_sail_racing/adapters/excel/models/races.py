@@ -547,19 +547,20 @@ class RaceSheet(Sheet):
         # Fix column order...
         NEW_COLS = [Col.RACE_NO, Col.SHEET]
         cols = (NEW_COLS + [c for c in df_validated if c not in NEW_COLS])
-        df_validated = pd.DataFrame(df_validated[cols])
+        logger.warning('FIXME: INDEX REMOVAL .reset_index() added')
+        df_validated = pd.DataFrame(df_validated[cols].reset_index())
+        logger.warning('FIXME: INDEX REMOVAL DONE')
         # Create multi-index:
-        df_validated = (
-            df_validated.reset_index()  # ID becomes a column again
-            .set_index([Col.RACE_NO, Col.ID])  # multi-index
-            .sort_index()  # sort does some kind of tidy.
-        )
+        # df_validated = (
+        #     df_validated.reset_index()  # ID becomes a column again
+        #     .set_index([Col.RACE_NO, Col.ID])  # multi-index
+        #     .sort_index()  # sort does some kind of tidy.
+        # )
         df_validated = order_columns(df_validated, race_cols_order)  # tidy
         # ==============================================================
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0,  "display.max_colwidth", None, "display.precision", 2, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'self.df  \t= \n{self.df}')
-        #     logger.debug(f'self.df.types \t= \n{self.df.dtypes}')
-        assert isinstance(df_validated.index, pd.MultiIndex)
+        logger.debug('df_validated \t= \n%s', df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.debug(f'df_validated.types \t= \n{df_validated.dtypes}')
+
         return df_validated
 
     def validate_race_competitors(self, df_validated: pd.DataFrame):
@@ -582,7 +583,9 @@ class RaceSheet(Sheet):
             self.competitors.df_validated[Col.PARTICIPANT]])
         all_known_ids = set(self.competitors.df_validated.index)
         # present_ids = set(self.df.index)  # assuming ID is the index
-        present_ids = set(df_validated.index.get_level_values(Col.ID))
+        logger.warning('FIXME: INDEX REMOVAL')
+        # present_ids = set(df_validated.index.get_level_values(Col.ID))
+        present_ids = set(df_validated[Col.ID])
         #
         missing_ids = expected_ids - present_ids  # should be counted but missing from race.
         new_unknown_ids = present_ids - all_known_ids  # seen for the first time in this race.  Perhaps an error!
@@ -655,7 +658,10 @@ class RaceSheet(Sheet):
         # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
         # Extra boats or not included boats are in this race.
         if new_unknown_ids:
-            mask_unknown_ids = df_validated.index.get_level_values(Col.ID).isin(new_unknown_ids)
+            logger.warning('FIXME: INDEX REMOVAL')
+            # mask_unknown_ids = df_validated.index.get_level_values(Col.ID).isin(new_unknown_ids)
+            # df_extras = (df_validated.loc[mask_unknown_ids].assign(Issue="Unknown boat in this race sheet!"))
+            mask_unknown_ids = df_validated[Col.ID].isin(new_unknown_ids)
             df_extras = (df_validated.loc[mask_unknown_ids].assign(Issue="Unknown boat in this race sheet!"))
             ERROR_COLS = [Col.SAIL_NO, Col.ISSUE]
             table_str, _ = issue_table(pd.DataFrame(df_extras[ERROR_COLS].sort_values(by=Col.SAIL_NO))) # pyright: ignore
@@ -673,13 +679,18 @@ class RaceSheet(Sheet):
             )
             # --------------------------------------------------------------
             # Create matching entry df_validated:
-            sail_nos = df_validated.loc[mask_unknown_ids, Col.SAIL_NO]
+            logger.warning('FIXME: INDEX REMOVAL')
+            # sail_nos = df_validated.loc[mask_unknown_ids, Col.SAIL_NO]
+            sail_nos = df_validated.loc[mask_unknown_ids, [Col.ID, Col.SAIL_NO]]
+            logger.debug('sail_nos \t= \n%s', sail_nos.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
             # Extract the IDs explicitly
-            ids = sail_nos.index.get_level_values(Col.ID)
+            logger.warning('FIXME: INDEX REMOVAL')
+            # ids = sail_nos.index.get_level_values(Col.ID)
+            ids = sail_nos[Col.ID].to_numpy()
             df_new_competitors = pd.DataFrame(
                 {
                     Col.CLASS: UNKNOWN_CLASS,
-                    Col.SAIL_NO: sail_nos.values.astype(str),
+                    Col.SAIL_NO: sail_nos[Col.SAIL_NO].values.astype(str),
                     Col.BOAT_NAME: "[Unknown CHECK YOUR DATA!]",
                     Col.HELM: "[Unknown CHECK YOUR DATA!]",
                     Col.CREW: "[Unknown CHECK YOUR DATA!]",
@@ -700,7 +711,8 @@ class RaceSheet(Sheet):
         # ==============================================================
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'missing_ids \t= \n{missing_ids}')
-        assert isinstance(df_validated.index, pd.MultiIndex), "Must be MultiIndex!"
+        logger.warning('FIXME: INDEX REMOVAL')
+        assert not isinstance(df_validated.index, pd.MultiIndex), "Must be MultiIndex!"
         return df_validated
 
     def process(self) -> pd.DataFrame:
@@ -711,10 +723,15 @@ class RaceSheet(Sheet):
             """
         df = self.df_validated.copy()
         # Note: With .map() unmatched get pd.NA:
-        df[Col.REGISTERED] = (df.index.get_level_values(Col.ID).map(self.competitors.df_validated[Col.REGISTERED]))
+        logger.warning('FIXME: INDEX REMOVAL')
+        # df[Col.REGISTERED] = (df.index.get_level_values(Col.ID).map(self.competitors.df_validated[Col.REGISTERED]))
+        logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        df[Col.REGISTERED] = (df[Col.ID].map(self.competitors.df_validated[Col.REGISTERED]))
         # Map class and yardsticks:
-        df[Col.CLASS] = (df.index.get_level_values(Col.ID).map(self.competitors.df_validated[Col.CLASS]))
-        df[Col.YARDSTICK] = (df.index.get_level_values(Col.ID).map(self.competitors.df_validated[Col.YARDSTICK]))
+        #df[Col.CLASS] = (df.index.get_level_values(Col.ID).map(self.competitors.df_validated[Col.CLASS]))
+        df[Col.CLASS] = (df[Col.ID].map(self.competitors.df_validated[Col.CLASS]))
+        #df[Col.YARDSTICK] = (df.index.get_level_values(Col.ID).map(self.competitors.df_validated[Col.YARDSTICK]))
+        df[Col.YARDSTICK] = (df[Col.ID].map(self.competitors.df_validated[Col.YARDSTICK]))
         df[Col.TIME_YARDSTICK_SCRATCH] = df[Col.TIME_ELAPSED_RAW] * YARDSTICK_REFERENCE / df[Col.YARDSTICK]
 
         # --------------------------------------------------------------

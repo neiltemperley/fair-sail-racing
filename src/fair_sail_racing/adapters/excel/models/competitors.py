@@ -130,9 +130,12 @@ class CompetitorsSheet(Sheet):
 
         df_competitors = series.competitors.df_validated.copy()
 
-        last_race_no = series.race_results.handicap.df_for_analysis.df_races.index.get_level_values(
-            Col.RACE_NO).max()
+        logger.warning('FIXME: INDEX REMOVAL')
+        #last_race_no = series.race_results.handicap.df_for_analysis.df_races.index.get_level_values(Col.RACE_NO).max()
+        last_race_no = series.race_results.handicap.df_for_analysis.df_races[
+            Col.RACE_NO].max()
 
+        logger.warning('FIXME: INDEX REMOVAL CHECK .xs() #############')
         post_race_handicaps = (series.race_results.handicap.df_for_analysis.xs(
             last_race_no, level=Col.RACE_NO)[col_post_race_handicap])
 

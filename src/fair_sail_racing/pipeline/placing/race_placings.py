@@ -101,8 +101,7 @@ class RacePlacings:
         :param df_handicap_placing: No Placing data.  Ready for placing calcs.
         :returns: DataFrame with Col.TIME_YARDSTICK_HANDICAP valid for handicapping calcs, e.g. times with DSQ are now NA values.
         """
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_scratch_scoring \t= \n{df_scratch_scoring}') # yapf: disable
+        # logger.debug('df_scratch_scoring \t= \n%s', df_scratch_scoring.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         df_handicap_base = df_handicap_base.copy()
 
@@ -112,9 +111,10 @@ class RacePlacings:
             &  #
             (df_scratch_scoring[Col.DIVISION] == Col.DIVISION_VALUE_ALL))
         df_scratch_scoring = df_scratch_scoring.loc[mask_all].copy()
+
+        logger.warning('FIXME: INDEX REMOVAL')
         # Multi-index compatible with df_handicap_base:
-        df_scratch_scoring = df_scratch_scoring.set_index(
-            [Col.RACE_NO, Col.ID])
+        # df_scratch_scoring = df_scratch_scoring.set_index([Col.RACE_NO, Col.ID])
         # --------------------------------------------------------------
 
         penalty_col = Col.SCORING_PENALTY_OR_REDRESS
@@ -173,6 +173,8 @@ class RacePlacings:
         df_scratch_scoring.loc[
             mask, Col.TIME_YARDSTICK_HANDICAP_REDRESS] = time_yardstick_corrected
 
+        logger.debug('df_handicap_base \t= \n%s', df_handicap_base.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.debug('df_scratch_scoring \t= \n%s', df_scratch_scoring.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         df_handicap_base = df_handicap_base.join(
             df_scratch_scoring[Col.TIME_YARDSTICK_HANDICAP_REDRESS], how="left")
 
@@ -297,7 +299,7 @@ class RacePlacings:
         # --------------------------------------------------------------
         # --- Flag NA issues ---
         # mask_na = df_races[Col.VALID].isna()
-        # for race_no, df_na in df_races.loc[mask_na].groupby(level=Col.RACE_NO):
+        # for race_no, df_na in df_races.loc[mask_na].groupby(Col.RACE_NO):
         #     with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #         logger.warning(f"Found NAs in \"{Col.VALID}\" for race {race_no}:\n{df_na}")
 

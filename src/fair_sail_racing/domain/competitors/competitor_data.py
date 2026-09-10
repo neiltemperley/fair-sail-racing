@@ -81,9 +81,10 @@ class CompetitorData:
             df_teams: pd.DataFrame = None  # type: ignore
         else:
             # Index is Col.IDS_TEAM:
+            logger.warning('FIXME: INDEX REMOVAL')
             df_teams = (
                 df_competitors.dropna(subset=[Col.TEAM])  #
-                .reset_index().groupby(Col.TEAM)[Col.ID]  #
+                .reset_index(names=Col.ID).groupby(Col.TEAM)[Col.ID]  #
                 .agg(list)  #
                 .to_frame(Col.IDS_TEAM))
             make_team_columns({
@@ -174,12 +175,17 @@ class CompetitorData:
         :returns: single index, all races with division data ready for placing calcs.
         """
         # Reset index to make RACE_NO and ID columns
-        df_races_reset = df_races.reset_index()
+        df_races_reset = df_races # .reset_index()
+        logger.debug('df_races_reset \t= \n%s', df_races_reset.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # Join team and division columns from competitors
-        df_races_joined = df_races_reset.join(
+        df_races_joined = (
+            df_races_reset.set_index(Col.ID)
+            .join(
             self.df[[Col.TEAM] + self.division_columns],
             on=Col.ID,
+            )
+            .reset_index()
         )
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_races_joined \t= \n{df_races_joined}') # yapf: disable
