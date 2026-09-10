@@ -275,7 +275,7 @@ class SeriesView:
         return df, col_spec_map
 
 
-    def _get_race_result_column(self, request: ColumnRequest, df: pd.DataFrame,
+    def _find_race_result_column(self, request: ColumnRequest, df: pd.DataFrame,
                                 fleet: FleetType):
         """Get the column matching request by searching the pipeline of DataFrames.
         The results dataframes contain mostly result data but not all inputs.
@@ -561,7 +561,7 @@ class SeriesView:
 
         df_races: pd.DataFrame = self.series.race_results.scratch.df_for_analysis
         # Get any missing columns:
-        df_races = pd.concat([self._get_race_result_column(cr, df_races, table_spec.fleet)
+        df_races = pd.concat([self._find_race_result_column(cr, df_races, table_spec.fleet)
                               for cr in race_col_requests.values()], axis=1) # type: ignore
 
         df: pd.DataFrame = pd.merge(df_registered,
@@ -772,10 +772,10 @@ class SeriesDivisionView(SeriesView):
         all_col_requests = ColumnRequest.requests(table_spec.all_mixed_cols)
 
         # --------------------------------------------------------------
-        # Rebuild df_races from df_races development stages to match column requests.
-
+        # Extend df_races from df_races development stages to match all column requests.
         df_races = df_races.set_index([Col.RACE_NO, Col.ID])
-        df_races = pd.concat([self._get_race_result_column(cr, df_races, table_spec.fleet) for cr in race_col_requests.values()], axis=1) # type: ignore
+        df_races = pd.concat([self._find_race_result_column(cr, df_races, table_spec.fleet) for cr in race_col_requests.values()], axis=1) # type: ignore
+
 
         scoring_codes = set()   # ensures unique contents.
         if Col.SCORING_CODE in self.df_races_scored.columns:
@@ -1124,23 +1124,29 @@ class SeriesTeamView(SeriesView):
         # logger.debug(f'table_spec.race_cols \t= \n{table_spec.race_cols}') # yapf: disable
 
         # --------------------------------------------------------------
-        # Rebuild df_races from df_races development stages to match column requests.
+        # Extend df_races from df_races development stages to match all column requests.
+        # logger.debug(f'race_col_requests.values() \t= \n{race_col_requests.values()}') # yapf: disable
+        # logger.debug('BEFORE df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
-        df_races = df_races.set_index([Col.RACE_NO, Col.TEAM])
-        df_races = pd.concat([self._get_race_result_column(cr, df_races, table_spec.fleet) for cr in race_col_requests.values()], axis=1) # type: ignore
+        # df_races = df_races.set_index([Col.RACE_NO, Col.ID])
+        # df_races = pd.concat([self._find_race_result_column(cr, df_races, table_spec.fleet) for cr in race_col_requests.values()], axis=1) # type: ignore
+        # logger.debug('AFTER: df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.warning('FIXME: Remove breakpoint()!')
+        # breakpoint()  #### FIXME BREAKPOINT #### yapf: disable
 
-        # scoring_codes = set()   # ensures unique contents.
-        # if Col.SCORING_CODE in self.df_races_scored.columns:
-        #     scoring_codes = set(self.df_races_scored[Col.SCORING_CODE].dropna().unique())
-        # if (table_spec.fleet is FleetType.HANDICAP
-        #     and bool(self.df_races_scored[Col.NOMINAL_HER].any())):
-        #     scoring_codes.add(Code.HANDICAP_ESTABLISHMENT_RACE)
-        # if  bool(self.df_races_scored[Col.REGISTERED].eq(False).any()):
-        #     scoring_codes.add(Code.DID_NOT_REGISTER)
-        # if scoring_codes:
-        #     table_spec.table_notes.add_score_code_help(sorted(scoring_codes), line_limit=0,)
+        # if request.col in self.series.race_results.scratch.df_base.columns:
 
+
+        # --------------------------------------------------------------
+        # Add Col.RACE_NAME:
+        s_race_name = (
+            self.series.race_results.scratch.df_base.reindex()
+            .drop_duplicates(Col.RACE_NO)
+            .set_index(Col.RACE_NO)[Col.RACE_NAME]
+        )
+        df_races[Col.RACE_NAME] = (df_races[Col.RACE_NO].map(s_race_name)) # type: ignore
         df_races = df_races.reset_index()
+        logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # --------------------------------------------------------------
         # Transform but don't rename

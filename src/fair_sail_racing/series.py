@@ -12,10 +12,9 @@ from fair_sail_racing.adapters.excel import (
     RaceSheets, ScratchSettingsSheet, YardsticksSheet)
 from fair_sail_racing.annotations import NoteType
 from fair_sail_racing.domain import (CompetitorData, HandicapModel,
-                                     ProgressiveEMAHandicap, RaceResults)
-from fair_sail_racing.domain.races.race_results import RacesData
-from fair_sail_racing.pipeline import (EventAnalysis, RacePlacings,
-                                       SeriesDivisionResults,
+                                     ProgressiveEMAHandicap)
+from fair_sail_racing.pipeline import (EventAnalysis, RacePlacings, RacesData,
+                                       RaceResults, SeriesDivisionResults,
                                        SeriesDivisionScorer, SeriesTeamResults,
                                        SeriesTeamScorer)
 from fair_sail_racing.runcontext import RunContext
@@ -188,6 +187,8 @@ class Series:
             RacePlacings.compute_race_placings_and_rank(
                 self._race_results.scratch.df_for_placing,
                 fleet=FleetType.SCRATCH))
+
+        # logger.debug(f'self._race_results.scratch \t= \n{self._race_results.scratch}') # yapf: disable
 
         # ==============================================================
         #  Calculate handicap data:
