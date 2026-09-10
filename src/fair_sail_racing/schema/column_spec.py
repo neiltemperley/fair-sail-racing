@@ -17,7 +17,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -64,7 +64,7 @@ TRANSFORMS: dict[TransformKey, Callable] = {
 class ColumnRequest:
     """Request a column name with possible transformation required.
     e.g. Converting from Log to %
-    This is intended to optional conver Log data to something more user-friendly.
+    This is intended to optionally convert Log data to something more user-friendly.
     See also COLUMN_TRANSFORM_SPECS
     """
     col: Col
@@ -77,6 +77,7 @@ class ColumnRequest:
         df: pd.DataFrame | None = None,
     ) -> dict[Col, Self]:
         """Convert a mixed list of Col and ColumnRequest into ColumnRequests
+        Can also check that the columns exist in DataFrame
         :param mixed_cols: a mix of types.
         :param df: if not None we only keep requests that match df.columns 
         :returns: an ordered dict that enables lookup by col
@@ -152,6 +153,8 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.POINTS_RACE_HANDICAP_TEAM:      ColumnSpec(Grp.RACE, "Hcp Team Points",    kind="float",  fmt="{:.1f}", css_class="highlight"),
     Col.POINTS_RACE_SCRATCH_TEAM:       ColumnSpec(Grp.RACE, "Team Points",        kind="float",  fmt="{:.1f}", css_class="highlight"),
     Col.RANK_RACE_HANDICAP:             ColumnSpec(Grp.RACE, "Hcp Rank",           kind="int",    fmt="{}", is_visible=True),
+    Col.RANK_RACE_HANDICAP_TEAM:        ColumnSpec(Grp.RACE, "Hcp Rank",           kind="int",    fmt="{}", is_visible=True),
+    Col.RANK_RACE_SCRATCH_TEAM:         ColumnSpec(Grp.RACE, "Race Rank",          kind="int",    fmt="{}", is_visible=True),
     Col.RANK_RACE_SCRATCH:              ColumnSpec(Grp.RACE, "Race Rank",          kind="int",    fmt="{}", is_visible=True),
     Col.RACE_NAME:                      ColumnSpec(Grp.RACE, Col.RACE_NAME,        kind="string", fmt="{}", is_visible=False), # it appears in header instead.
     Col.SCORING_CODE:                   ColumnSpec(Grp.RACE, Col.SCORING_CODE,     kind="string", fmt="{}"),
@@ -161,23 +164,33 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.TIME_PLACING_HANDICAP:          ColumnSpec(Grp.RACE, "Hcp Corrected Elapsed [s]",       kind="float", fmt="{:.1f}"),
     Col.TIME_YARDSTICK_SCRATCH:         ColumnSpec(Grp.RACE, "Yardstick Corrected Elapsed [s]", kind="float", fmt="{:.1f}"),
    # --------------------------------------------------------------
-    Col.SAIL_NO:                        ColumnSpec(Grp.COMPETITOR, Col.SAIL_NO,     kind="string"),
+
     Col.BOAT_NAME:                      ColumnSpec(Grp.COMPETITOR, Col.BOAT_NAME,   kind="string", css_class="left-align"),
-    Col.HELM:                           ColumnSpec(Grp.COMPETITOR, Col.HELM,        kind="string", css_class="left-align"),
-    Col.CREW:                           ColumnSpec(Grp.COMPETITOR, Col.CREW,        kind="string", css_class="left-align"),
+    Col.BOAT_NAMES_TEAM:                ColumnSpec(Grp.TEAM,       "Boat Names",    kind="string", css_class="left-align"),
     Col.CLUB:                           ColumnSpec(Grp.COMPETITOR, Col.CLUB,        kind="string", css_class="left-align"),
-    Col.HANDICAP_PRE_SERIES:            ColumnSpec(Grp.COMPETITOR, "Pre-Series Hcp", kind="float", fmt="{:.3f}", css_class="highlight_low"),
+    Col.CLUBS_TEAM:                     ColumnSpec(Grp.TEAM,       "Clubs",         kind="string", css_class="left-align"),
+    Col.CREW:                           ColumnSpec(Grp.COMPETITOR, Col.CREW,        kind="string", css_class="left-align"),
+    Col.CREWS_TEAM:                     ColumnSpec(Grp.TEAM,       Col.CREWS_TEAM,  kind="string", css_class="left-align"),
+    Col.HELM:                           ColumnSpec(Grp.COMPETITOR, Col.HELM,        kind="string", css_class="left-align"),
+    Col.HELMS_TEAM:                     ColumnSpec(Grp.TEAM,       Col.HELMS_TEAM,  kind="string", css_class="left-align"),
+    Col.SAIL_NO:                        ColumnSpec(Grp.COMPETITOR, Col.SAIL_NO,     kind="string"),
+    Col.SAIL_NOS_TEAM:                  ColumnSpec(Grp.TEAM,       "Sail Numbers", kind="string", css_class="left-align"), # Note: the raw data is list[str] not a single string.   Col.HANDICAP_PRE_SERIES:            ColumnSpec(Grp.COMPETITOR, "Pre-Series Hcp",             kind="float",  fmt="{:.3f}", css_class="highlight_low"),
     Col.HANDICAP_CONFIDENCE_PRE_SERIES: ColumnSpec(Grp.COMPETITOR, "Pre-Series Hcp Confidence",  kind="string", fmt="{}"),
     Col.CLASS:                          ColumnSpec(Grp.COMPETITOR, Col.CLASS,      kind="string", fmt="{}"),
-    Col.YARDSTICK:                      ColumnSpec(Grp.COMPETITOR, Col.YARDSTICK,  kind="float",    fmt="{:.0f}"),
+    Col.YARDSTICK:                      ColumnSpec(Grp.COMPETITOR, Col.YARDSTICK,  kind="float",  fmt="{:.0f}"),
+    Col.TEAM:                           ColumnSpec(Grp.TEAM,       Col.TEAM,       kind="string", css_class="left-align"),
     # --------------------------------------------------------------
     Col.SIGN_ON:                        ColumnSpec(Grp.SIGNATURE, Col.SIGN_ON,      kind="string", css_class="sign-on-off"),
     Col.SIGN_OFF:                       ColumnSpec(Grp.SIGNATURE, Col.SIGN_OFF,     kind="string", css_class="sign-on-off"),
     # --------------------------------------------------------------
     Col.POINTS_SERIES_SCRATCH_NET:  ColumnSpec(Grp.SERIES, "Points",               kind="float", fmt="{:.1f}", css_class="highlight"),
     Col.POINTS_SERIES_HANDICAP_NET: ColumnSpec(Grp.SERIES, "Hcp Points",           kind="float", fmt="{:.1f}", css_class="highlight"), # FIXME
+    Col.POINTS_SERIES_SCRATCH_TEAM_NET:  ColumnSpec(Grp.SERIES, "Points",          kind="float", fmt="{:.1f}", css_class="highlight"),
+    Col.POINTS_SERIES_HANDICAP_TEAM_NET: ColumnSpec(Grp.SERIES, "Hcp Points",      kind="float", fmt="{:.1f}", css_class="highlight"), # FIXME
     Col.RANK_SERIES_SCRATCH:        ColumnSpec(Grp.SERIES, "Rank",                 kind="int",   fmt="{}", css_class="highlight"),
     Col.RANK_SERIES_HANDICAP:       ColumnSpec(Grp.SERIES, "Hcp Rank",             kind="int",   fmt="{}", css_class="highlight"),
+    Col.RANK_SERIES_SCRATCH_TEAM:  ColumnSpec(Grp.SERIES, "Rank",                  kind="int",   fmt="{}", css_class="highlight"),
+    Col.RANK_SERIES_HANDICAP_TEAM: ColumnSpec(Grp.SERIES, "Hcp Rank",              kind="int",   fmt="{}", css_class="highlight"),
     Col.RACE_CHAOS:                 ColumnSpec(Grp.SERIES, Col.RACE_CHAOS,             kind="float", fmt="{:.3f}", css_class="highlight_low"),
     Col.PERFORMANCE_FLEET_RACE:     ColumnSpec(Grp.SERIES, Col.PERFORMANCE_FLEET_RACE, kind="float", fmt="{:.2f}", css_class="highlight_low"),
     Col.HANDICAP_POST_SERIES:       ColumnSpec(Grp.SERIES, "Post-Series Hcp",      kind="float",  fmt="{:.3f}", css_class="highlight_low"),
@@ -263,33 +276,68 @@ def resolve_column_spec(
     
     This looks up COLUMN_SPECS or COLUMN_TRANSFORM_SPECS as required
     and is the preferred way to access these two dictionaries.
+
+    It reports errors if lookups fail.
     
     :param col: Canonical column name.
     :param col_requests: Requested display columns for the table.
     :returns: tuple[display_name, column_spec, transform_function,]
         transform_function is None if no transform is required.
     """
-    col_spec: ColumnSpec | None = None
+    column_spec: ColumnSpec | None = None
     fn_transform: Callable | None = None
 
     req = col_requests.get(col) if col_requests else None
+    spec_col = req.col if req is not None else col
+    fn_transform = None
 
     if req is not None:
-        transform_specs = COLUMN_TRANSFORM_SPECS.get(req.col)
+        transform_specs = COLUMN_TRANSFORM_SPECS.get(spec_col)
         if transform_specs is not None:
-            col_spec = transform_specs.get(req.transform_key)
+            column_spec = transform_specs.get(req.transform_key)
             if req.transform_key != "identity":
                 fn_transform = TRANSFORMS.get(req.transform_key)
-        if col_spec is None:
-            col_spec = COLUMN_SPECS.get(req.col)
-    else:
-        col_spec = COLUMN_SPECS.get(col)
-    display_name = (col_spec.display_name if col_spec is not None else col)
+        else:
+            logger.debug(
+                f"Note: transform_specs is None for column \"{spec_col!r}\".")
+
+    if req is None or column_spec is None:
+        column_spec = COLUMN_SPECS.get(spec_col)
+    if column_spec is None:
+        raise ValueError(
+            f"Missing COLUMN_SPECS column specification for column \"{spec_col!r}\"."
+        )
+
+    # req = col_requests.get(col) if col_requests else None
+
+    # if req is not None:
+    #     transform_specs = COLUMN_TRANSFORM_SPECS.get(req.col)
+    #     if transform_specs is not None:
+    #         column_spec = transform_specs.get(req.transform_key)
+    #         if req.transform_key != "identity":
+    #             fn_transform = TRANSFORMS.get(req.transform_key)
+    #     else:
+    #         logger.debug(f'Note: transform_specs is None for column {req.col}') # yapf: disable
+    #     if column_spec is None:
+    #         column_spec = COLUMN_SPECS.get(req.col)
+    #         if column_spec is None:
+    #             raise ValueError(
+    #                 f"Missing COLUMN_SPECS column specification for column {col!r}."
+    #             )
+    # else:
+    #     column_spec = COLUMN_SPECS.get(col)
+    #     if column_spec is None:
+    #         raise ValueError(
+    #             f"Missing COLUMN_SPECS column specification for column {col!r}."
+    #         )
+
+    display_name = (column_spec.display_name
+                    if column_spec is not None else col)
 
     # logger.debug(f'display_name \t= "{display_name}"')
     # logger.debug(f'col_spec \t= \n{pformat(col_spec)}') # yapf: disable
     # logger.debug(f'fn_transform \t= {fn_transform}') # yapf: disable
-    return display_name, col_spec, fn_transform
+    return display_name, column_spec, fn_transform
 
 
 def resolve_semantic_col(col: SemanticCol | Col,

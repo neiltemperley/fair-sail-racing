@@ -71,6 +71,38 @@ python -m fair_sail_racing.cli --help
 
 ```
 
+# Code Structure
+* Updated: 2026-09-09 12:41
+``` bash
+tree -d -L 5 -I '__pycache__|.git'
+```
+```text
+.
+└── fair_sail_racing
+    ├── adapters             # Interface to human input/output.
+    │   ├── excel
+    │   │   ├── models       # Sheet specific code.
+    │   │   ├── specs        # Sheet and Column specifications.
+    │   │   ├── validation   # Validation of Column data from input Excel file.
+    │   │   └── writers      # Writing excel files for diagnostics and input to other programs.
+    │   └── presentation     # User-friendly nice output.
+    │       ├── exporters
+    │       ├── html_templates # Templates used by export code.
+    │       ├── specs          # Specitications of output tables.
+    │       ├── styling        # Styling of data columns/cells.
+    │       └── views          # Create pandas views that become display tables.
+    ├── domain                 # Keys areas requiring special attention.
+    │   ├── competitors
+    │   ├── handicap
+    │   └── races
+    ├── pipeline         # The pipleline of sequential processing.
+    │   ├── analysis     # Competitor and Fleet analytics.
+    │   ├── placing      # Race placings.
+    │   ├── scoring      # Series scoring and tie breaks.
+    │   └── scratch
+    └── schema            # Column names used in Excel and pandas.
+```
+
 
 ### General ###
 * Makes extensive use of pandas dataframes.

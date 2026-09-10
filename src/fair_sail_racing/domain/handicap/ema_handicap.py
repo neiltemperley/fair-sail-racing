@@ -146,7 +146,7 @@ class ProgressiveEMAHandicap(HandicapModel):
             # df_boat is all races for one boat
             # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
             #     logger.debug(f'df_boat \t= \n{df_boat}') # yapf: disable
-            #     logger.debug(f'self.df_competitors \t= \n{self.df_competitors}') # yapf: disable
+            #     logger.debug(f'self.competitor_data.df \t= \n{self.competitor_data.df}') # yapf: disable
 
             boat_id = df_boat.name  # this is the ID when using groupby(level=Col.ID)
             sail_no = self.df_competitors.loc[boat_id, Col.SAIL_NO]

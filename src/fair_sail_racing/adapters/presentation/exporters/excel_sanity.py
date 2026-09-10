@@ -186,13 +186,12 @@ class ExcelSanityExporter(Exporter):
         #
         # Note: We do a lot of column specific formating here!
         with pd.ExcelWriter(path, engine="openpyxl") as writer:
-            if hasattr(self.series, "df_competitors"):
-                df_competitors = self.series.df_competitors.copy()
-                df_competitors = df_competitors.fillna("")
-                df_competitors.reset_index().to_excel(writer,
-                                                      sheet_name=COMPETITORS,
-                                                      index=False)
-
+            # if hasattr(self.series.competitor_data, "df"):
+            df_competitors = self.series.competitor_data.df.copy()
+            df_competitors = df_competitors.fillna("")
+            df_competitors.reset_index().to_excel(writer,
+                                                  sheet_name=COMPETITORS,
+                                                  index=False)
             # .reset_index() puts indexes as columns for viewing:
             df_races_basic.reset_index().to_excel(writer,
                                                       sheet_name=RACES_SCRATCH,

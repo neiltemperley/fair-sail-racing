@@ -59,7 +59,7 @@ class Series:
         self.race_series_workbook = Path(race_series_workbook)
         self.run_context = run_context
         # --------------------------------------------------------------
-        self.df_competitors: pd.DataFrame
+        # self.df_competitors: pd.DataFrame
         # Cache with placings and scoring columns for all divs:
         self._df_races_scoring: pd.DataFrame | None = None  # race placings
         # --------------------------------------------------------------
@@ -78,7 +78,9 @@ class Series:
         self.races_raw = RaceSheets.from_workbook(wb, self.competitors)
         # --------------------------------------------------------------
         # Must come after races are read because races can add competitors:
-        self.df_competitors = self.competitors.df_validated
+        # self.df_competitors = self.competitors.df_validated
+        self.competitor_data = CompetitorData.from_dataframe(
+            self.competitors.df_validated)
 
         # Initialise RaceResults pipeline:
         self._race_results = RaceResults.from_scratch_df_base(
@@ -149,7 +151,7 @@ class Series:
         df_races_handicapping = handicap_model.assign_blend_factors(
             df_races_handicapping, n_her_required)
         df_races_analysis = (handicap_model.calc_handicap_data(
-            self.df_competitors, df_races_handicapping))
+            self.competitor_data.df, df_races_handicapping))
 
         return df_races_analysis  # analysis ready
 
@@ -168,8 +170,8 @@ class Series:
         # --------------------------------------------------------------
         # ==============================================================
         # Scratch calc from validated to scoring ready.
-        competitor_data = CompetitorData.from_dataframe(
-            self.competitors.df_validated)
+        # self.competitor_data = CompetitorData.from_dataframe(
+        #     self.competitors.df_validated)
 
         self._race_results.scratch.set_for_analysis(  #
             self._raw_to_analysis(self._race_results.scratch.df_base,
@@ -177,12 +179,11 @@ class Series:
             fleet=FleetType.SCRATCH)
 
         self._race_results.scratch.set_for_placing(
-            competitor_data.races_placing_with_divisions(
+            self.competitor_data.races_placing_with_divisions(
                 self._race_results.scratch.df_for_analysis,
                 fleet=FleetType.SCRATCH))
 
         # Scratch race scoring:
-        #if self._race_results.scratch.df_scoring is None:
         self._race_results.scratch.set_for_scoring(
             RacePlacings.compute_race_placings_and_rank(
                 self._race_results.scratch.df_for_placing,
@@ -205,12 +206,13 @@ class Series:
         self._race_results.handicap.set_for_analysis(
             self._calc_races_with_handicap(
                 ProgressiveEMAHandicap(
-                    self.df_competitors, self.handicap_settings.df_validated[
+                    self.competitor_data.df,
+                    self.handicap_settings.df_validated[
                         Col.HANDICAP_BLENDING_BALANCE].iloc[0])),
             fleet=FleetType.HANDICAP)
 
         self._race_results.handicap.set_for_placing(
-            competitor_data.races_placing_with_divisions(
+            self.competitor_data.races_placing_with_divisions(
                 self._race_results.handicap.df_for_analysis,
                 fleet=FleetType.HANDICAP))
 
@@ -277,12 +279,12 @@ class Series:
         # Note: Reference to self.race_results triggers the placing calc.
         ss_scratch = ss.compute_series_scores(
             self,
-            self.race_results.scratch.df_for_scoring,
+            self.race_results.scratch.df_for_team_scoring,
             fleet=FleetType.SCRATCH)
 
         ss_handicap = ss.compute_series_scores(
             self,
-            self.race_results.handicap.df_for_scoring,
+            self.race_results.handicap.df_for_team_scoring,
             fleet=FleetType.HANDICAP)
 
         # logger.debug(f'TEAM: ss_scratch \t= \n{ss_scratch}') # yapf: disable

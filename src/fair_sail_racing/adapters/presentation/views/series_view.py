@@ -89,37 +89,46 @@ class SeriesView:
         col_requests: dict[Col, ColumnRequest],
     ) -> pd.DataFrame:
         """Convert a MultiIndex DataFrame of one column level to three column levels.
+        Only a subset matching col_requests is converted.
         e.g. (FIELD) to (Lvl.GROUP, Lvl.RACE = np.nan, Lvl.FIELD)
         This keeps the canonical names.  Renaming is done elsewhere!
 
         :param df: single header level (FIELD)
         :param col_requests: Dict of requested columns
-        :returns: df: 3 header level (Lvl.GROUP, Lvl.RACE, Lvl.FIELD)
+        :returns: df_subset of columns matching col_requests converted to: 3 header level (Lvl.GROUP, Lvl.RACE, Lvl.FIELD)
         """
         df = df.copy()
         cols_in_df = [c for c in col_requests.keys() if c in df.columns]
-        df = df.loc[:, cols_in_df]
+        df_subset = df.loc[:, cols_in_df]
+
+        if df_subset.empty:
+            logger.error(f'No columns found!') # yapf: disable
+            logger.error(f'col_requests \t= \n{col_requests}') # yapf: disable
+            logger.error('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         new_cols = []
-        for col in df.columns:
+        for col in df_subset.columns:
             _, col_spec, _ = resolve_column_spec(col,
                                                  col_requests=col_requests)
             if col_spec is not None:
                 new_col = (col_spec.group, np.nan, col)
                 new_cols.append(new_col)
             else:
-                logger.error('No column specification found!')
-        df.columns = pd.MultiIndex.from_tuples(
+                logger.error(
+                    f'No column specification matching "{col}" found!')
+
+        df_subset.columns = pd.MultiIndex.from_tuples(
             new_cols,
             names=[Lvl.GROUP, Lvl.RACE, Lvl.FIELD],
         )
-        return df
+        return df_subset
 
     def _reorder_and_rename_columns(
         self,
         df: pd.DataFrame,
         race_col_requests: dict[Col, ColumnRequest],
         table_spec: HtmlTableSpec,
+        is_team: bool = False,
     ) -> tuple[pd.DataFrame, dict[str | tuple[Grp, ...], dict[str,
                                                               ColumnSpec]]]:
         """Reorder, reshape and rename display DataFrame columns according to table_spec.
@@ -137,7 +146,7 @@ class SeriesView:
         # ==============================================================
         # Build a map of old to new:
 
-        # --------------------------------------------------------------
+        # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
         def get_canonical_col_specs(mixed_cols: list[Col | ColumnRequest],
                                     group: Grp) -> dict:
             """Helper function.
@@ -152,13 +161,13 @@ class SeriesView:
                     "col_spec": spec,                   # spec for formatting
                 }
             return all_cols
+        # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
-        # --------------------------------------------------------------
-
+        competitor_grp = Grp.TEAM if is_team else Grp.COMPETITOR
         lhs_block_cols = get_canonical_col_specs(
             table_spec.series_cols_lhs or [], Grp.SERIES)
         competitor_block_cols = get_canonical_col_specs(
-            table_spec.competitor_cols or [], Grp.COMPETITOR)
+            table_spec.competitor_cols or [], competitor_grp)
         rhs_block_cols = get_canonical_col_specs(
             table_spec.series_cols_rhs or [], Grp.SERIES)
 
@@ -232,8 +241,10 @@ class SeriesView:
         extra = df_set - new_set
         if missing:
             logger.error(f'missing from df \t= \n{pformat(missing, width=140, sort_dicts=False)}') # yapf: disable
+            logger.error('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         if extra:
             logger.error(f'extra in df \t= \n{pformat(extra, width=140, sort_dicts=False)}') # yapf: disable
+            logger.error('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         assert not missing, f"Missing columns: {missing}!"
         assert not extra, f"Extra columns: {extra}!"
         #
@@ -314,7 +325,7 @@ class SeriesView:
         :returns: Rows = IDs, Columns = Metrics, Values. Ready for styling by column.
         """
         # --------------------------------------------------------------
-        df_competitors = self.series.df_competitors.copy()
+        df_competitors = self.series.competitor_data.df.copy()
         df_competitor_metrics = self.series.division_results.analysis.df_competitor_metrics_event.copy()
 
         all_col_requests = ColumnRequest.requests(table_spec.all_mixed_cols)
@@ -333,7 +344,7 @@ class SeriesView:
             else:
                 continue
 
-            display_name, col_spec, fn_transform = resolve_column_spec(
+            display_name, column_spec, fn_transform = resolve_column_spec(
                 col, col_requests=all_col_requests)
             series_vals = source[col]
             if fn_transform:
@@ -345,7 +356,7 @@ class SeriesView:
             out[col_key] = series_vals
 
             # Data for the styler:
-            col_meta[col_key] = col_spec
+            col_meta[col_key] = column_spec
 
         # --------------------------------------------------------------
         df_display = pd.DataFrame(out)
@@ -493,7 +504,7 @@ class SeriesView:
         :returns: 
 
         """
-        df_competitors = series.df_competitors.copy()
+        df_competitors = series.competitor_data.df.copy()
         df_registered = df_competitors.loc[df_competitors[Col.REGISTERED]].copy()
         all_col_requests: dict = ColumnRequest.requests(table_spec.all_mixed_cols, df_registered)
         all_col_requests[Col.SIGN_ON] = ColumnRequest(Col.SIGN_ON)
@@ -543,7 +554,7 @@ class SeriesView:
         :returns: 
 
         """
-        df_competitors = series.df_competitors.copy()
+        df_competitors = series.competitor_data.df.copy()
         df_registered = df_competitors.loc[df_competitors[Col.REGISTERED]]
         # all_col_requests: dict = ColumnRequest.requests(table_spec.all_mixed_cols)
         race_col_requests: dict = ColumnRequest.requests(table_spec.race_cols) # type: ignore
@@ -600,11 +611,7 @@ class SeriesDivisionView(SeriesView):
     names and formatting and styling information.  This map simplifys the styling step
     that follows these.
     Note: Styling cannot rename or reshape DataFrames... so all that is done here."""
-    # series: Series
-    # df_races_scored: pd.DataFrame
-    # df_scores: pd.DataFrame
     division_info: DivisionInfo
-    # table_spec: HtmlTableSpec
 
     def _add_compact_points_column(self, df_races_annotated: pd.DataFrame,
                                   fleet: FleetType) -> pd.DataFrame:
@@ -748,7 +755,7 @@ class SeriesDivisionView(SeriesView):
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
 
-        df_competitors = self.series.df_competitors.copy()
+        df_competitors = self.series.competitor_data.df.copy()
         df_registered_competitors = df_competitors
 
         df_races = self.df_races_scored.copy()
@@ -805,6 +812,10 @@ class SeriesDivisionView(SeriesView):
             .where(df_races[Col.RACE_NAME].notna(), "")
             .radd(RACE_DISPLAY_HEADER_SEPARATOR) # usually "<br>"
         )
+        logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.warning('FIXME: Remove breakpoint()!')
+        breakpoint()  #### FIXME BREAKPOINT #### yapf: disable
+
         # --------------------------------------------------------------
         # Safety.  An empty value creates an empty column label after pivot.
         # races_cols = [c for c in races_cols if c and c.strip()]
@@ -940,11 +951,7 @@ class SeriesTeamView(SeriesView):
     names and formatting and styling information.  This map simplifys the styling step
     that follows these.
     Note: Styling cannot rename or reshape DataFrames... so all that is done here."""
-    # series: Series
-    # df_races_scored: pd.DataFrame
-    # df_scores: pd.DataFrame
-    # division_info: DivisionInfo
-    # table_spec: HtmlTableSpec
+
 
     def _add_compact_points_column(self, df_races_annotated: pd.DataFrame,
                                   fleet: FleetType) -> pd.DataFrame:
@@ -959,97 +966,97 @@ class SeriesTeamView(SeriesView):
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'BEFORE: df_races_annotated \t= \n{df_races_annotated}') # yapf: disable
 
-        scoring_code_col = Col.SCORING_CODE
-        scoring_pen_col = Col.SCORING_PENALTY_OR_REDRESS
-        her_col = Col.NOMINAL_HER
+        # scoring_code_col = Col.SCORING_CODE
+        # scoring_pen_col = Col.SCORING_PENALTY_OR_REDRESS
+        # her_col = Col.NOMINAL_HER
         compact_points_col = canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=fleet)
-        points_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED, fleet=fleet)
-        time_placing_col = canonical(SemanticCol.TIME_PLACING, fleet=fleet)
+        points_race_team_col = canonical(SemanticCol.POINTS_RACE_TEAM, fleet=fleet)
+        # time_placing_col = canonical(SemanticCol.TIME_PLACING, fleet=fleet)
 
         # Pandas series:
-        code = df_races_annotated[scoring_code_col].astype(str)
-        pen = df_races_annotated[scoring_pen_col].astype(str)
+        # code = df_races_annotated[scoring_code_col].astype(str)
+        # pen = df_races_annotated[scoring_pen_col].astype(str)
         # Masks:
-        mask_code = pd.notna(df_races_annotated[scoring_code_col])
-        mask_spcs = df_races_annotated[scoring_code_col].isin(SCORING_PENALTY_CODES)
-        mask_her = pd.Series(False, index=df_races_annotated.index)
-        mask_not_registered = df_races_annotated[Col.REGISTERED] == False
+        # mask_code = pd.notna(df_races_annotated[scoring_code_col])
+        # mask_spcs = df_races_annotated[scoring_code_col].isin(SCORING_PENALTY_CODES)
+        # mask_her = pd.Series(False, index=df_races_annotated.index)
+        # mask_not_registered = df_races_annotated[Col.REGISTERED] == False
 
         # Initialise:
         # df_extra_text has extra columns for diagnostics/debugging:
-        cols = [Col.REGISTERED, time_placing_col, points_adjusted_col, scoring_code_col]
-        if fleet is FleetType.HANDICAP:
-            cols.append(her_col)
+        cols = [points_race_team_col]
+        # if fleet is FleetType.HANDICAP:
+        #     cols.append(her_col)
         df_extra_text = pd.DataFrame(df_races_annotated[cols].copy())
         df_extra_text["EXTRA_TEXT"] = ""
         df_extra_text["MASK"] = False
 
         # Create result column:
         df_races_annotated[compact_points_col] = df_races_annotated[
-            points_adjusted_col].astype(str)
+            points_race_team_col].astype(str)
 
-        if fleet is FleetType.HANDICAP:
-            # Masks:
-            # Note: HER already factors in that this is not a fatal code like DSQ.
-            mask_her = df_races_annotated[her_col]   # .fillna(False) # & mask_spcs
+        # if fleet is FleetType.HANDICAP:
+        #     # Masks:
+        #     # Note: HER already factors in that this is not a fatal code like DSQ.
+        #     mask_her = df_races_annotated[her_col]   # .fillna(False) # & mask_spcs
 
         # --------------------------------------------------------------
         # Four mutally exclusive cases/states:
         # Note: Must be carefull these are mutally exclusive.
-        mask_fatal = mask_code & ~mask_spcs # e.g. DSQ
-        mask_nopen_her = mask_her # no penalties (includes redress)
-        mask_redress_her = mask_spcs & mask_her    # Redress and HER
-        mask_pen_noher = mask_spcs & ~mask_her     # Penalty not HER
+        # mask_fatal = mask_code & ~mask_spcs # e.g. DSQ
+        # mask_nopen_her = mask_her # no penalties (includes redress)
+        # mask_redress_her = mask_spcs & mask_her    # Redress and HER
+        # mask_pen_noher = mask_spcs & ~mask_her     # Penalty not HER
 
 
         # ==============================================================
         # Build text for each case/state:
         # df_extra_text has extra columns for diagnostics/debugging:
 
-        df_extra_text.loc[mask_fatal, "EXTRA_TEXT"] = code.loc[mask_fatal]
-        df_extra_text.loc[mask_fatal, "MASK"] = mask_fatal
+        # df_extra_text.loc[mask_fatal, "EXTRA_TEXT"] = code.loc[mask_fatal]
+        # df_extra_text.loc[mask_fatal, "MASK"] = mask_fatal
 
-        df_extra_text["mask_fatal_text1"] = code.loc[mask_fatal]
-        df_extra_text["mask_fatal"] = mask_fatal
+        # df_extra_text["mask_fatal_text1"] = code.loc[mask_fatal]
+        # df_extra_text["mask_fatal"] = mask_fatal
 
-        # --------------------------------------------------------------
-        df_extra_text.loc[mask_nopen_her, "EXTRA_TEXT"] = Code.HANDICAP_ESTABLISHMENT_RACE
-        df_extra_text.loc[mask_nopen_her, "MASK"] = mask_nopen_her
-        df_extra_text["mask_nopen_her_text2"] = np.where(mask_nopen_her, Code.HANDICAP_ESTABLISHMENT_RACE, "")
-        df_extra_text["mask_nopen_her"] = mask_nopen_her
-
-        # --------------------------------------------------------------
-        df_extra_text.loc[mask_redress_her, "EXTRA_TEXT"] = (
-            Code.HANDICAP_ESTABLISHMENT_RACE + "<br>" +
-            "[" + code.loc[mask_redress_her] + "<br>= " + pen.loc[mask_redress_her].astype(str) + "]")
-        df_extra_text.loc[mask_redress_her, "MASK"] = mask_redress_her
-
-        df_extra_text["mask_redress_her_text3"] = (
-            Code.HANDICAP_ESTABLISHMENT_RACE + "<br>" +
-            "[" + code.loc[mask_redress_her] + "<br>= " + pen.loc[mask_redress_her].astype(str) + "]"
-        )
-        df_extra_text["mask_redress_her"] = mask_redress_her
+        # # --------------------------------------------------------------
+        # df_extra_text.loc[mask_nopen_her, "EXTRA_TEXT"] = Code.HANDICAP_ESTABLISHMENT_RACE
+        # df_extra_text.loc[mask_nopen_her, "MASK"] = mask_nopen_her
+        # df_extra_text["mask_nopen_her_text2"] = np.where(mask_nopen_her, Code.HANDICAP_ESTABLISHMENT_RACE, "")
+        # df_extra_text["mask_nopen_her"] = mask_nopen_her
 
         # --------------------------------------------------------------
-        df_extra_text.loc[mask_pen_noher, "EXTRA_TEXT"] = (
-            "[" + code.loc[mask_pen_noher] + "<br>= " + pen.loc[mask_pen_noher].astype(str) + "]")
-        df_extra_text.loc[mask_pen_noher, "MASK"] = mask_pen_noher
+        # df_extra_text.loc[mask_redress_her, "EXTRA_TEXT"] = (
+        #     Code.HANDICAP_ESTABLISHMENT_RACE + "<br>" +
+        #     "[" + code.loc[mask_redress_her] + "<br>= " + pen.loc[mask_redress_her].astype(str) + "]")
+        # df_extra_text.loc[mask_redress_her, "MASK"] = mask_redress_her
 
-        df_extra_text["mask_pen_noher_text4"] = (
-            "[" + code.loc[mask_pen_noher] + "<br>= " + pen.loc[mask_pen_noher].astype(str) + "]"
-        )
-        df_extra_text["mask_pen_noher"] = mask_pen_noher
+        # df_extra_text["mask_redress_her_text3"] = (
+        #     Code.HANDICAP_ESTABLISHMENT_RACE + "<br>" +
+        #     "[" + code.loc[mask_redress_her] + "<br>= " + pen.loc[mask_redress_her].astype(str) + "]"
+        # )
+        # df_extra_text["mask_redress_her"] = mask_redress_her
+
+        # --------------------------------------------------------------
+        # df_extra_text.loc[mask_pen_noher, "EXTRA_TEXT"] = (
+        #     "[" + code.loc[mask_pen_noher] + "<br>= " + pen.loc[mask_pen_noher].astype(str) + "]")
+        # df_extra_text.loc[mask_pen_noher, "MASK"] = mask_pen_noher
+
+        # df_extra_text["mask_pen_noher_text4"] = (
+        #     "[" + code.loc[mask_pen_noher] + "<br>= " + pen.loc[mask_pen_noher].astype(str) + "]"
+        # )
+        # df_extra_text["mask_pen_noher"] = mask_pen_noher
 
         # --------------------------------------------------------------
         # Append Code.DID_NOT_REGISTER where applicable:
         # Note: Different/opposite args to np.where()!
-        df_extra_text.loc[mask_not_registered, "EXTRA_TEXT"] = (
-            df_extra_text.loc[mask_not_registered, "EXTRA_TEXT"].where(
-                df_extra_text.loc[mask_not_registered, "EXTRA_TEXT"].eq(""),
-                df_extra_text.loc[mask_not_registered, "EXTRA_TEXT"] + "<br>"
-            )
-            + Code.DID_NOT_REGISTER
-        )
+        # df_extra_text.loc[mask_not_registered, "EXTRA_TEXT"] = (
+        #     df_extra_text.loc[mask_not_registered, "EXTRA_TEXT"].where(
+        #         df_extra_text.loc[mask_not_registered, "EXTRA_TEXT"].eq(""),
+        #         df_extra_text.loc[mask_not_registered, "EXTRA_TEXT"] + "<br>"
+        #     )
+        #     + Code.DID_NOT_REGISTER
+        # )
 
         # --------------------------------------------------------------
         df_extra_text["EXTRA_TEXT"] = np.where(
@@ -1069,6 +1076,12 @@ class SeriesTeamView(SeriesView):
 
         return df_races_annotated
 
+    def _format_team_points(self, values: list[float]) -> str:
+        if pd.isna(values):
+            logger.error(f"Can't have an empty list here!") # yapf: disable
+            return ""
+        return "[" + ", ".join(f"{value:.1f}" for value in values) + "]"
+
     def race_results(self) -> SeriesStyler:  # pd.DataFrame:
         """
         Combines race-by-race and competitor info for display.
@@ -1078,52 +1091,57 @@ class SeriesTeamView(SeriesView):
             for race_num in df_pivot.columns.levels[0]:
                col_tuples = [col for col in df_pivot.columns if col[0] == race_num]
         NOTE: PIVOT REQUIRES UNIQUE NAMES!!
+        Note: in a team context all team competitors are registered, so no registered checks are required here!
         :returns: Multi-index results ID x (GROUP, FIELD) with competitors and races ready for styling.
 
         """
         table_spec = self.table_spec
         # --------------------------------------------------------------
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
-
-        df_competitors = self.series.df_competitors.copy()
-        df_registered_competitors = df_competitors
-
+        df_teams = self.series.competitor_data.df_teams.copy()
         df_races = self.df_races_scored.copy()
-        df_races = self._add_compact_points_column(df_races, fleet=self.table_spec.fleet)
+        df_scores = self.df_scores.copy()
+        logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=8, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
+        # List of any points columns that appear as a list, e.g. [2.0, 3.0,...] matching team members:
+        points_list_cols = [canonical(SemanticCol.POINTS_RACE_TEAM, table_spec.fleet)]
+
+        # df_races = self._add_compact_points_column(df_races, fleet=self.table_spec.fleet)
         # df_races = self._add_her_annotation(df_races, fleet=self.table_spec.fleet)
 
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'Division reduce?? df_races \t= \n{df_races}') # yapf: disable
-
-        competitor_col_requests = ColumnRequest.requests(table_spec.competitor_cols or [], df=df_registered_competitors)
-        logger.debug(f'table_spec.race_cols \t= \n{table_spec.race_cols}') # yapf: disable
+        # --------------------------------------------------------------
+        competitor_col_requests = ColumnRequest.requests(table_spec.competitor_cols or [], df=None)
         race_col_requests = ColumnRequest.requests(table_spec.race_cols or [])
         series_col_requests = ColumnRequest.requests((table_spec.series_cols_lhs or []) + (table_spec.series_cols_rhs or []))
         all_col_requests = ColumnRequest.requests(table_spec.all_mixed_cols)
+        # --------------------------------------------------------------
+        # Convert points list to presentation string:
+        for cr in race_col_requests.values():
+            if cr in points_list_cols:
+                df_races[cr] = df_races[cr].map(self._format_team_points)
+
+        # logger.debug('df_races       \t= \n%s', df_races.to_string(max_rows=100, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('self.df_scores \t= \n%s', self.df_scores.to_string(max_rows=20, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug(f'table_spec.race_cols \t= \n{table_spec.race_cols}') # yapf: disable
 
         # --------------------------------------------------------------
         # Rebuild df_races from df_races development stages to match column requests.
 
-        df_races = df_races.set_index([Col.RACE_NO, Col.ID])
+        df_races = df_races.set_index([Col.RACE_NO, Col.TEAM])
         df_races = pd.concat([self._get_race_result_column(cr, df_races, table_spec.fleet) for cr in race_col_requests.values()], axis=1) # type: ignore
 
-        scoring_codes = set()   # ensures unique contents.
-        if Col.SCORING_CODE in self.df_races_scored.columns:
-            scoring_codes = set(self.df_races_scored[Col.SCORING_CODE].dropna().unique())
-        if (table_spec.fleet is FleetType.HANDICAP
-            and bool(self.df_races_scored[Col.NOMINAL_HER].any())):
-            scoring_codes.add(Code.HANDICAP_ESTABLISHMENT_RACE)
-        if  bool(self.df_races_scored[Col.REGISTERED].eq(False).any()):
-            scoring_codes.add(Code.DID_NOT_REGISTER)
-        if scoring_codes:
-            table_spec.table_notes.add_score_code_help(sorted(scoring_codes), line_limit=0,)
-
+        # scoring_codes = set()   # ensures unique contents.
+        # if Col.SCORING_CODE in self.df_races_scored.columns:
+        #     scoring_codes = set(self.df_races_scored[Col.SCORING_CODE].dropna().unique())
+        # if (table_spec.fleet is FleetType.HANDICAP
+        #     and bool(self.df_races_scored[Col.NOMINAL_HER].any())):
+        #     scoring_codes.add(Code.HANDICAP_ESTABLISHMENT_RACE)
+        # if  bool(self.df_races_scored[Col.REGISTERED].eq(False).any()):
+        #     scoring_codes.add(Code.DID_NOT_REGISTER)
+        # if scoring_codes:
+        #     table_spec.table_notes.add_score_code_help(sorted(scoring_codes), line_limit=0,)
 
         df_races = df_races.reset_index()
 
-        # logger.debug(f'table_spec.competitor_cols \t= \n{table_spec.competitor_cols}') # yapf: disable
-        # logger.debug(f'competitor_col_requests \t= \n{competitor_col_requests}') # yapf: disable
         # --------------------------------------------------------------
         # Transform but don't rename
         for col, req in all_col_requests.items():
@@ -1143,6 +1161,10 @@ class SeriesTeamView(SeriesView):
             .where(df_races[Col.RACE_NAME].notna(), "")
             .radd(RACE_DISPLAY_HEADER_SEPARATOR) # usually "<br>"
         )
+        logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.warning('FIXME: Remove breakpoint()!')
+        breakpoint()  #### FIXME BREAKPOINT #### yapf: disable
+
         # --------------------------------------------------------------
         # Safety.  An empty value creates an empty column label after pivot.
         # races_cols = [c for c in races_cols if c and c.strip()]
@@ -1150,15 +1172,14 @@ class SeriesTeamView(SeriesView):
         df_reset = df_races.reset_index()
         # Index (Field, RACE_NO):
         df_race_wide = df_reset.pivot_table(
-            index=Col.ID,
+            index=Col.TEAM,
             columns=Col.RACE_NO,
             values=race_col_requests.keys(),
             aggfunc="first",
             dropna=False  # VITAL! preserve all columns
         )  # Now access by tuple (Field, RACE_NO)
 
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_race_wide \t= \n{df_race_wide}') # yapf: disable
+        # logger.debug('df_race_wide \t= \n%s', df_race_wide.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug(f'df_race_wide.types \t= \n{df_race_wide.dtypes}') # or df.dtypes["A"]
 
 
@@ -1183,28 +1204,41 @@ class SeriesTeamView(SeriesView):
         # Tidy for viewing:
         df_race_3level = df_race_3level.sort_index(axis=1, level=[Lvl.GROUP, Lvl.RACE])
 
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_race_3level \t= \n{df_race_3level}') # yapf: disable
+        # logger.debug('df_race_3level \t= \n%s', df_race_3level.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
-        # --------------------------------------------------------------
-        # df_competitor_data = df_registered_competitors.loc[:, list(competitor_col_requests)]
+        # ==============================================================
+        # Teams
+        # Convert all requested team columns to strings for display:
+        cols_in_df = [c for c in competitor_col_requests.keys() if c in df_teams.columns]
+        for col in cols_in_df:
+            df_teams[col] = df_teams[col].map(
+                lambda vals: "[" + ", ".join(
+                    "-" if pd.isna(val) else str(val)
+                    for val in vals) + "]"
+            )
+
+        # Note: in a team context all team competitors are registered.
+        df_teams[Col.TEAM] = df_teams.index # our index is also an important column
         df_competitor_3level = self._convert_to_three_level_dataframe(
-            df_registered_competitors, competitor_col_requests)
+            df_teams, competitor_col_requests)
 
-        # --------------------------------------------------------------
+        # ==============================================================
         # Scores
-        df_scores = self.df_scores.copy()
-        assert df_scores[Col.ID].is_unique, 'Values in "Col.ID" aren\'t unique!'
-        df_scores = df_scores.set_index(Col.ID, drop=False).sort_index()
+        assert df_scores[Col.TEAM].is_unique, 'Values in "Col.TEAM" aren\'t unique!'
+        df_scores = df_scores.set_index(Col.TEAM, drop=False).sort_index()
         df_series_3level = self._convert_to_three_level_dataframe(
             df_scores, series_col_requests)
+
+        # logger.debug('df_teams \t= \n%s', df_teams.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_competitor_3level \t= \n%s', df_competitor_3level.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_series_3level     \t= \n%s', df_series_3level.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # --------------------------------------------------------------
         # Join (Use join because df_scores has more boats):
         df_display = df_race_3level.join(df_competitor_3level, how="left")
         df_display = df_display.join(df_series_3level, how="left")
         # Sort on rank:
-        rank_scores_col = canonical(SemanticCol.RANK_SERIES, fleet=self.table_spec.fleet)
+        rank_scores_col = canonical(SemanticCol.RANK_SERIES_TEAM, fleet=self.table_spec.fleet)
         rank_col = (COLUMN_SPECS[rank_scores_col].group, np.nan, rank_scores_col)
         if rank_col in df_display.columns:
             df_display = df_display.sort_values(rank_col)
@@ -1212,13 +1246,13 @@ class SeriesTeamView(SeriesView):
         # --------------------------------------------------------------
         # Clean up:
         df_display, col_spec_map = self._reorder_and_rename_columns(df_display,
-                                                                   race_col_requests, table_spec)
+                                                                    race_col_requests, table_spec,
+                                                                    is_team=True)
         # --------------------------------------------------------------
         # Safety not to get empty columns that confuses styler.
         df_display.columns = df_display.columns.remove_unused_levels() # pyright: ignore
 
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_display       \t= \n{df_display}')
+        # logger.debug('df_display \t= \n%s', df_display.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug(f'df_display.types \t= \n{df_display.dtypes}')
         # logger.debug(f'df_display.columns \t= \n{df_display.columns}') # yapf: disable
 

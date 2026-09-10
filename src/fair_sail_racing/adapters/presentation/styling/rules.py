@@ -110,11 +110,13 @@ def per_race_mask(ctx: StylerContext,
         discard_col)
 
     race_groups: list[str] = []
-    for label, spec in ctx.label_meta.items():
-        if (spec.group, spec.display_name) == (
+    for column_label, column_spec in ctx.label_meta.items():
+        # logger.debug(f'column_llabel \t= {column_label}') # yapf: disable
+        # logger.debug(f'column_lspec  \t= \n{column_spec}') # yapf: disable
+        if (column_spec.group, column_spec.display_name) == (
                 discard_col_spec.group,  # type: ignore 
                 discard_col_display_name):
-            race_groups.append(label[0])
+            race_groups.append(column_label[0])
 
     # logger.debug(f'race_groups \t= \n{race_groups}') # yapf: disable
     # --------------------------------------------------------------
@@ -193,14 +195,14 @@ def apply_single_level_row_formatters(ctx: StylerContext) -> None:
     ctx.hidden_labels = []
 
     for row in ctx.df.index:
-        col_spec = ctx.label_meta.get(row)
-        if not col_spec:
+        column_spec = ctx.label_meta.get(row)
+        if not column_spec:
             continue
-        if col_spec.fmt:
-            ctx.formatters[row] = col_spec.fmt # type: ignore
-        if getattr(col_spec, "css_class", None):
-            ctx.df_td_classes.loc[row, :] = col_spec.css_class
-        if not col_spec.is_visible:
+        if column_spec.fmt:
+            ctx.formatters[row] = column_spec.fmt # type: ignore
+        if getattr(column_spec, "css_class", None):
+            ctx.df_td_classes.loc[row, :] = column_spec.css_class
+        if not column_spec.is_visible:
             ctx.hidden_labels.extend(row)
 
     # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable

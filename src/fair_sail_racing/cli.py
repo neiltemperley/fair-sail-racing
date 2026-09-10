@@ -116,10 +116,7 @@ def calc_series(
 
     # try:
     series = Series(race_series_workbook=input, run_context=run_context)
-    # series.calc_races_with_handicap(
-    #     ProgressiveEMAHandicap(
-    #         series.df_competitors,
-    #         series.handicap_settings.df_validated[Col.HANDICAP_BLENDING_BALANCE].iloc[0]))
+
 
     # ##############################################################
     # TEST CODE - DELETE OR COMMENT OUT!
@@ -136,6 +133,16 @@ def calc_series(
         series=series,
         filename_stem=workbook_stem).export(
             filename_core="Internals_Check", filename_ext=".xlsx")
+    # ##############################################################
+    # TEST:
+    get_exporter(ExporterKind.HTML_TEAM_RACE_RESULTS,
+                 series=series,
+                 filename_stem=workbook_stem).export(table_key=Tbl.TEAM_HANDICAP_MIN_DETAIL)
+    get_exporter(ExporterKind.HTML_RACE_RESULTS,
+                 series=series,
+                 filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MAX_DETAIL)
+    exit()
+
     # ==============================================================
     # SCRATCH:
     get_exporter(ExporterKind.HTML_RACE_RESULTS,

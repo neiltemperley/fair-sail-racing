@@ -33,101 +33,6 @@ class SeriesScorer:
     Create an instance for each type of fleet, e.g. FleetType.HANDICAP
     Stateless: does scoring calcs but doesn't store results.
     """
-    # def compute_series_scores(
-    #     self,
-    #     series: Series,
-    #     df_races_scoring: pd.DataFrame,
-    #     fleet: FleetType,
-    #     is_progressive_scores: bool = True,
-    # ) -> ScoreResults:
-    #     """Calc series scores and progressive scores for scratch or handicap based on fleet.
-    #     :param df_races_scoring: All race results with race placings and points.
-    #     :param is_progressive_scores: True, do full progressive score calcs. False for debugging with less recomputes and printout.
-    #     """
-    #     logger.warning('FIXME: What to do with is_progressive_scores')
-    #     is_progressive_scores = True
-    #     score_results = ScoreResults(fleet=fleet)
-    #     df_races_scoring = df_races_scoring.sort_index()
-
-    #     if is_progressive_scores:
-    #         race_nos = df_races_scoring[Col.RACE_NO].unique()
-    #         logger.debug(f'DIVISIONS: ================ fleet = {fleet} ================') # yapf: disable
-    #         logger.debug(
-    #             'DIVISIONS: ================================================================================'
-    #         )
-    #         for race_no in sorted(race_nos):
-    #             # Slice up to and including this race
-    #             df_n_races = pd.DataFrame(df_races_scoring[df_races_scoring[
-    #                 Col.RACE_NO] <= race_no]).copy()
-    #             n_races = int(df_n_races[Col.RACE_NO].nunique())
-    #             # Compute progressive scores for this slice
-    #             score_result: ProgressiveScoreStep = self.compute_progressive_scores_divisions(
-    #                 n_races,
-    #                 self._n_division_discards(series, n_races, fleet),
-    #                 df_n_races,
-    #                 fleet=fleet)
-    #             score_results.add(score_result)
-    #         logger.debug(f'TEAM: ================ fleet = {fleet} ================') # yapf: disable
-    #         logger.debug(
-    #             'TEAM: ================================================================================'
-    #         )
-    #         logger.debug(
-    #             f'################################################################################'
-    #         )
-    #         # Teams:
-    #         for race_no in sorted(race_nos):
-    #             # Slice up to and including this race
-    #             df_n_races = pd.DataFrame(df_races_scoring[df_races_scoring[
-    #                 Col.RACE_NO] <= race_no]).copy()
-    #             n_races = int(df_n_races[Col.RACE_NO].nunique())
-    #             # Compute progressive scores for this slice
-    #             score_result = self.compute_progressive_scores_team(
-    #                 n_races,
-    #                 self._n_team_discards(series, n_races, fleet),
-    #                 df_n_races,
-    #                 fleet=fleet)
-    #             logger.warning('FIXME: Save results')
-    #             # score_results.add(score_result)
-    #     return score_results
-
-    # def _n_division_discards(self, series: Series, n_races: int,
-    #                          fleet: FleetType) -> int:
-    #     """Calc total number of discards.
-    #     Note: when ``fleet is FleetType.HANDICAP`` discards includes
-    #     Handicap Establishment Races.
-    #     :param series:
-    #     :param n_races: number of races
-    #     :param fleet: SCRATCH or HANDICAP
-    #     :returns: total number of discards
-
-    #     """
-    #     if fleet is FleetType.HANDICAP:
-    #         n_discards, _ = series.handicap_settings.get_discards_allowed(
-    #             race_count=n_races)
-    #     else:
-    #         n_discards = series.scratch_settings.get_discards_allowed(
-    #             race_count=n_races)
-    #     return n_discards
-
-    # def _n_team_discards(self, series: Series, n_races: int,
-    #                      fleet: FleetType) -> int:
-    #     """Calc total number of discards.
-    #     Note: when ``fleet is FleetType.HANDICAP`` discards includes
-    #     Handicap Establishment Races.
-    #     :param series:
-    #     :param n_races: number of races
-    #     :param fleet: SCRATCH or HANDICAP
-    #     :returns: total number of discards
-
-    #     """
-    #     if fleet is FleetType.HANDICAP:
-    #         n_discards, _ = series.handicap_settings.get_discards_allowed(
-    #             race_count=n_races)
-    #     else:
-    #         n_discards = series.scratch_settings.get_discards_allowed(
-    #             race_count=n_races)
-    #     logger.warning('FIXME: Get team discards!')
-    #     return n_discards
 
     @classmethod
     def clean_tuple_fixed_DEPRECATED(cls, values, width: int = 2):
@@ -700,7 +605,7 @@ class SeriesScorer:
 
 
 
-    def _create_scoring_lists(self,
+    def _create_tie_break_lists(self,
                               df_team_races_scored: pd.DataFrame,
                               id_col: Col,
                               discard_col: Col,
@@ -708,6 +613,7 @@ class SeriesScorer:
                               group_cols: list[Col],
                               ) -> tuple[pd.Index, list, list, list, list, pd.Series, pd.Series, pd.Index]:
         """Calcs gross and net totals and tie break lists.
+        Gross results have no discards.
         Used by Division and Team scoring.
 
         :param df_team_races_scored: 
@@ -754,7 +660,7 @@ class SeriesScorer:
         ) # yapf: disable
 
         # All scores no discards:
-        all_scores = (
+        all_scores_gross = (
             df_team_races_scored
             .sort_values( #
                 by=[Col.TEAM, Col.RACE_NO, points_col],
@@ -764,7 +670,7 @@ class SeriesScorer:
         ) # yapf: disable
 
         # All scores with discards:
-        all_net_scores = (
+        all_scores_net = (
             df_team_races_scored[
                 ~df_team_races_scored[discard_col]]
             .sort_values(  # type: ignore
@@ -778,22 +684,22 @@ class SeriesScorer:
         # ==============================================================
         # Total and net points
         # With discards:
-        total_points = df_team_races_scored.groupby(group_cols)[points_col].sum()
+        s_points_gross = df_team_races_scored.groupby(group_cols)[points_col].sum()
         # Without discards:
-        net_points = (df_team_races_scored[
+        s_points_net = (df_team_races_scored[
             ~df_team_races_scored[discard_col]]
                       .groupby(group_cols)[points_col]
-                      .sum().reindex(total_points.index)) # yapf: disable
+                      .sum().reindex(s_points_gross.index)) # yapf: disable
 
         # --------------------------------------------------------------
         # Create tie-break lists:
-        scores_all_gross = [tuple(all_scores.get(i, [])) for i in total_points.index]  # type: ignore
-        scores_all_net = [tuple(all_net_scores.get(i, [])) for i in total_points.index]  # type: ignore
-        a81_tie_break = [tuple(s_kept_scores_best_to_worst.get(i, [])) for i in total_points.index]  # type: ignore
-        a82_tie_break = [tuple(s_all_scores_last_to_first.get(i, [])) for i in total_points.index]  # type: ignore
-        points_total = total_points.values
-        points_net = net_points.values
-        ids = total_points.index.get_level_values(id_col)
+        scores_all_gross = [tuple(all_scores_gross.get(i, [])) for i in s_points_gross.index]  # type: ignore
+        scores_all_net = [tuple(all_scores_net.get(i, [])) for i in s_points_gross.index]  # type: ignore
+        a81_tie_break = [tuple(s_kept_scores_best_to_worst.get(i, [])) for i in s_points_gross.index]  # type: ignore
+        a82_tie_break = [tuple(s_all_scores_last_to_first.get(i, [])) for i in s_points_gross.index]  # type: ignore
+        points_total_gross = s_points_gross.values
+        points_total_net = s_points_net.values
+        ids = s_points_gross.index.get_level_values(id_col)
 
         # logger.debug(f'total_points  \t= \n{total_points}')
         # logger.debug(f'net_points    \t= \n{net_points}')
@@ -807,9 +713,9 @@ class SeriesScorer:
                 scores_all_net,
                 a81_tie_break,
                 a82_tie_break,
-                points_total,
-                points_net,
-                total_points.index,) # type: ignore
+                points_total_gross,
+                points_total_net,
+                s_points_gross.index,) # type: ignore
 
 
     def _rank(self, n_races: int,
@@ -844,8 +750,8 @@ class SeriesScorer:
                             .sort_values(by=[points_net_col, a81_tie_break_col, a82_tie_break_col]))
 
         # Create a tmp complete tuple that when sorted/ranked gives correct rank.
-        tmp_col = "_combined_ranking_keys"
-        df_n_race_scores[tmp_col] = (list(
+        tie_break_col = "_combined_tie_break_keys"
+        df_n_race_scores[tie_break_col] = (list(
             zip(df_n_race_scores[points_net_col],
                 df_n_race_scores[a81_tie_break_col],
                 df_n_race_scores[a82_tie_break_col])))
@@ -856,12 +762,12 @@ class SeriesScorer:
         if rank_group_cols:
             df_n_race_scores[rank_col] = (
                 df_n_race_scores
-                .groupby(rank_group_cols, sort=False)[tmp_col] #
+                .groupby(rank_group_cols, sort=False)[tie_break_col] #
                 .rank(method="min").astype(int)
             )
         else:
             df_n_race_scores[rank_col] = (
-                df_n_race_scores[tmp_col] # 
+                df_n_race_scores[tie_break_col] # 
                 .rank(method="min").astype(int))
 
         # Sort for diagnostic viewing
@@ -901,25 +807,26 @@ class SeriesDivisionScorer(SeriesScorer):
         is_progressive_scores = True
         score_results = ScoreResults(fleet=fleet)
         df_races_scoring = df_races_scoring.sort_index()
-
-        if is_progressive_scores:
-            race_nos = df_races_scoring[Col.RACE_NO].unique()
-            logger.debug(f'DIVISIONS: ================ fleet = {fleet} ================') # yapf: disable
-            logger.debug(
-                'DIVISIONS: ================================================================================'
-            )
-            for race_no in sorted(race_nos):
-                # Slice up to and including this race
-                df_n_races = pd.DataFrame(df_races_scoring[df_races_scoring[
-                    Col.RACE_NO] <= race_no]).copy()
-                n_races = int(df_n_races[Col.RACE_NO].nunique())
-                # Compute progressive scores for this slice
-                score_result: ProgressiveDivisionScoreStep = self.compute_progressive_scores_divisions(
-                    n_races,
-                    self._n_division_discards(series, n_races, fleet),
-                    df_n_races,
-                    fleet=fleet)
-                score_results.add(score_result)
+        race_nos = df_races_scoring[Col.RACE_NO].unique()
+        if not is_progressive_scores:
+            race_nos = [race_nos[-1]]
+        logger.debug(f'DIVISIONS: ================ fleet = {fleet} ================') # yapf: disable
+        logger.debug(
+            'DIVISIONS: ================================================================================'
+        )
+        for race_no in sorted(race_nos):
+            # Slice up to and including this race
+            df_n_races = pd.DataFrame(df_races_scoring[df_races_scoring[
+                Col.RACE_NO] <= race_no]).copy()
+            n_races = int(df_n_races[Col.RACE_NO].nunique())
+            # Compute progressive scores for this slice
+            score_result: ProgressiveDivisionScoreStep = self.compute_progressive_scores(
+                n_races,
+                self._n_division_discards(series, n_races, fleet),
+                df_n_races,
+                len(race_nos),
+                fleet=fleet)
+            score_results.add(score_result)
         return score_results
 
     def _n_division_discards(self, series: Series, n_races: int,
@@ -1191,11 +1098,12 @@ class SeriesDivisionScorer(SeriesScorer):
 
 
 
-    def compute_progressive_scores_divisions(
+    def compute_progressive_scores(
         self,
         n_races: int,
         n_discards: int,
         df_n_races: pd.DataFrame,
+        n_total_races: int,     # don't delete!
         fleet: FleetType,
     ) -> "ProgressiveDivisionScoreStep":
         """Calcs scores after n_races of a series factoring in discards.
@@ -1207,7 +1115,8 @@ class SeriesDivisionScorer(SeriesScorer):
         :param n_races: number of races
         :param n_discards: total number of discards
         :param df_n_races: slice of N races or total.
-        """
+        :param n_total_races: total races sailed (for debug printouts)
+       """
         # We add temporary data to this copy:
         df_races_scored = df_n_races.copy()
         division_group_cols = [Col.ID, Col.DIVISION_TYPE, Col.DIVISION]
@@ -1230,7 +1139,7 @@ class SeriesDivisionScorer(SeriesScorer):
         discard_col = canonical(SemanticCol.DISCARD_RACE, fleet=fleet)
         points_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED, fleet=fleet)
         team_points_col = canonical(SemanticCol.POINTS_RACE_TEAM, fleet=fleet)
-        points_total_col = canonical(SemanticCol.POINTS_SERIES_TOTAL,
+        points_total_col = canonical(SemanticCol.POINTS_SERIES_GROSS,
                                      fleet=fleet)
         points_net_col = canonical(SemanticCol.POINTS_SERIES_NET, fleet=fleet)
         a81_tie_break_col = canonical(SemanticCol.A81_TIE_BREAK, fleet=fleet)
@@ -1261,7 +1170,7 @@ class SeriesDivisionScorer(SeriesScorer):
 
         # ==============================================================
         (ids, scores_all_gross, scores_all_net, a81_tie_break, a82_tie_break,
-         points_total, points_net, total_points_idx) = self._create_scoring_lists(df_races_scored, Col.ID,
+         points_total, points_net, total_points_idx) = self._create_tie_break_lists(df_races_scored, Col.ID,
                                                                 discard_col, points_col, division_group_cols)
 
 
@@ -1369,9 +1278,10 @@ class SeriesDivisionScorer(SeriesScorer):
             ],
             ascending=[*rank_sort_ascending, True, True, True]  # lowest points first
         )
-        if n_races == 7:
-            logger.debug(f'n_races         \t= {n_races}') # yapf: disable
-            logger.debug('DIVISION: df_n_race_division_scores \t= \n%s', df_n_race_division_scores.to_string(max_rows=30, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
+        # Print final slice:
+        # if n_races == n_total_races:
+        #     logger.debug(f'n_races = {n_races}; df_n_race_team_scores \t= \n%s', df_n_race_team_scores.to_string(max_rows=20, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         pss = ProgressiveDivisionScoreStep(fleet, n_races, df_n_race_division_scores,
                                    df_races_scored)
@@ -1395,7 +1305,7 @@ class SeriesTeamScorer(SeriesScorer):
     def compute_series_scores(
         self,
         series: Series,
-        df_races_scoring: pd.DataFrame,
+        df_races_for_team_scoring: pd.DataFrame,
         fleet: FleetType,
         is_progressive_scores: bool = True,
     ) -> ScoreResults:
@@ -1403,53 +1313,33 @@ class SeriesTeamScorer(SeriesScorer):
         :param df_races_scoring: All race results with race placings and points.
         :param is_progressive_scores: True, do full progressive score calcs. False for debugging with less recomputes and printout.
         """
-        logger.warning('FIXME: What to do with is_progressive_scores')
+        logger.warning('FIXME: Remove or fix is_progressive_scores')
         is_progressive_scores = True
         score_results = ScoreResults(fleet=fleet)
-        df_races_scoring = df_races_scoring.sort_index()
-
-        if is_progressive_scores:
-            race_nos = df_races_scoring[Col.RACE_NO].unique()
-            # logger.debug(f'DIVISIONS: ================ fleet = {fleet} ================') # yapf: disable
-            # logger.debug(
-            #     'DIVISIONS: ================================================================================'
-            # )
-            # for race_no in sorted(race_nos):
-            #     # Slice up to and including this race
-            #     df_n_races = pd.DataFrame(df_races_scoring[df_races_scoring[
-            #         Col.RACE_NO] <= race_no]).copy()
-            #     n_races = int(df_n_races[Col.RACE_NO].nunique())
-            #     # Compute progressive scores for this slice
-            #     score_result: ProgressiveScoreStep = self.compute_progressive_scores_divisions(
-            #         n_races,
-            #         self._n_division_discards(series, n_races, fleet),
-            #         df_n_races,
-            #         fleet=fleet)
-            #     score_results.add(score_result)
-            # logger.debug(f'TEAM: ================ fleet = {fleet} ================') # yapf: disable
-            # logger.debug(
-            #     'TEAM: ================================================================================'
-            # )
-            # logger.debug(
-            #     f'################################################################################'
-            # )
-            # Teams:
-            for race_no in sorted(race_nos):
-                # Slice up to and including this race
-                df_n_races = pd.DataFrame(df_races_scoring[df_races_scoring[
-                    Col.RACE_NO] <= race_no]).copy()
-                n_races = int(df_n_races[Col.RACE_NO].nunique())
-                # Only fleet results:
-                df_n_races = df_n_races.loc[
-                    df_n_races[Col.DIVISION_TYPE].eq(Col.DIVISION_TYPE_FLEET)].copy()
-                # Compute progressive scores for this slice
-                score_result = self.compute_progressive_scores(
-                    n_races,
-                    self._n_team_discards(series, n_races, fleet),
-                    df_n_races,
-                    fleet=fleet)
-                logger.warning('FIXME: Save results')
-                score_results.add(score_result)
+        df_races_for_team_scoring = df_races_for_team_scoring.sort_index()
+        race_nos = df_races_for_team_scoring[Col.RACE_NO].unique()
+        if not is_progressive_scores:
+            race_nos = [race_nos[-1]]
+        logger.debug(f'TEAMS: ================ fleet = {fleet} ================') # yapf: disable
+        logger.debug(
+            'TEAMS: ================================================================================'
+        )
+        for race_no in sorted(race_nos):
+            # Slice up to and including this race
+            df_n_races = pd.DataFrame(df_races_for_team_scoring[df_races_for_team_scoring[
+                Col.RACE_NO] <= race_no]).copy()
+            n_races = int(df_n_races[Col.RACE_NO].nunique())
+            # Only fleet results:
+            # df_n_races = df_n_races.loc[
+            #     df_n_races[Col.DIVISION_TYPE].eq(Col.DIVISION_TYPE_FLEET)].copy()
+            # Compute progressive scores for this slice
+            score_result = self.compute_progressive_scores(
+                n_races,
+                self._n_team_discards(series, n_races, fleet),
+                df_n_races,
+                len(race_nos),
+                fleet=fleet)
+            score_results.add(score_result)
         return score_results
 
 
@@ -1480,6 +1370,7 @@ class SeriesTeamScorer(SeriesScorer):
         n_races: int,
         n_discards: int,
         df_n_races: pd.DataFrame,
+        n_total_races: int,     # don't delete!
         fleet: FleetType,
     ) -> "ProgressiveTeamScoreStep":
         """Calcs scores after n_races of a series factoring in discards.
@@ -1488,40 +1379,41 @@ class SeriesTeamScorer(SeriesScorer):
         they get discarded naturally without special treatment.
         Then does a count back score to break overall ties.
         Complies with RRS: A2.1, A8.1 and A8.2
-        :param n_races: number of races
+        :param n_races: number of races in slice
         :param n_discards: total number of discards
         :param df_n_races: slice of N races or total.
+        :param n_total_races: total races sailed (for debug printouts)
         """
         # We add temporary data to this copy:
-        df_races_scored = df_n_races.copy()
+        df_team_races_scored = df_n_races.copy()
         team_group_cols = [Col.TEAM]
         # --------------------------------------------------------------
         # Canonical column names
         discard_col = canonical(SemanticCol.DISCARD_RACE, fleet=fleet)
         team_points_col = canonical(SemanticCol.POINTS_RACE_TEAM, fleet=fleet)
-        points_total_col = canonical(SemanticCol.POINTS_SERIES_TOTAL,
+        points_total_col = canonical(SemanticCol.POINTS_SERIES_TEAM_GROSS,
                                      fleet=fleet)
-        points_net_col = canonical(SemanticCol.POINTS_SERIES_NET, fleet=fleet)
+        points_net_col = canonical(SemanticCol.POINTS_SERIES_TEAM_NET, fleet=fleet)
         a81_tie_break_col = canonical(SemanticCol.A81_TIE_BREAK, fleet=fleet)
         a82_tie_break_col = canonical(SemanticCol.A82_TIE_BREAK, fleet=fleet)
         scores_all_gross_col = canonical(SemanticCol.SCORES_ALL_GROSS,
                                           fleet=fleet)
         scores_all_net_col = canonical(SemanticCol.SCORES_ALL_NET, fleet=fleet)
-        rank_col = canonical(SemanticCol.RANK_SERIES, fleet=fleet)
+        rank_col = canonical(SemanticCol.RANK_SERIES_TEAM, fleet=fleet)
 
         # --------------------------------------------------------------
         # Create team race results.
         # Note: Teams of name NA do not appear in this dataframe.
-        df_team_races_scored = (
-            df_races_scored[[Col.RACE_NO, Col.TEAM, Col.ID, team_points_col]]
-            .groupby([Col.RACE_NO, Col.TEAM], as_index=False)
-            .agg(**{            # 
-                    Col.IDS_TEAM: (Col.ID, list),
-                    team_points_col: (team_points_col, "first"),
-                }
-            )
-            .sort_values([Col.RACE_NO, Col.TEAM])
-        )
+        # df_team_races_scored = (
+        #     df_races_scored[[Col.RACE_NO, Col.TEAM, Col.ID, team_points_col]]
+        #     .groupby([Col.RACE_NO, Col.TEAM], as_index=False)
+        #     .agg(**{            #
+        #             Col.IDS_TEAM: (Col.ID, list),
+        #             team_points_col: (team_points_col, "first"),
+        #         }
+        #     )
+        #     .sort_values([Col.RACE_NO, Col.TEAM])
+        # )
 
         # --------------------------------------------------------------
         # For a team discard candidates are everyone!
@@ -1542,7 +1434,7 @@ class SeriesTeamScorer(SeriesScorer):
 
 
         (ids, scores_all_gross, scores_all_net, a81_tie_break, a82_tie_break,
-         points_total, points_net, total_points_idx) = self._create_scoring_lists(df_team_races_scored, Col.TEAM,
+         points_total, points_net, total_points_idx) = self._create_tie_break_lists(df_team_races_scored, Col.TEAM,
                                                                 discard_col, team_points_col, team_group_cols)
 
         # logger.debug(f'n_races    \t= \n{n_races}')
@@ -1562,10 +1454,10 @@ class SeriesTeamScorer(SeriesScorer):
         df_n_race_team_scores = self._rank(n_races, df_n_race_team_scores, rank_col,
                                            points_net_col, a81_tie_break_col, a82_tie_break_col, [])
 
-        # if n_races == 7:
-        #     logger.debug(f'n_races \t= \n{n_races}') # yapf: disable
-        #     logger.debug('df_n_race_team_scores \t= \n%s', df_n_race_team_scores.to_string(max_rows=20, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # Print final slice:
+        # if n_races == n_total_races:
+        #     logger.debug(f'n_races = {n_races}; df_n_race_team_scores \t= \n%s', df_n_race_team_scores.to_string(max_rows=20, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         pss = ProgressiveTeamScoreStep(fleet, n_races, df_n_race_team_scores,
-                                   df_races_scored)
+                                   df_team_races_scored)
         return pss

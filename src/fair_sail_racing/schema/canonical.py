@@ -68,11 +68,12 @@ class Lvl(StrEnum):
 
 @unique
 class Grp(StrEnum):
-    # Column heading labels for MultiIndex output:
+    # Column heading labels for MultiIndex presentation tables.
     # MultiIndex DataFrame Columns may be 3-level or 2-level:
     COMPETITOR = "Competitor"  # 3-level e.g. (Grp.COMPETITOR, pd.NA, "Sail No")
-    SERIES = "Series"
     RACE = "Race"  # 3-level e.g. (Grp.RACE, 1, "Elapsed Time")
+    SERIES = "Series"
+    TEAM = "Team"  # 3-level e.g. (Grp.TEAM, pd.NA, "Team Sail Nos")
     FLEET = "Fleet"  # logical not display group
     EVENT = "Event"
     SIGNATURE = "Signature"  # used in Sign On/Off sheet
@@ -125,6 +126,8 @@ class Col(StrEnum):
     # --------------------------------------------------------------
     DISCARD_HANDICAP = "Handicap Discard"
     DISCARD_SCRATCH = "Scratch Discard"
+    DISCARD_TEAM_HANDICAP = "Team Handicap Discard"
+    DISCARD_TEAM_SCRATCH = "Team Scratch Discard"
     HANDICAP_CONFIDENCE_PRE_SERIES = "Pre-Series Handicap Confidence"
     HANDICAP_POST_RACE = "Post-Race Handicap"
     HANDICAP_POST_RACE_MEAN = "Post-Race Handicap Mean"
@@ -159,14 +162,18 @@ class Col(StrEnum):
     POINTS_RACE_SCRATCH = "Raw Scr Pts"  # FIXME 2026-02-17 14:25 Raw Points
     POINTS_RACE_SCRATCH_ADJUSTED = "Adjusted Scr Pts"
     POINTS_RACE_SCRATCH_COMPACT = "Compact Scr Pts"  # Combined ADJUSTED_RACE_POINTS with SCORING CODE
-    POINTS_RACE_SCRATCH_TEAM = "Team Pts: Race"
-    POINTS_RACE_HANDICAP_TEAM = "Team Hcp Pts: Race"
+    POINTS_RACE_SCRATCH_TEAM = "Team Pts: Race"  # team sum of POINTS_RACE_SCRATCH_ADJUSTED
+    POINTS_RACE_HANDICAP_TEAM = "Team Hcp Pts: Race"  # team sum of POINTS_RACE_HANDICAP_ADJUSTED
+    POINTS_RACE_SCRATCH_TEAM_LIST = "Team Member Pts: Race"
+    POINTS_RACE_HANDICAP_TEAM_LIST = "Team Member Hcp Pts: Race"
+    POINTS_SERIES_HANDICAP_GROSS = "Hcp Gross Pts"
     POINTS_SERIES_HANDICAP_NET = "Hcp Net Pts"  # Note: Handicap names in series scoring are identical with Scratch.
-    POINTS_SERIES_HANDICAP_TOTAL = "Hcp Total Pts"
+    POINTS_SERIES_HANDICAP_TEAM_GROSS = "Team Hcp Gross Pts"
+    POINTS_SERIES_HANDICAP_TEAM_NET = "Team Hcp Net Pts"
+    POINTS_SERIES_SCRATCH_GROSS = "Gross Pts"
     POINTS_SERIES_SCRATCH_NET = "Net Pts"
-    POINTS_SERIES_SCRATCH_TOTAL = "Total Pts"
-    POINTS_SERIES_SCRATCH_TEAM = "Team Pts"
-    POINTS_SERIES_HANDICAP_TEAM = "Team Hcp Pts"
+    POINTS_SERIES_SCRATCH_TEAM_GROSS = "Team Gross Pts"
+    POINTS_SERIES_SCRATCH_TEAM_NET = "Team Pts"
     RANK_POST_SERIES_HANDICAP = "Post-Series Handicap Rank"
     RANK_RACE_HANDICAP = "Hcp Rank"
     RANK_RACE_SCRATCH = "Scr Rank"
@@ -224,12 +231,15 @@ class Col(StrEnum):
     # These are INPUT SPREADSHEET COLUMN NAMES (and canonical names).
     # CHANGING THESE BECOMES A NEW VERSION OF THE CODE NOT COMPATIBLE WITH PAST INPUT SPREADSHEETS!
     BOAT_NAME = "Boat Name"
+    BOAT_NAMES_TEAM = "Team Boat Names"
     CLASS = "Class"
     CLUB = "Club"
+    CLUBS_TEAM = "Team Clubs"
     COMMENT = "Comment"
     COMMENT_DISCARDS = "Comment - Discards"
     COMPETITORS = "Competitors"
     CREW = "Crew"
+    CREWS_TEAM = "Team Crews"
     DISCARDS = "Discards"
     ADDITIONAL_DISCARDS = "Additional Discards"  # Additional to HANDICAP_ESTABLISHMENT_RACES discards.
     EVENT_SUBTITLE = "Subtitle"
@@ -237,11 +247,13 @@ class Col(StrEnum):
     EVENT_VENUE = "Venue"
     HANDICAP_BLENDING_BALANCE = "Handicap Blending Balance"
     HANDICAP_ESTABLISHMENT_RACES = "Handicap Establishment Races"
-    HELM = "Skipper"
+    HELM = "Helm"
+    HELMS_TEAM = "Team Helms"
     RACE_NAME = "Race Name"  # e.g. MT1. Usually an abbreviation.
     REGISTERED = "Registered"
     PARTICIPANT = "Participant"  # Unexpected competitors (not registered) and registered.
     SAIL_NO = "Sail Number"
+    SAIL_NOS_TEAM = "Team Sail Numbers"
     SCORING_CODE = "Scoring Code"
     SCORING_PENALTY_OR_REDRESS = "Scoring Penalty (or Redress)"
     SIGN_OFF = "Sign Off"

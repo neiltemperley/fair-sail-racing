@@ -61,7 +61,7 @@ class HTMLFleetMetricsByRaceExporter(Exporter):
             table_spec=table_spec)
         styler = series_styler.fleet_metrics_by_race(
             table_attributes='class="fleet-metrics-by-race"')
-        html_table = styler.to_html(caption="Fleet Metrics")
+        html_table = styler.to_html(caption=table_spec.caption)
         # ==============================================================
         if is_copy_to_excel:
             df_display = series_styler.df.copy()  # don't trash styler.

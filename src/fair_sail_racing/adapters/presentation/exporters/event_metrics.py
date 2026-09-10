@@ -60,7 +60,7 @@ class HTMLFleetMetricsEventExporter(Exporter):
             table_spec=table_spec)
         styler = series_styler.fleet_metrics_event(
             table_attributes='class="fleet-metrics-event"')
-        html_table = styler.to_html(caption="Fleet Metrics")
+        html_table = styler.to_html(caption=table_spec.caption)
         # ==============================================================
         if is_copy_to_excel:
             df_display = series_styler.df

@@ -1,42 +1,64 @@
+# Issues
+
+## 🐞 Bugs
+ - [ ] 2026-09-04 07:33 Check: A8.2 Tie Break Key: All Scores Last to First On teams this is wrong!
+ - [ ] Check fleet size for penalties make sense.
+ - [ ] 2026-08-24 10:47: Differences in Handicap Sheet to Scratch Sheet. Sanity check internals missing Race Name etc in Scratch sheet.
+ - [ ] 2026-09-04 10:50: SeriesScrRank is always 1.
+ - [ ] 2026-09-09 12:10: Check Usage: POINTS_RACE vs POINTS_RACE_ADUSTED
+
+## ✅ Features/TODOs
+ 
+- [ ] Table to show progressive results.
+- [ ] Do teams.
+- [ ] Since the terminal is a bit daunting for many; make a very simple GUI:
+	- [ ] To help user select the input Excel sheet.
+	- [ ] View error messages.
+- [ ] Implement PySide6
+- [ ] Check windows version will work.
+- [ ] Gnuplot? graphs of performance, risk.  Maybe performance vs risk.
+
+
 # Project Notes to Self — FairSailRacing
+
+## Run code:
+``` bash
+
+cd FairSailRacing
+
+poetry env activate
+
+python -m fair_sail_racing.cli calc-series Race_Series-Template.xlsx
+```
+## Debugging with emacs
+```text
+
+M-x dape
+
+then when prompted: adaptor? = fair-sail-racing
+```
 
 ## Testing
 Need to create comprehensive testing template.  Produce this
 automatically.
 Demonstrate tie-breaking; effect of redress on handicap results.
 
+
 ## 🚀 Goals
 
 
-## ✅ TODOs
-### Features
-* Table to show progressive results.
-* Do teams.
-* Since the terminal is a bit daunting for many; make a very simple GUI:
-  * To help user select the input Excel sheet.
-  * View error messages.
-* Implement PySide6
-* Check windows version will work.
-* Gnuplot? graphs of performance, risk.  Maybe performance vs risk.
-
-### 🐞 Bugs/Issues
-* 2026-09-04 07:33 Check: A8.2 Tie Break Key: All Scores Last to First On teams this is wrong!
-* Check fleet size for penalties make sense.
-* 2026-08-24 10:47: Differences in Handicap Sheet to Scratch Sheet. Sanity check internals missing Race Name etc in Scratch sheet.
-* 2026-09-04 10:50: SeriesScrRank is always 1.
 
 ## 🧠 Thoughts
 * None!
 
 
-# Design Notes
+## Design Notes
 * I tested a lot of different designs and altered the code favouring
   robust designs.  So the current version should be pretty robust.
 * I've favoured flexibility and extendability.
 * I output a nice diagnostics Excel file.
 
 ## Programmer Notes
-
 
 
 ### df_races 

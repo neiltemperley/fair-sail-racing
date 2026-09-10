@@ -62,7 +62,7 @@ class SignOnOffSheetExporter(Exporter):
             self.series, table_spec=table_spec)
         styler = series_styler.sign_on_off_event(
             table_attributes='class="sign-on-off-sheet"')
-        html_table = styler.to_html(caption="Sign On/Off")
+        html_table = styler.to_html(caption=table_spec.caption)
 
         # ==============================================================
         if is_copy_to_excel:
