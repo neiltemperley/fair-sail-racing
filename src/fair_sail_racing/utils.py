@@ -335,6 +335,8 @@ def create_unique_id_index(df: pd.DataFrame,
                          sheet_name=sheet_name)
     else:
         logger.info(f'✅ All Sail Numbers are unique in "{sheet_name}"!')
+
+    logger.warning('FIXME: INDEX REMOVAL')
     df = df.set_index(Col.ID)
     return df
 
@@ -343,6 +345,7 @@ def df_races_to_csv(df, basename="debug"):
     """Multi-Index DataFrame to CSV"""
     #from datetime import datetime
     #filename = f"{basename}_{datetime.now():%H%M%S}.csv"
+    logger.warning('FIXME: INDEX REMOVAL')
     df = df.reset_index()  # flatten indexes.
     filename = f"{basename}.csv"
     df.to_csv(filename, index=False)

@@ -275,7 +275,6 @@ class RacePlacings:
         Long DataFrame of team race results only.)
         
         """
-        logger.debug('df_races_placings_core \t= \n%s', df_races_placings_core.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         df_races_placed = df_races_placings_core.copy()
         df_races_placed[Col.FLEET] = fleet  # for diagnostic safety
         division_group_cols = [Col.RACE_NO, Col.DIVISION_TYPE, Col.DIVISION]
@@ -408,7 +407,7 @@ class RacePlacings:
         )
 
         logger.warning('FIXME: Need to add Col.RACE_NAME!!!!!!')
-        logger.debug('df_races_placed \t= \n%s', df_races_placed.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_team_races_placed \t= \n%s', df_team_races_placed.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # # Copy across Col.RACE_NAME to df_team_races_placed
         # s_race_name = (

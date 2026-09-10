@@ -232,8 +232,10 @@ class ProgressiveEMAHandicap(HandicapModel):
 
         # Set Col.HANDICAP_PRE_RACE for Race 1, with NAs if no match:
         # Competitors has index level (Col.ID) x (Pandas Default)
+        logger.warning('FIXME: INDEX REMOVAL')
         race_numbers = df_races.index.get_level_values(Col.RACE_NO)
         mask_race1 = (race_numbers == race_numbers.min())
+        logger.warning('FIXME: INDEX REMOVAL')
         df_races[Col.HANDICAP_PRE_SERIES] = (
             df_races.index.get_level_values(Col.ID)
             .map(df_competitors[Col.HANDICAP_PRE_SERIES])

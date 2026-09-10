@@ -199,6 +199,7 @@ class ExcelSanityExporter(Exporter):
             df_races_handicap_analysis.reset_index().to_excel(writer,
                                                               sheet_name=RACES_HANDICAP,
                                                               index=False)
+            assert not isinstance(df_races_scratch_scored.index, pd.MultiIndex), "Must be multi-index!"
             df_races_scratch_scored.reset_index().to_excel(writer,
                                                            sheet_name=RACES_SCRATCH_SCORED,
                                                            index=False)

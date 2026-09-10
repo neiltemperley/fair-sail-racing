@@ -813,8 +813,6 @@ class SeriesDivisionView(SeriesView):
             .radd(RACE_DISPLAY_HEADER_SEPARATOR) # usually "<br>"
         )
         logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        logger.warning('FIXME: Remove breakpoint()!')
-        breakpoint()  #### FIXME BREAKPOINT #### yapf: disable
 
         # --------------------------------------------------------------
         # Safety.  An empty value creates an empty column label after pivot.
@@ -1128,8 +1126,9 @@ class SeriesTeamView(SeriesView):
         # logger.debug(f'race_col_requests.values() \t= \n{race_col_requests.values()}') # yapf: disable
         # logger.debug('BEFORE df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
-        # df_races = df_races.set_index([Col.RACE_NO, Col.ID])
-        # df_races = pd.concat([self._find_race_result_column(cr, df_races, table_spec.fleet) for cr in race_col_requests.values()], axis=1) # type: ignore
+        logger.warning('FIXME: Change to Col.ID?????')
+        df_races = df_races.set_index([Col.RACE_NO, Col.TEAM])
+        df_races = pd.concat([self._find_race_result_column(cr, df_races, table_spec.fleet) for cr in race_col_requests.values()], axis=1) # type: ignore
         # logger.debug('AFTER: df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.warning('FIXME: Remove breakpoint()!')
         # breakpoint()  #### FIXME BREAKPOINT #### yapf: disable
@@ -1138,15 +1137,16 @@ class SeriesTeamView(SeriesView):
 
 
         # --------------------------------------------------------------
-        # Add Col.RACE_NAME:
-        s_race_name = (
-            self.series.race_results.scratch.df_base.reindex()
-            .drop_duplicates(Col.RACE_NO)
-            .set_index(Col.RACE_NO)[Col.RACE_NAME]
-        )
-        df_races[Col.RACE_NAME] = (df_races[Col.RACE_NO].map(s_race_name)) # type: ignore
-        df_races = df_races.reset_index()
-        logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # # Add Col.RACE_NAME:
+        logger.warning('FIXME: Add Col.RACE_NAME!')
+        # s_race_name = (
+        #     self.series.race_results.scratch.df_base
+        #     .drop_duplicates(Col.RACE_NO)
+        #     .set_index(Col.RACE_NO)[Col.RACE_NAME]
+        # )
+        # df_races[Col.RACE_NAME] = (df_races[Col.RACE_NO].map(s_race_name)) # type: ignore
+        # df_races = df_races.reset_index()
+        # logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # --------------------------------------------------------------
         # Transform but don't rename
