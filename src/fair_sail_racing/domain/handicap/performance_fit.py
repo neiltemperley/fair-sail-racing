@@ -53,16 +53,20 @@ def linear_fit_race_performances(df_races: pd.DataFrame, ) -> pd.DataFrame:
     :returns: df_races with fit results added.
     """
     df_races = df_races.copy()
+    logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=50, float_format=lambda x: f"{x:.3f}")) # yapf: disable
     # Only consider races with valid performance
     # That's all we need. An alternative is Col.VALID and not Col.HER which is fewer races but has valid reference.
     df_valid = df_races[df_races[Col.PERFORMANCE_RACE_SCRATCH_LOG].notna(
     )].copy()  # copy() required here!
+
+    assert not df_valid.empty, "Missing performance data."
+
     logger.warning('FIXME: INDEX REMOVAL')
     #df_valid["_x"] = df_valid.index.get_level_values(Col.RACE_NO)
     df_valid["_x"] = df_valid[Col.RACE_NO]
     df_valid["_y"] = df_valid[Col.PERFORMANCE_RACE_SCRATCH_LOG]
 
-    # ==============================================================
+    # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
     def fit(g):
         """Linear Fit"""
         x = g["_x"].to_numpy()
@@ -85,12 +89,13 @@ def linear_fit_race_performances(df_races: pd.DataFrame, ) -> pd.DataFrame:
 
         return pd.Series({"slope": slope, "intercept": intercept})
 
-    # ==============================================================
+    # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
     params = df_valid.groupby(Col.ID).apply(
         fit,
         include_groups=False,
     )
+
     # Write back to all Col.IDs:
     id_index = df_races[Col.ID]
     df_races[Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG] = id_index.map(

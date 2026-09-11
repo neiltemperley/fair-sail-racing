@@ -134,7 +134,7 @@ class ProgressiveEMAHandicap(HandicapModel):
         #                        "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'self.competitors \t= \n{self.competitors}')
 
-        # ==============================================================
+        # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
         # Embedded helper method:
         def _assign_boat_factors(df_boat):
             """Given a list of a boats race results work out blend factors to apply and
@@ -148,10 +148,14 @@ class ProgressiveEMAHandicap(HandicapModel):
             #     logger.debug(f'df_boat \t= \n{df_boat}') # yapf: disable
             #     logger.debug(f'self.competitor_data.df \t= \n{self.competitor_data.df}') # yapf: disable
 
+            # --------------------------------------------------------------
+            df_competitors = self.df_competitors.set_index(Col.ID) # for lookup.
             boat_id = df_boat.name  # this is the ID when using groupby(Col.ID)
-            sail_no = self.df_competitors.loc[boat_id, Col.SAIL_NO]
-            confidence = self.df_competitors.loc[
+
+            sail_no = df_competitors.loc[boat_id, Col.SAIL_NO]
+            confidence = df_competitors.loc[
                 boat_id, Col.HANDICAP_CONFIDENCE_PRE_SERIES]
+            # --------------------------------------------------------------
 
             # Collapse Series → scalar
             if isinstance(confidence, pd.Series):
@@ -168,7 +172,6 @@ class ProgressiveEMAHandicap(HandicapModel):
             if confidence == "" or confidence == "unknown":
                 if isinstance(sail_no, pd.Series):
                     sail_no = sail_no.iloc[0]
-
                 logger.error(
                     f'\n⚠️ Missing or unknown confidence for Sail No "{sail_no}".'
                 )
@@ -195,11 +198,11 @@ class ProgressiveEMAHandicap(HandicapModel):
             df_boat[Col.AVERAGING] = (
                 (df_boat[Col.VALID_COUNT] > 0) &
                 (df_boat[Col.VALID_COUNT] < len(blend_factors)))
-            # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            #     logger.debug(f'df_boat \t= \n{df_boat}')
-            return df_boat
 
-        # ==============================================================
+            # logger.debug('df_boat \t= \n%s', df_boat.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+            return df_boat
+        # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
         # Creates Col.VALID_COUNT and Col.NOMINAL_HER:
         df_races = self._calculate_her(df_races, n_her_required=n_her_required)
         # Apply per boat (groupby the ID index level)
@@ -207,18 +210,31 @@ class ProgressiveEMAHandicap(HandicapModel):
         df_races.sort_values(Col.RACE_NO, inplace=True)
         # Add these columns for updating by assign_boat_factors()
         df_races[Col.NOMINAL_BLEND_FACTOR] = np.nan
-        df_races[Col.BLEND_FACTOR] = np.nan  # actual one used
+        df_races[Col.BLEND_FACTOR] = np.nan  # initialise actual one used.
         df_races[Col.AVERAGING] = False
         logger.warning('FIXME: INDEX REMOVAL')
         # df_races.update(
         #     df_races.groupby(level=Col.ID,
         #                      group_keys=False).apply(_assign_boat_factors))
+        df_races.reset_index(drop=True, inplace=True)
+        df_factors = (
+            df_races.groupby(
+                Col.ID,
+                group_keys=False,
+            )
+            .apply(
+                _assign_boat_factors,
+                include_groups=False,
+            )
+        )
+        # logger.debug(f'df_races.groupby(Col.ID, group_keys=False,) \t= \n{df_races.groupby(Col.ID, group_keys=False,)}') # yapf: disable
+        # logger.debug('df_factors \t= \n%s', df_factors.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
         df_races.update(
             df_races.groupby(Col.ID,
                              group_keys=False).apply(_assign_boat_factors, include_groups=False))
-        # --------------------------------------------------------------
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_races for export \t= \n{df_races}')
+
+        # logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         return df_races
 
     def calc_handicap_data(self, df_competitors: pd.DataFrame,
@@ -233,32 +249,34 @@ class ProgressiveEMAHandicap(HandicapModel):
         """
         # --------------------------------------------------------------
         df_races = df_races.copy()
+        # Safety: Ensure unique indexes:
+        df_races.reset_index(drop=True, inplace=True)
+        # Enable mapping by index:
+        df_competitors = df_competitors.copy().set_index(Col.ID)
 
-        # Set Col.HANDICAP_PRE_RACE for Race 1, with NAs if no match:
-        # Competitors has index level (Col.ID) x (Pandas Default)
-        logger.warning('FIXME: INDEX REMOVAL')
-        #race_numbers = df_races.index.get_level_values(Col.RACE_NO)
-        race_numbers = df_races[Col.RACE_NO]
+        # --------------------------------------------------------------
+        # Map Col.HANDICAP_PRE_SERIES to all Col.IDs in Race 1, with NAs if no match:
+        race_numbers = df_races[Col.RACE_NO]               # not unique list here!
         mask_race1 = (race_numbers == race_numbers.min())
         logger.warning('FIXME: INDEX REMOVAL')
         df_races[Col.HANDICAP_PRE_SERIES] = (
             #df_races.index.get_level_values(Col.ID)
             df_races[Col.ID] #
-            .map(df_competitors[Col.HANDICAP_PRE_SERIES])
+            .map(df_competitors[Col.HANDICAP_PRE_SERIES]) # type: ignore 
         )
         df_races.loc[mask_race1, Col.HANDICAP_PRE_RACE] = (
             df_races.loc[mask_race1, Col.HANDICAP_PRE_SERIES])
 
-        # Make sure the races are in numeric order
-        race_numbers = sorted(race_numbers.unique())
-        post_race_handicap = np.nan
         # --------------------------------------------------------------
+        # Make sure the races are in numeric order
+        race_numbers_unique = sorted(race_numbers.unique())
         # We have to analyse race by race due to Pre/Post Race Handicap dependence!
-        for i, race_n in enumerate(race_numbers):
+        # Note: Results are written back to df_races.
+        for i, race_n in enumerate(sorted(race_numbers_unique)):
 
-            # Slice once:
-            # Select all boats in this race.
+            # Slice: Select all boats in this race.
             mask_race = df_races[Col.RACE_NO] == race_n
+            # Input Only: results are written back to df_races!
             df_race = df_races.loc[mask_race]
 
             mask_valid = df_race[Col.TIME_YARDSTICK_HANDICAP_REDRESS].notna()
@@ -275,7 +293,7 @@ class ProgressiveEMAHandicap(HandicapModel):
             # Note:dropna() not needed because valid covers it....
             time_handicap_valid = time_handicap[mask_valid].dropna()
             #logger.debug(f'corrected_valid \t= \n{corrected_valid}')
-            time_harmonic_mean = hmean(time_handicap_valid) if not time_handicap_valid.empty else np.nan
+            time_harmonic_mean = (hmean(time_handicap_valid) if not time_handicap_valid.empty else np.nan)
             time_harmonic_mean_series = pd.Series(time_harmonic_mean, index=df_race.index)
 
             race_performance = (time_harmonic_mean / yardstick_elapsed_redress).where(mask_valid)
@@ -306,7 +324,7 @@ class ProgressiveEMAHandicap(HandicapModel):
             # Performance increase
             perf_increase = (post_race_handicap - pre_race_handicap).where(mask_valid)
 
-            # -----------------------------
+            # --------------------------------------------------------------
             # Assign back (single write per column)
             df_races.loc[mask_race, Col.TIME_PLACING_HANDICAP] = time_handicap.values
             df_races.loc[mask_race, Col.TIME_HANDICAP_HARMONIC_MEAN] = time_harmonic_mean_series.values
@@ -315,10 +333,10 @@ class ProgressiveEMAHandicap(HandicapModel):
             df_races.loc[mask_race, Col.BLEND_FACTOR] = blend_factor.values
             df_races.loc[mask_race, Col.HANDICAP_POST_RACE] = post_race_handicap.values
             df_races.loc[mask_race, Col.PERFORMANCE_INCREASE] = perf_increase.values
-            # -----------------------------
+            # --------------------------------------------------------------
             # Carry forward (sequential dependency)
-            if i < len(race_numbers) - 1:
-                race_next = race_numbers[i + 1]
+            if i < len(race_numbers_unique) - 1:
+                race_next = race_numbers_unique[i + 1]
                 self.carry_forward_by_id(df_races,
                                          race_from=race_n,
                                          race_to=race_next,
@@ -334,7 +352,7 @@ class ProgressiveEMAHandicap(HandicapModel):
         #     .groupby(Col.ID) # type: ignore
         #     .last()
         # )
-        mask_final_race = df_races[Col.RACE_NO] == race_numbers[-1]
+        mask_final_race = df_races[Col.RACE_NO] == race_numbers_unique[-1]
         final_handicap = (
             df_races.loc[mask_final_race]
             .set_index(Col.ID)[Col.HANDICAP_POST_RACE]
@@ -346,8 +364,5 @@ class ProgressiveEMAHandicap(HandicapModel):
             #df_races.index.get_level_values(Col.ID).map(final_handicap)
             df_races[Col.ID].map(final_handicap) # type: ignore 
         )
-
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
 
         return df_races

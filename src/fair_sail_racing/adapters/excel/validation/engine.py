@@ -227,7 +227,7 @@ def run_validation(sheet: "Sheet",
             warning_dfs.append(df_issue)
 
     # ==============================================================
-    # --- Handle row warnings ---
+    # Handle row warnings
     if warning_dfs:
         df_warn = pd.concat(warning_dfs, ignore_index=True)
         ordered_cols = [col for col in df.columns if col in df_warn.columns]
@@ -238,7 +238,7 @@ def run_validation(sheet: "Sheet",
         logger.warning("Warnings found:\n" + table_str)
 
     # ==============================================================
-    # --- Handle row errors ---
+    # Handle row errors
     if error_dfs:
         df_errors = pd.concat(error_dfs, ignore_index=True)
         ordered_cols = [col for col in df.columns if col in df_errors.columns]
@@ -280,7 +280,7 @@ def run_cross_validation(
         error_dfs.append(df_issue)
 
     # ==============================================================
-    # --- Handle errors ---
+    # Handle errors
     if error_dfs:
         df_errors = pd.concat(error_dfs, ignore_index=True)
         table_str, _ = issue_table(df_errors)  # type: ignore

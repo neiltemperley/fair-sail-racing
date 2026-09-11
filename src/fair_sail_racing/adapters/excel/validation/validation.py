@@ -230,15 +230,17 @@ def validate_ID_rules():
     rules = [
         ValidationRule(
             id=Col.ID + " DUPLICATE",
-            mask=lambda df:
-            (df.index.duplicated(keep=False)),  # type: ignore 
+            mask=lambda df: df.duplicated(subset=Col.ID, keep=False),
+            # mask=lambda df:
+            # (df.index.duplicated(keep=False)),  # type: ignore
             issue=f'Duplicate "{Col.ID}".',
             report_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW],
             severity=Severity.ERROR,
         ),
         ValidationRule(
             id=Col.ID + " MISSING",
-            mask=lambda df: (df.index.isna()),  # type: ignore 
+            # mask=lambda df: (df.index.isna()),  # type: ignore
+            mask=lambda df: df[Col.ID].isna(), # type: ignore 
             issue=f'Internal Issue! Missing "{Col.ID}".',
             report_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW],
             severity=Severity.ERROR,

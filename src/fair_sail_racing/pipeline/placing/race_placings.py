@@ -408,6 +408,7 @@ class RacePlacings:
             .astype(int)
         )
 
+        # logger.debug('df_team_races_placed \t= \n%s', df_team_races_placed.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         logger.warning('FIXME: Need to add Col.RACE_NAME!!!!!!')
         # logger.debug('df_team_races_placed \t= \n%s', df_team_races_placed.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 

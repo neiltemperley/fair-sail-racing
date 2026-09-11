@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 import pandas as pd
 from fair_sail_racing.schema import (YARDSTICK_REFERENCE, Col, Confidence,
                                      GroupTracker, canonical)
-from fair_sail_racing.utils import create_unique_id_index
+from fair_sail_racing.utils import create_unique_id
 from openpyxl import load_workbook
 from openpyxl.comments import Comment
 from openpyxl.utils import get_column_letter
@@ -75,8 +75,10 @@ class CompetitorsSheet(Sheet):
         :returns: N/A
         """
 
-        self.df_validated = pd.concat([self.df_validated,
-                                       df_new_competitors]).drop_duplicates()
+        self.df_validated = (
+            pd.concat([self.df_validated,
+                       df_new_competitors]).drop_duplicates()  #
+            .reset_index(drop=True))  # tidy index.
         return
 
     def validate_data_pre_normalisation(self, df: pd.DataFrame) -> None:
@@ -136,6 +138,9 @@ class CompetitorsSheet(Sheet):
             Col.RACE_NO].max()
 
         logger.warning('FIXME: INDEX REMOVAL CHECK .xs() #############')
+        logger.debug('df_for_analysis \t= \n%s', df_for_analysis.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.debug(f'series.race_results.handicap.df_for_analysis.xs... \t= \n{series.race_results.handicap.df_for_analysis.xs(last_race_no, level=Col.RACE_NO)}') # yapf: disable
+
         post_race_handicaps = (series.race_results.handicap.df_for_analysis.xs(
             last_race_no, level=Col.RACE_NO)[col_post_race_handicap])
 
@@ -323,9 +328,9 @@ class CompetitorsSheet(Sheet):
         df_validated[Col.EXCEL_ROW] = range(2, 2 + len(df_validated))
         # Remove rows with missing Sail No
         df_validated = df_validated.dropna(subset=[Col.SAIL_NO])
-        df_validated = create_unique_id_index(df_validated,
-                                              workbook_name=self.workbook_name,
-                                              sheet_name=self.sheet_name)
+        df_validated = create_unique_id(df_validated,
+                                        workbook_name=self.workbook_name,
+                                        sheet_name=self.sheet_name)
         self.validate_ID(df_validated)  # double check!
         # mask = (df_validated[Col.REGISTERED] == True)  # Note: NA == False
         # Map yardsticks to competitors:

@@ -701,6 +701,7 @@ class SeriesScorer:
         points_total_net = s_points_net.values
         ids = s_points_gross.index.get_level_values(id_col)
 
+        # logger.debug(f'ids \t= \n{ids}') # yapf: disable
         # logger.debug(f'total_points  \t= \n{total_points}')
         # logger.debug(f'net_points    \t= \n{net_points}')
         # logger.debug(f'total_points.index \t= \n{total_points.index}') # yapf: disable

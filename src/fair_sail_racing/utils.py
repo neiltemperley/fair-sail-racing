@@ -296,9 +296,9 @@ def sail_no_to_ID(sail_no):
     return sail_no.strip().upper()
 
 
-def create_unique_id_index(df: pd.DataFrame,
-                           workbook_name: str,
-                           sheet_name: str = ""):
+def create_unique_id(df: pd.DataFrame,
+                     workbook_name: str,
+                     sheet_name: str = ""):
     """Create unique IDs from Sail Numbers and ensure they are unique.
     Apply this to competitors sheet and to each race sheet."""
     df = df.copy()  # necessary!
@@ -337,7 +337,11 @@ def create_unique_id_index(df: pd.DataFrame,
         logger.info(f'✅ All Sail Numbers are unique in "{sheet_name}"!')
 
     logger.warning('FIXME: INDEX REMOVAL')
-    df = df.set_index(Col.ID)
+    # df = df.set_index(Col.ID)
+    # Move it to the front:
+    col = df.pop(Col.ID)
+    df.insert(0, Col.ID, col)
+    # logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
     return df
 
 

@@ -108,7 +108,7 @@ class ScratchPlacingReady(Artifact):
         :param competitor_data: contains division information
         :returns: single index, all races with division data ready for placing calcs.
         """
-        df_placing = competitor_data.races_placing_with_divisions(
+        df_placing = competitor_data.races_for_placing_with_divisions(
             df_races, fleet=FleetType.SCRATCH)
         return cls(df_placing)  # not multi-index
 

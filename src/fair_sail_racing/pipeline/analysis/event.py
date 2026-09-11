@@ -233,9 +233,6 @@ class EventAnalysis:
             Col.RISK_APPETITE,
         ]
         logger.debug('df _races\t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        logger.warning('FIXME: Remove breakpoint()!')
-        breakpoint()  #### FIXME BREAKPOINT #### yapf: disable
-
 
         logger.warning('FIXME: INDEX REMOVAL')
         #df_competitor_metrics_event = pd.DataFrame(df_races[competitor_cols].groupby(level=Col.ID).first())

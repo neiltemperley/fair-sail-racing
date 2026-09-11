@@ -53,7 +53,7 @@ class CompetitorData:
             'FIXME: This code works independently of the GroupSpec mechanism.')
 
         # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-        def make_team_columns(column_map: dict[Col, Col]):
+        def make_team_columns(df_competitors, column_map: dict[Col, Col]):
             """Helper that builds team columns which are lists of competitor data
             e.g. list Col.SAIL_NOS_TEAM from team member Col.SAIL_NO
             Modifies df_teams in place.
@@ -62,10 +62,13 @@ class CompetitorData:
             :returns: N/A
 
             """
+            # For mapping set an id index:
+            df_competitors = df_competitors.set_index(Col.ID)
             for competitor_col, team_col in column_map.items():
                 if competitor_col not in df_competitors.columns:
                     continue
                 s_competitor_col_by_id = df_competitors[competitor_col]
+                logger.warning('FIXME: INDEX REMOVAL')
                 df_teams[team_col] = (
                     df_teams[Col.IDS_TEAM]  #
                     .map(lambda ids:
@@ -84,10 +87,11 @@ class CompetitorData:
             logger.warning('FIXME: INDEX REMOVAL')
             df_teams = (
                 df_competitors.dropna(subset=[Col.TEAM])  #
-                .reset_index(names=Col.ID).groupby(Col.TEAM)[Col.ID]  #
+                # .reset_index(names=Col.ID)
+                .groupby(Col.TEAM)[Col.ID]  #
                 .agg(list)  #
                 .to_frame(Col.IDS_TEAM))
-            make_team_columns({
+            make_team_columns(df_competitors, {
                 Col.SAIL_NO: Col.SAIL_NOS_TEAM,
                 Col.BOAT_NAME: Col.BOAT_NAMES_TEAM,
                 Col.HELM: Col.HELMS_TEAM,
@@ -128,7 +132,7 @@ class CompetitorData:
 
         # logger.debug('df_competitors  \t= \n%s', df_competitors.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug('df_teams        \t= \n%s', df_teams.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        # logger.debug('df_group_counts \t= \n%s', df_group_counts.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.debug('df_group_counts \t= \n%s', df_group_counts.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         return cls(df=df_competitors,
                    df_teams=df_teams,
@@ -159,7 +163,7 @@ class CompetitorData:
             for dtype, grp in self.df_group_counts.groupby(Col.DIVISION_TYPE)
         }
 
-    def races_placing_with_divisions(self, df_races: pd.DataFrame,
+    def races_for_placing_with_divisions(self, df_races: pd.DataFrame,
                                      fleet: FleetType) -> pd.DataFrame:
         """
         Returns df_races reduced to data required for placings
@@ -176,22 +180,34 @@ class CompetitorData:
         """
         # Reset index to make RACE_NO and ID columns
         df_races_reset = df_races # .reset_index()
-        logger.debug('df_races_reset \t= \n%s', df_races_reset.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_races_reset \t= \n%s', df_races_reset.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('self.df \t= \n%s', self.df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # Join team and division columns from competitors
-        df_races_joined = (
-            df_races_reset.set_index(Col.ID)
-            .join(
-            self.df[[Col.TEAM] + self.division_columns],
-            on=Col.ID,
-            )
-            .reset_index()
-        )
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_races_joined \t= \n{df_races_joined}') # yapf: disable
+        df_races_merged = (
+            df_races_reset
+            .merge(self.df[[Col.ID, Col.TEAM, *self.division_columns]],
+                   on=Col.ID,
+                   how="left",
+                   validate="many_to_one",
+                   )
+        ) # yapf: disable
+
+        logger.warning('FIXME: INDEX REMOVAL')
+        # # Join team and division columns from competitors
+        # df_races_joined1 = (
+        #     df_races_reset.set_index(Col.ID)
+        #     .join(
+        #     self.df[[Col.TEAM] + self.division_columns],
+        #     on=Col.ID,
+        #     )
+        #     .reset_index()
+        # )
+        # logger.debug('df_races_joined \t= \n%s', df_races_merged.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
         # --------------------------------------------------------------
         if fleet is FleetType.HANDICAP:
-            df_races_placing_cols = [
+            df_races_for_placing_cols = [
                Col.RACE_NO,
                Col.ID,
                Col.REGISTERED,
@@ -205,7 +221,7 @@ class CompetitorData:
                Col.TEAM,
             ]
         else:
-            df_races_placing_cols = [
+            df_races_for_placing_cols = [
                 Col.RACE_NO,
                 Col.ID,
                 Col.REGISTERED,
@@ -218,9 +234,9 @@ class CompetitorData:
             ]
         # --------------------------------------------------------------
         # Melt self.division_columns into long format rows
-        df_races_placing_core = (
-            df_races_joined.melt(
-                id_vars=df_races_placing_cols,
+        df_races_for_placing_core = (
+            df_races_merged.melt(
+                id_vars=df_races_for_placing_cols,
                 value_vars=self.division_columns,
                 var_name=Col.DIVISION_TYPE,
                 value_name=Col.DIVISION,
@@ -228,13 +244,12 @@ class CompetitorData:
             .dropna(subset=[Col.DIVISION])  #
         )
 
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_races_joined \t= \n{df_races_joined}') # yapf: disable
-        #     logger.debug(f'df_races_placing_core \t= \n{df_races_placing_core}') # yapf: disable
+        # logger.debug('df_races_merged \t= \n%s', df_races_merged.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('BEFORE: df_races_placing_core \t= \n%s', df_races_for_placing_core.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # Merge group fleet sizes:
-        df_races_placing_core = (
-            df_races_placing_core
+        df_races_for_placing_core = (
+            df_races_for_placing_core
             .merge(
                 self.df_group_counts,
                 on=[Col.DIVISION_TYPE, Col.DIVISION],
@@ -243,10 +258,9 @@ class CompetitorData:
             .sort_values(
                 by=[Col.DIVISION_TYPE, Col.DIVISION, Col.RACE_NO, Col.ID],
                 ascending=[True, True, True, True])
-            .reset_index(drop=True)  # for display
+            .reset_index(drop=True)  # recalc index for display
         ) # yapf: disable
 
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_races_placing_core \t= \n{df_races_placing_core}') # yapf: disable
+        # logger.debug('AFTER: df_races_placing_core \t= \n%s', df_races_for_placing_core.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
-        return df_races_placing_core    # not multi-index!
+        return df_races_for_placing_core    # not multi-index!
