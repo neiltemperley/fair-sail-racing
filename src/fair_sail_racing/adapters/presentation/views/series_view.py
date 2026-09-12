@@ -395,8 +395,8 @@ class SeriesView:
         col_meta = {}
         for col in all_col_requests.keys():
             if col not in source.columns:
-                logger.error(f'Requested column "{col}" not in source DataFrame!!\n'
-                             f'source.columns \t= \n{source.columns}') # yapf: disable
+                logger.error(f'Requested column "{col!r}" not in source DataFrame!!\n'
+                             f'source.columns \t= \n{source.columns!r}') # yapf: disable
                 continue
             display_name, col_spec, fn_transform = resolve_column_spec(
                 col, col_requests=all_col_requests)
@@ -556,19 +556,22 @@ class SeriesView:
         """
         df_competitors = series.competitor_data.df.copy()
         df_registered = df_competitors.loc[df_competitors[Col.REGISTERED]]
-        # all_col_requests: dict = ColumnRequest.requests(table_spec.all_mixed_cols)
-        race_col_requests: dict = ColumnRequest.requests(table_spec.race_cols) # type: ignore
+        compulsory_cols = [Col.ID, Col.RACE_NO]
 
+        table_spec.race_cols = table_spec.add_compulsory_cols(table_spec.race_cols, compulsory_cols) # type: ignore
+
+        race_col_requests: dict = ColumnRequest.requests(table_spec.race_cols) # type: ignore
         df_races: pd.DataFrame = self.series.race_results.scratch.df_for_analysis
         # Get any missing columns:
         df_races = pd.concat([self._find_race_result_column(cr, df_races, table_spec.fleet)
                               for cr in race_col_requests.values()], axis=1) # type: ignore
 
-        df: pd.DataFrame = pd.merge(df_registered,
-                                    df_races,
-                                    left_index=True,
-                                    right_index=True)
-        df = df.reset_index()  # flatten multiindex
+        df = pd.merge(
+            df_registered,
+            df_races,
+            on=[Col.ID],
+            validate="one_to_many",
+        )
         df = df.astype(object).fillna("")
         df = df.map(format_time)
 
@@ -593,9 +596,7 @@ class SeriesView:
         df = df.rename(columns=map_columns)
         df = pd.DataFrame(df[map_columns.values()])
 
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df \t= \n{df}')
-        # logger.debug(f'df.columns \t= \n{df.columns}')
+        # logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         return df
 
 
@@ -773,6 +774,7 @@ class SeriesDivisionView(SeriesView):
 
         # --------------------------------------------------------------
         # Extend df_races from df_races development stages to match all column requests.
+        # Create indexes:
         df_races = df_races.set_index([Col.RACE_NO, Col.ID])
         df_races = pd.concat([self._find_race_result_column(cr, df_races, table_spec.fleet) for cr in race_col_requests.values()], axis=1) # type: ignore
 

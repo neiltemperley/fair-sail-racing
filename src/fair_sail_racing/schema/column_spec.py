@@ -175,6 +175,8 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.HELMS_TEAM:                     ColumnSpec(Grp.TEAM,       Col.HELMS_TEAM,  kind="string", css_class="left-align"),
     Col.SAIL_NO:                        ColumnSpec(Grp.COMPETITOR, Col.SAIL_NO,     kind="string"),
     Col.SAIL_NOS_TEAM:                  ColumnSpec(Grp.TEAM,       "Sail Numbers", kind="string", css_class="left-align"), # Note: the raw data is list[str] not a single string.   Col.HANDICAP_PRE_SERIES:            ColumnSpec(Grp.COMPETITOR, "Pre-Series Hcp",             kind="float",  fmt="{:.3f}", css_class="highlight_low"),
+    # logger.warning('FIXME: INDEX REMOVAL Added this???')
+    Col.HANDICAP_PRE_SERIES:            ColumnSpec(Grp.COMPETITOR, "Pre-Series Hcp", kind="float",  fmt="{:.3f}", css_class="highlight_low"),
     Col.HANDICAP_CONFIDENCE_PRE_SERIES: ColumnSpec(Grp.COMPETITOR, "Pre-Series Hcp Confidence",  kind="string", fmt="{}"),
     Col.CLASS:                          ColumnSpec(Grp.COMPETITOR, Col.CLASS,      kind="string", fmt="{}"),
     Col.YARDSTICK:                      ColumnSpec(Grp.COMPETITOR, Col.YARDSTICK,  kind="float",  fmt="{:.0f}"),
@@ -246,10 +248,30 @@ COLUMN_TRANSFORM_SPECS: dict[Col, dict[TransformKey, ColumnSpec]] = {
             "log2exp":  ColumnSpec(Grp.METRIC, "Perf. Residual",     kind="float", fmt="{:.4f}"),
             "log2pct":  ColumnSpec(Grp.METRIC, "Perf. Residual %",   kind="float", fmt="{:.2f}"),
     },
+    Col.PERFORMANCE_FIT_RESIDUAL_LOG_VARIANCE: {#
+            "identity": ColumnSpec(Grp.METRIC, "Log Perf. Residual Variance", kind="float", fmt="{:.4f}"),
+            "log2exp":  ColumnSpec(Grp.METRIC, "Perf. Residual Variance",     kind="float", fmt="{:.4f}"),
+            "log2pct":  ColumnSpec(Grp.METRIC, "Perf. Residual % Variance",   kind="float", fmt="{:.2f}"),
+    },
     Col.PERFORMANCE_FIT_RESIDUAL_LOG_RSE: {#
             "identity": ColumnSpec(Grp.METRIC, "Log Perf. Residual Std Error", kind="float", fmt="{:.4f}"),
             "log2exp":  ColumnSpec(Grp.METRIC, "Perf. Residual Std Error",   kind="float", fmt="{:.4f}"),
             "log2pct":  ColumnSpec(Grp.METRIC, "Perf. Residual Std Error %", kind="float", fmt="{:.2f}"),
+    },
+    Col.PERFORMANCE_FLEET_FIT_IMPROVEMENT_LOG_STD_DEV: {#
+            "identity": ColumnSpec(Grp.METRIC, "Log Perf. Fleet Improvement Std Devn", kind="float", fmt="{:.4f}"),
+            "log2exp":  ColumnSpec(Grp.METRIC, "Perf. Fleet Improvement Std Devn",     kind="float", fmt="{:.4f}"),
+            "log2pct":  ColumnSpec(Grp.METRIC, "Perf. Fleet Improvement Std Devn %",   kind="float", fmt="{:.2f}"),
+    },
+    Col.PERFORMANCE_FLEET_FIT_LUCK_LOG_STD_DEV: {#
+            "identity": ColumnSpec(Grp.METRIC, "Log Fleet Luck Std Devn", kind="float", fmt="{:.4f}"),
+            "log2exp":  ColumnSpec(Grp.METRIC, "Fleet Luck Std Devn",     kind="float", fmt="{:.4f}"),
+            "log2pct":  ColumnSpec(Grp.METRIC, "Fleet Luck Std Devn %",   kind="float", fmt="{:.2f}"),
+    },
+    Col.PERFORMANCE_FLEET_SKILL_FACTION: {#
+            "identity": ColumnSpec(Grp.METRIC, "Fleet Skill Fraction", kind="float", fmt="{:.4f}"),
+            # "log2exp":  ColumnSpec(Grp.METRIC, "Fleet Luck Std Devn",     kind="float", fmt="{:.4f}"),
+            # "log2pct":  ColumnSpec(Grp.METRIC, "Fleet Luck Std Devn %",   kind="float", fmt="{:.2f}"),
     },
     Col.RISK_APPETITE: { #
             "identity": ColumnSpec(Grp.METRIC, "Risk Appetite",   kind="float", fmt="{:.4f}"),
@@ -263,6 +285,7 @@ COLUMN_TRANSFORM_SPECS: dict[Col, dict[TransformKey, ColumnSpec]] = {
             "identity": ColumnSpec(Grp.SERIES, "Race Randomness",   kind="float", fmt="{:.3f}"),
             "pct":      ColumnSpec(Grp.SERIES, "Race Randomness %", kind="float", fmt="{:.2f}"),
     },
+
 } # yapf: disable
 # ==============================================================
 

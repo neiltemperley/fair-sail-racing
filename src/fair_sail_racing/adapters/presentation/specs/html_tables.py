@@ -261,7 +261,7 @@ def trfrm(col: Col, transform: TransformKey = "identity"):
     return ColumnRequest(col, transform)
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass
 class HtmlTableSpec:
     """Define an HTML Table contents.
     Column order is series_cols_lhs + competitor_cols + N races of race_cols + series_cols_rhs
@@ -293,7 +293,7 @@ class HtmlTableSpec:
 
     def all_col_requests(self) -> dict[Col, ColumnRequest]:
         """Provide all columns in spec in nominal order.
-        :returns: list
+        :returns: dict ColumnRequest
         """
         all_cols: list = ((self.series_cols_lhs or []) +  #
                           (self.competitor_cols or []) +  #
@@ -311,6 +311,19 @@ class HtmlTableSpec:
                           (self.race_cols or []) +  #
                           (self.series_cols_rhs or []))
         return all_cols
+
+    def add_compulsory_cols(self, spec_cols: list[Col | ColumnRequest],
+                            compulsory_cols: list[Col | ColumnRequest]):
+        """Safely add compulsory columns if found missing
+        :param spec_cols: e.g. race_cols
+        :param compulsory_cols: e.g. [Col.ID, Col.RACE_NO]
+        :returns: updated spec_cols
+
+        """
+        for col in compulsory_cols:
+            if not spec_cols is None and col not in spec_cols:
+                spec_cols.append(col)
+        return spec_cols
 
 
 # ##############################################################
