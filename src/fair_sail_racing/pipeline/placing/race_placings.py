@@ -173,8 +173,9 @@ class RacePlacings:
         df_scratch_scoring.loc[
             mask, Col.TIME_YARDSTICK_HANDICAP_REDRESS] = time_yardstick_corrected
 
-        logger.debug('df_handicap_base \t= \n%s', df_handicap_base.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        logger.debug('df_scratch_scoring \t= \n%s', df_scratch_scoring.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_handicap_base \t= \n%s', df_handicap_base.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_scratch_scoring \t= \n%s', df_scratch_scoring.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
         df_handicap_base = df_handicap_base.join(
             df_scratch_scoring[Col.TIME_YARDSTICK_HANDICAP_REDRESS], how="left")
 

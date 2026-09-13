@@ -28,7 +28,7 @@ formatter_str: str = '%(levelname)-8s:%(pathname)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -252,6 +252,8 @@ class Series:
             f"  Total number of discards = {n_total_handicap_discards}.",
             note_type=NoteType.INFO)
 
+        logger.debug(f'self._race_results \t= \n{self._race_results}') # yapf: disable
+
         return self._race_results  # scoring ready
 
     @cached_property
@@ -278,8 +280,7 @@ class Series:
         analysis_results = ea.calc_performance_data(
             self.race_results.handicap.df_for_analysis)
 
-        # logger.debug(f'DIVISION: ss_scratch \t= \n{ss_scratch}') # yapf: disable
-
+        logger.debug(f'DIVISION: ss_scratch \t= \n{ss_scratch}') # yapf: disable
 
         series_results = SeriesDivisionResults(
             ss_scratch,

@@ -53,7 +53,7 @@ def linear_fit_race_performances(df_races: pd.DataFrame, ) -> pd.DataFrame:
     :returns: df_races with fit results added.
     """
     df_races = df_races.copy()
-    logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=50, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+    # logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=50, float_format=lambda x: f"{x:.3f}")) # yapf: disable
     # Only consider races with valid performance
     # That's all we need. An alternative is Col.VALID and not Col.HER which is fewer races but has valid reference.
     df_valid = df_races[df_races[Col.PERFORMANCE_RACE_SCRATCH_LOG].notna(

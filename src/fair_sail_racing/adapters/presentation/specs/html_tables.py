@@ -281,16 +281,6 @@ class HtmlTableSpec:
     is_no_display_cols: bool = False
     table_notes: NotesCollector = field(default_factory=NotesCollector)
 
-    # def all_cols(self) -> list[Col]:
-    #     """Provide all columns in spec in nominal order.
-    #     :returns: list
-    #     """
-    #     all_cols: list = ((self.series_cols_lhs or []) +  #
-    #                       (self.competitor_cols or []) +  #
-    #                       (self.race_cols or []) +  #
-    #                       (self.series_cols_rhs or []))
-    #     return all_cols
-
     def all_col_requests(self) -> dict[Col, ColumnRequest]:
         """Provide all columns in spec in nominal order.
         :returns: dict ColumnRequest
@@ -314,7 +304,7 @@ class HtmlTableSpec:
 
     def add_compulsory_cols(self, spec_cols: list[Col | ColumnRequest],
                             compulsory_cols: list[Col | ColumnRequest]):
-        """Safely add compulsory columns if found missing
+        """Safely add compulsory columns if missing.
         :param spec_cols: e.g. race_cols
         :param compulsory_cols: e.g. [Col.ID, Col.RACE_NO]
         :returns: updated spec_cols
@@ -327,7 +317,7 @@ class HtmlTableSpec:
 
 
 # ##############################################################
-# These are the different types of tables.
+# These are the different types of tables for presentation/printouts:
 HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
    Tbl.SAILWAVE_INPUT_FILE:
    HtmlTableSpec(fleet=FleetType.SCRATCH,
@@ -352,7 +342,7 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
                       canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
                       Col.RACE_NAME, # MUST BE PRESENT!
                       # trfrm(Col.TIME_ELAPSED_RAW, "identity"),
-                      trfrm(Col.TIME_ELAPSED_HMS, "identity"), # race_cols must be unique so we can't trfrm(Col.TIME_ELAPSED_RAW, "s2hms"),
+                      trfrm(Col.TIME_ELAPSED_HMS, transform="identity"), # "identity"), # race_cols must be unique so we can't trfrm(Col.TIME_ELAPSED_RAW, "s2hms"),
                       trfrm(Col.TIME_YARDSTICK_SCRATCH, transform="s2hms"),
                       Col.SCORING_CODE,
                       Col.SCORING_PENALTY_OR_REDRESS,
