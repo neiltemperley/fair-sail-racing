@@ -96,7 +96,6 @@ class CompetitorData:
                 Col.CLUB: Col.CLUBS_TEAM,
             }) # yapf: disable
 
-        # logger.debug('df_teams \t= \n%s', df_teams.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # ==============================================================
 
         # Normalize division columns
@@ -130,6 +129,8 @@ class CompetitorData:
         # logger.debug('df_competitors  \t= \n%s', df_competitors.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug('df_teams        \t= \n%s', df_teams.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug('df_group_counts \t= \n%s', df_group_counts.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.warning('FIXME: Remove breakpoint()!')
+        # breakpoint()  #### FIXME BREAKPOINT #### yapf: disable
 
         return cls(df=df_competitors,
                    df_teams=df_teams,
@@ -161,7 +162,7 @@ class CompetitorData:
         }
 
     def races_for_placing_with_divisions(self, df_races: pd.DataFrame,
-                                     fleet: FleetType) -> pd.DataFrame:
+                                         fleet: FleetType) -> pd.DataFrame:
         """
         Returns df_races reduced to data required for placings
         with all divisions added and fleet sizes and teams attached.
@@ -176,7 +177,7 @@ class CompetitorData:
         :returns: single index, all races with division data ready for placing calcs.
         """
         # Reset index to make RACE_NO and ID columns
-        df_races_reset = df_races # .reset_index()
+        df_races_reset = df_races  # .reset_index()
         # logger.debug('df_races_reset \t= \n%s', df_races_reset.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug('self.df \t= \n%s', self.df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 

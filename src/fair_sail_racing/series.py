@@ -186,6 +186,7 @@ class Series:
         self._race_results.scratch.set_for_scoring(
             RacePlacings.compute_race_placings_and_rank(
                 self._race_results.scratch.df_for_placing,
+                has_teams=self.competitor_data.df_teams is not None,
                 fleet=FleetType.SCRATCH))
 
         logger.debug('self._race_results.scratch.df_base         \t= \n%s', self._race_results.scratch.df_base.to_string(max_rows=40, float_format=lambda x: f"{x:.3f}")) # yapf: disable
@@ -225,6 +226,7 @@ class Series:
         self._race_results.handicap.set_for_scoring(
             RacePlacings.compute_race_placings_and_rank(
                 self._race_results.handicap.df_for_placing,
+                has_teams=self.competitor_data.df_teams is not None,
                 fleet=FleetType.HANDICAP))
         # ==============================================================
 
@@ -282,16 +284,19 @@ class Series:
         """Calculate series results using cacheing.
         :returns: Complete scoring results.
         """
+        # Test for no teams:
+        if self.competitor_data.df_teams is None:
+            return None         # type: ignore
         ss = SeriesTeamScorer()
         # Note: Reference to self.race_results triggers the placing calc.
         ss_scratch = ss.compute_series_scores(
             self,
-            self.race_results.scratch.df_for_team_scoring,
+            self.race_results.scratch.df_for_team_scoring, # type: ignore 
             fleet=FleetType.SCRATCH)
 
         ss_handicap = ss.compute_series_scores(
             self,
-            self.race_results.handicap.df_for_team_scoring,
+            self.race_results.handicap.df_for_team_scoring, # type: ignore 
             fleet=FleetType.HANDICAP)
 
         # logger.debug(f'TEAM: ss_scratch \t= \n{ss_scratch}') # yapf: disable

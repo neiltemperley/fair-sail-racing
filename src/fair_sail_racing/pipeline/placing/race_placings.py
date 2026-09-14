@@ -251,9 +251,10 @@ class RacePlacings:
 
     @staticmethod
     def compute_race_placings_and_rank(
-        df_races_placings_core: pd.DataFrame,
+        df_races_for_placing: pd.DataFrame,
+        has_teams: bool,
         fleet: FleetType,
-    ) -> tuple[pd.DataFrame, pd.DataFrame]:
+    ) -> tuple[pd.DataFrame, pd.DataFrame | None]:
         """
         Assign positions and low-point scores for each race based on elapsed or corrected times.
         ``fleet`` determines if we calculate HANDICAP or SCRATCH values.
@@ -282,7 +283,8 @@ class RacePlacings:
         Long DataFrame of team race results only.)
         
         """
-        df_races_placed = df_races_placings_core.copy()
+        logger.debug('df_races_for_placing \t= \n%s', df_races_for_placing.to_string(max_rows=20, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        df_races_placed = df_races_for_placing.copy()
         df_races_placed[Col.FLEET] = fleet  # for diagnostic safety
         division_group_cols = [Col.RACE_NO, Col.DIVISION_TYPE, Col.DIVISION]
         team_group_cols = [Col.RACE_NO, Col.DIVISION_TYPE, Col.DIVISION, Col.TEAM]
@@ -353,7 +355,7 @@ class RacePlacings:
         if fleet is FleetType.HANDICAP:
             df_races_placed.loc[(mask_valid & mask_her & mask_registered), pts_col] = her_points
 
-        # --- Apply scoring corrections ---
+        # Apply scoring corrections
         df_races_placed = RacePlacings._compute_race_points_adjustment(
             df_races_placed, mask_scoring, fleet, max_penalty_pts)
 
@@ -379,41 +381,43 @@ class RacePlacings:
         df_races_placed = order_columns(df_races_placed,
                                         race_cols_order)  # tidy
 
-
         # ==============================================================
-        # SCORE TEAMS.
-        # A team less than the minimum size scores max_points for missing members.
-        # This gives a team result but sums all the matching Teams. Not just the top x.
+        if has_teams:
+            # SCORE TEAMS.
+            # A team less than the minimum size scores max_points for missing members.
+            # This gives a team result but sums all the matching Teams. Not just the top x.
 
-        logger.warning('####### FIXME: UNFINISHED. TIDY TEAMS!!!!!!!!!')
-        n_min_team_size = 4
-        max_points = 10         # max points last place (not penalty).
+            logger.warning('####### FIXME: UNFINISHED. TIDY TEAMS!!!!!!!!!')
+            n_min_team_size = 4
+            max_points = 10         # max points last place (not penalty).
 
-        df_team_races_placed = (
-            df_races_placed
-            .groupby(team_group_cols, sort=False)
-            .apply(
-                lambda df: RacePlacings.team_race_point_scores(
-                    df,
-                    n_min_team_size,
-                    max_points,
-                    pts_adjusted_col,
-                    team_pts_list_col,
-                    team_pts_col,
-                ),
-                include_groups=False,
+            df_team_races_placed = (
+                df_races_placed
+                .groupby(team_group_cols, sort=False)
+                .apply(
+                    lambda df: RacePlacings.team_race_point_scores(
+                        df,
+                        n_min_team_size,
+                        max_points,
+                        pts_adjusted_col,
+                        team_pts_list_col,
+                        team_pts_col,
+                    ),
+                    include_groups=False,
+                )
+                .reset_index()
             )
-            .reset_index()
-        )
 
-        df_team_races_placed[team_rank_col] = (
-            df_team_races_placed
-            .groupby(Col.RACE_NO, sort=False)[team_pts_col]
-            .rank(method="min")
-            .astype(int)
-        )
+            df_team_races_placed[team_rank_col] = (
+                df_team_races_placed
+                .groupby(Col.RACE_NO, sort=False)[team_pts_col]
+                .rank(method="min")
+                .astype(int)
+            )
 
-        df_team_races_placed[Col.FLEET] = fleet # for safer diagnostics
+            df_team_races_placed[Col.FLEET] = fleet # for safer diagnostics
+        else:
+            df_team_races_placed = None
         # ==============================================================
 
         # logger.debug('df_races_placed \t= \n%s', df_races_placed.to_string(max_rows=999, float_format=lambda x: f"{x:.3f}")) # yapf: disable

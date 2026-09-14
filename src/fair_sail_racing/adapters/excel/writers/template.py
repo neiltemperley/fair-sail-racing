@@ -8,6 +8,7 @@ from openpyxl import Workbook
 from openpyxl.comments import Comment
 from openpyxl.styles import Alignment, Font
 from openpyxl.worksheet.worksheet import Worksheet
+from openpyxl.worksheet.datavalidation import DataValidation
 
 from ..specs.base import SheetSpec
 from ..specs.settings import HANDICAP_SETTINGS, SCRATCH_SETTINGS
@@ -53,6 +54,7 @@ class WorkbookTemplateWriter:
         :returns: None
 
         """
+
         settings_sheets = {HANDICAP_SETTINGS.name, SCRATCH_SETTINGS.name}
         wrap_columns = {Col.COMMENT_DISCARDS.value, Col.COMMENT.value}
 
@@ -111,6 +113,20 @@ class WorkbookTemplateWriter:
 
                     if sheet_col.cell_number_format:
                         cell.number_format = sheet_col.cell_number_format
+
+                    if wb_row_idx == 2 and sheet_col.value_range is not None:
+                        logger.debug(f'Drop down for "{sheet_col.name}".') # yapf: disable
+                        validation: DataValidation = DataValidation(
+                            type="list",
+                            formula1=f'"{sheet_col.value_range}"',
+                            allow_blank=False,
+                        )
+                        cell = ws.cell(row=wb_row_idx, column=wb_col_idx)
+                        # Set default:
+                        cell.value = sheet_col.value_range.split(
+                            ",")[0].strip()  # type: ignore
+                        ws.add_data_validation(validation)
+                        validation.add(cell)
         return
 
     @classmethod

@@ -43,7 +43,7 @@ class RacesData:
 
     # If teams exist the team races data is here:
     # Single Index = Col.TEAM
-    df_for_team_scoring: pd.DataFrame = None  # type: ignore
+    df_for_team_scoring: pd.DataFrame | None = None
 
     # Safety. When True DataFrame is read-only.
     _frozen: bool = field(default=False, init=False, repr=False)
@@ -112,7 +112,8 @@ class RacesData:
         logger.debug('SETTING: self.df_for_placing \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         return self
 
-    def set_for_scoring(self, race_data: tuple[pd.DataFrame, pd.DataFrame]):
+    def set_for_scoring(self, race_data: tuple[pd.DataFrame,
+                                               pd.DataFrame | None]):
         """Sets the scoring-ready dataframe
         :param race_data: (df_for_scoring, df_for_team_scoring) Essentials for series scoring all races. Has all placings. Index levels (Pandas Integers) x (Pandas Default)
         :returns: self

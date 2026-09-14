@@ -146,9 +146,10 @@ HANDICAP_COLUMNS = {
         name=Col.HANDICAP_BLENDING_BALANCE,
         pattern=re.compile(r"^(Handicap\s+Blend).*", re.I),
         column_width=14,
-        value_range="Recommended, Identical",
+        value_range=f"{HandicapBlendingBalance.RECOMMENDED.value}, {HandicapBlendingBalance.INDENTICAL.value}",
         help_text=f"{sample_sheet_one_value_help}"
-        "Sets balance between Handicap Blend Factor applied for Improving vs Declining race performance.\n\n"
+        "Sets balance between Handicap Blend Factor applied for Improving vs Declining race performance"
+        " (after Handicap Establishment Races have been completed).\n\n"
         "Permitted Values:\n"
         f"{HandicapBlendingBalance.RECOMMENDED.value}\n"
         f"{HandicapBlendingBalance.INDENTICAL.value}\n\n"

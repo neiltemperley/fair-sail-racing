@@ -41,19 +41,16 @@ class HTMLTeamRaceResultsExporter(Exporter):
         self,
         table_key: str,
         is_copy_to_excel: bool = False,
-    ) -> Path:
-        # def _export_team(
-        #     self,
-        #     series_styler: SeriesStyler,
-        #     filename: str,
-        #     is_copy_to_excel: bool = False,
-        # ) -> Path:
+    ) -> Path | None:
         """Render series results to HTML and return the output path.
         :param table_key: determines table columns
         :param is_copy_to_excel: True then save diagnostic copy of html table.
         :returns: path to output file
         """
         logger.debug(f'######### Exporter: table_key \t= {table_key}') # yapf: disable
+        if self.series.competitor_data.df_teams is None:
+            logger.debug(f'NO TEAMS!!!!') # yapf: disable
+            return None
 
         # (find-file "../html_templates/series_race_results-template.html")
         template: Template = self.env.get_template(
@@ -68,11 +65,10 @@ class HTMLTeamRaceResultsExporter(Exporter):
                           if table_spec.fleet is FleetType.HANDICAP else
                           self.series.team_results.scratch)
         # --------------------------------------------------------------
-        logger.warning('FIXME: WIP')
         series_view = SeriesTeamView(
             series=self.series,
             df_races_scored=series_results.final.df_races_scored,
-            df_scores=series_results.final.df_scores,  #  type: ignore
+            df_scores=series_results.final.df_scores,
             table_spec=table_spec,
         )
         series_styler: SeriesStyler = series_view.race_results()

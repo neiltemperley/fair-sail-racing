@@ -138,8 +138,12 @@ class ExcelSanityExporter(Exporter):
         # These property assignments trigger calculations:
         series_division_scratch_scores = self.series.division_results.scratch.final
         series_division_handicap_scores = self.series.division_results.handicap.final
-        series_team_scratch_scores = self.series.team_results.scratch.final
-        series_team_handicap_scores = self.series.team_results.handicap.final
+        if self.series.competitor_data.df_teams is None:
+            series_team_scratch_scores = None
+            series_team_handicap_scores = None
+        else:
+            series_team_scratch_scores = self.series.team_results.scratch.final # type: ignore
+            series_team_handicap_scores = self.series.team_results.handicap.final # type: ignore
         # --------------------------------------------------------------
 
         df_races_basic = self.series.race_results.scratch.df_base.copy()
@@ -212,11 +216,13 @@ class ExcelSanityExporter(Exporter):
                 writer, sheet_name=SERIES_DIVISION_SCRATCH_SCORES, index=False)
             series_division_handicap_scores.df_scores.reset_index().to_excel(
                 writer, sheet_name=SERIES_DIVISION_HANDICAP_SCORES, index=False)
-            series_team_scratch_scores.df_scores.reset_index().to_excel(
-                writer, sheet_name=SERIES_TEAM_SCRATCH_SCORES, index=False)
-            series_team_handicap_scores.df_scores.reset_index().to_excel(
-                writer, sheet_name=SERIES_TEAM_HANDICAP_SCORES, index=False)
-            # ==============================================================
+
+            if self.series.competitor_data.df_teams is not None:
+                series_team_scratch_scores.df_scores.reset_index().to_excel( # type: ignore 
+                    writer, sheet_name=SERIES_TEAM_SCRATCH_SCORES, index=False)
+                series_team_handicap_scores.df_scores.reset_index().to_excel( # type: ignore 
+                    writer, sheet_name=SERIES_TEAM_HANDICAP_SCORES, index=False)
+                # ==============================================================
             # competitor_fmts: dict = {
             #     "dp0": {"fmt": "0.",
             #             "cols": ("N"),
@@ -320,15 +326,19 @@ class ExcelSanityExporter(Exporter):
                        "df": series_division_handicap_scores.df_scores,
                         "offset": 1,
                        },
-               "stss": {"ws": writer.sheets[SERIES_TEAM_SCRATCH_SCORES],
-                        "df": series_team_scratch_scores.df_scores,
-                        "offset": 1,
-                        },
-               "sths": {"ws": writer.sheets[SERIES_TEAM_HANDICAP_SCORES],
-                       "df": series_team_handicap_scores.df_scores,
-                        "offset": 1,
-                       },
-            }                       # yapf: disable
+            } # yapf: disable
+            if self.series.competitor_data.df_teams is not None:
+                all_wsheets.update({
+                    "stss": {"ws": writer.sheets[SERIES_TEAM_SCRATCH_SCORES],
+                             "df": series_team_scratch_scores.df_scores, # type: ignore 
+                             "offset": 1,
+                             },
+                    "sths": {"ws": writer.sheets[SERIES_TEAM_HANDICAP_SCORES],
+                             "df": series_team_handicap_scores.df_scores, # type: ignore 
+                             "offset": 1,
+                             },
+                }) # yapf: disable
+
             # --------------------------------------------------------------
             for id, sheet in all_wsheets.items():
                 # Turn on word wrapping on column headers:
