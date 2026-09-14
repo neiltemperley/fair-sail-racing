@@ -88,17 +88,13 @@ class ScoreResults:
         df_all_progress_scores = pd.concat([
             pss.df_scores.assign(race_count=k)
             for k, pss in self._steps.items()
-        ],
-                                           ignore_index=True)
+        ], ignore_index=True)
         df_all_progress_scores = (df_all_progress_scores.rename(
             columns={"race_count": Col.RACE_COUNT}))
-        # Move
+        # Move column to front:
         df_all_progress_scores.insert(
             0, Col.RACE_COUNT, df_all_progress_scores.pop(Col.RACE_COUNT))
-
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(
-        #         f'df_all_progress_scores. \t= \n{df_all_progress_scores}')
+        logger.debug('df_all_progress_scores \t= \n%s', df_all_progress_scores.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         return df_all_progress_scores
 
     def add(self, step: ProgressiveScoreStep) -> None:

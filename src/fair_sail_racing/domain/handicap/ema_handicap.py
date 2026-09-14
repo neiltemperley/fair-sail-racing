@@ -248,10 +248,15 @@ class ProgressiveEMAHandicap(HandicapModel):
         :returns: Modified df_races
         """
         # --------------------------------------------------------------
+        #logger.debug('df_races.columns \t= \n%s', df_races.to_string(max_rows=30, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.debug(f'df_races.columns \t= \n{df_races.columns}') # yapf: disable
+
         df_races = df_races.copy()
         # Safety: Ensure unique indexes:
         df_races.reset_index(drop=True, inplace=True)
-        # Enable mapping by index:
+        logger.debug('BEFORE: df_races. \t= \n%s', df_races.to_string(max_rows=60, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
+        # Make Col.ID index to enable mapping by index:
         df_competitors = df_competitors.copy().set_index(Col.ID)
 
         # --------------------------------------------------------------
@@ -279,15 +284,19 @@ class ProgressiveEMAHandicap(HandicapModel):
             # Input Only: results are written back to df_races!
             df_race = df_races.loc[mask_race]
 
-            mask_valid = df_race[Col.TIME_YARDSTICK_HANDICAP_REDRESS].notna()
+            logger.debug('df_race \t= \n%s', df_race.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
+            mask_valid = df_race[Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS].notna()
             mask_invalid = ~mask_valid
             # Pre-extract columns:
             # Has redress time correction:
-            yardstick_elapsed_redress = df_race[Col.TIME_YARDSTICK_HANDICAP_REDRESS]
+            time_yardstick_elapsed_redress = df_race[Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS]
             pre_race_handicap = df_race[Col.HANDICAP_PRE_RACE]
+            logger.debug('df_race \t= \n%s', df_race.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
+            logger.debug(f'yardstick_elapsed_redress \t= {time_yardstick_elapsed_redress}') # yapf: disable
             # Corrected elapsed time:
-            time_handicap = (yardstick_elapsed_redress * pre_race_handicap).where(mask_valid)
+            time_handicap = (time_yardstick_elapsed_redress * pre_race_handicap).where(mask_valid)
 
             # Harmonic mean
             # Note:dropna() not needed because valid covers it....
@@ -296,7 +305,7 @@ class ProgressiveEMAHandicap(HandicapModel):
             time_harmonic_mean = (hmean(time_handicap_valid) if not time_handicap_valid.empty else np.nan)
             time_harmonic_mean_series = pd.Series(time_harmonic_mean, index=df_race.index)
 
-            race_performance = (time_harmonic_mean / yardstick_elapsed_redress).where(mask_valid)
+            race_performance = (time_harmonic_mean / time_yardstick_elapsed_redress).where(mask_valid)
             handicap_performance = (time_harmonic_mean / time_handicap).where(mask_valid)
 
             # Blend
@@ -364,5 +373,7 @@ class ProgressiveEMAHandicap(HandicapModel):
             #df_races.index.get_level_values(Col.ID).map(final_handicap)
             df_races[Col.ID].map(final_handicap) # type: ignore 
         )
+
+        logger.debug('AFTER: df_races \t= \n%s', df_races.to_string(max_rows=60, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         return df_races

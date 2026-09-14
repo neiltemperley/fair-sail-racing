@@ -188,7 +188,7 @@ class Col(StrEnum):
     # These values preserve the suspect times:
     TIME_ELAPSED_RAW = "Scr Raw Elapsed"  # [s] raw
     TIME_YARDSTICK_SCRATCH = "Scr Yardstick Elapsed"  # [s] after yardstick correction (scratch)
-    TIME_YARDSTICK_HANDICAP_REDRESS = "Hcp Yardstick Elapsed Redress"  # [s] after Redress Correction (handicap only) yardstick correction
+    TIME_YARDSTICK_HANDICAP_POST_REDRESS = "Hcp Yardstick Elapsed Post Redress"  # [s] after Redress Correction (handicap only) yardstick correction
     #
     # Final valid times used for placing.  These are no longer suspect; if DSQ then value is NA.
     TIME_PLACING_SCRATCH = "Scr Placing Elapsed"

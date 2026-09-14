@@ -142,7 +142,8 @@ class ExcelSanityExporter(Exporter):
         series_team_handicap_scores = self.series.team_results.handicap.final
         # --------------------------------------------------------------
 
-        df_races_basic = self.series.race_results.scratch.df_for_analysis.copy()
+        df_races_basic = self.series.race_results.scratch.df_base.copy()
+        # df_races_basic = self.series.race_results.scratch.df_for_analysis.copy()
         df_races_handicap_analysis = self.series.race_results.handicap.df_for_analysis.copy()
         df_races_scratch_scored = series_division_scratch_scores.df_races_scored.copy()
         df_races_handicap_scored = series_division_handicap_scores.df_races_scored.copy()
@@ -249,7 +250,7 @@ class ExcelSanityExporter(Exporter):
                         },
                 "dp1": {"fmt": "0.0",
                         "cols": [Col.TIME_ELAPSED_RAW,
-                                 Col.TIME_YARDSTICK_SCRATCH, Col.TIME_YARDSTICK_HANDICAP_REDRESS,
+                                 Col.TIME_YARDSTICK_SCRATCH, Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS,
                                  Col.TIME_PLACING_SCRATCH, Col.TIME_PLACING_HANDICAP,
                                  Col.TIME_HANDICAP_HARMONIC_MEAN,
                                  Col.POINTS_RACE_HANDICAP, Col.POINTS_RACE_SCRATCH,

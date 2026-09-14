@@ -97,25 +97,31 @@ class RacePlacings:
         We can only run this method AFTER the scratch placing step, then we can do the handicap calculation.
 
         This method is stable at fleet boundaries and vectorised.
+        Note: With Divisions indexes of ``df_scratch_scoring`` and ``df_handicap_placing`` don't match!
+        
         :param df_scratch_scoring: has all placing results.
         :param df_handicap_placing: No Placing data.  Ready for placing calcs.
         :returns: DataFrame with Col.TIME_YARDSTICK_HANDICAP valid for handicapping calcs, e.g. times with DSQ are now NA values.
         """
         # logger.debug('df_scratch_scoring \t= \n%s', df_scratch_scoring.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
-        df_handicap_base = df_handicap_base.copy()
+        # Change to MultiIndex so index match!
+        idx_cols =[Col.RACE_NO, Col.ID]
+        df_handicap_base = df_handicap_base.copy().set_index(idx_cols)
+        df_scratch_scoring = df_scratch_scoring.copy().set_index(idx_cols)
 
         # Only all-of-fleet data. Don't need all other division info!
         mask_all = (
             (df_scratch_scoring[Col.DIVISION_TYPE] == Col.DIVISION_TYPE_FLEET)
             &  #
             (df_scratch_scoring[Col.DIVISION] == Col.DIVISION_VALUE_ALL))
-        df_scratch_scoring = df_scratch_scoring.loc[mask_all].copy()
 
-        logger.warning('FIXME: INDEX REMOVAL')
-        # Multi-index compatible with df_handicap_base:
-        # df_scratch_scoring = df_scratch_scoring.set_index([Col.RACE_NO, Col.ID])
-        # --------------------------------------------------------------
+        # logger.debug('mask_all \t= \n%s', mask_all.to_string(max_rows=120, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_scratch_scoring \t= \n%s', df_scratch_scoring.to_string(max_rows=120, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        df_scratch_scoring = df_scratch_scoring.loc[mask_all].copy()
+        # logger.debug('df_scratch_scoring.loc[mask_all] \t= \n%s', df_scratch_scoring.to_string(max_rows=140, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
+
 
         penalty_col = Col.SCORING_PENALTY_OR_REDRESS
         points_col = Col.POINTS_RACE_SCRATCH  # not adjusted!
@@ -137,15 +143,14 @@ class RacePlacings:
         t_ref = df_ref[time_col].to_numpy(float)
 
         # Initialise:
-        df_scratch_scoring[Col.TIME_YARDSTICK_HANDICAP_REDRESS] = df_scratch_scoring[time_col]
+        df_scratch_scoring[Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS] = df_scratch_scoring[time_col]
 
-        # ---- reference curve (yardstick) ----
+        # Reference curve (yardstick):
         df_ref = df_scratch_scoring.sort_values(points_col)
-
         x_ref = df_ref[points_col].to_numpy(float)
         t_ref = df_ref[time_col].to_numpy(float)
 
-        # ---- RDG mask ----
+        # RDG mask ----
         mask = df_scratch_scoring[penalty_col] < 0
         # if not mask.any():
         #     return df_handicap
@@ -171,28 +176,37 @@ class RacePlacings:
         time_yardstick_corrected = t0 + slope * (t1 - t0)
 
         df_scratch_scoring.loc[
-            mask, Col.TIME_YARDSTICK_HANDICAP_REDRESS] = time_yardstick_corrected
+            mask, Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS] = time_yardstick_corrected
 
-        # logger.debug('df_handicap_base \t= \n%s', df_handicap_base.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        # logger.debug('df_scratch_scoring \t= \n%s', df_scratch_scoring.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.warning('FIXME: Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS before join. Check indexes...')
+        logger.debug('df_handicap_base \t= \n%s', df_handicap_base.to_string(max_rows=60, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.debug('df_scratch_scoring \t= \n%s', df_scratch_scoring.to_string(max_rows=60, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
 
         df_handicap_base = df_handicap_base.join(
-            df_scratch_scoring[Col.TIME_YARDSTICK_HANDICAP_REDRESS], how="left")
+            df_scratch_scoring[Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS], how="left")
+
+        logger.debug('BEFORE: df_handicap_base \t= \n%s', df_handicap_base.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # Correct Col.TIME_YARDSTICK_HANDICAP
         # Time used for handicap placing including redress time correction
         # This = np.nan in rare case of not valid, e.g. with DSQ:
-        df_handicap_base[Col.TIME_YARDSTICK_HANDICAP_REDRESS] = (
-            df_handicap_base[Col.TIME_YARDSTICK_HANDICAP_REDRESS]
+        df_handicap_base[Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS] = (
+            df_handicap_base[Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS]
             .where(
                 df_handicap_base[Col.SCORING_CODE].isin(SCORING_PENALTY_CODES)
                 | df_handicap_base[Col.SCORING_CODE].isna()
             )
         )
 
+        # Revert MultiIndex to columns:
+        df_handicap_base = df_handicap_base.reset_index()
+
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_scratch_scoring \t= \n{df_scratch_scoring}') # yapf: disable
         #     logger.debug(f'df_handicap_placing \t= \n{df_handicap_base}') # yapf: disable
+        logger.debug('AFTER: df_handicap_base \t= \n%s', df_handicap_base.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
         return df_handicap_base
 
     @staticmethod

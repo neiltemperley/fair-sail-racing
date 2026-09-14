@@ -59,6 +59,8 @@ def linear_fit_race_performances(df_races: pd.DataFrame, ) -> pd.DataFrame:
     df_valid = df_races[df_races[Col.PERFORMANCE_RACE_SCRATCH_LOG].notna(
     )].copy()  # copy() required here!
 
+    # logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
     assert not df_valid.empty, "Missing performance data."
 
     logger.warning('FIXME: INDEX REMOVAL')

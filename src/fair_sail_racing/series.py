@@ -104,7 +104,7 @@ class Series:
                 Col.REGISTERED,
                 Col.TIME_ELAPSED_RAW,
                 Col.TIME_YARDSTICK_SCRATCH,
-                Col.TIME_YARDSTICK_HANDICAP_REDRESS,
+                Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS,
                 Col.TIME_PLACING_HANDICAP,
                 Col.SCORING_CODE,
                 Col.SCORING_PENALTY_OR_REDRESS,
@@ -125,17 +125,9 @@ class Series:
 
     def _join_races(self) -> pd.DataFrame:
         dfs_races = [race.df_validated for race in self.races_raw.races]
-        logger.warning('FIXME: INDEX REMOVAL Sorting???')
         df_races = (
             pd.concat(dfs_races)  #
             .reset_index(drop=True))  # default index must be reset
-
-        # .sort_values([Col.RACE_NO, Col.ID])
-        #.sort_values([Col.RACE_NO])  #
-        #.reset_index(drop=True)))
-        # df_races = pd.concat(dfs_races).sort_index()
-        # logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=40, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-
         return df_races
 
     def _calc_races_with_handicap(

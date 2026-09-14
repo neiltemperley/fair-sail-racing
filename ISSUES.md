@@ -5,7 +5,12 @@
  - [ ] Check fleet size for penalties make sense.
  - [ ] 2026-08-24 10:47: Differences in Handicap Sheet to Scratch Sheet. Sanity check internals missing Race Name etc in Scratch sheet.
  - [ ] 2026-09-04 10:50: SeriesScrRank is always 1.
- - [ ] 2026-09-09 12:10: Check Usage: POINTS_RACE vs POINTS_RACE_ADUSTED
+ - [ ] 2026-09-09 12:10: Check Usage: POINTS_RACE vs
+       POINTS_RACE_ADUSTED
+ - [ ] 2026-09-13 14:31: Internals.xlsx Scratch columns missing.
+ - [ ] Fix example 
+       - [ ] RDG is on Unknown boat.
+       - [ ] Label Unknown.
 
 ## ✅ Features/TODOs
  
@@ -17,6 +22,7 @@
 - [ ] Implement PySide6
 - [ ] Check windows version will work.
 - [ ] Gnuplot? graphs of performance, risk.  Maybe performance vs risk.
+- [ ] Reindex tidy.
 
 
 # Project Notes to Self — FairSailRacing

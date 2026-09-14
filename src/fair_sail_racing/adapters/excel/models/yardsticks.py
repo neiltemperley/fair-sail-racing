@@ -94,16 +94,4 @@ class YardsticksSheet(Sheet):
         self.df_validated[Col.YARDSTICK] = self.normalise_yardstick(
             self.df_validated)
 
-        # Not Needed! This is added directly into competitor info when an unknown boat is found...
-        # self.df_validated = pd.concat(
-        #     [
-        #         self.df_validated,
-        #         pd.DataFrame([[
-        #             UNKNOWN_CLASS, YARDSTICK_REFERENCE,
-        #             "Dummy value for any unknown boat found in one or more races."
-        #         ]],
-        #                      columns=self.df_validated.columns)
-        #     ],
-        #     ignore_index=True,
-        # )
         return self.df_validated

@@ -60,7 +60,7 @@ class HandicapModel:
         df_work = df_races.copy()
 
         # --------------------------------------------------------------
-        valid_time = df_work[Col.TIME_YARDSTICK_HANDICAP_REDRESS].notna()
+        valid_time = df_work[Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS].notna()
         logger.warning('FIXME: INDEX REMOVAL')
         # df_work[Col.VALID_COUNT] = (valid_time.groupby(level=Col.ID).cumsum())
         df_work[Col.VALID_COUNT] = (valid_time.groupby(
@@ -69,7 +69,8 @@ class HandicapModel:
         # --------------------------------------------------------------
         # Any result with a valid Col.TIME_YARDSTICK_HANDICAP_REDRESS can be used
         # as a Handicap Establishment Race!
-        is_valid_for_her = df_work[Col.TIME_YARDSTICK_HANDICAP_REDRESS].notna()
+        is_valid_for_her = df_work[
+            Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS].notna()
         df_work[Col.NOMINAL_HER] = (
             is_valid_for_her
             & (df_work[Col.VALID_COUNT] <= n_her_required))

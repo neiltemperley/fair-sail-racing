@@ -381,6 +381,9 @@ class SeriesView:
         """
         # Trigger scoring or read cache:
         # Shape is level index (Col.RACE_NO) x (Pandas Default)
+        logger.warning('FIXME: INDEX REMOVAL')
+        logger.debug('self.series.division_results.analysis.df_fleet_metrics_by_race \t= \n%s', self.series.division_results.analysis.df_fleet_metrics_by_race.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.debug('self.series.division_results.df_fleet_stats_by_race \t= \n%s', self.series.division_results.df_fleet_stats_by_race.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         df = self.series.division_results.analysis.df_fleet_metrics_by_race.join(
             self.series.division_results.df_fleet_stats_by_race)
         all_col_requests = ColumnRequest.requests(table_spec.all_mixed_cols)

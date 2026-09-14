@@ -213,7 +213,7 @@ class CompetitorData:
                Col.REGISTERED,
                Col.FLEET,
                Col.TIME_YARDSTICK_SCRATCH,
-               Col.TIME_YARDSTICK_HANDICAP_REDRESS,
+               Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS,
                Col.TIME_PLACING_HANDICAP,
                Col.NOMINAL_HER,
                Col.SCORING_CODE,

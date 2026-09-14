@@ -122,6 +122,8 @@ class EventAnalysis:
         :returns: 
 
         """
+        # logger.debug('df_races_analytics \t= \n%s', df_races_analytics.to_string(max_rows=40, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
         df_races_analytics = df_races_analytics.copy()
         df_races_analytics[Col.PERFORMANCE_RACE_SCRATCH_LOG] = np.log(
             df_races_analytics[Col.PERFORMANCE_RACE_SCRATCH])

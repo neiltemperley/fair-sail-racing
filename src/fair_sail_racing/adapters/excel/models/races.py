@@ -685,6 +685,7 @@ class RaceSheet(Sheet):
                 },
                 #index=idx)
                 )# yapf: disable
+            # Needs no index, just matching columns:
             df_race_validated = (pd.concat(
                 [df_race_validated, df_new_competitors_in_race], ignore_index=True,)
                             .reset_index(drop=True)) # Tidy index.
