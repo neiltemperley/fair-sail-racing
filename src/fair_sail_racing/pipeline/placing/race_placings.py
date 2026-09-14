@@ -178,15 +178,8 @@ class RacePlacings:
         df_scratch_scoring.loc[
             mask, Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS] = time_yardstick_corrected
 
-        logger.warning('FIXME: Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS before join. Check indexes...')
-        logger.debug('df_handicap_base \t= \n%s', df_handicap_base.to_string(max_rows=60, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        logger.debug('df_scratch_scoring \t= \n%s', df_scratch_scoring.to_string(max_rows=60, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-
-
         df_handicap_base = df_handicap_base.join(
             df_scratch_scoring[Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS], how="left")
-
-        logger.debug('BEFORE: df_handicap_base \t= \n%s', df_handicap_base.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # Correct Col.TIME_YARDSTICK_HANDICAP
         # Time used for handicap placing including redress time correction
@@ -202,10 +195,7 @@ class RacePlacings:
         # Revert MultiIndex to columns:
         df_handicap_base = df_handicap_base.reset_index()
 
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_scratch_scoring \t= \n{df_scratch_scoring}') # yapf: disable
-        #     logger.debug(f'df_handicap_placing \t= \n{df_handicap_base}') # yapf: disable
-        logger.debug('AFTER: df_handicap_base \t= \n%s', df_handicap_base.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_handicap_base \t= \n%s', df_handicap_base.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         return df_handicap_base
 
@@ -422,18 +412,6 @@ class RacePlacings:
             .rank(method="min")
             .astype(int)
         )
-
-        # logger.debug('df_team_races_placed \t= \n%s', df_team_races_placed.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        logger.warning('FIXME: Need to add Col.RACE_NAME!!!!!!')
-        # logger.debug('df_team_races_placed \t= \n%s', df_team_races_placed.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-
-        # # Copy across Col.RACE_NAME to df_team_races_placed
-        # s_race_name = (
-        #     df_races_placed
-        #     .drop_duplicates(Col.RACE_NO)
-        #     .set_index(Col.RACE_NO)[Col.RACE_NAME]
-        # )
-        # df_team_races_placed[Col.RACE_NAME] = (df_team_races_placed[Col.RACE_NO].map(s_race_name))
 
         df_team_races_placed[Col.FLEET] = fleet # for safer diagnostics
         # ==============================================================

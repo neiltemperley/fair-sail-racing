@@ -212,11 +212,9 @@ class ProgressiveEMAHandicap(HandicapModel):
         df_races[Col.NOMINAL_BLEND_FACTOR] = np.nan
         df_races[Col.BLEND_FACTOR] = np.nan  # initialise actual one used.
         df_races[Col.AVERAGING] = False
-        logger.warning('FIXME: INDEX REMOVAL')
-        # df_races.update(
-        #     df_races.groupby(level=Col.ID,
-        #                      group_keys=False).apply(_assign_boat_factors))
+
         df_races.reset_index(drop=True, inplace=True)
+
         df_factors = (
             df_races.groupby(
                 Col.ID,
@@ -248,13 +246,11 @@ class ProgressiveEMAHandicap(HandicapModel):
         :returns: Modified df_races
         """
         # --------------------------------------------------------------
-        #logger.debug('df_races.columns \t= \n%s', df_races.to_string(max_rows=30, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        logger.debug(f'df_races.columns \t= \n{df_races.columns}') # yapf: disable
-
         df_races = df_races.copy()
         # Safety: Ensure unique indexes:
         df_races.reset_index(drop=True, inplace=True)
-        logger.debug('BEFORE: df_races. \t= \n%s', df_races.to_string(max_rows=60, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
+        # logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=30, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # Make Col.ID index to enable mapping by index:
         df_competitors = df_competitors.copy().set_index(Col.ID)
@@ -263,9 +259,7 @@ class ProgressiveEMAHandicap(HandicapModel):
         # Map Col.HANDICAP_PRE_SERIES to all Col.IDs in Race 1, with NAs if no match:
         race_numbers = df_races[Col.RACE_NO]               # not unique list here!
         mask_race1 = (race_numbers == race_numbers.min())
-        logger.warning('FIXME: INDEX REMOVAL')
         df_races[Col.HANDICAP_PRE_SERIES] = (
-            #df_races.index.get_level_values(Col.ID)
             df_races[Col.ID] #
             .map(df_competitors[Col.HANDICAP_PRE_SERIES]) # type: ignore 
         )
@@ -284,7 +278,7 @@ class ProgressiveEMAHandicap(HandicapModel):
             # Input Only: results are written back to df_races!
             df_race = df_races.loc[mask_race]
 
-            logger.debug('df_race \t= \n%s', df_race.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+            # logger.debug('df_race \t= \n%s', df_race.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
             mask_valid = df_race[Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS].notna()
             mask_invalid = ~mask_valid
@@ -292,9 +286,7 @@ class ProgressiveEMAHandicap(HandicapModel):
             # Has redress time correction:
             time_yardstick_elapsed_redress = df_race[Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS]
             pre_race_handicap = df_race[Col.HANDICAP_PRE_RACE]
-            logger.debug('df_race \t= \n%s', df_race.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
-            logger.debug(f'yardstick_elapsed_redress \t= {time_yardstick_elapsed_redress}') # yapf: disable
             # Corrected elapsed time:
             time_handicap = (time_yardstick_elapsed_redress * pre_race_handicap).where(mask_valid)
 
@@ -354,26 +346,16 @@ class ProgressiveEMAHandicap(HandicapModel):
 
         # --------------------------------------------------------------
         # Get each sailor's final handicap
-        logger.warning('FIXME: INDEX REMOVAL')
-        # final_handicap = (
-        #     post_race_handicap
-        #     #.groupby(level=Col.ID) # type: ignore
-        #     .groupby(Col.ID) # type: ignore
-        #     .last()
-        # )
         mask_final_race = df_races[Col.RACE_NO] == race_numbers_unique[-1]
         final_handicap = (
             df_races.loc[mask_final_race]
             .set_index(Col.ID)[Col.HANDICAP_POST_RACE]
         )
 
-
-        logger.warning('FIXME: INDEX REMOVAL')
         df_races[Col.HANDICAP_POST_SERIES] = (
-            #df_races.index.get_level_values(Col.ID).map(final_handicap)
             df_races[Col.ID].map(final_handicap) # type: ignore 
         )
 
-        logger.debug('AFTER: df_races \t= \n%s', df_races.to_string(max_rows=60, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('AFTER: df_races \t= \n%s', df_races.to_string(max_rows=60, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         return df_races

@@ -61,8 +61,6 @@ class HandicapModel:
 
         # --------------------------------------------------------------
         valid_time = df_work[Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS].notna()
-        logger.warning('FIXME: INDEX REMOVAL')
-        # df_work[Col.VALID_COUNT] = (valid_time.groupby(level=Col.ID).cumsum())
         df_work[Col.VALID_COUNT] = (valid_time.groupby(
             df_work[Col.ID]).cumsum())
 
@@ -80,9 +78,7 @@ class HandicapModel:
         df_work[Col.FIRST_VALID_PRE_RACE_HANDICAP] = (
             df_work[Col.VALID_COUNT] == n_her_required + 1)
 
-        logger.warning('FIXME: INDEX REMOVAL')
         her_counts: pd.Series = pd.Series(
-            # df_work.groupby(level=Col.ID)[Col.NOMINAL_HER].sum())
             df_work.groupby(Col.ID)[Col.NOMINAL_HER].sum())
         assert her_counts.le(
             n_her_required).all(), "A boat has more HERs scored than allowed"
@@ -247,9 +243,6 @@ class HandicapModel:
             return
 
         # --- Destination IDs
-        logger.warning('FIXME: INDEX REMOVAL')
-        # dst_ids = df.loc[idx[race_to, :]].index.get_level_values(Col.ID)
-        # src_ids = src.index.get_level_values(Col.ID)
         dst_ids = df.loc[idx[race_to, :]][Col.ID]
         src_ids = src[Col.ID]
 

@@ -137,10 +137,6 @@ class CompetitorsSheet(Sheet):
         last_race_no = series.race_results.handicap.df_for_analysis.df_races[
             Col.RACE_NO].max()
 
-        logger.warning('FIXME: INDEX REMOVAL CHECK .xs() #############')
-        logger.debug('df_for_analysis \t= \n%s', df_for_analysis.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        logger.debug(f'series.race_results.handicap.df_for_analysis.xs... \t= \n{series.race_results.handicap.df_for_analysis.xs(last_race_no, level=Col.RACE_NO)}') # yapf: disable
-
         post_race_handicaps = (series.race_results.handicap.df_for_analysis.xs(
             last_race_no, level=Col.RACE_NO)[col_post_race_handicap])
 

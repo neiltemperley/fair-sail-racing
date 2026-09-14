@@ -53,18 +53,13 @@ def linear_fit_race_performances(df_races: pd.DataFrame, ) -> pd.DataFrame:
     :returns: df_races with fit results added.
     """
     df_races = df_races.copy()
-    # logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=50, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
     # Only consider races with valid performance
     # That's all we need. An alternative is Col.VALID and not Col.HER which is fewer races but has valid reference.
     df_valid = df_races[df_races[Col.PERFORMANCE_RACE_SCRATCH_LOG].notna(
     )].copy()  # copy() required here!
-
-    # logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-
     assert not df_valid.empty, "Missing performance data."
 
-    logger.warning('FIXME: INDEX REMOVAL')
-    #df_valid["_x"] = df_valid.index.get_level_values(Col.RACE_NO)
     df_valid["_x"] = df_valid[Col.RACE_NO]
     df_valid["_y"] = df_valid[Col.PERFORMANCE_RACE_SCRATCH_LOG]
 
@@ -101,9 +96,9 @@ def linear_fit_race_performances(df_races: pd.DataFrame, ) -> pd.DataFrame:
     # Write back to all Col.IDs:
     id_index = df_races[Col.ID]
     df_races[Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG] = id_index.map(
-        params["slope"])
+        params["slope"])  # type: ignore
     df_races[Col.PERFORMANCE_FIT_INITIAL_CAPABILITY_LOG] = id_index.map(
-        params["intercept"])
+        params["intercept"])  # type: ignore
 
     # Compute fitted y:
     race_no = df_races[Col.RACE_NO]
@@ -180,16 +175,14 @@ def calc_race_competitor_characteristics(df_races: pd.DataFrame, ):
     # ==============================================================
     # Build residual matrix (boats × races)
     # Note: Col.RESIDUAL is after capability is removed so it is a handicap residual.
-    logger.warning('FIXME: INDEX REMOVAL')
-    # Residuals = df_races[Col.PERFORMANCE_FIT_RESIDUAL_LOG].unstack(Col.RACE_NO)
-    Residuals = df_races.pivot(
+    df_residuals = df_races.pivot(
         index=Col.ID,
         columns=Col.RACE_NO,
         values=Col.PERFORMANCE_FIT_RESIDUAL_LOG,
     )
+    # logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=60, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
     # Count valid residuals per boat
-    logger.warning('FIXME: INDEX REMOVAL')
-    #boat_counts = df_races.groupby(level=Col.ID)[Col.PERFORMANCE_FIT_RESIDUAL_LOG].count()
     boat_counts = df_races.groupby(Col.ID)[Col.PERFORMANCE_FIT_RESIDUAL_LOG].count()
     # Minimum number of races to compute risk
     MIN_RACES_FOR_RISK = 2
@@ -204,31 +197,37 @@ def calc_race_competitor_characteristics(df_races: pd.DataFrame, ):
     # Since we assumed a straight line capability change per race
     # we have an expected fleet performance for each race.
     # Fleet-average performance per race compared to expected.
-    fleet_performance = Residuals.mean(
-        axis=0, skipna=True)  # Series: index=races, values=D_j
+    s_fleet_performance: pd.Series = df_residuals.mean(
+        axis=0, skipna=True)  # type: ignore Series: index=races, values=D_j
+
     # Center by race
-    Residuals_centered = Residuals - fleet_performance  # E.mean(axis=0)
+    df_residuals_centred = df_residuals - s_fleet_performance  # E.mean(axis=0)
 
     # Note: This normalisation step (deliberately) hides the differences in spreads between races
     # Race variability (ignoring missing boats) of each race
-    race_std = Residuals_centered.std(axis=0)
+    race_std = df_residuals_centred.std(axis=0)
+
     # Scale by race
-    Residuals_centered = Residuals_centered.div(race_std.replace(0, 1), axis=1)
+    df_residuals_centred_normalised = df_residuals_centred.div(race_std.replace(0, 1), axis=1)
     # Now fill missing boats with 'safe/probable' mean value of zero
-    Residuals_centered = Residuals_centered.fillna(0)
+    df_residuals_centred_normalised = df_residuals_centred_normalised.fillna(0)
+
+    # logger.debug('s_fleet_performance \t= \n%s', s_fleet_performance.to_string(max_rows=60, float_format=lambda x: f"{x:.4f}")) # yapf: disable
+    # logger.debug('df_residuals          \t= \n%s', df_residuals.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+    # logger.debug('df_residuals_centered \t= \n%s', df_residuals_centred.to_string(max_rows=30, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+    # logger.debug('df_residuals_centred_normalised \t= \n%s', df_residuals_centred_normalised.to_string(max_rows=30, float_format=lambda x: f"{x:.3f}")) # yapf: disable
     # --------------------------------------------------------------
     # Singular Value Decomposition:
-    U, S, Vt = linalg.svd(Residuals_centered.values, full_matrices=False)
-    race_chaos = pd.Series(Vt[0], index=Residuals.columns, name="race_chaos")
+    U, S, Vt = linalg.svd(df_residuals_centred_normalised.values, full_matrices=False)
+    race_chaos = pd.Series(Vt[0], index=df_residuals.columns, name="race_chaos")
     boat_risk_appetite = pd.Series(U[:, 0] * S[0],
-                                   index=Residuals.index,
+                                   index=df_residuals.index,
                                    name="boat_risk")
     # Fix sign
     if race_chaos.mean() < 0:
         race_chaos *= -1
         boat_risk_appetite *= -1
     # --------------------------------------------------------------
-
     # Assign NaN to boats with too few races
     boat_risk_appetite.loc[~valid_boats_mask] = np.nan
 
@@ -238,13 +237,13 @@ def calc_race_competitor_characteristics(df_races: pd.DataFrame, ):
     boat_risk_appetite_absolute = boat_risk_appetite * race_std.mean()
     # --------------------------------------------------------------
     # Map race metrics to df_races by RACE_NO:
-    logger.warning('FIXME: INDEX REMOVAL')
-    # df_races[Col.PERFORMANCE_FLEET_RACE] = df_races.index.get_level_values(Col.RACE_NO).map(fleet_performance)
-    # df_races[Col.RACE_CHAOS] = df_races.index.get_level_values(Col.RACE_NO).map(race_chaos_absolute)
-    df_races[Col.PERFORMANCE_FLEET_RACE] = df_races[Col.RACE_NO].map(fleet_performance)
+    df_races[Col.PERFORMANCE_FLEET_RACE] = df_races[Col.RACE_NO].map(s_fleet_performance) # type: ignore
     df_races[Col.RACE_CHAOS] = df_races[Col.RACE_NO].map(race_chaos_absolute)
     # --------------------------------------------------------------
     # Map boat metrics to df_races by boat ID:
-    # df_races[Col.RISK_APPETITE] = df_races.index.get_level_values(Col.ID).map(boat_risk_appetite_absolute)
     df_races[Col.RISK_APPETITE] = df_races[Col.ID].map(boat_risk_appetite_absolute)
+    # --------------------------------------------------------------
+
+    # logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
     return df_races

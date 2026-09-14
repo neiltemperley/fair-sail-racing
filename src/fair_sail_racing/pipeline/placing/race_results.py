@@ -25,23 +25,24 @@ class RacesData:
     up to scoring ready data.
     """
     # 1. Validated Note: normally access via RaceResults:
-    # Multi-Index (Col.RACE_NO, Col.ID) x (Pandas Default)
+    # Single RangeIndex (Pandas Default) x (Pandas Default) long format, in spreadsheet input order.
     df_base: pd.DataFrame = None  # type: ignore
 
     # 2. Minimal time data, READY FOR analysis or to add divisions:
-    # Multi-Index (Col.RACE_NO, Col.ID) x (Pandas Default)
+    # Single RangeIndex (Pandas Default) x (Pandas Default) long format
     # Note: Doesn't hold HANDICAP_POST_SERIES.
     df_for_analysis: pd.DataFrame = None  # type: ignore
 
     # 3. Divisions added, READY FOR placing
-    # Single Index (Pandas Default) x (Pandas Default)
+    # Single RangeIndex (Pandas Default) x (Pandas Default) long format
     df_for_placing: pd.DataFrame = None  # type: ignore
 
     # 4. Placing done, READY FOR series scoring. Has discard column.
-    # Single Index (Pandas Default) x (Pandas Default)
+    # Single Index (Pandas Default) x (Pandas Default) long format
     df_for_scoring: pd.DataFrame = None  # type: ignore
 
     # If teams exist the team races data is here:
+    # Single Index = Col.TEAM
     df_for_team_scoring: pd.DataFrame = None  # type: ignore
 
     # Safety. When True DataFrame is read-only.

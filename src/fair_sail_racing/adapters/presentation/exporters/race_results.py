@@ -49,7 +49,7 @@ class HTMLRaceResultsExporter(Exporter):
         :returns: path to output file
         """
         series = series_styler.series_view.series
-        division_info = series_styler.series_view.division_info
+        division_info = series_styler.series_view.division_info  # pyright: ignore
         table_spec = series_styler.series_view.table_spec
         fleet = table_spec.fleet
         #

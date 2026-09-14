@@ -131,8 +131,6 @@ class EventAnalysis:
         cols = [Col.RACE_NO, Col.ID, Col.PERFORMANCE_RACE_SCRATCH_LOG]
         # Performance results go here:
         df_races = pd.DataFrame(df_races_analytics[cols])
-        logger.warning('FIXME: INDEX REMOVAL')
-        #df_races = df_races.sort_index(level=Col.RACE_NO)
         df_races = df_races.sort_values(Col.RACE_NO)
 
         # --------------------------------------------------------------
@@ -158,9 +156,6 @@ class EventAnalysis:
 
         # --------------------------------------------------------------
         # Boat residual variance
-
-        logger.warning('FIXME: INDEX REMOVAL')
-        #boat_residual_var = (df_races.groupby(level=Col.ID)[Col.PERFORMANCE_FIT_RESIDUAL_LOG].var(ddof=1))
         boat_residual_var = (df_races.groupby(Col.ID)[Col.PERFORMANCE_FIT_RESIDUAL_LOG].var(ddof=1))
 
         # Assume luck variance is common to all.
@@ -176,16 +171,11 @@ class EventAnalysis:
 
         # --------------------------------------------------------------
         # Race randomness (scatter of boats)
-        logger.warning('FIXME: INDEX REMOVAL')
-        #race_variance = (df_races.groupby(level=Col.RACE_NO)[Col.PERFORMANCE_FIT_RESIDUAL_LOG].var(ddof=1))
         race_variance = (df_races.groupby(Col.RACE_NO)[Col.PERFORMANCE_FIT_RESIDUAL_LOG].var(ddof=1))
         race_randomness = np.sqrt(race_variance)
+        df_races[Col.RACE_RANDOMNESS] = (df_races[Col.RACE_NO].map(race_randomness)) # type: ignore
 
-        logger.warning('FIXME: INDEX REMOVAL')
-        #df_races[Col.RACE_RANDOMNESS] = (df_races.index.get_level_values(Col.RACE_NO).map(race_randomness))
-        df_races[Col.RACE_RANDOMNESS] = (df_races[Col.RACE_NO].map(race_randomness))
         # --------------------------------------------------------------
-
         df_races = calc_race_competitor_characteristics(df_races)
 
         # ==============================================================
@@ -234,33 +224,25 @@ class EventAnalysis:
             Col.PERFORMANCE_FIT_RESIDUAL_LOG_VARIANCE,
             Col.RISK_APPETITE,
         ]
-        logger.debug('df _races\t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
-        logger.warning('FIXME: INDEX REMOVAL')
-        #df_competitor_metrics_event = pd.DataFrame(df_races[competitor_cols].groupby(level=Col.ID).first())
-        df_competitor_metrics_event = pd.DataFrame(df_races[competitor_cols].groupby(Col.ID).first())
+        df_event_metrics_by_competitor = pd.DataFrame(df_races[competitor_cols].groupby(Col.ID).first())
+
         # Copy these across:
-        logger.warning('FIXME: INDEX REMOVAL')
-        # df_handicaps = pd.DataFrame(df_races_analytics[[Col.HANDICAP_PRE_SERIES, Col.HANDICAP_POST_SERIES]] #
-        #                                                .groupby(level=Col.ID).first())
         df_handicaps = pd.DataFrame(df_races_analytics[[Col.ID, Col.HANDICAP_PRE_SERIES, Col.HANDICAP_POST_SERIES]] #
                                                        .groupby(Col.ID).first())
-        logger.warning('FIXME: INDEX REMOVAL FIX JOIN ##########################')
-        df_competitor_metrics_event = df_competitor_metrics_event.join(df_handicaps)
+        df_event_metrics_by_competitor = df_event_metrics_by_competitor.join(df_handicaps)
         # --------------------------------------------------------------
         race_cols = [
             Col.RACE_NO,
-            Col.ID,
+            # Col.ID, # Not needed for event metrics by race.
             Col.RACE_RANDOMNESS,
             Col.RACE_CHAOS,
             Col.PERFORMANCE_FLEET_RACE,
             # Col.PERFORMANCE_FLEET_SKILL_FACTION,
             # Col.PERFORMANCE_FLEET_FIT_LUCK_LOG_STD_DEV,
         ]
-        logger.warning('FIXME: INDEX REMOVAL')
-
-        #df_fleet_metrics_by_race = pd.DataFrame(df_races[race_cols].groupby(level=Col.RACE_NO).first())
         df_fleet_metrics_by_race = pd.DataFrame(df_races[race_cols].groupby(Col.RACE_NO).first())
+
         # --------------------------------------------------------------
         # with pd.option_context("display.max_rows", 30, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 5, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
@@ -268,7 +250,7 @@ class EventAnalysis:
         #     logger.debug(f'df_fleet_metrics_event \t= \n{df_fleet_metrics_event}') # yapf: disable
         #     logger.debug(f'df_fleet_metrics_by_race \t= \n{df_fleet_metrics_by_race}') # yapf: disable
         return AnalysisResults(df_fleet_metrics_event=df_fleet_metrics_event, #
-                               df_competitor_metrics_event=df_competitor_metrics_event,
+                               df_event_metrics_by_competitor=df_event_metrics_by_competitor,
                                df_fleet_metrics_by_race=df_fleet_metrics_by_race,)
 
 

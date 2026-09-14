@@ -68,7 +68,6 @@ class CompetitorData:
                 if competitor_col not in df_competitors.columns:
                     continue
                 s_competitor_col_by_id = df_competitors[competitor_col]
-                logger.warning('FIXME: INDEX REMOVAL')
                 df_teams[team_col] = (
                     df_teams[Col.IDS_TEAM]  #
                     .map(lambda ids:
@@ -84,10 +83,8 @@ class CompetitorData:
             df_teams: pd.DataFrame = None  # type: ignore
         else:
             # Index is Col.IDS_TEAM:
-            logger.warning('FIXME: INDEX REMOVAL')
             df_teams = (
                 df_competitors.dropna(subset=[Col.TEAM])  #
-                # .reset_index(names=Col.ID)
                 .groupby(Col.TEAM)[Col.ID]  #
                 .agg(list)  #
                 .to_frame(Col.IDS_TEAM))
@@ -132,7 +129,7 @@ class CompetitorData:
 
         # logger.debug('df_competitors  \t= \n%s', df_competitors.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug('df_teams        \t= \n%s', df_teams.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        logger.debug('df_group_counts \t= \n%s', df_group_counts.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_group_counts \t= \n%s', df_group_counts.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         return cls(df=df_competitors,
                    df_teams=df_teams,
@@ -192,18 +189,6 @@ class CompetitorData:
                    validate="many_to_one",
                    )
         ) # yapf: disable
-
-        logger.warning('FIXME: INDEX REMOVAL')
-        # # Join team and division columns from competitors
-        # df_races_joined1 = (
-        #     df_races_reset.set_index(Col.ID)
-        #     .join(
-        #     self.df[[Col.TEAM] + self.division_columns],
-        #     on=Col.ID,
-        #     )
-        #     .reset_index()
-        # )
-        # logger.debug('df_races_joined \t= \n%s', df_races_merged.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # --------------------------------------------------------------
         if fleet is FleetType.HANDICAP:

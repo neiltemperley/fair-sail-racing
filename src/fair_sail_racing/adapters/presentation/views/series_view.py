@@ -5,6 +5,7 @@ from pprint import pformat
 
 import numpy as np
 import pandas as pd
+from pandas._config.config import _build_option_description
 from fair_sail_racing.pipeline import SCORING_PENALTY_CODES
 from fair_sail_racing.schema import (COLUMN_SPECS, TRANSFORMS, Code, Col,
                                      ColumnRequest, ColumnSpec, Grp, Lvl,
@@ -173,41 +174,6 @@ class SeriesView:
 
         # --------------------------------------------------------------
         # Create ordered dict of tuples for race blocks:
-        # cols = df.columns
-        # mask_races = cols.get_level_values(Lvl.GROUP) == Grp.RACE
-        # race_cols = cols[mask_races]
-        # race_vals = race_cols.get_level_values(Lvl.RACE).unique()
-        # ordered_races = sorted(r for r in race_vals if pd.notna(r))
-
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df \t= \n{df}') # yapf: disable
-
-        # race_blocks_cols: dict = {}
-        # for r in ordered_races:
-        #     # Lookup race name column for this race number
-        #     race_name_col = (Grp.RACE, r, Col.RACE_NAME)
-        #     logger.debug(f'race_name_col \t= {race_name_col}') # yapf: disable
-        #     race_name = None
-        #     if race_name_col in cols:
-        #         race_name = df[race_name_col].iloc[0]
-
-        #     if pd.notna(race_name) and race_name:
-        #         race_label = f"R{r:.0f}<br>{race_name}"
-        #     else:
-        #         race_label = f"R{r:.0f}"
-
-        #     for col in race_col_requests.keys():
-        #         display_name, col_spec, _ = resolve_column_spec(
-        #             col,
-        #             col_requests=race_col_requests,
-        #         )
-        #         race_blocks_cols[(Grp.RACE, r, col)] = {
-        #             "new": (race_label, display_name), # new name for renaming
-        #             "col_spec": col_spec,              # spec for formatting
-        #         }
-
-
-
         cols = df.columns
         mask_races = (cols.get_level_values(Lvl.GROUP) == Grp.RACE)
         race_vals = cols[mask_races].get_level_values(Lvl.RACE).unique()
@@ -323,7 +289,7 @@ class SeriesView:
         """
         # --------------------------------------------------------------
         df_competitors = self.series.competitor_data.df.copy()
-        df_competitor_metrics = self.series.division_results.analysis.df_competitor_metrics_event.copy()
+        df_competitor_metrics = self.series.division_results.analysis.df_event_metrics_by_competitor.copy()
 
         all_col_requests = ColumnRequest.requests(table_spec.all_mixed_cols)
 
@@ -381,9 +347,8 @@ class SeriesView:
         """
         # Trigger scoring or read cache:
         # Shape is level index (Col.RACE_NO) x (Pandas Default)
-        logger.warning('FIXME: INDEX REMOVAL')
-        logger.debug('self.series.division_results.analysis.df_fleet_metrics_by_race \t= \n%s', self.series.division_results.analysis.df_fleet_metrics_by_race.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        logger.debug('self.series.division_results.df_fleet_stats_by_race \t= \n%s', self.series.division_results.df_fleet_stats_by_race.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('self.series.division_results.analysis.df_fleet_metrics_by_race \t= \n%s', self.series.division_results.analysis.df_fleet_metrics_by_race.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('self.series.division_results.df_fleet_stats_by_race \t= \n%s', self.series.division_results.df_fleet_stats_by_race.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         df = self.series.division_results.analysis.df_fleet_metrics_by_race.join(
             self.series.division_results.df_fleet_stats_by_race)
         all_col_requests = ColumnRequest.requests(table_spec.all_mixed_cols)
@@ -413,6 +378,7 @@ class SeriesView:
             col_meta[col_key] = col_spec
 
         # --------------------------------------------------------------
+        # Note: We end up with Metric names as an index but that is fine.
         df_display = pd.DataFrame(out)
         df_display = (
             df_display
@@ -420,15 +386,14 @@ class SeriesView:
             .rename(columns=lambda r: f"R{r}")
         )
         df_display.columns.name = None # remove column level name.
+
         # Keep index for logic, but add a visible column
         df_display["Metric"] = df_display.index
         # Ensure it's first
         cols = ["Metric"] + [c for c in df_display.columns if c != "Metric"]
         df_display = df_display[cols]
 
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_display \t= \n{df_display}')
-        # logger.debug(f'df_display.columns \t= \n{df_display.columns}')
+        # logger.debug('df_display \t= \n%s', df_display.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         return SeriesStyler(df_display, self, label_meta=col_meta) # type: ignore
 

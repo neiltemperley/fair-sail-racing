@@ -144,9 +144,7 @@ class Series:
         # Start with base data:
         df_races_handicapping = self._race_results.handicap.df_base
 
-        logger.warning('FIXME: INDEX REMOVAL')
-        # n_races = df_races_handicapping.index.get_level_values(Col.RACE_NO).nunique()
-        n_races = df_races_handicapping[Col.RACE_NO].nunique()
+        n_races = int(df_races_handicapping[Col.RACE_NO].nunique())
         _, n_her_required = self.handicap_settings.get_discards_allowed(
             race_count=n_races)
         df_races_handicapping = handicap_model.assign_blend_factors(
@@ -162,9 +160,8 @@ class Series:
         Results in df_for_scoring are ready for series scoring.
         """
 
-        logger.warning('FIXME: INDEX REMOVAL')
-        #n_races = self._race_results.scratch.df_base.index.get_level_values(Col.RACE_NO).nunique()
-        n_races = self._race_results.scratch.df_base[Col.RACE_NO].nunique()
+        n_races = int(
+            self._race_results.scratch.df_base[Col.RACE_NO].nunique())
         n_scratch_discards = self.scratch_settings.get_discards_allowed(
             race_count=n_races)
         n_total_handicap_discards, n_her_required = self.handicap_settings.get_discards_allowed(
@@ -185,19 +182,17 @@ class Series:
                 self._race_results.scratch.df_for_analysis,
                 fleet=FleetType.SCRATCH))
 
-        logger.warning('FIXME: INDEX REMOVAL')
-        # logger.debug('self._race_results.scratch.df_base         \t= \n%s', self._race_results.scratch.df_base.to_string(max_rows=40, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        # logger.debug('self._race_results.scratch.df_for_analysis \t= \n%s', self._race_results.scratch.df_for_analysis.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        # logger.debug('self._race_results.scratch.df_for_placing  \t= \n%s', self._race_results.scratch.df_for_placing.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-
         # Scratch race scoring:
         self._race_results.scratch.set_for_scoring(
             RacePlacings.compute_race_placings_and_rank(
                 self._race_results.scratch.df_for_placing,
                 fleet=FleetType.SCRATCH))
 
-        # logger.debug('self._race_results.scratch.df_for_scoring \t= \n%s', self._race_results.scratch.df_for_scoring.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        # logger.debug(f'self._race_results.scratch \t= \n{self._race_results.scratch}') # yapf: disable
+        logger.debug('self._race_results.scratch.df_base         \t= \n%s', self._race_results.scratch.df_base.to_string(max_rows=40, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.debug('self._race_results.scratch.df_for_analysis \t= \n%s', self._race_results.scratch.df_for_analysis.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.debug('self._race_results.scratch.df_for_placing  \t= \n%s', self._race_results.scratch.df_for_placing.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.debug('self._race_results.scratch.df_for_scoring \t= \n%s', self._race_results.scratch.df_for_scoring.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.debug(f'self._race_results.scratch \t= \n{self._race_results.scratch}') # yapf: disable
 
         # ==============================================================
         #  Calculate handicap data:
@@ -278,7 +273,7 @@ class Series:
             ss_scratch,
             ss_handicap,
             analysis_results,
-            df_competitor_stats_event=df_competitor_stats_event,
+            df_event_stats_by_competitor=df_competitor_stats_event,
             df_fleet_stats_by_race=df_fleet_stats)
         return series_results
 

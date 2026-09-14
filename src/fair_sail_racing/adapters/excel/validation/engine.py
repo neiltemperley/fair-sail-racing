@@ -285,6 +285,7 @@ def run_cross_validation(
         df_errors = pd.concat(error_dfs, ignore_index=True)
         table_str, _ = issue_table(df_errors)  # type: ignore
         logger.error("Cross-sheet validation failed:\n" + table_str)
+        logger.warning('FIXME: Call missing parameters?')
         raise SheetError(
             "Probable incorrect or conflicting competitor entry data:\n"
             "  Please fix and try again.\n" + table_str,

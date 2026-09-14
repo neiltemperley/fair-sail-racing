@@ -142,7 +142,7 @@ class SeriesDivisionResults(SeriesResults):
     # scratch: ScoreResults
     # handicap: ScoreResults
     analysis: AnalysisResults
-    df_competitor_stats_event: pd.DataFrame # type: ignore # Index level (Col.ID) x (Pandas Default)
+    df_event_stats_by_competitor: pd.DataFrame # type: ignore # Index level (Col.ID) x (Pandas Default)
     df_fleet_stats_by_race: pd.DataFrame  # type: ignore # Index level (Col.RACE_NO) x (Pandas Default)
 
 

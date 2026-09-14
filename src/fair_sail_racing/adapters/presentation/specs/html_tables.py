@@ -578,7 +578,7 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
     HtmlTableSpec(fleet=FleetType.HANDICAP,
                   series_cols_lhs = [
                       trfrm(Col.RACE_CHAOS, transform="pct"),
-                      trfrm(Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG, transform="log2pct"),
+                      # trfrm(Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG, transform="log2pct"),
                       trfrm(Col.RACE_RANDOMNESS, transform="pct"),
                       Col.PERFORMANCE_RACE_SCRATCH_MEAN,
                       Col.PERFORMANCE_RACE_HANDICAP_MEAN,
