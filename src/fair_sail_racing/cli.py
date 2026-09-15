@@ -24,8 +24,8 @@ from cyclopts import App
 
 from fair_sail_racing.adapters.excel import (COMPETITORS, EVENT,
                                              HANDICAP_SETTINGS, RACE,
-                                             SCRATCH_SETTINGS, YARDSTICKS,
-                                             CompetitorsSheet,
+                                             SCRATCH_SETTINGS, TEAM_SETTINGS,
+                                             YARDSTICKS, CompetitorsSheet,
                                              WorkbookTemplateWriter)
 from fair_sail_racing.adapters.presentation import (ExporterKind, Tbl,
                                                     get_exporter)
@@ -259,7 +259,7 @@ def make_template(test_raw: bool = False,
 
     WorkbookTemplateWriter.write_workbook(
         Path(output),
-        [EVENT, SCRATCH_SETTINGS, HANDICAP_SETTINGS, YARDSTICKS, COMPETITORS, race_sheet],
+        [EVENT, SCRATCH_SETTINGS, HANDICAP_SETTINGS, TEAM_SETTINGS, YARDSTICKS, COMPETITORS, race_sheet],
     )
     # logging.info(f"✅ Wrote template '{output}'.")
     print(f"✅ Wrote template '{output}'.")

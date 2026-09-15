@@ -11,6 +11,7 @@
  - [ ] Fix example 
        - [ ] RDG is on Unknown boat.
        - [ ] Label Unknown.
+	   
 
 ## ✅ Features/TODOs
  
@@ -23,11 +24,16 @@
 - [ ] Check windows version will work.
 - [ ] Gnuplot? graphs of performance, risk.  Maybe performance vs risk.
 - [ ] Reindex tidy.
+### TEAMS and Groups
+- [ ] Check column name validation
+- [ ] Drop TEAMS from group columns or treat differently.
 
 
 # Project Notes to Self — FairSailRacing
 
 ## Run code:
+See also pyproject.toml
+
 ``` bash
 
 cd FairSailRacing

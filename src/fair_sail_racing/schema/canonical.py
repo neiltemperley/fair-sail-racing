@@ -31,6 +31,13 @@ class HandicapBlendingBalance(StrEnum):
 
 
 @unique
+class TeamScoring(StrEnum):
+    """Permitted values for Col.HANDICAP_BLENDING_BALANCE"""
+    BY_RACE = "By Race"
+    OTHER = "Other"
+
+
+@unique
 class Code(StrEnum):
     """Scoring Codes. See also CodeSpec()"""
     # Special User Codes
@@ -89,6 +96,11 @@ class Col(StrEnum):
      * HTML table display names may be different to these canonical names."""
     #
     # Derived data OUTPUT column names (not inputs):
+    # --------------------------------------------------------------
+    # Special Case: Commented out column header for templates:
+    EXAMPLE_DIVISION_AGE = "# Division: Age"  # for template only
+    EXAMPLE_TEAM = "# Team"  # for template only
+    # --------------------------------------------------------------
     BLEND_FACTOR = "Blend Factor"
     UNSIGNED = "Unsigned"  # True if missing sign on or off
     ID = "ID"
@@ -277,6 +289,7 @@ class Col(StrEnum):
     GROUP_SIZE = "Grp Size"
     TEAM = "Team"
     TEAM_PREFIX = "Team: "  # canonical prefix
+    TEAM_SCORING = "Team Scoring System"
 
 
 # Type alias:

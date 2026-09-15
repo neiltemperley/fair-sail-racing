@@ -36,10 +36,6 @@ class Sheet:
         logger.error('FIXME: THIS SHOULD NOT BE CALLED')
         logger.warning('FIXME: Remove breakpoint()!')
         breakpoint()  #### FIXME BREAKPOINT #### yapf: disable
-
-        # self.df_normalised_names = self.normalise_column_names(self.df_raw)
-        # self.df_normalised = self.normalise_data(self.df_normalised_names)
-        # self.df_validated = self.validate()
         return
 
     def normalise_and_validate_data(self, df_canonical: pd.DataFrame) -> None:
@@ -102,7 +98,7 @@ class Sheet:
         return df_normalised
 
     def validate(self) -> pd.DataFrame:
-        """Validate column names then valid column data if a
+        """Validate column names then validate column data if a
         function is provided in the specification.
         """
         df_validated = self.df_normalised.copy()

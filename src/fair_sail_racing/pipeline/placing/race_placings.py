@@ -283,7 +283,7 @@ class RacePlacings:
         Long DataFrame of team race results only.)
         
         """
-        logger.debug('df_races_for_placing \t= \n%s', df_races_for_placing.to_string(max_rows=20, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_races_for_placing \t= \n%s', df_races_for_placing.to_string(max_rows=20, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         df_races_placed = df_races_for_placing.copy()
         df_races_placed[Col.FLEET] = fleet  # for diagnostic safety
         division_group_cols = [Col.RACE_NO, Col.DIVISION_TYPE, Col.DIVISION]
@@ -347,10 +347,6 @@ class RacePlacings:
                             pts_col] = (df_races_placed.loc[mask_scoring].
                                         groupby(division_group_cols)[time_placing_col].rank(
                                             method="average").astype(float))
-
-        # with pd.option_context("display.max_rows", 20, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_races_placed \t= \n{df_races_placed}') # yapf: disable
-
 
         if fleet is FleetType.HANDICAP:
             df_races_placed.loc[(mask_valid & mask_her & mask_registered), pts_col] = her_points

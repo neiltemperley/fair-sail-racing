@@ -2,13 +2,19 @@
 import re
 
 import pandas as pd
-from fair_sail_racing.schema import Col, GroupType
+from fair_sail_racing.schema import Col, GroupType, Confidence
 
 from ..normalise import Normalise
-from .base import ColumnSpec  # , sample_sheet_one_value_help
+from .base import ColumnSpec, BULLET  # , sample_sheet_one_value_help
 from .base import GroupColumnSpec, SheetSpec
 
 # ##############################################################
+confidence_values = (
+    Confidence.HIGH.value,
+    Confidence.MEDIUM.value,
+    Confidence.LOW.value,
+    Confidence.ZERO.value,
+)
 
 COMPETITORS = SheetSpec(
     name="Competitors",
@@ -75,6 +81,62 @@ COMPETITORS = SheetSpec(
                 "Stormy Bay SC", "Quiet Bay SC", "Dumpy Waves SC", "Stormy Bay SC", "Balmy Waters SC", "Rocky Roll SC"
             ],
         ),
+    Col.EXAMPLE_DIVISION_AGE: ColumnSpec(
+            name=Col.EXAMPLE_DIVISION_AGE,
+            pattern=re.compile(r"^(Division).*", re.I),
+            column_width=14,
+            is_column_required=False,
+            create_col_fn=lambda df: df.assign(
+                **{Col.EXAMPLE_DIVISION_AGE: pd.Series(pd.NA, index=df.index, dtype="string",)}),
+            help_text="[Note: Any # in front of a column name, e.g. \"# Division: Age\", means it will be ignored.  Remove it to make an example active.]\n\n"
+            "Optional column(s) to specify Division memberships begin with the name \"Division:\", e.g. \"Division: Age\", \"Division: Performance\".\n"
+            "A Division is an additional competition grouping within the fleet, e.g. \"Age\".\n"
+            "Each Division column contains unique category names that you choose.\n"
+            "Additional scoring is done for category within each Division column.\n\n"
+            "EXAMPLES:\n"
+            f"{BULLET} Column name \"Divison: Age\". Categories: \"Grand Masters\", \"Masters\", \"Youth\" or \"N/A\"\n"
+            f"{BULLET} Column name \"Divison: Helm\". Categories: \"Lady Helm\", \"N/A\" or \"\" (blank).\n"
+            f"{BULLET} Column name \"Divison: Performance\". Categories: \"1\", \"2\".\n\n"
+            "NOTE:\n"
+            f"{BULLET} Use consistent category spelling because each unique value is a different category!\n"
+            f"{BULLET} Leave entries blank or use \"N/A\" for Not Applicable.\n"
+            f"{BULLET} You can create as many different Division columns, i.e. types of division, as you like!\n"
+            ,
+            examples=[
+                "Apprentice",
+                "Apprentice",
+                "Masters",
+                "N/A",
+                "Masters",
+                "",
+            ],
+        ),
+    Col.EXAMPLE_TEAM: ColumnSpec(
+            name=Col.EXAMPLE_TEAM,
+            pattern=re.compile(r"^(Team).*", re.I),
+            column_width=9,
+            is_column_required=False,
+            create_col_fn=lambda df: df.assign(
+                **{Col.EXAMPLE_TEAM: pd.Series(pd.NA, index=df.index, dtype="string",)}),
+            help_text="[Note: Any # in front of a column name, e.g. \"# Team\" means it will be ignored.  Remove it to make an example active.]\n\n"
+            "Optional column to specify Team memberships.\n"
+            "If present additional scoring is done by Team vs Team.\n"
+            "A Team column contains unique team names that you choose, e.g.\n"
+            "\"Red\", \"Blue\", \"Green\", \"N/A\" or \"\" (blank).\n\n"
+            "NOTE:\n"
+            f"{BULLET} Use consistent spelling because each unique value is a different team!\n"
+            f"{BULLET} Leave entries blank or use \"N/A\" for a competitor not in a team.\n"
+            f"{BULLET} Make numbers equal if you can. (The software will add dummy members to balance numbers but this is not ideal!)\n"
+            ,
+            examples=[
+                "Red",
+                "N/A",
+                "Blue",
+                "",
+                "Red",
+                "Blue",
+            ],
+        ),
         Col.HANDICAP_PRE_SERIES: ColumnSpec(
             name=Col.HANDICAP_PRE_SERIES,
             pattern=re.compile(r"^(Pre-Series\s+Handicap)", re.I),
@@ -85,19 +147,48 @@ COMPETITORS = SheetSpec(
             "Values typically range between 1.100 (world champ) to 0.950 (entry level).",
             examples=[1.060, 1.020, 1.00, 0.955, 1.00, 1.05],
         ),
+        # Col.HANDICAP_CONFIDENCE_PRE_SERIES: ColumnSpec(
+        #     name=Col.HANDICAP_CONFIDENCE_PRE_SERIES,
+        #     pattern=re.compile(r"^(Pre-Series\s+Handicap\s+Confidence)", re.I),
+        #     column_width=10,
+        #     is_column_required=True,
+        #     help_text=
+        #     f"Confidence level in \"{Col.HANDICAP_PRE_SERIES}\" of (which might be an estimate).\n\n"
+        #     "Permitted Values:\nHigh\nMedium\nLow\nZero\n\n"
+        #     "Confidence Meanings:\nHigh = 100%\nMedium = 50%\nLow = 33%\nZero = 0%\n\n"  #
+        #     f"Use Zero when a \"{Col.HANDICAP_PRE_SERIES}\" is not known, e.g. strangers.\n"
+        #     f"When Zero the \"{Col.HANDICAP_PRE_SERIES}\" is ignored!"#
+        #     ,
+        #     examples=["High", "Low", "Zero", "Medium", "Zero", "Low"],
+        #     normalise_data_fn=Normalise.handicap_confidence,
+        # ),
         Col.HANDICAP_CONFIDENCE_PRE_SERIES: ColumnSpec(
             name=Col.HANDICAP_CONFIDENCE_PRE_SERIES,
             pattern=re.compile(r"^(Pre-Series\s+Handicap\s+Confidence)", re.I),
             column_width=10,
-            is_column_required=True,
+            # value_range = ", ".join(confidence_values),
+            value_range = confidence_values,
             help_text=
             f"Confidence level in \"{Col.HANDICAP_PRE_SERIES}\" of (which might be an estimate).\n\n"
-            "Permitted Values:\nHigh\nMedium\nLow\nZero\n\n"
-            "Confidence Meanings:\nHigh = 100%\nMedium = 50%\nLow = 33%\nZero = 0%\n\n"  #
+            "Permitted Values:\n"
+            f"{Confidence.HIGH}\n{Confidence.MEDIUM}\n{Confidence.LOW}\n{Confidence.ZERO}\n\n"
+            f"Confidence Meanings:\n"
+            f"{Confidence.HIGH} = 100%\n"
+            f"{Confidence.MEDIUM} = 50%\n"
+            f"{Confidence.LOW} = 33%\n"
+            f"{Confidence.ZERO} = 0%\n\n"  #
             f"Use Zero when a \"{Col.HANDICAP_PRE_SERIES}\" is not known, e.g. strangers.\n"
             f"When Zero the \"{Col.HANDICAP_PRE_SERIES}\" is ignored!"#
             ,
-            examples=["High", "Low", "Zero", "Medium", "Zero", "Low"],
+            # Indexes to drop-down list:
+            examples = [
+                confidence_values.index(Confidence.HIGH.value),
+                confidence_values.index(Confidence.LOW.value),
+                confidence_values.index(Confidence.ZERO.value),
+                confidence_values.index(Confidence.MEDIUM.value),
+                confidence_values.index(Confidence.ZERO.value),
+                confidence_values.index(Confidence.LOW.value),
+            ],
             normalise_data_fn=Normalise.handicap_confidence,
         ),
         Col.REGISTERED: ColumnSpec(
@@ -146,10 +237,9 @@ COMPETITORS = SheetSpec(
             is_column_required=False,
             help_text="Optional column(s) to specify team groupings.\n"
             "A Team is a group where there will be team scoring per race.\n"
-            "There can be any number of Team columns with unique names.\n"
+            "There can only be one Team column.\n"
             "This column heading MUST start with the word \"Team\", e.g. \"Team: Club\", \"Team: Flag\".\n"
             "Leave entries blank for Not Applicable.\n"
-            "You can have as many different Team columns as you like."
             ,
             example_name = "Team: Club",
             examples=[

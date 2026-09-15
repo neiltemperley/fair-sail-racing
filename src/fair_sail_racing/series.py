@@ -7,9 +7,9 @@ import numpy as np
 import pandas as pd
 
 from fair_sail_racing.adapters.excel import (
-    COMPETITORS, EVENT, HANDICAP_SETTINGS, RACE, SCRATCH_SETTINGS, YARDSTICKS,
-    CompetitorsSheet, EventSheet, ExcelWorkbook, HandicapSettingsSheet,
-    RaceSheets, ScratchSettingsSheet, YardsticksSheet)
+    COMPETITORS, EVENT, HANDICAP_SETTINGS, RACE, SCRATCH_SETTINGS,
+    TEAM_SETTINGS, YARDSTICKS, CompetitorsSheet, EventSheet, ExcelWorkbook,
+    HandicapSettingsSheet, RaceSheets, ScratchSettingsSheet, YardsticksSheet)
 from fair_sail_racing.annotations import NoteType
 from fair_sail_racing.domain import (CompetitorData, HandicapModel,
                                      ProgressiveEMAHandicap)
@@ -140,7 +140,6 @@ class Series:
         :param handicap_model: 
         :returns: df_races ready for analysis
          """
-        logger.warning('FIXME: Check this later...')
         # Start with base data:
         df_races_handicapping = self._race_results.handicap.df_base
 

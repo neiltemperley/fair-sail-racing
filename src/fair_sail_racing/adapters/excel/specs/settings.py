@@ -3,10 +3,10 @@ import logging
 import re
 import sys
 
-from fair_sail_racing.schema import Col, HandicapBlendingBalance
+from fair_sail_racing.schema import Col, HandicapBlendingBalance, TeamScoring
 
 from ..normalise import Normalise
-from .base import ColumnSpec, SheetSpec, sample_sheet_one_value_help
+from .base import ColumnSpec, SheetSpec, sample_sheet_one_value_help, LEFT_ARROW
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -17,8 +17,6 @@ handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
-
-ARROW = "←"
 
 
 def order_columns(
@@ -79,16 +77,16 @@ SCRATCH_COLUMNS = {
         "Permitted Values:\nAnything you like!",
         examples=[#
             "NOTE: This is an example of a discard pattern for scratch races...",
-             ARROW + " we can start discards around this number of races. One discard, 3 races scored.",
-             ARROW + " one discard, 4 races scored.",
-             ARROW + " one discard, 5 races scored.",
-             ARROW + " two discards, 5 races scored.",
-             ARROW + " two discards, 6 races scored.",
+             LEFT_ARROW + " we can start discards around this number of races. One discard, 3 races scored.",
+             LEFT_ARROW + " one discard, 4 races scored.",
+             LEFT_ARROW + " one discard, 5 races scored.",
+             LEFT_ARROW + " two discards, 5 races scored.",
+             LEFT_ARROW + " two discards, 6 races scored.",
              "",
              "",
              "",
              "",
-             ARROW + " this applies to 13 or more races.",
+             LEFT_ARROW + " this applies to 13 or more races.",
             ],
         is_column_required=False,
     ),
@@ -126,19 +124,19 @@ HANDICAP_COLUMNS = {
         help_text="Optional comments can be added here.\n\n"
         "Permitted Values:\nAnything you like!",
         examples=[
-            ARROW + " we can only count a lone race like this if all competitor's \"Pre-Series Handicaps\" are valid!",
-            ARROW + " doing the best we can. Only one race to establish handicaps (one discard)! 1 of 2 races scored.",
-            ARROW + " doing the best we can. Only two races to establish handicaps (two discards)! 1 of 3 races scored.",
-            ARROW + " still a compromise. Only two races to establish handicaps (two discards). 2 of 4 races scored.",
-            ARROW + " compromise. Only two races to establish handicaps (two discards). 3 of 5 races scored.",
-            ARROW + " good. Three races to establish handicaps (three discards). 3 of 6 races scored.",
-            ARROW + " good. Three races to establish handicaps (three discards). 4 of 7 races scored.",
-            ARROW + " good. Three races to establish handicaps plus one additional discard = four discards. 4 of 8 races scored.",
-            ARROW + " good. Three races to establish handicaps plus one additional discard = four discards. 5 of 9 races scored.",
-            ARROW + " good. Three races to establish handicaps plus two additional discards = five discards. 5 of 10 races scored.",
-            ARROW + " very good. Four races to establish handicaps plus two additional discards = six discards. 5 of 11 races scored.",
-            ARROW + " very good. Four races to establish handicaps plus two additional discards = six discards. 6 of 12 races scored.",
-            ARROW + " this applies to 13 or more races.  But you may want to adjust this.",
+            LEFT_ARROW + " we can only count a lone race like this if all competitor's \"Pre-Series Handicaps\" are valid!",
+            LEFT_ARROW + " doing the best we can. Only one race to establish handicaps (one discard)! 1 of 2 races scored.",
+            LEFT_ARROW + " doing the best we can. Only two races to establish handicaps (two discards)! 1 of 3 races scored.",
+            LEFT_ARROW + " still a compromise. Only two races to establish handicaps (two discards). 2 of 4 races scored.",
+            LEFT_ARROW + " compromise. Only two races to establish handicaps (two discards). 3 of 5 races scored.",
+            LEFT_ARROW + " good. Three races to establish handicaps (three discards). 3 of 6 races scored.",
+            LEFT_ARROW + " good. Three races to establish handicaps (three discards). 4 of 7 races scored.",
+            LEFT_ARROW + " good. Three races to establish handicaps plus one additional discard = four discards. 4 of 8 races scored.",
+            LEFT_ARROW + " good. Three races to establish handicaps plus one additional discard = four discards. 5 of 9 races scored.",
+            LEFT_ARROW + " good. Three races to establish handicaps plus two additional discards = five discards. 5 of 10 races scored.",
+            LEFT_ARROW + " very good. Four races to establish handicaps plus two additional discards = six discards. 5 of 11 races scored.",
+            LEFT_ARROW + " very good. Four races to establish handicaps plus two additional discards = six discards. 6 of 12 races scored.",
+            LEFT_ARROW + " this applies to 13 or more races.  But you may want to adjust this.",
         ],
         is_column_required=False,
     ),
@@ -146,7 +144,7 @@ HANDICAP_COLUMNS = {
         name=Col.HANDICAP_BLENDING_BALANCE,
         pattern=re.compile(r"^(Handicap\s+Blend).*", re.I),
         column_width=14,
-        value_range=f"{HandicapBlendingBalance.RECOMMENDED.value}, {HandicapBlendingBalance.INDENTICAL.value}",
+        value_range=(HandicapBlendingBalance.RECOMMENDED.value, HandicapBlendingBalance.INDENTICAL.value),
         help_text=f"{sample_sheet_one_value_help}"
         "Sets balance between Handicap Blend Factor applied for Improving vs Declining race performance"
         " (after Handicap Establishment Races have been completed).\n\n"
@@ -158,7 +156,7 @@ HANDICAP_COLUMNS = {
         f'{HandicapBlendingBalance.INDENTICAL.value} = 100%:100%\n\n'
         f"Note: Value during Handicap Establishment Races always = {HandicapBlendingBalance.INDENTICAL.value}."
         ,
-        examples=[HandicapBlendingBalance.RECOMMENDED.value],
+        examples=[0],           # default. Index to value_range tuple.
         normalise_data_fn=Normalise.handicap_blending,
     ),
     Col.COMMENT: ColumnSpec(
@@ -168,7 +166,7 @@ HANDICAP_COLUMNS = {
         is_column_required=False,
         help_text="Optional comments can be added here.\n\n"
         "Permitted Values:\nAnything you like!",
-        examples=[ARROW + "Recommend value assumes a worse-than-average performance is twice as likely as a better-than-average one."
+        examples=[LEFT_ARROW + "Recommend value assumes a worse-than-average performance is twice as likely as a better-than-average one."
                   ,
                   ],
     ),
@@ -198,4 +196,73 @@ HANDICAP_SETTINGS = SheetSpec(
     ),
 )
 
+TEAM_SETTINGS = SheetSpec(
+    name="Team Settings",
+    pattern=re.compile(r"^(Team).*", re.I),
+    help_text="Contains settings and discard pattern for team races.",
+    generate_samples_from_columns=True,
+    columns={ #
+        Col.UP_TO_INCLUDING_RACE: ColumnSpec(
+        name=Col.UP_TO_INCLUDING_RACE,
+        pattern=re.compile(r"^(Up to and including).*", re.I),
+        column_width=10,
+        help_text="From previous Race Number up to and including this Race Number."
+        ,
+        examples=[3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 99],
+    ),
+    Col.DISCARDS: ColumnSpec(
+        name=Col.DISCARDS,
+        pattern=re.compile(r"^(Discard).*", re.I),
+        column_width=10,
+        help_text="Number of discards to apply." ,
+        examples=[0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 4],
+    ),
+    Col.COMMENT_DISCARDS: ColumnSpec(
+        name=Col.COMMENT_DISCARDS,
+        pattern=re.compile(r"^(Comment|Note|Help)\s*-\s*[D].*", re.I),
+        column_width=55,
+        help_text="Optional comments can be added here.\n\n"
+        "Permitted Values:\nAnything you like!",
+        examples=[#
+            "NOTE: This is an example of a discard pattern for scratch races...",
+             LEFT_ARROW + " we can start discards around this number of races. One discard, 3 races scored.",
+             LEFT_ARROW + " one discard, 4 races scored.",
+             LEFT_ARROW + " one discard, 5 races scored.",
+             LEFT_ARROW + " two discards, 5 races scored.",
+             LEFT_ARROW + " two discards, 6 races scored.",
+             "",
+             "",
+             "",
+             "",
+             LEFT_ARROW + " this applies to 13 or more races.",
+            ],
+        is_column_required=False,
+    ),
+    Col.TEAM_SCORING: ColumnSpec(
+        name="Scoring",
+        pattern=re.compile(r"^(Scoring).*", re.I),
+        column_width=14,
+        value_range=(TeamScoring.BY_RACE.value, TeamScoring.OTHER.value),
+        help_text=f"{sample_sheet_one_value_help}"
+        "Teams can be scored a variety of ways.... TBA\n\n"
+        "Permitted Values: TBA!\n"
+        f"{TeamScoring.BY_RACE.value}\n"
+        f"{TeamScoring.OTHER.value}\n\n",
+        examples=[0],           # default. Index to value_range tuple.
+        is_column_required=True,
+        # normalise_data_fn=Normalise.handicap_blending, # FIXME
+    ),
+    Col.COMMENT: ColumnSpec(
+        name=Col.COMMENT,
+        pattern=re.compile(r"^(Comment|Note|Help)\s*.*", re.I),
+        column_width=35,
+        help_text="Optional comments can be added here.\n\n"
+        "Permitted Values:\nAnything you like!",
+        examples=[#
+            "", "", "", "", "", "", "", "", "", "", "", "", "",
+             # ARROW + " this applies to 13 or more races.",
+            ],
+        is_column_required=False,
+    ),
+    })
 # ==============================================================

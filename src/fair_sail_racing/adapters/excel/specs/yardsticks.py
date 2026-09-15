@@ -32,12 +32,12 @@ YARDSTICKS = SheetSpec(
             help_text="Yarkstick rating.",
             examples=[1000, 840, 740, 1135, 1100, 1020],
             is_column_required=True,
-            column_width=20,
+            column_width=9,
         ),
         Col.COMMENT: ColumnSpec(
             name=Col.COMMENT,
             pattern=re.compile(r"^(Comment|Note).*", re.I),
-            column_width=40,
+            column_width=60,
             is_column_required=False,
             help_text="Optional comments can be added here.\n\n"
             "Permitted Values:\nAnything you like!",

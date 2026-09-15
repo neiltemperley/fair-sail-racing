@@ -11,7 +11,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 from openpyxl.worksheet.datavalidation import DataValidation
 
 from ..specs.base import SheetSpec
-from ..specs.settings import HANDICAP_SETTINGS, SCRATCH_SETTINGS
+from ..specs.settings import HANDICAP_SETTINGS, SCRATCH_SETTINGS, TEAM_SETTINGS
 
 # from pprint import pformat
 
@@ -55,12 +55,16 @@ class WorkbookTemplateWriter:
 
         """
 
-        settings_sheets = {HANDICAP_SETTINGS.name, SCRATCH_SETTINGS.name}
+        settings_sheets = {
+            HANDICAP_SETTINGS.name,
+            SCRATCH_SETTINGS.name,
+            TEAM_SETTINGS.name,
+        }
         wrap_columns = {Col.COMMENT_DISCARDS.value, Col.COMMENT.value}
 
         ws.title = sheet_name  # sheet_spec.name
 
-        # headers
+        # Create column headers in Spreadsheet Row 1
         for wb_col_idx, col in enumerate(sheet_spec.columns.values(), start=1):
             cell = ws.cell(row=1, column=wb_col_idx, value=col.name)
             cell.font = Font(name="Arial", size=11, bold=True)
@@ -114,19 +118,20 @@ class WorkbookTemplateWriter:
                     if sheet_col.cell_number_format:
                         cell.number_format = sheet_col.cell_number_format
 
-                    if wb_row_idx == 2 and sheet_col.value_range is not None:
-                        logger.debug(f'Drop down for "{sheet_col.name}".') # yapf: disable
-                        validation: DataValidation = DataValidation(
+                    # Create drop-down lists:
+                    if (sheet_col.value_range is not None):
+                        drop_down: DataValidation = DataValidation(
                             type="list",
-                            formula1=f'"{sheet_col.value_range}"',
+                            formula1=f'"{", ".join(sheet_col.value_range)}"',
                             allow_blank=False,
                         )
-                        cell = ws.cell(row=wb_row_idx, column=wb_col_idx)
-                        # Set default:
-                        cell.value = sheet_col.value_range.split(
-                            ",")[0].strip()  # type: ignore
-                        ws.add_data_validation(validation)
-                        validation.add(cell)
+                        if ((sheet_name in settings_sheets and wb_row_idx == 2)
+                                or not sheet_name in settings_sheets):
+                            ws.add_data_validation(drop_down)
+                            cell = ws.cell(row=wb_row_idx, column=wb_col_idx)
+                            # In this case value is the index.
+                            cell.value = sheet_col.value_range[value]  # type: ignore yapf: disable
+                            drop_down.add(cell)
         return
 
     @classmethod
