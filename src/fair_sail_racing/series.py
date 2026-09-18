@@ -185,7 +185,7 @@ class Series:
         self._race_results.scratch.set_for_scoring(
             RacePlacings.compute_race_placings_and_rank(
                 self._race_results.scratch.df_for_placing,
-                has_teams=self.competitor_data.df_teams is not None,
+                has_teams=(not self.competitor_data.df_teams.empty),
                 fleet=FleetType.SCRATCH))
 
         logger.debug('self._race_results.scratch.df_base         \t= \n%s', self._race_results.scratch.df_base.to_string(max_rows=40, float_format=lambda x: f"{x:.3f}")) # yapf: disable
@@ -225,7 +225,7 @@ class Series:
         self._race_results.handicap.set_for_scoring(
             RacePlacings.compute_race_placings_and_rank(
                 self._race_results.handicap.df_for_placing,
-                has_teams=self.competitor_data.df_teams is not None,
+                has_teams=(not self.competitor_data.df_teams.empty),
                 fleet=FleetType.HANDICAP))
         # ==============================================================
 
@@ -268,7 +268,7 @@ class Series:
         analysis_results = ea.calc_performance_data(
             self.race_results.handicap.df_for_analysis)
 
-        logger.debug(f'DIVISION: ss_scratch \t= \n{ss_scratch}') # yapf: disable
+        # logger.debug(f'DIVISION: ss_scratch \t= \n{ss_scratch}') # yapf: disable
 
         series_results = SeriesDivisionResults(
             ss_scratch,
@@ -284,10 +284,14 @@ class Series:
         :returns: Complete scoring results.
         """
         # Test for no teams:
-        if self.competitor_data.df_teams is None:
+        if self.competitor_data.df_teams.empty:
             return None         # type: ignore
         ss = SeriesTeamScorer()
         # Note: Reference to self.race_results triggers the placing calc.
+        logger.debug('self.race_results.scratch.df_for_team_scoring \t= \n%s', self.race_results.scratch.df_for_team_scoring.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.warning('FIXME: Remove breakpoint() Above is none!')
+        breakpoint()  #### FIXME BREAKPOINT #### yapf: disable
+
         ss_scratch = ss.compute_series_scores(
             self,
             self.race_results.scratch.df_for_team_scoring, # type: ignore 

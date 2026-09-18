@@ -11,8 +11,10 @@
  - [ ] Fix example 
        - [ ] RDG is on Unknown boat.
        - [ ] Label Unknown.
+ - [ ] Note with # Division get some N/A division info instead of
+ empty. 2026-09-16 21:33 
 	   
-
+   
 ## ✅ Features/TODOs
  
 - [ ] Table to show progressive results.

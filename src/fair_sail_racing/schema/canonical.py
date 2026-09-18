@@ -97,9 +97,7 @@ class Col(StrEnum):
     #
     # Derived data OUTPUT column names (not inputs):
     # --------------------------------------------------------------
-    # Special Case: Commented out column header for templates:
-    EXAMPLE_DIVISION_AGE = "# Division: Age"  # for template only
-    EXAMPLE_TEAM = "# Team"  # for template only
+    EXAMPLE_DIVISION_AGE = "Division: Age"  # for template only
     # --------------------------------------------------------------
     BLEND_FACTOR = "Blend Factor"
     UNSIGNED = "Unsigned"  # True if missing sign on or off
@@ -171,13 +169,15 @@ class Col(StrEnum):
     POINTS_RACE_HANDICAP = "Raw Hcp Pts"
     POINTS_RACE_HANDICAP_ADJUSTED = "Adjusted Hcp Pts"
     POINTS_RACE_HANDICAP_COMPACT = "Compact Hcp Pts"
+    POINTS_RACE_HANDICAP_TEAM = "Team Hcp Points"  # Team's point score NOT total of member  points
+    POINTS_RACE_HANDICAP_TEAM_LIST = "Team Member Hcp Pts: Race"
+    POINTS_RACE_HANDICAP_TEAM_TOTAL = "Race Hcp Team Total Pts"  # total of member point scores.
     POINTS_RACE_SCRATCH = "Raw Scr Pts"  # FIXME 2026-02-17 14:25 Raw Points
     POINTS_RACE_SCRATCH_ADJUSTED = "Adjusted Scr Pts"
     POINTS_RACE_SCRATCH_COMPACT = "Compact Scr Pts"  # Combined ADJUSTED_RACE_POINTS with SCORING CODE
-    POINTS_RACE_SCRATCH_TEAM = "Team Pts: Race"  # team sum of POINTS_RACE_SCRATCH_ADJUSTED
-    POINTS_RACE_HANDICAP_TEAM = "Team Hcp Pts: Race"  # team sum of POINTS_RACE_HANDICAP_ADJUSTED
-    POINTS_RACE_SCRATCH_TEAM_LIST = "Team Member Pts: Race"
-    POINTS_RACE_HANDICAP_TEAM_LIST = "Team Member Hcp Pts: Race"
+    POINTS_RACE_SCRATCH_TEAM = "Team Scr Points"  # Team's point score NOT total of member  points
+    POINTS_RACE_SCRATCH_TEAM_LIST = "Team Member Pts: Race"  # Note: For team placing we use points not times.
+    POINTS_RACE_SCRATCH_TEAM_TOTAL = "Race Scr Team Total Pts"  # total of member point scores.
     POINTS_SERIES_HANDICAP_GROSS = "Hcp Gross Pts"
     POINTS_SERIES_HANDICAP_NET = "Hcp Net Pts"  # Note: Handicap names in series scoring are identical with Scratch.
     POINTS_SERIES_HANDICAP_TEAM_GROSS = "Team Hcp Gross Pts"
@@ -188,14 +188,15 @@ class Col(StrEnum):
     POINTS_SERIES_SCRATCH_TEAM_NET = "Team Pts"
     RANK_POST_SERIES_HANDICAP = "Post-Series Handicap Rank"
     RANK_RACE_HANDICAP = "Hcp Rank"
-    RANK_RACE_SCRATCH = "Scr Rank"
     RANK_RACE_HANDICAP_TEAM = "Team Hcp Rank"
+    RANK_RACE_SCRATCH = "Scr Rank"
     RANK_RACE_SCRATCH_TEAM = "Team Scr Rank"
     RANK_SERIES_HANDICAP = "SeriesHcpRank"
-    RANK_SERIES_SCRATCH = "SeriesScrRank"
     RANK_SERIES_HANDICAP_TEAM = "TeamSeriesHcpRank"
+    RANK_SERIES_SCRATCH = "SeriesScrRank"
     RANK_SERIES_SCRATCH_TEAM = "TeamSeriesScrRank"
     # --------------------------------------------------------------
+    # RACE Time values:
     # In rare cases may get DSQ AND a TIME_ELAPSED_RAW.
     # These values preserve the suspect times:
     TIME_ELAPSED_RAW = "Scr Raw Elapsed"  # [s] raw
@@ -210,8 +211,6 @@ class Col(StrEnum):
     # --------------------------------------------------------------
     STATUS = "Status"
     SHEET = "Sheet"
-    POINTS_TEAM_SCRATCH = "Team Scr Points"
-    POINTS_TEAM_HANDICAP = "Team Hcp Points"
     NOMINAL_HER = Code.HANDICAP_ESTABLISHMENT_RACE  # True its a Handicap Establishment Race.
     FIRST_VALID_PRE_RACE_HANDICAP = "First Valid Pre-Race Handicap"  # First value after Handicap Establishment Race
     VALID_COUNT = "Valid Count"  # count of valid races
@@ -287,9 +286,11 @@ class Col(StrEnum):
     GROUP_META_TYPE = "Meta Type"  # = Col.TEAM OR Col.DIVISION
     DIVISION_TYPE = "Div. Type"  # e.g. "Division: Age"
     GROUP_SIZE = "Grp Size"
+    #
     TEAM = "Team"
     TEAM_PREFIX = "Team: "  # canonical prefix
     TEAM_SCORING = "Team Scoring System"
+    TEAM_SIZE = "Size"
 
 
 # Type alias:

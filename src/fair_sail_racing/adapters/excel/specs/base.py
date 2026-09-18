@@ -25,7 +25,7 @@ logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
-sample_sheet_one_value_help = "One value only (in sheet row 2):\n"
+sample_sheet_one_value_help = "One value only (in sheet row 2):\n\n"
 BULLET = "•"
 LEFT_ARROW = "←"
 
@@ -68,6 +68,9 @@ class CodeSpec:
     is_points_adjustment: bool = False  # True: code adjusts points, e.g. RDG or SCP, else maximum points.
 
 
+EXAMPLE_COLUMN_PREFIX = "# "
+
+
 @dataclass  # (frozen=True)
 class ColumnSpec:
     """Usage:
@@ -81,13 +84,14 @@ class ColumnSpec:
     """
     name: str  # canonical name used by my code
     pattern: Pattern  # regexp matches
+    # Set this to EXAMPLE_COLUMN_PREFIX to have column ignored in template:
+    template_col_prefix: str = ""
     normalise_data_fn: Callable[[object], object | None] | None = None
     validate_data_fn: Callable[[object], object
                                | None] | None = None  # check missing data
     # Create column if not present.  e.g. usage: df = spec.create_fn(df)
-    create_col_fn: Callable[[pd.DataFrame], pd.DataFrame] | None = None  # e.g. = lambda df: df.assign(**{Col.RACE_NAME: pd.NA}) # yapf: disable
-    # value_range: Optional[str] = None  # range of valid values, e.g. ["Recommended", "Identical"] or 0 to +1.00 # yapf: disable
-    value_range: tuple = None  # range of valid values, e.g. ["Recommended", "Identical"] or 0 to +1.00 # yapf: disable
+    create_missing_col_fn: Callable[[pd.DataFrame], pd.DataFrame] | None = None  # e.g. = lambda df: df.assign(**{Col.RACE_NAME: pd.NA}) # yapf: disable
+    value_range: tuple = None  # type: ignore range of valid values, e.g. ("Recommended", "Identical") or (0, 1.00) # yapf: disable
     help_text: Optional[str] = None
     examples: list[object] | list[list[object]] | None = None
     column_width: int | None = None  # Excel template column width.
@@ -96,7 +100,7 @@ class ColumnSpec:
     is_column_required: bool = True
 
 
-@dataclass # (frozen=True)
+@dataclass  # (frozen=True)
 class GroupColumnSpec(ColumnSpec):
     """Special group column in Competitors sheet."""
     group_type: Optional[GroupType] = None
@@ -152,6 +156,8 @@ class SheetSpec:
                 return []  # fail closed: no partial rows
             # logger.debug(f'col.examples = {col.examples}.')
             example_lists.append(examples)
+        # logger.debug(f'example_lists \t= \n{example_lists}') # yapf: disable
+
         # zip enforces row alignment explicitly. zip_longest pada short lists.
         rows = [
             list(row) for row in zip_longest(

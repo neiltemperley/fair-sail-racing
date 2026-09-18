@@ -66,7 +66,9 @@ class WorkbookTemplateWriter:
 
         # Create column headers in Spreadsheet Row 1
         for wb_col_idx, col in enumerate(sheet_spec.columns.values(), start=1):
-            cell = ws.cell(row=1, column=wb_col_idx, value=col.name)
+            cell = ws.cell(row=1,
+                           column=wb_col_idx,
+                           value=(col.template_col_prefix + col.name))
             cell.font = Font(name="Arial", size=11, bold=True)
             cell.alignment = Alignment(wrap_text=True)
             if col.help_text:

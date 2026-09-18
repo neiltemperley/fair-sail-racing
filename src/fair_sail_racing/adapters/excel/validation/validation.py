@@ -27,7 +27,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 FINISH_ELAPSED_TIME_RE = re.compile(
@@ -63,9 +63,8 @@ class Validator:
         :returns: 
 
         """
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df \t= \n{df}') # yapf: disable
-        # logger.debug(f'col_specs \t= \n{pformat(col_specs, width=140, sort_dicts=False)}') # yapf: disable
+        # if sheet_name == "Competitors":
+        #     logger.debug(f'col_specs \t= \n{pformat(col_specs, width=140, sort_dicts=False)}') # yapf: disable
 
         if df.empty:  # No sheet to check.
             return df
@@ -95,6 +94,7 @@ class Validator:
                     sheet_name=sheet_name)
 
         non_group_cols = [col for col in df.columns if col not in matched_cols]
+
         # ==============================================================
         # Look at regular (non group) columns:
         for col_spec in col_specs.values():
@@ -102,6 +102,9 @@ class Validator:
                 col for col in non_group_cols
                 if isinstance(col, str) and col_spec.pattern.fullmatch(col)
             ]
+            # if sheet_name == "Competitors":
+            #     logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+            #     logger.debug(f'matches \t= \n{pformat(matches, width=140, sort_dicts=False)}') # yapf: disable
 
             if not matches:
                 if col_spec.is_column_required:
@@ -117,12 +120,10 @@ class Validator:
                             workbook_name=workbook_name,
                             sheet_name=sheet_name)
                 else:
-                    if col_spec.create_col_fn:
-                        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-                        #     logger.debug(f'BEFORE COLUMN ADDED: df \t= \n{df}') # yapf: disable
-                        df = col_spec.create_col_fn(df)
-                        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-                        #     logger.debug(f'AFTER COLUMN ADDED: df \t= \n{df}') # yapf: disable
+                    if col_spec.create_missing_col_fn:
+                        logger.debug('BEFORE COLUMN ADDED: df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+                        df = col_spec.create_missing_col_fn(df)
+                        logger.debug('AFTER COLUMN ADDED: df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
             if len(matches) > 1:
                 with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable

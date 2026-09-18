@@ -5,7 +5,7 @@ import pandas as pd
 from fair_sail_racing.schema import Col, GroupType, Confidence
 
 from ..normalise import Normalise
-from .base import ColumnSpec, BULLET  # , sample_sheet_one_value_help
+from .base import ColumnSpec, EXAMPLE_COLUMN_PREFIX, BULLET  # , sample_sheet_one_value_help
 from .base import GroupColumnSpec, SheetSpec
 
 # ##############################################################
@@ -63,7 +63,7 @@ COMPETITORS = SheetSpec(
             name=Col.CREW,
             pattern=re.compile(r"^(Crew).*", re.I),
             is_column_required=False,
-            create_col_fn=lambda df: df.assign(
+            create_missing_col_fn=lambda df: df.assign(
                 **{Col.CREW: pd.Series(pd.NA, index=df.index, dtype="string",)}),
             help_text="Crew's full name(s).",
             examples=[
@@ -74,7 +74,7 @@ COMPETITORS = SheetSpec(
             name=Col.CLUB,
             pattern=re.compile(r"^(Club).*", re.I),
             is_column_required=False,
-            create_col_fn=lambda df: df.assign(
+            create_missing_col_fn=lambda df: df.assign(
                 **{Col.CLUB: pd.Series(pd.NA, index=df.index, dtype="string",)}),
             help_text="Boat's club's name or abbreviation.",
             examples=[
@@ -83,11 +83,11 @@ COMPETITORS = SheetSpec(
         ),
     Col.EXAMPLE_DIVISION_AGE: ColumnSpec(
             name=Col.EXAMPLE_DIVISION_AGE,
+            template_col_prefix=EXAMPLE_COLUMN_PREFIX,
             pattern=re.compile(r"^(Division).*", re.I),
             column_width=14,
             is_column_required=False,
-            create_col_fn=lambda df: df.assign(
-                **{Col.EXAMPLE_DIVISION_AGE: pd.Series(pd.NA, index=df.index, dtype="string",)}),
+            create_missing_col_fn=None, # example! Don't create on read if missing!
             help_text="[Note: Any # in front of a column name, e.g. \"# Division: Age\", means it will be ignored.  Remove it to make an example active.]\n\n"
             "Optional column(s) to specify Division memberships begin with the name \"Division:\", e.g. \"Division: Age\", \"Division: Performance\".\n"
             "A Division is an additional competition grouping within the fleet, e.g. \"Age\".\n"
@@ -111,13 +111,15 @@ COMPETITORS = SheetSpec(
                 "",
             ],
         ),
-    Col.EXAMPLE_TEAM: ColumnSpec(
-            name=Col.EXAMPLE_TEAM,
+    Col.TEAM: ColumnSpec(
+            name=Col.TEAM,
+            template_col_prefix=EXAMPLE_COLUMN_PREFIX,
             pattern=re.compile(r"^(Team).*", re.I),
             column_width=9,
             is_column_required=False,
-            create_col_fn=lambda df: df.assign(
-                **{Col.EXAMPLE_TEAM: pd.Series(pd.NA, index=df.index, dtype="string",)}),
+            # Empty team column is required if teams not present.
+            create_missing_col_fn=lambda df: df.assign(
+                **{Col.TEAM: pd.Series(pd.NA, index=df.index, dtype="string",)}),
             help_text="[Note: Any # in front of a column name, e.g. \"# Team\" means it will be ignored.  Remove it to make an example active.]\n\n"
             "Optional column to specify Team memberships.\n"
             "If present additional scoring is done by Team vs Team.\n"
@@ -147,29 +149,14 @@ COMPETITORS = SheetSpec(
             "Values typically range between 1.100 (world champ) to 0.950 (entry level).",
             examples=[1.060, 1.020, 1.00, 0.955, 1.00, 1.05],
         ),
-        # Col.HANDICAP_CONFIDENCE_PRE_SERIES: ColumnSpec(
-        #     name=Col.HANDICAP_CONFIDENCE_PRE_SERIES,
-        #     pattern=re.compile(r"^(Pre-Series\s+Handicap\s+Confidence)", re.I),
-        #     column_width=10,
-        #     is_column_required=True,
-        #     help_text=
-        #     f"Confidence level in \"{Col.HANDICAP_PRE_SERIES}\" of (which might be an estimate).\n\n"
-        #     "Permitted Values:\nHigh\nMedium\nLow\nZero\n\n"
-        #     "Confidence Meanings:\nHigh = 100%\nMedium = 50%\nLow = 33%\nZero = 0%\n\n"  #
-        #     f"Use Zero when a \"{Col.HANDICAP_PRE_SERIES}\" is not known, e.g. strangers.\n"
-        #     f"When Zero the \"{Col.HANDICAP_PRE_SERIES}\" is ignored!"#
-        #     ,
-        #     examples=["High", "Low", "Zero", "Medium", "Zero", "Low"],
-        #     normalise_data_fn=Normalise.handicap_confidence,
-        # ),
         Col.HANDICAP_CONFIDENCE_PRE_SERIES: ColumnSpec(
             name=Col.HANDICAP_CONFIDENCE_PRE_SERIES,
             pattern=re.compile(r"^(Pre-Series\s+Handicap\s+Confidence)", re.I),
             column_width=10,
-            # value_range = ", ".join(confidence_values),
             value_range = confidence_values,
             help_text=
-            f"Confidence level in \"{Col.HANDICAP_PRE_SERIES}\" of (which might be an estimate).\n\n"
+            f"Confidence level in \"{Col.HANDICAP_PRE_SERIES}\" of (which might be an estimate).\n"
+            "For new rows you can Cut & Paste the drop down selector or simply type text instead, e.g. \"High\".\n\n"
             "Permitted Values:\n"
             f"{Confidence.HIGH}\n{Confidence.MEDIUM}\n{Confidence.LOW}\n{Confidence.ZERO}\n\n"
             f"Confidence Meanings:\n"
@@ -178,7 +165,7 @@ COMPETITORS = SheetSpec(
             f"{Confidence.LOW} = 33%\n"
             f"{Confidence.ZERO} = 0%\n\n"  #
             f"Use Zero when a \"{Col.HANDICAP_PRE_SERIES}\" is not known, e.g. strangers.\n"
-            f"When Zero the \"{Col.HANDICAP_PRE_SERIES}\" is ignored!"#
+            f"When Zero the \"{Col.HANDICAP_PRE_SERIES}\" is ignored!"
             ,
             # Indexes to drop-down list:
             examples = [
@@ -208,7 +195,7 @@ COMPETITORS = SheetSpec(
             pattern=re.compile(r"^(Comment).*", re.I),
             column_width=40,
             is_column_required=False,
-            create_col_fn=lambda df: df.assign(
+            create_missing_col_fn=lambda df: df.assign(
                 **{Col.COMMENT: pd.Series(pd.NA, index=df.index, dtype="string",)}),
             help_text="Optional comments can be added here.\n\n"
             "Permitted Values:\nAnything you like!",
@@ -223,33 +210,33 @@ COMPETITORS = SheetSpec(
         ),
     },
     group_columns=[
-        # Sheet can contain none, one or more of these column types:
-        GroupColumnSpec(
-            # Will come from pattern match on column header.
-            name=None,            # type: ignore 
-            group_type=GroupType.TEAM,
-            pattern=re.compile(r"^(Team|Teams)[-: ].*", re.I),
-            rename_pattern = re.compile(
-                r"^(?:Team|Teams)\.?\s*[-: ]*\s*(.+)$",
-                re.I,
-            ),
-            column_width=10,
-            is_column_required=False,
-            help_text="Optional column(s) to specify team groupings.\n"
-            "A Team is a group where there will be team scoring per race.\n"
-            "There can only be one Team column.\n"
-            "This column heading MUST start with the word \"Team\", e.g. \"Team: Club\", \"Team: Flag\".\n"
-            "Leave entries blank for Not Applicable.\n"
-            ,
-            example_name = "Team: Club",
-            examples=[
-                "DAC",
-                "DAC",
-                "NSC",
-                "NSC",
-                "GRSC"
-            ],
-        ),
+        # # Sheet can contain none, one or more of these column types:
+        # GroupColumnSpec(
+        #     # Will come from pattern match on column header.
+        #     name=None,            # type: ignore
+        #     group_type=GroupType.TEAM,
+        #     pattern=re.compile(r"^(Team|Teams)[-: ].*", re.I),
+        #     rename_pattern = re.compile(
+        #         r"^(?:Team|Teams)\.?\s*[-: ]*\s*(.+)$",
+        #         re.I,
+        #     ),
+        #     column_width=10,
+        #     is_column_required=False,
+        #     help_text="Optional column(s) to specify team groupings.\n"
+        #     "A Team is a group where there will be team scoring per race.\n"
+        #     "There can only be one Team column.\n"
+        #     "This column heading MUST start with the word \"Team\", e.g. \"Team: Club\", \"Team: Flag\".\n"
+        #     "Leave entries blank for Not Applicable.\n"
+        #     ,
+        #     example_name = "Team: Club",
+        #     examples=[
+        #         "DAC",
+        #         "DAC",
+        #         "NSC",
+        #         "NSC",
+        #         "GRSC"
+        #     ],
+        # ),
         GroupColumnSpec(
             # Will come from pattern match on column header.
             name=None,          # type: ignore 

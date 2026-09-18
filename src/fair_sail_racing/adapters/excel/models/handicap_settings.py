@@ -45,7 +45,7 @@ class HandicapSettingsSheet(Sheet):
         return cls(df,
                    wb.name,
                    sheet_name=HANDICAP_SETTINGS.name,
-                   SPEC=HANDICAP_SETTINGS)
+                   sheet_spec=HANDICAP_SETTINGS)
 
     def validate_pre_normalisation(self, df: pd.DataFrame):
         """Validate the sheet BEFORE normalisation.

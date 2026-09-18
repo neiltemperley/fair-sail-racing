@@ -150,11 +150,11 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.POINTS_RACE_SCRATCH_COMPACT:    ColumnSpec(Grp.RACE, "Points",             kind="string", fmt="{}"),
     Col.POINTS_RACE_SCRATCH_ADJUSTED:   ColumnSpec(Grp.RACE, "Cor. Points",        kind="float",  fmt="{:.1f}"),
     Col.POINTS_PROGRESSIVE_SCRATCH_NET: ColumnSpec(Grp.RACE, "Prog. Pts",          kind="float",  fmt="{:.1f}"),
-    Col.POINTS_RACE_HANDICAP_TEAM:      ColumnSpec(Grp.RACE, "Hcp Team Points",    kind="float",  fmt="{:.1f}", css_class="highlight"),
-    Col.POINTS_RACE_SCRATCH_TEAM:       ColumnSpec(Grp.RACE, "Team Points",        kind="float",  fmt="{:.1f}", css_class="highlight"),
+    Col.POINTS_RACE_HANDICAP_TEAM_TOTAL:      ColumnSpec(Grp.RACE, "Team Hcp Points",    kind="float",  fmt="{:.1f}", css_class="highlight"),
+    Col.POINTS_RACE_SCRATCH_TEAM_TOTAL:       ColumnSpec(Grp.RACE, "Team Points",        kind="float",  fmt="{:.1f}", css_class="highlight"),
     Col.RANK_RACE_HANDICAP:             ColumnSpec(Grp.RACE, "Hcp Rank",           kind="int",    fmt="{}", is_visible=True),
-    Col.RANK_RACE_HANDICAP_TEAM:        ColumnSpec(Grp.RACE, "Hcp Rank",           kind="int",    fmt="{}", is_visible=True),
-    Col.RANK_RACE_SCRATCH_TEAM:         ColumnSpec(Grp.RACE, "Race Rank",          kind="int",    fmt="{}", is_visible=True),
+    Col.RANK_RACE_HANDICAP_TEAM:        ColumnSpec(Grp.RACE, "Team Hcp Rank",           kind="int",    fmt="{}", is_visible=True),
+    Col.RANK_RACE_SCRATCH_TEAM:         ColumnSpec(Grp.RACE, "Team Race Rank",          kind="int",    fmt="{}", is_visible=True),
     Col.RANK_RACE_SCRATCH:              ColumnSpec(Grp.RACE, "Race Rank",          kind="int",    fmt="{}", is_visible=True),
     Col.RACE_NAME:                      ColumnSpec(Grp.RACE, Col.RACE_NAME,        kind="string", fmt="{}", is_visible=False), # it appears in header instead.
     Col.SCORING_CODE:                   ColumnSpec(Grp.RACE, Col.SCORING_CODE,     kind="string", fmt="{}"),
@@ -187,12 +187,12 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     # --------------------------------------------------------------
     Col.POINTS_SERIES_SCRATCH_NET:  ColumnSpec(Grp.SERIES, "Points",               kind="float", fmt="{:.1f}", css_class="highlight"),
     Col.POINTS_SERIES_HANDICAP_NET: ColumnSpec(Grp.SERIES, "Hcp Points",           kind="float", fmt="{:.1f}", css_class="highlight"), # FIXME
-    Col.POINTS_SERIES_SCRATCH_TEAM_NET:  ColumnSpec(Grp.SERIES, "Points",          kind="float", fmt="{:.1f}", css_class="highlight"),
-    Col.POINTS_SERIES_HANDICAP_TEAM_NET: ColumnSpec(Grp.SERIES, "Hcp Points",      kind="float", fmt="{:.1f}", css_class="highlight"), # FIXME
+    Col.POINTS_SERIES_SCRATCH_TEAM_NET:  ColumnSpec(Grp.SERIES, "Team Points",          kind="float", fmt="{:.1f}", css_class="highlight"),
+    Col.POINTS_SERIES_HANDICAP_TEAM_NET: ColumnSpec(Grp.SERIES, "Team Hcp Points",      kind="float", fmt="{:.1f}", css_class="highlight"), # FIXME
     Col.RANK_SERIES_SCRATCH:        ColumnSpec(Grp.SERIES, "Rank",                 kind="int",   fmt="{}", css_class="highlight"),
     Col.RANK_SERIES_HANDICAP:       ColumnSpec(Grp.SERIES, "Hcp Rank",             kind="int",   fmt="{}", css_class="highlight"),
-    Col.RANK_SERIES_SCRATCH_TEAM:  ColumnSpec(Grp.SERIES, "Rank",                  kind="int",   fmt="{}", css_class="highlight"),
-    Col.RANK_SERIES_HANDICAP_TEAM: ColumnSpec(Grp.SERIES, "Hcp Rank",              kind="int",   fmt="{}", css_class="highlight"),
+    Col.RANK_SERIES_SCRATCH_TEAM:  ColumnSpec(Grp.SERIES, "Team Rank",                  kind="int",   fmt="{}", css_class="highlight"),
+    Col.RANK_SERIES_HANDICAP_TEAM: ColumnSpec(Grp.SERIES, "Team Hcp Rank",              kind="int",   fmt="{}", css_class="highlight"),
     Col.RACE_CHAOS:                 ColumnSpec(Grp.SERIES, Col.RACE_CHAOS,             kind="float", fmt="{:.3f}", css_class="highlight_low"),
     Col.PERFORMANCE_FLEET_RACE:     ColumnSpec(Grp.SERIES, Col.PERFORMANCE_FLEET_RACE, kind="float", fmt="{:.2f}", css_class="highlight_low"),
     Col.HANDICAP_POST_SERIES:       ColumnSpec(Grp.SERIES, "Post-Series Hcp",      kind="float",  fmt="{:.3f}", css_class="highlight_low"),

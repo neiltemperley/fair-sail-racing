@@ -62,6 +62,7 @@ class CompetitorData:
             :returns: N/A
 
             """
+            # logger.debug('BEFORE: df_teams \t= \n%s', df_teams.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
             # For mapping set an id index:
             df_competitors = df_competitors.set_index(Col.ID)
             for competitor_col, team_col in column_map.items():
@@ -72,6 +73,7 @@ class CompetitorData:
                     df_teams[Col.IDS_TEAM]  #
                     .map(lambda ids:
                          [s_competitor_col_by_id.loc[id_] for id_ in ids]))
+            # logger.debug('df_teams \t= \n%s', df_teams.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
             return
 
         # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -79,8 +81,9 @@ class CompetitorData:
         # Create df_teams:
         # Ensure teams column exists
         if Col.TEAM not in df_competitors.columns:
-            df_competitors[Col.TEAM] = pd.NA
-            df_teams: pd.DataFrame = None  # type: ignore
+            df_teams: pd.DataFrame = pd.DataFrame()  # None  # type: ignore
+            logger.warning('FIXME: No Team!')
+
         else:
             # Index is Col.IDS_TEAM:
             df_teams = (
@@ -95,20 +98,22 @@ class CompetitorData:
                 Col.CREW: Col.CREWS_TEAM,
                 Col.CLUB: Col.CLUBS_TEAM,
             }) # yapf: disable
+        # logger.debug('Created: df_teams \t= \n%s', df_teams.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # ==============================================================
+        # Identify group (division and team) columns
 
-        # Normalize division columns
-        logger.warning('FIXME: Shouldn\'t be necessary')
         group_cols = cls._detect_division_columns(df_competitors)
         for col in group_cols:
             df_competitors[col] = df_competitors[col].astype(str).str.strip()
+            # logger.debug(f'{col}: df_competitors \t= \n%s', df_competitors.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         group_cols.append(Col.DIVISION_TYPE_FLEET)
         df_competitors[Col.DIVISION_TYPE_FLEET] = Col.DIVISION_VALUE_ALL
 
-        group_cols.append(
-            Col.TEAM)  # Will add a team column to df_group_counts if not NAs.
+        if Col.TEAM in df_competitors:
+            # Will add a team column to df_group_counts if present:
+            group_cols.append(Col.TEAM)
 
         # Build long-format division and team counts
         df_group_counts = (
@@ -182,14 +187,26 @@ class CompetitorData:
         # logger.debug('self.df \t= \n%s', self.df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # Join team and division columns from competitors
+        merge_columns = [column for column in [Col.TEAM, *self.division_columns] if column in self.df.columns]
+
         df_races_merged = (
             df_races_reset
-            .merge(self.df[[Col.ID, Col.TEAM, *self.division_columns]],
-                   on=Col.ID,
-                   how="left",
-                   validate="many_to_one",
-                   )
-        ) # yapf: disable
+            .merge(
+                self.df[[Col.ID, *merge_columns]],
+                on=Col.ID,
+                how="left",
+                validate="many_to_one",
+            )
+        )  # yapf: disable
+
+        # df_races_merged = (
+        #     df_races_reset
+        #     .merge(self.df[[Col.ID, Col.TEAM, *self.division_columns]],
+        #            on=Col.ID,
+        #            how="left",
+        #            validate="many_to_one",
+        #            )
+        # ) # yapf: disable
 
         # --------------------------------------------------------------
         if fleet is FleetType.HANDICAP:

@@ -66,7 +66,7 @@ class CompetitorsSheet(Sheet):
         return cls(df,
                    wb.name,
                    sheet_name=COMPETITORS.name,
-                   SPEC=COMPETITORS,
+                   sheet_spec=COMPETITORS,
                    yardsticks=yardsticks)
 
     def add_competitors(self, df_new_competitors: pd.DataFrame) -> None:

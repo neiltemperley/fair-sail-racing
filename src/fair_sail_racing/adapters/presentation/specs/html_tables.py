@@ -528,7 +528,7 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
         race_cols=[#
             # canonical(SemanticCol.DISCARD_RACE_TEAM, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
             Col.RACE_NAME, # MUST BE PRESENT!
-            canonical(SemanticCol.POINTS_RACE_TEAM, fleet=FleetType.HANDICAP),
+            canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL, fleet=FleetType.HANDICAP),
             # canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=FleetType.HANDICAP),
             canonical(SemanticCol.RANK_RACE_TEAM, fleet=FleetType.HANDICAP),
         ],

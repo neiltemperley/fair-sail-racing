@@ -6,7 +6,7 @@ import sys
 from fair_sail_racing.schema import Col, HandicapBlendingBalance, TeamScoring
 
 from ..normalise import Normalise
-from .base import ColumnSpec, SheetSpec, sample_sheet_one_value_help, LEFT_ARROW
+from .base import ColumnSpec, SheetSpec, sample_sheet_one_value_help, LEFT_ARROW, BULLET
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -238,7 +238,20 @@ TEAM_SETTINGS = SheetSpec(
             ],
         is_column_required=False,
     ),
-    Col.TEAM_SCORING: ColumnSpec(
+    Col.TEAM_SIZE: ColumnSpec(
+        name=Col.TEAM_SIZE,
+        pattern=re.compile(r"^(Team Size|Size).*", re.I),
+        column_width=8,
+        help_text=f"{sample_sheet_one_value_help}"
+        "Number in each team.\n\n"
+        f"{BULLET} If a team has more members only the best \"{Col.TEAM_SIZE}\" number are counted.\n"
+        f"{BULLET} If a team has less members a dummy member(s) is added to make up numbers usually scoring maximum points.\n"
+        ,
+        examples=[4],
+        is_column_required=True,
+        # normalise_data_fn=Normalise.handicap_blending, # FIXME
+    ),
+   Col.TEAM_SCORING: ColumnSpec(
         name="Scoring",
         pattern=re.compile(r"^(Scoring).*", re.I),
         column_width=14,

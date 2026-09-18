@@ -38,7 +38,7 @@ class EventSheet(Sheet):
         df = wb.get_sheet(EVENT.name)  # resolved canonical name
         if df is None:
             df = pd.DataFrame()
-        return cls(df, wb.name, sheet_name=EVENT.name, SPEC=EVENT)
+        return cls(df, wb.name, sheet_name=EVENT.name, sheet_spec=EVENT)
 
     def validate_pre_normalisation(self, df: pd.DataFrame):
         """Validate the sheet BEFORE normalisation.

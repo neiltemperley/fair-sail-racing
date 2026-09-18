@@ -138,7 +138,7 @@ class ExcelSanityExporter(Exporter):
         # These property assignments trigger calculations:
         series_division_scratch_scores = self.series.division_results.scratch.final
         series_division_handicap_scores = self.series.division_results.handicap.final
-        if self.series.competitor_data.df_teams is None:
+        if self.series.competitor_data.df_teams.empty:
             series_team_scratch_scores = None
             series_team_handicap_scores = None
         else:
@@ -217,7 +217,7 @@ class ExcelSanityExporter(Exporter):
             series_division_handicap_scores.df_scores.reset_index().to_excel(
                 writer, sheet_name=SERIES_DIVISION_HANDICAP_SCORES, index=False)
 
-            if self.series.competitor_data.df_teams is not None:
+            if not self.series.competitor_data.df_teams.empty:
                 series_team_scratch_scores.df_scores.reset_index().to_excel( # type: ignore 
                     writer, sheet_name=SERIES_TEAM_SCRATCH_SCORES, index=False)
                 series_team_handicap_scores.df_scores.reset_index().to_excel( # type: ignore 
@@ -327,7 +327,7 @@ class ExcelSanityExporter(Exporter):
                         "offset": 1,
                        },
             } # yapf: disable
-            if self.series.competitor_data.df_teams is not None:
+            if not self.series.competitor_data.df_teams.empty:
                 all_wsheets.update({
                     "stss": {"ws": writer.sheets[SERIES_TEAM_SCRATCH_SCORES],
                              "df": series_team_scratch_scores.df_scores, # type: ignore 

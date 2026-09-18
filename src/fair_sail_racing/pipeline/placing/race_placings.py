@@ -29,9 +29,9 @@ class RacePlacings:
         df_race_placed: pd.DataFrame,
         n_min_team_size: int,
         max_points: float,
-        pts_adjusted_col: Col,
+        pts_for_scoring_col: Col,
         team_pts_list_col: Col | str,
-        team_pts_col: Col,
+        team_pts_total_col: Col,
     ) -> pd.Series:
         """Return the scoring member IDs and race scores for a team for a given race.
 
@@ -46,25 +46,34 @@ class RacePlacings:
         :param n_min_team_size: Minimum number of team members contributing
             to the team score.
         :param max_points: Points allocated to missing team members.
+        :param pts_for_scoring_col: member race result
         :returns: Series as basis of new team_races_placed dataframe
 
         """
-        s_points: pd.Series = df_race_placed[pts_adjusted_col]  # type: ignore
-        selected = set(s_points.nsmallest(n_min_team_size).index)
+        s_points_for_scoring: pd.Series = df_race_placed[
+            pts_for_scoring_col]  # type: ignore
+        selected = set(s_points_for_scoring.nsmallest(n_min_team_size).index)
         ids = [
             boat_id for index, boat_id in df_race_placed[Col.ID].items()
             if index in selected
         ]
         scores = [
-            points for index, points in s_points.items() if index in selected
+            points for index, points in s_points_for_scoring.items()
+            if index in selected
         ]
         n_missing = n_min_team_size - len(scores)
         ids += [pd.NA] * n_missing
         scores += [max_points] * n_missing
+        result = {
+            Col.IDS_TEAM: ids,
+            team_pts_list_col: scores,
+            team_pts_total_col: sum(scores),
+        }
+
         return pd.Series({
             Col.IDS_TEAM: ids,
             team_pts_list_col: scores,
-            team_pts_col: sum(scores),
+            team_pts_total_col: sum(scores),
         })
 
     # def get_fleet_size(self, df_races, group_cols: list[Col]):
@@ -299,6 +308,7 @@ class RacePlacings:
         pts_col = canonical(SemanticCol.POINTS_RACE, fleet)
         pts_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED, fleet)
         team_pts_list_col = canonical(SemanticCol.POINTS_RACE_TEAM_LIST, fleet)
+        team_pts_total_col = canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL, fleet)
         team_pts_col = canonical(SemanticCol.POINTS_RACE_TEAM, fleet)
         rank_col = canonical(SemanticCol.RANK_RACE, fleet)
         team_rank_col = canonical(SemanticCol.RANK_RACE_TEAM, fleet)
@@ -387,9 +397,11 @@ class RacePlacings:
             n_min_team_size = 4
             max_points = 10         # max points last place (not penalty).
 
+            # logger.debug('df_races_placed \t= \n%s', df_races_placed.to_string(max_rows=100, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
             df_team_races_placed = (
                 df_races_placed
-                .groupby(team_group_cols, sort=False)
+                .groupby(team_group_cols, sort=False, dropna=True)
                 .apply(
                     lambda df: RacePlacings.team_race_point_scores(
                         df,
@@ -397,7 +409,7 @@ class RacePlacings:
                         max_points,
                         pts_adjusted_col,
                         team_pts_list_col,
-                        team_pts_col,
+                        team_pts_total_col,
                     ),
                     include_groups=False,
                 )
@@ -406,17 +418,19 @@ class RacePlacings:
 
             df_team_races_placed[team_rank_col] = (
                 df_team_races_placed
-                .groupby(Col.RACE_NO, sort=False)[team_pts_col]
+                .groupby(team_group_cols[:-1], sort=False)[team_pts_total_col] # drop last member = Col.TEAM
                 .rank(method="min")
                 .astype(int)
             )
 
+            # Points equals ranking for a Team (no adjustments required)
+            df_team_races_placed[team_pts_col] = df_team_races_placed[team_rank_col]
             df_team_races_placed[Col.FLEET] = fleet # for safer diagnostics
+            # logger.debug('df_team_races_placed \t= \n%s', df_team_races_placed.to_string(max_rows=999, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         else:
             df_team_races_placed = None
         # ==============================================================
 
         # logger.debug('df_races_placed \t= \n%s', df_races_placed.to_string(max_rows=999, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        # logger.debug('df_team_races_placed \t= \n%s', df_team_races_placed.to_string(max_rows=999, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         return df_races_placed, df_team_races_placed

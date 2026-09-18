@@ -942,7 +942,7 @@ class SeriesTeamView(SeriesView):
         # scoring_pen_col = Col.SCORING_PENALTY_OR_REDRESS
         # her_col = Col.NOMINAL_HER
         compact_points_col = canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=fleet)
-        points_race_team_col = canonical(SemanticCol.POINTS_RACE_TEAM, fleet=fleet)
+        points_race_team_col = canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL, fleet=fleet)
         # time_placing_col = canonical(SemanticCol.TIME_PLACING, fleet=fleet)
 
         # Pandas series:
@@ -1075,7 +1075,7 @@ class SeriesTeamView(SeriesView):
         logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=8, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # List of any points columns that appear as a list, e.g. [2.0, 3.0,...] matching team members:
-        points_list_cols = [canonical(SemanticCol.POINTS_RACE_TEAM, table_spec.fleet)]
+        points_list_cols = [canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL, table_spec.fleet)]
 
         # df_races = self._add_compact_points_column(df_races, fleet=self.table_spec.fleet)
         # df_races = self._add_her_annotation(df_races, fleet=self.table_spec.fleet)

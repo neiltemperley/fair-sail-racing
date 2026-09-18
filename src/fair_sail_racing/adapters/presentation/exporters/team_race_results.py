@@ -48,8 +48,8 @@ class HTMLTeamRaceResultsExporter(Exporter):
         :returns: path to output file
         """
         logger.debug(f'######### Exporter: table_key \t= {table_key}') # yapf: disable
-        if self.series.competitor_data.df_teams is None:
-            logger.debug(f'NO TEAMS!!!!') # yapf: disable
+        if self.series.competitor_data.df_teams.empty:
+            logger.debug(f'NO TEAMS to display!!!!') # yapf: disable
             return None
 
         # (find-file "../html_templates/series_race_results-template.html")

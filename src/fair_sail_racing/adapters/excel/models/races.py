@@ -34,7 +34,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -71,7 +71,7 @@ class RaceSheet(Sheet):
         # df_pre_normal = self.to_canonical_column_names(self.df_raw)
         df_pre_normal = Normalise.to_canonical_column_names(
             self.df_raw,
-            specs=self.SPEC.columns,
+            specs=self.sheet_spec.columns,
             workbook_name=self.workbook_name,
             sheet_name=self.sheet_name)
 
@@ -88,8 +88,8 @@ class RaceSheet(Sheet):
 
         df_pre_normal = Validator.validate_column_names(
             df_pre_normal,
-            col_specs=self.SPEC.columns,
-            group_col_specs=self.SPEC.group_columns,
+            col_specs=self.sheet_spec.columns,
+            group_col_specs=self.sheet_spec.group_columns,
             workbook_name=self.workbook_name,
             sheet_name=self.sheet_name)
 
@@ -110,7 +110,7 @@ class RaceSheet(Sheet):
         return cls(df,
                    workbook_name,
                    sheet_name=sheet_name,
-                   SPEC=RACE,
+                   sheet_spec=RACE,
                    race_no=race_no,
                    competitors=competitors)
 

@@ -43,7 +43,7 @@ class ScratchSettingsSheet(Sheet):
         return cls(df,
                    wb.name,
                    sheet_name=SCRATCH_SETTINGS.name,
-                   SPEC=SCRATCH_SETTINGS)
+                   sheet_spec=SCRATCH_SETTINGS)
 
     def validate_pre_normalisation(self, df: pd.DataFrame) -> pd.DataFrame:
         """Validate the sheet BEFORE normalisation.

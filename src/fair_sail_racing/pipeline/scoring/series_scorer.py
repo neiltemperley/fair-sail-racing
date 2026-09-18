@@ -604,7 +604,7 @@ class SeriesDivisionScorer(SeriesScorer):
         # Canonical column names
         discard_col = canonical(SemanticCol.DISCARD_RACE, fleet=fleet)
         points_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED, fleet=fleet)
-        team_points_col = canonical(SemanticCol.POINTS_RACE_TEAM, fleet=fleet)
+        team_points_col = canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL, fleet=fleet)
         points_total_col = canonical(SemanticCol.POINTS_SERIES_GROSS,
                                      fleet=fleet)
         points_net_col = canonical(SemanticCol.POINTS_SERIES_NET, fleet=fleet)
@@ -715,6 +715,8 @@ class SeriesTeamScorer(SeriesScorer):
         :param is_progressive_scores: True, do full progressive score calcs. False for debugging with less recomputes and printout.
         """
         logger.warning('FIXME: Remove or fix is_progressive_scores')
+        if series.competitor_data.df_teams.empty:
+            return None
         is_progressive_scores = True
         score_results = ScoreResults(fleet=fleet)
         df_races_for_team_scoring = df_races_for_team_scoring.sort_index()
@@ -791,7 +793,7 @@ class SeriesTeamScorer(SeriesScorer):
         # --------------------------------------------------------------
         # Canonical column names
         discard_col = canonical(SemanticCol.DISCARD_RACE, fleet=fleet)
-        team_points_col = canonical(SemanticCol.POINTS_RACE_TEAM, fleet=fleet)
+        team_points_col = canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL, fleet=fleet)
         points_total_col = canonical(SemanticCol.POINTS_SERIES_TEAM_GROSS,
                                      fleet=fleet)
         points_net_col = canonical(SemanticCol.POINTS_SERIES_TEAM_NET, fleet=fleet)

@@ -43,7 +43,7 @@ RACE = SheetSpec(
             name=Col.RACE_NAME,
             pattern=re.compile(r"^Race\s*(N|A).*", re.I),
             is_column_required=False,
-            create_col_fn=lambda df: df.assign(
+            create_missing_col_fn=lambda df: df.assign(
                 **{Col.RACE_NAME: pd.Series(pd.NA, index=df.index, dtype="string",)}),
             column_width=7,
             help_text=
@@ -51,13 +51,13 @@ RACE = SheetSpec(
             "Optional name/abbreviation/date to further identify this race in printouts, e.g. CC1, PS2, MT1/3.\n"
             "Keep it short!",
             examples=[
-                ["CC1", None, None, None, None, None, None, None,],
-                ["CC2", None, None, None, None, None, None, None,],
-                ["CC3", None, None, None, None, None, None, None,],
-                ["CC4", None, None, None, None, None, None, None,],
-                ["CC5", None, None, None, None, None, None, None,],
-                ["CC6", None, None, None, None, None, None, None,],
-                ["CC7", None, None, None, None, None, None, None,],
+                ["Day 1/1", None, None, None, None, None, None, None,],
+                ["Day 1/2", None, None, None, None, None, None, None,],
+                ["Day 1/3", None, None, None, None, None, None, None,],
+                ["Day 2/1", None, None, None, None, None, None, None,],
+                ["Day 3/1", None, None, None, None, None, None, None,],
+                ["Day 3/2", None, None, None, None, None, None, None,],
+                ["Day 3/3", None, None, None, None, None, None, None,],
             ],
         ),
         Col.START_DATE: ColumnSpec(
@@ -209,7 +209,7 @@ RACE = SheetSpec(
             pattern=re.compile(r"^(Comment|Note).*", re.I),
             column_width=70,
             is_column_required=False,
-            create_col_fn=lambda df: df.assign(
+            create_missing_col_fn=lambda df: df.assign(
                 **{Col.COMMENT: pd.Series(pd.NA, index=df.index, dtype="string",)}),
             help_text="Optional comments can be added here.\n\n"
             "Permitted Values:\nAnything you like!",
