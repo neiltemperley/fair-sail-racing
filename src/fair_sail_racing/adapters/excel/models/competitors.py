@@ -8,8 +8,8 @@ from typing import TYPE_CHECKING
 
 import pandas as pd
 from fair_sail_racing.schema import (YARDSTICK_REFERENCE, Col, Confidence,
-                                     GroupTracker, canonical)
-from fair_sail_racing.utils import create_unique_id
+                                     canonical)
+from fair_sail_racing.utils import create_unique_id, order_columns
 from openpyxl import load_workbook
 from openpyxl.comments import Comment
 from openpyxl.utils import get_column_letter
@@ -42,7 +42,8 @@ class CompetitorsSheet(Sheet):
     """Note: When RaceSheets are parsed any unknown competitors are appended
     to ``self.df_validated``."""
     yardsticks: YardsticksSheet | None
-    group_tracker: GroupTracker = field(init=False)
+
+    # group_tracker: GroupTracker = field(init=False)
 
     def __post_init__(self):
         df_pre_normal = self.to_canonical_column_names(self.df_raw)
@@ -343,9 +344,10 @@ class CompetitorsSheet(Sheet):
         df_validated[Col.PARTICIPANT] = df_validated[Col.REGISTERED]
 
         # Tidy:
-        logger.warning('FIXME: TODO: Put cols in preferred order.')
         col = df_validated.pop(Col.YARDSTICK)
         col_no = df_validated.columns.get_loc(Col.CLASS)
         df_validated.insert(col_no + 1, Col.YARDSTICK, col)  # type: ignore
 
+        # logger.warning('FIXME: TODO: Put cols in preferred order.')
+        # df_validated = order_columns(df_validated, )
         return df_validated

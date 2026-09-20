@@ -2,7 +2,7 @@
 import re
 
 import pandas as pd
-from fair_sail_racing.pipeline.placing.code_specs import (
+from fair_sail_racing.pipeline.race.code_specs import (
     RRS_CODE_SPECS, SCORING_PENALTY_CODES, USER_CODE_SPECS, scoring_codes,
     scoring_codes_short_help)
 from fair_sail_racing.schema import Code, Col

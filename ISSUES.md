@@ -1,24 +1,20 @@
 # Issues
 
 ## 🐞 Bugs
- - [ ] 2026-09-04 07:33 Check: A8.2 Tie Break Key: All Scores Last to First On teams this is wrong!
  - [ ] Check fleet size for penalties make sense.
- - [ ] 2026-08-24 10:47: Differences in Handicap Sheet to Scratch Sheet. Sanity check internals missing Race Name etc in Scratch sheet.
  - [ ] 2026-09-04 10:50: SeriesScrRank is always 1.
- - [ ] 2026-09-09 12:10: Check Usage: POINTS_RACE vs
-       POINTS_RACE_ADUSTED
+ - [ ] 2026-09-09 12:10: Check Usage: POINTS_RACE vs POINTS_RACE_ADUSTED
  - [ ] 2026-09-13 14:31: Internals.xlsx Scratch columns missing.
  - [ ] Fix example 
        - [ ] RDG is on Unknown boat.
        - [ ] Label Unknown.
- - [ ] Note with # Division get some N/A division info instead of
- empty. 2026-09-16 21:33 
+ - [ ] 
+
 	   
    
 ## ✅ Features/TODOs
  
 - [ ] Table to show progressive results.
-- [ ] Do teams.
 - [ ] Since the terminal is a bit daunting for many; make a very simple GUI:
 	- [ ] To help user select the input Excel sheet.
 	- [ ] View error messages.
@@ -29,6 +25,9 @@
 ### TEAMS and Groups
 - [ ] Check column name validation
 - [ ] Drop TEAMS from group columns or treat differently.
+#### Settings
+- [ ] Check settings validation on Teams.
+- [ ] Scoring types, e.g. end of series.
 
 
 # Project Notes to Self — FairSailRacing

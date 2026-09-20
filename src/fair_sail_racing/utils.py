@@ -244,51 +244,30 @@ def format_time(col) -> str:
     return str(col)
 
 
-def seconds_to_hms(seconds) -> str:
-    """Convert seconds to HHMMSS format.
+# def seconds_to_hms(seconds) -> str:
+#     """Convert seconds to HHMMSS format.
 
-    :param seconds: 
-    :returns: 
-
-    """
-    # Ignore missing or already formatted entries
-    if pd.isna(seconds) or isinstance(seconds, str):
-        return seconds if isinstance(seconds, str) else ""
-    try:
-        td = timedelta(seconds=float(round(seconds)))
-        s = str(td)
-        # Drop leading 0: if no hours
-        if s.startswith("0:"):
-            s = s[2:]
-        return s
-    except Exception:
-        # Fallback for unexpected types
-        return str(seconds)
-
-
-def is_time_format(hms_str: str) -> bool:
-    """HH:MM:SS or H:MM:SS"""
-    return bool(re.fullmatch(r"\d{1,2}:\d{2}:\d{2}", hms_str))
-
-
-# def normalize_sail_no(x):
-#     """Sail numbers can be strings or integers.  But pandas excel might read them as floats so fix them all to be
-#     strings without decimals.
-#     Usage: df['Sail No'] = df['Sail No'].apply(normalize_sail_no)
-#     :param x:
+#     :param seconds:
 #     :returns:
+
 #     """
-#     # missing values become ""
-#     if x is None or (isinstance(x, float) and np.isnan(x)):
-#         return np.nan  # ""
-#     # floats like 2890.0 -> "2890"
-#     if isinstance(x, float) and x.is_integer():
-#         return str(int(x))
-#     # int -> str
-#     if isinstance(x, int):
-#         return str(x)
-#     # everything else -> str
-#     return str(x).strip().upper()
+#     # Ignore missing or already formatted entries
+#     if pd.isna(seconds) or isinstance(seconds, str):
+#         return seconds if isinstance(seconds, str) else ""
+#     try:
+#         td = timedelta(seconds=float(round(seconds)))
+#         s = str(td)
+#         # Drop leading 0: if no hours
+#         if s.startswith("0:"):
+#             s = s[2:]
+#         return s
+#     except Exception:
+#         # Fallback for unexpected types
+#         return str(seconds)
+
+# def is_time_format(hms_str: str) -> bool:
+#     """HH:MM:SS or H:MM:SS"""
+#     return bool(re.fullmatch(r"\d{1,2}:\d{2}:\d{2}", hms_str))
 
 
 def sail_no_to_ID(sail_no):
@@ -336,25 +315,23 @@ def create_unique_id(df: pd.DataFrame,
     else:
         logger.info(f'✅ All Sail Numbers are unique in "{sheet_name}"!')
 
-    logger.warning('FIXME: INDEX REMOVAL')
-    # df = df.set_index(Col.ID)
-    # Move it to the front:
+    # Move ID to the front:
     col = df.pop(Col.ID)
     df.insert(0, Col.ID, col)
     # logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
     return df
 
 
-def df_races_to_csv(df, basename="debug"):
-    """Multi-Index DataFrame to CSV"""
-    #from datetime import datetime
-    #filename = f"{basename}_{datetime.now():%H%M%S}.csv"
-    logger.warning('FIXME: INDEX REMOVAL')
-    df = df.reset_index()  # flatten indexes.
-    filename = f"{basename}.csv"
-    df.to_csv(filename, index=False)
-    print(f"→ {filename}")
-    return df
+# def df_races_to_csv(df, basename="debug"):
+#     """Multi-Index DataFrame to CSV"""
+#     #from datetime import datetime
+#     #filename = f"{basename}_{datetime.now():%H%M%S}.csv"
+#     logger.warning('FIXME: INDEX REMOVAL')
+#     df = df.reset_index()  # flatten indexes.
+#     filename = f"{basename}.csv"
+#     df.to_csv(filename, index=False)
+#     print(f"→ {filename}")
+#     return df
 
 
 def issue_table(df_errors: pd.DataFrame) -> tuple[str, int]:
