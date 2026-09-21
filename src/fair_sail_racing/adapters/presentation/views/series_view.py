@@ -240,7 +240,8 @@ class SeriesView:
 
         return df, col_spec_map
 
-    def _find_race_result_column(self, request: ColumnRequest, df: pd.DataFrame,
+    def _find_race_result_column(self, request: ColumnRequest,
+                                 df: pd.DataFrame,
                                 fleet: FleetType):
         """Get the column matching request by searching the pipeline of DataFrames.
         The results dataframes contain mostly result data but not all inputs.
@@ -259,10 +260,16 @@ class SeriesView:
         :param fleet: 
         :returns: MultiIndex series column index = [Col.ID, Col.RACE_NO]
         """
+        # FIXME: Mon 21 Sep 2026 16:49:35 AEST Maybe deprecate this whole concept
+        # and copy across desired columns instead?
+
         idx_cols = [Col.RACE_NO, Col.ID]
+        logger.debug(f'request.col \t= {request.col}') # yapf: disable
         if request.col in df:
+            # logger.debug('df.set_index(idx_cols) \t= \n%s', df.set_index(idx_cols).to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
             return (df.set_index(idx_cols)[request.col])
         if request.col in self.series.race_results.scratch.df_base.columns:
+            #logger.debug('self.series.race_results.scratch \t= \n%s', self.series.race_results.scratch.df_base.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
             dfb = self.series.race_results.scratch.df_base.set_index(idx_cols)
             return dfb[request.col]
         if fleet is FleetType.HANDICAP:
@@ -528,7 +535,7 @@ class SeriesView:
         logger.warning('FIXME: INDEX REMOVAL')
         # df_races = pd.concat([self._find_race_result_column(cr, df_races, table_spec.fleet)
         #                       for cr in race_col_requests.values()], axis=1) # type: ignore
-        df_races = (pd.concat([self._find_race_result_column(cr, df_races, table_spec.fleet)
+        df_races = (pd.concat([self._find_race_result_column(cr, df_races, Col.ID, table_spec.fleet)
                                for cr in race_col_requests.values()], axis=1)#
                     .reset_index()) # type: ignore
 
@@ -747,6 +754,7 @@ class SeriesDivisionView(SeriesView):
         df_races = (pd.concat( #
             [self._find_race_result_column(cr,
                                            df_races,
+                                           Col.ID,
                                            table_spec.fleet) for cr in race_col_requests.values()], axis=1)#
                     .reset_index()) # type: ignore
         #df_races = df_races.reset_index()
@@ -1072,7 +1080,7 @@ class SeriesTeamView(SeriesView):
         df_teams = self.series.competitor_data.df_teams.copy()
         df_races = self.df_races_scored.copy()
         df_scores = self.df_scores.copy()
-        logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=8, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=8, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # List of any points columns that appear as a list, e.g. [2.0, 3.0,...] matching team members:
         points_list_cols = [canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL, table_spec.fleet)]
@@ -1096,17 +1104,21 @@ class SeriesTeamView(SeriesView):
         # logger.debug(f'table_spec.race_cols \t= \n{table_spec.race_cols}') # yapf: disable
 
         # --------------------------------------------------------------
+        logger.warning('FIXME: Tidy code.  Maybe delete.')
         # Extend df_races from df_races development stages to match all column requests.
-        # logger.debug(f'race_col_requests.values() \t= \n{race_col_requests.values()}') # yapf: disable
+        # logger.debug(f'race_col_requests.values() \t= \n%s', pformat(race_col_requests)) # yapf: disable
         # logger.debug('BEFORE df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         logger.warning('FIXME: INDEX REMOVAL _find_race_result_column')
         # df_races = pd.concat([self._find_race_result_column(cr, df_races, table_spec.fleet) for cr in race_col_requests.values()], axis=1) # type: ignore
-        df_races = (pd.concat( #
-            [self._find_race_result_column(cr,
-                                           df_races,
-                                           table_spec.fleet) for cr in race_col_requests.values()], axis=1)#
-                    .reset_index()) # type: ignore
+
+
+        # df_races = (pd.concat( #
+        #     [self._find_race_result_column(cr,
+        #                                    df_races,
+        #                                    Col.TEAM,
+        #                                    table_spec.fleet) for cr in race_col_requests.values()], axis=1)#
+        #             .reset_index()) # type: ignore
 
         # logger.debug('AFTER: df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.warning('FIXME: Remove breakpoint()!')
@@ -1146,9 +1158,7 @@ class SeriesTeamView(SeriesView):
             .where(df_races[Col.RACE_NAME].notna(), "")
             .radd(RACE_DISPLAY_HEADER_SEPARATOR) # usually "<br>"
         )
-        logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        logger.warning('FIXME: Remove breakpoint()!')
-        breakpoint()  #### FIXME BREAKPOINT #### yapf: disable
+        # logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # --------------------------------------------------------------
         # Safety.  An empty value creates an empty column label after pivot.

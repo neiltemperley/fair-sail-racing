@@ -96,10 +96,13 @@ class Series:
         :param fleet: 
         :returns: # FIXME: MultiIndex levels (Col.RACE_NO, Col.ID) x (Pandas Default)
         """
+        # These are copies across to the analysis pipeline frame:
+        # Note: We want copies of relevant immutable data for later possible display.
         if fleet is FleetType.HANDICAP:
             keep = [
                 Col.ID,
                 Col.RACE_NO,
+                Col.RACE_NAME,
                 Col.SAIL_NO,
                 Col.REGISTERED,
                 Col.TIME_ELAPSED_RAW,
@@ -113,6 +116,7 @@ class Series:
             keep = [
                 Col.ID,
                 Col.RACE_NO,
+                Col.RACE_NAME,
                 Col.SAIL_NO,
                 Col.REGISTERED,
                 Col.TIME_ELAPSED_RAW,
@@ -191,7 +195,7 @@ class Series:
         logger.debug('self._race_results.scratch.df_base         \t= \n%s', self._race_results.scratch.df_base.to_string(max_rows=40, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         logger.debug('self._race_results.scratch.df_for_analysis \t= \n%s', self._race_results.scratch.df_for_analysis.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         logger.debug('self._race_results.scratch.df_for_placing  \t= \n%s', self._race_results.scratch.df_for_placing.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        logger.debug('self._race_results.scratch.df_for_scoring \t= \n%s', self._race_results.scratch.df_for_scoring.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.debug('self._race_results.scratch.df_for_series_scoring \t= \n%s', self._race_results.scratch.df_for_series_scoring.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         logger.debug(f'self._race_results.scratch \t= \n{self._race_results.scratch}') # yapf: disable
 
         # ==============================================================
@@ -204,7 +208,7 @@ class Series:
         # --------------------------------------------------------------
         # Add Col.TIME_YARDSTICK_HANDICAP (valid time with redress correction):
         self._race_results.handicap.df_base = RacePlacings.calc_time_yardstick_handicap_redress(
-            self._race_results.scratch.df_for_scoring,
+            self._race_results.scratch.df_for_series_scoring,
             self._race_results.handicap.df_base)
 
         # logger.debug('self._race_results.handicap.df_base \t= \n%s', self._race_results.handicap.df_base.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
@@ -254,12 +258,12 @@ class Series:
         # Note: Reference to self.race_results triggers the placing calc.
         ss_scratch = ss.compute_series_scores(
             self,
-            self.race_results.scratch.df_for_scoring,
+            self.race_results.scratch.df_for_series_scoring,
             fleet=FleetType.SCRATCH)
 
         ss_handicap = ss.compute_series_scores(
             self,
-            self.race_results.handicap.df_for_scoring,
+            self.race_results.handicap.df_for_series_scoring,
             fleet=FleetType.HANDICAP)
         df_fleet_stats = ea.compute_series_statistics(
             self.race_results.handicap.df_for_analysis)
@@ -291,15 +295,16 @@ class Series:
         # Note: Reference to self.race_results triggers the placing calc.
         ss_scratch = ss.compute_series_scores(
             self,
-            self.race_results.scratch.df_for_team_scoring, # type: ignore 
+            self.race_results.scratch.df_for_team_series_scoring, # type: ignore 
             fleet=FleetType.SCRATCH)
 
         ss_handicap = ss.compute_series_scores(
             self,
-            self.race_results.handicap.df_for_team_scoring, # type: ignore 
+            self.race_results.handicap.df_for_team_series_scoring, # type: ignore 
             fleet=FleetType.HANDICAP)
 
         # logger.debug(f'TEAM: ss_scratch \t= \n{ss_scratch}') # yapf: disable
+        logger.debug(f'TEAM: ss_handicap \t= \n{ss_handicap}') # yapf: disable
 
         series_results = SeriesTeamResults(ss_scratch, ss_handicap)
         return series_results

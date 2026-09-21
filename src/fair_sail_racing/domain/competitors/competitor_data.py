@@ -184,7 +184,6 @@ class CompetitorData:
         # Reset index to make RACE_NO and ID columns
         df_races_reset = df_races  # .reset_index()
         # logger.debug('df_races_reset \t= \n%s', df_races_reset.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        # logger.debug('self.df \t= \n%s', self.df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # Join team and division columns from competitors
         merge_columns = [column for column in [Col.TEAM, *self.division_columns] if column in self.df.columns]
@@ -199,20 +198,12 @@ class CompetitorData:
             )
         )  # yapf: disable
 
-        # df_races_merged = (
-        #     df_races_reset
-        #     .merge(self.df[[Col.ID, Col.TEAM, *self.division_columns]],
-        #            on=Col.ID,
-        #            how="left",
-        #            validate="many_to_one",
-        #            )
-        # ) # yapf: disable
-
         # --------------------------------------------------------------
         if fleet is FleetType.HANDICAP:
             df_races_for_placing_cols = [
                Col.RACE_NO,
                Col.ID,
+               Col.RACE_NAME,
                Col.REGISTERED,
                Col.FLEET,
                Col.TIME_YARDSTICK_SCRATCH,
@@ -227,6 +218,7 @@ class CompetitorData:
             df_races_for_placing_cols = [
                 Col.RACE_NO,
                 Col.ID,
+                Col.RACE_NAME,
                 Col.REGISTERED,
                 Col.FLEET,
                 Col.TIME_YARDSTICK_SCRATCH,

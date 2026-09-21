@@ -135,13 +135,13 @@ def calc_series(
             filename_core="Internals_Check", filename_ext=".xlsx")
     # ##############################################################
     # TEST:
-    # get_exporter(ExporterKind.HTML_TEAM_RACE_RESULTS,
-    #              series=series,
-    #              filename_stem=workbook_stem).export(table_key=Tbl.TEAM_HANDICAP_MIN_DETAIL)
+    get_exporter(ExporterKind.HTML_TEAM_RACE_RESULTS,
+                 series=series,
+                 filename_stem=workbook_stem).export(table_key=Tbl.TEAM_HANDICAP_MIN_DETAIL)
     # get_exporter(ExporterKind.HTML_RACE_RESULTS,
     #              series=series,
     #              filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MAX_DETAIL)
-    # exit()
+    exit()
 
     # ==============================================================
     # SCRATCH:
