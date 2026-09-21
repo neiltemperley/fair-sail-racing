@@ -290,7 +290,7 @@ class Col(StrEnum):
     TEAM = "Team"
     TEAM_PREFIX = "Team: "  # canonical prefix
     TEAM_SCORING = "Team Scoring System"
-    TEAM_SIZE = "Size"
+    TEAM_SIZE = "Team Size"
 
 
 # Type alias:

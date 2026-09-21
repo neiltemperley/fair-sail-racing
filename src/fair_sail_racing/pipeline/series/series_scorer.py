@@ -58,7 +58,7 @@ class SeriesScorer:
 
     def _create_tie_break_lists(
         self,
-        df_team_races_scored: pd.DataFrame,
+        df_races_scored: pd.DataFrame,
         id_col: Col,
         discard_col: Col,
         points_col: Col,
@@ -69,7 +69,7 @@ class SeriesScorer:
         Gross results have no discards.
         Used by Division and Team scoring.
 
-        :param df_team_races_scored: 
+        :param df_races_scored: division or team scored.
         :param id_col: 
         :param discard_col: 
         :param points_col: 
@@ -82,8 +82,8 @@ class SeriesScorer:
 
         # Tie-break lists as pd.Series
         s_kept_scores_best_to_worst = (
-            df_team_races_scored[                   # pyright: ignore 
-                ~df_team_races_scored[discard_col]] #
+            df_races_scored[                   # pyright: ignore 
+                ~df_races_scored[discard_col]] #
             .sort_values(
                 by=[*group_cols, points_col, Col.RACE_NO],
                 ascending=[*group_sort_ascending, True, True]) #
@@ -92,8 +92,8 @@ class SeriesScorer:
         )                           # yapf: disable
 
         s_discarded_scores_best_to_worst = (
-            df_team_races_scored[
-                df_team_races_scored[discard_col]] #
+            df_races_scored[
+                df_races_scored[discard_col]] #
             .sort_values(                          # type: ignore
                     by=[*group_cols, points_col, Col.RACE_NO], # 
                     ascending=[*group_sort_ascending, True, True]) #
@@ -104,7 +104,7 @@ class SeriesScorer:
 
         # This list includes excluded and discarded races!
         s_all_scores_last_to_first = (
-            df_team_races_scored
+            df_races_scored
             .sort_values(  # type: ignore
                 by=[*group_cols, Col.RACE_NO, points_col],
                 ascending=[*group_sort_ascending, False, True]) # False on Col.RACE_NO
@@ -112,10 +112,11 @@ class SeriesScorer:
             .agg(lambda s: list(map(float, s)))  # lambda cleans "Float64" from debug printouts
         ) # yapf: disable
 
+        logger.warning('FIXME: Hardwired TEAM here?????!!!!!!')
         # All scores no discards:
         all_scores_gross = (
-            df_team_races_scored
-            .sort_values( #
+            df_races_scored
+            .sort_values( # Sort for readability
                 by=[Col.TEAM, Col.RACE_NO, points_col],
                 ascending=[True, True, True])
             .groupby(group_cols)[points_col]
@@ -124,8 +125,8 @@ class SeriesScorer:
 
         # All scores with discards:
         all_scores_net = (
-            df_team_races_scored[
-                ~df_team_races_scored[discard_col]]
+            df_races_scored[
+                ~df_races_scored[discard_col]]
             .sort_values(  # type: ignore
                 by=[*group_cols, Col.RACE_NO, points_col],
                 ascending=[*group_sort_ascending, True, True])
@@ -137,11 +138,10 @@ class SeriesScorer:
         # ==============================================================
         # Total and net points
         # With discards:
-        s_points_gross = df_team_races_scored.groupby(
-            group_cols)[points_col].sum()
+        s_points_gross = df_races_scored.groupby(group_cols)[points_col].sum()
         # Without discards:
-        s_points_net = (df_team_races_scored[
-            ~df_team_races_scored[discard_col]]
+        s_points_net = (df_races_scored[
+            ~df_races_scored[discard_col]]
                       .groupby(group_cols)[points_col]
                       .sum().reindex(s_points_gross.index)) # yapf: disable
 

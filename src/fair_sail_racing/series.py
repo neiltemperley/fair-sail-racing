@@ -9,7 +9,8 @@ import pandas as pd
 from fair_sail_racing.adapters.excel import (
     COMPETITORS, EVENT, HANDICAP_SETTINGS, RACE, SCRATCH_SETTINGS,
     TEAM_SETTINGS, YARDSTICKS, CompetitorsSheet, EventSheet, ExcelWorkbook,
-    HandicapSettingsSheet, RaceSheets, ScratchSettingsSheet, YardsticksSheet)
+    HandicapSettingsSheet, RaceSheets, ScratchSettingsSheet, TeamSettingsSheet,
+    YardsticksSheet)
 from fair_sail_racing.annotations import NoteType
 from fair_sail_racing.domain import (CompetitorData, HandicapModel,
                                      ProgressiveEMAHandicap)
@@ -63,14 +64,17 @@ class Series:
         self._df_races_scoring: pd.DataFrame | None = None  # race placings
         # --------------------------------------------------------------
         wb = ExcelWorkbook(self.race_series_workbook)
+        # Sheet list (excluding Races):
         wb.resolve_sheets(sheets_specs=[
-            EVENT, SCRATCH_SETTINGS, HANDICAP_SETTINGS, YARDSTICKS, COMPETITORS
+            EVENT, SCRATCH_SETTINGS, HANDICAP_SETTINGS, TEAM_SETTINGS,
+            YARDSTICKS, COMPETITORS
         ])
         wb.resolve_race_sheets(race_spec=RACE)
 
         self.event = EventSheet.from_workbook(wb)
         self.scratch_settings = ScratchSettingsSheet.from_workbook(wb)
         self.handicap_settings = HandicapSettingsSheet.from_workbook(wb)
+        self.team_settings = TeamSettingsSheet.from_workbook(wb)
         self.yardsticks = YardsticksSheet.from_workbook(wb)
         self.competitors = CompetitorsSheet.from_workbook(
             wb, yardsticks=self.yardsticks)

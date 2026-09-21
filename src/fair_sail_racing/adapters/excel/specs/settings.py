@@ -252,8 +252,8 @@ TEAM_SETTINGS = SheetSpec(
         # normalise_data_fn=Normalise.handicap_blending, # FIXME
     ),
    Col.TEAM_SCORING: ColumnSpec(
-        name="Scoring",
-        pattern=re.compile(r"^(Scoring).*", re.I),
+        name=Col.TEAM_SCORING,
+        pattern=re.compile(r"(Scoring|Team Scoring).*", re.I),
         column_width=14,
         value_range=(TeamScoring.BY_RACE.value, TeamScoring.OTHER.value),
         help_text=f"{sample_sheet_one_value_help}"
@@ -267,15 +267,15 @@ TEAM_SETTINGS = SheetSpec(
     ),
     Col.COMMENT: ColumnSpec(
         name=Col.COMMENT,
-        pattern=re.compile(r"^(Comment|Note|Help)\s*.*", re.I),
-        column_width=35,
+        pattern=re.compile(r"^(Comment|Note)$", re.I),
+        column_width=60,
+        is_column_required=False,
         help_text="Optional comments can be added here.\n\n"
         "Permitted Values:\nAnything you like!",
         examples=[#
             "", "", "", "", "", "", "", "", "", "", "", "", "",
              # ARROW + " this applies to 13 or more races.",
             ],
-        is_column_required=False,
     ),
     })
 # ==============================================================

@@ -27,7 +27,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 FINISH_ELAPSED_TIME_RE = re.compile(
@@ -103,22 +103,22 @@ class Validator:
                 if isinstance(col, str) and col_spec.pattern.fullmatch(col)
             ]
             # if sheet_name == "Competitors":
+            # if sheet_name == "Team Settings": # "Competitors":
             #     logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
             #     logger.debug(f'matches \t= \n{pformat(matches, width=140, sort_dicts=False)}') # yapf: disable
 
             if not matches:
                 if col_spec.is_column_required:
-                    with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-                        logger.debug(f'df \t= \n{df}')
-                        logger.debug(
-                            f"Missing column name matching /{col_spec.pattern.pattern}/.  See exception for details."
-                        )
-                        raise SheetError(
-                            f"Missing # comment #######################################umn name \"{col_spec.name}\"!\n"
-                            f"  Note: Column names must be in first (top) row of the spreadsheet.\n"
-                            f'  {help_str}',
-                            workbook_name=workbook_name,
-                            sheet_name=sheet_name)
+                    logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+                    logger.debug(
+                        f"Missing column name matching /{col_spec.pattern.pattern}/.  See exception for details."
+                    )
+                    raise SheetError(
+                        f"Missing column name \"{col_spec.name}\"!\n"
+                        f"  Note: Column names must be in first (top) row of the spreadsheet.\n"
+                        f'  {help_str}',
+                        workbook_name=workbook_name,
+                        sheet_name=sheet_name)
                 else:
                     if col_spec.create_missing_col_fn:
                         logger.debug('BEFORE COLUMN ADDED: df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
