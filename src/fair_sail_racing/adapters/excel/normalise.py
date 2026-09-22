@@ -119,9 +119,10 @@ class Normalise:
         sheet_name: str = "<unknown sheet>",
     ) -> pd.DataFrame:
         """
-        Rename columns of a DataFrame to canonical names based on regex matches.
+        Rename columns of a DataFrame to canonical Col names based on regex matches.
         Alters df in place.
-        This does not apply to Division or Team columns.
+        This does not apply to Division columns because Division column names
+        are not unique.
         :param workbook_name: source
         :param sheet_name: source
        """
@@ -137,8 +138,9 @@ class Normalise:
                     raw_clean = raw_col.strip()
                     # Check if any pattern matches
                     if col_spec.pattern.fullmatch(raw_clean):
-                        rename_map[raw_col] = col  # canonical name
-                        # Then check name match:
+                        rename_map[
+                            raw_col] = col  # canonical name class Col(StrEnum)
+                        # Then check if we have exact name match:
                         if raw_col != col:
                             logger.debug(f'Column name issue! col = "{col}"')
                             warnings.warn(SheetWarning(

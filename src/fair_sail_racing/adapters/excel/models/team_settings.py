@@ -28,7 +28,7 @@ class TeamSettingsSheet(Sheet):
 
     def __post_init__(self):
         df_pre_normal = self.to_canonical_column_names(self.df_raw)
-        self.validate_pre_normalisation(df_pre_normal)
+        self.validate_data_pre_normalisation(df_pre_normal)
         self.normalise_and_validate_data(df_pre_normal)
         self.df_validated = self.validate_extra()
         self.df_validated = self.process()
@@ -37,6 +37,10 @@ class TeamSettingsSheet(Sheet):
 
     @classmethod
     def from_workbook(cls, wb: ExcelWorkbook) -> TeamSettingsSheet:
+        """Create the object using this method
+        :param wb: 
+        :returns: object
+        """
         df = wb.get_sheet(TEAM_SETTINGS.name)  # resolved canonical name
         if df is None:
             df = pd.DataFrame()
@@ -45,11 +49,13 @@ class TeamSettingsSheet(Sheet):
                    sheet_name=TEAM_SETTINGS.name,
                    sheet_spec=TEAM_SETTINGS)
 
-    def validate_pre_normalisation(self, df: pd.DataFrame) -> pd.DataFrame:
+    def validate_data_pre_normalisation(self,
+                                        df: pd.DataFrame) -> pd.DataFrame:
         """Validate the sheet BEFORE normalisation.
         Check for missing or extra values.
         """
-        # logger.warning('FIXME: Work to do here?')
+        logger.warning(
+            'FIXME: Work to do here? See handicap_settings.py event.py!')
         return df
 
     def validate_extra(self) -> pd.DataFrame:

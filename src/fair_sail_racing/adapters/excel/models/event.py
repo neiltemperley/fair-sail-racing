@@ -29,7 +29,7 @@ class EventSheet(Sheet):
 
     def __post_init__(self):
         df_pre_normal = self.to_canonical_column_names(self.df_raw)
-        self.validate_pre_normalisation(df_pre_normal)
+        self.validate_data_pre_normalisation(df_pre_normal)
         self.normalise_and_validate_data(df_pre_normal)
         self.df_validated = self.process()
 
@@ -40,7 +40,7 @@ class EventSheet(Sheet):
             df = pd.DataFrame()
         return cls(df, wb.name, sheet_name=EVENT.name, sheet_spec=EVENT)
 
-    def validate_pre_normalisation(self, df: pd.DataFrame):
+    def validate_data_pre_normalisation(self, df: pd.DataFrame):
         """Validate the sheet BEFORE normalisation.
         Check for missing or extra values.
         """

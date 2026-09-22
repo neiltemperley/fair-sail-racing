@@ -47,8 +47,8 @@ class Sheet:
         self.df_validated = self.validate()
 
     def to_canonical_column_names(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Renames column labels to canonical names.
-        This doesn't apply to Division or Team columns.
+        """Renames column labels to canonical Col names.
+        This doesn't apply to Division columns.
         Do this as the first step after reading a sheet.
 
         :param df: Sheet dataframe
