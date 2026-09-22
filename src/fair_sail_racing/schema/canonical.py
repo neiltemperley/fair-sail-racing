@@ -137,7 +137,10 @@ class Col(StrEnum):
     DISCARD_HANDICAP = "Handicap Discard"
     DISCARD_SCRATCH = "Scratch Discard"
     DISCARD_TEAM_HANDICAP = "Team Handicap Discard"
-    DISCARD_TEAM_SCRATCH = "Team Scratch Discard"
+    DISCARD_TEAM_SCRATCH = "Team Discard"
+    DISCARDS = "Discards"
+    # --------------------------------------------------------------
+
     HANDICAP_CONFIDENCE_PRE_SERIES = "Pre-Series Handicap Confidence"
     HANDICAP_POST_RACE = "Post-Race Handicap"
     HANDICAP_POST_RACE_MEAN = "Post-Race Handicap Mean"
@@ -162,35 +165,37 @@ class Col(StrEnum):
     PERFORMANCE_RACE_SCRATCH_MEAN = "Race Perf. Mean"
     PERFORMANCE_RACE_SCRATCH_MEAN_ABS_DEVN = "Race Perf. Mean Abs Devn"
     PERFORMANCE_RACE_SCRATCH_STD_DEV = "Race Perf. Std Devn"
-    PLACE_RACE_HANDICAP = "Hcp Place"
+    PLACE_RACE_HANDICAP = "Hcp Place"  # without adjustments.
     PLACE_RACE_SCRATCH = "Scr Place"
     POINTS_PROGRESSIVE_HANDICAP_NET = "Progressive Hcp Pts"
     POINTS_PROGRESSIVE_SCRATCH_NET = "Progressive Scr Pts"
     POINTS_RACE_HANDICAP = "Raw Hcp Pts"
     POINTS_RACE_HANDICAP_ADJUSTED = "Adjusted Hcp Pts"
     POINTS_RACE_HANDICAP_COMPACT = "Compact Hcp Pts"
-    POINTS_RACE_HANDICAP_TEAM = "Team Hcp Points"  # Team's point score NOT total of member  points
-    POINTS_RACE_HANDICAP_TEAM_LIST = "Team Member Hcp Pts: Race"
-    POINTS_RACE_HANDICAP_TEAM_TOTAL = "Race Hcp Team Total Pts"  # total of member point scores.
     POINTS_RACE_SCRATCH = "Raw Scr Pts"  # FIXME 2026-02-17 14:25 Raw Points
     POINTS_RACE_SCRATCH_ADJUSTED = "Adjusted Scr Pts"
     POINTS_RACE_SCRATCH_COMPACT = "Compact Scr Pts"  # Combined ADJUSTED_RACE_POINTS with SCORING CODE
-    POINTS_RACE_SCRATCH_TEAM = "Team Scr Points"  # Team's point score NOT total of member  points
-    POINTS_RACE_SCRATCH_TEAM_LIST = "Team Member Pts: Race"  # Note: For team placing we use points not times.
-    POINTS_RACE_SCRATCH_TEAM_TOTAL = "Race Scr Team Total Pts"  # total of member point scores.
     POINTS_SERIES_HANDICAP_GROSS = "Hcp Gross Pts"
     POINTS_SERIES_HANDICAP_NET = "Hcp Net Pts"  # Note: Handicap names in series scoring are identical with Scratch.
-    POINTS_SERIES_HANDICAP_TEAM_GROSS = "Team Hcp Gross Pts"
-    POINTS_SERIES_HANDICAP_TEAM_NET = "Team Hcp Net Pts"
     POINTS_SERIES_SCRATCH_GROSS = "Gross Pts"
     POINTS_SERIES_SCRATCH_NET = "Net Pts"
-    POINTS_SERIES_SCRATCH_TEAM_GROSS = "Team Gross Pts"
-    POINTS_SERIES_SCRATCH_TEAM_NET = "Team Pts"
+    # --------------------------------------------------------------
+    POINTS_RACE_TEAM_HANDICAP = "Team Hcp Points"  # Team's point score NOT total of member  points
+    POINTS_RACE_TEAM_HANDICAP_LIST = "Team Member Hcp Pts: Race"
+    POINTS_RACE_TEAM_SCRATCH = "Team Scr Points"  # Team's point score NOT total of member  points
+    POINTS_RACE_TEAM_SCRATCH_LIST = "Team Member Pts: Race"  # Note: For team placing we use points not times.
+    POINTS_RACE_TEAM_TOTAL_HANDICAP = "Race Hcp Team Total Pts"  # total of member point scores.
+    POINTS_RACE_TEAM_TOTAL_SCRATCH = "Race Scr Team Total Pts"  # total of member point scores.
+    POINTS_SERIES_TEAM_TOTAL_HANDICAP_GROSS = "Team Total Hcp Gross Pts"
+    POINTS_SERIES_TEAM_TOTAL_HANDICAP_NET = "Team Total Hcp Net Pts"
+    POINTS_SERIES_TEAM_TOTAL_SCRATCH_GROSS = "Team Total Gross Pts"
+    POINTS_SERIES_TEAM_TOTAL_SCRATCH_NET = "Team Total Net Pts"
+    # --------------------------------------------------------------
     RANK_POST_SERIES_HANDICAP = "Post-Series Handicap Rank"
     RANK_RACE_HANDICAP = "Hcp Rank"
-    RANK_RACE_HANDICAP_TEAM = "Team Hcp Rank"
+    RANK_RACE_TEAM_HANDICAP = "Team Hcp Rank"
     RANK_RACE_SCRATCH = "Scr Rank"
-    RANK_RACE_SCRATCH_TEAM = "Team Scr Rank"
+    RANK_RACE_TEAM_SCRATCH = "Team Scr Rank"
     RANK_SERIES_HANDICAP = "SeriesHcpRank"
     RANK_SERIES_HANDICAP_TEAM = "TeamSeriesHcpRank"
     RANK_SERIES_SCRATCH = "SeriesScrRank"
@@ -251,7 +256,6 @@ class Col(StrEnum):
     COMPETITORS = "Competitors"
     CREW = "Crew"
     CREWS_TEAM = "Team Crews"
-    DISCARDS = "Discards"
     ADDITIONAL_DISCARDS = "Additional Discards"  # Additional to HANDICAP_ESTABLISHMENT_RACES discards.
     EVENT_SUBTITLE = "Subtitle"
     EVENT_TITLE = "Event Title"

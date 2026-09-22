@@ -103,9 +103,9 @@ class Validator:
                 if isinstance(col, str) and col_spec.pattern.fullmatch(col)
             ]
             # if sheet_name == "Competitors":
-            # if sheet_name == "Team Settings": # "Competitors":
-            #     logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-            #     logger.debug(f'matches \t= \n{pformat(matches, width=140, sort_dicts=False)}') # yapf: disable
+            if sheet_name == "Team Settings": # "Competitors":
+                logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+                logger.debug(f'matches \t= \n{pformat(matches, width=140, sort_dicts=False)}') # yapf: disable
 
             if not matches:
                 if col_spec.is_column_required:

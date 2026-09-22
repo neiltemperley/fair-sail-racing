@@ -1054,13 +1054,14 @@ class SeriesTeamView(SeriesView):
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'AFTER: df_races_annotated \t= \n{df_races_annotated}') # yapf: disable
 
+
         return df_races_annotated
 
-    def _format_team_points(self, values: list[float]) -> str:
-        if pd.isna(values):
-            logger.error(f"Can't have an empty list here!") # yapf: disable
-            return ""
-        return "[" + ", ".join(f"{value:.1f}" for value in values) + "]"
+    # def _format_team_points(self, values: list[float]) -> str:
+    #     if pd.isna(values):
+    #         logger.error(f"Can't have an empty list here!") # yapf: disable
+    #         return ""
+    #     return "[" + ", ".join(f"{value:.1f}" for value in values) + "]"
 
     def race_results(self) -> SeriesStyler:  # pd.DataFrame:
         """
@@ -1083,7 +1084,7 @@ class SeriesTeamView(SeriesView):
         # logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=8, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # List of any points columns that appear as a list, e.g. [2.0, 3.0,...] matching team members:
-        points_list_cols = [canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL, table_spec.fleet)]
+        # points_list_cols = [canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL, table_spec.fleet)]
 
         # df_races = self._add_compact_points_column(df_races, fleet=self.table_spec.fleet)
         # df_races = self._add_her_annotation(df_races, fleet=self.table_spec.fleet)
@@ -1095,13 +1096,15 @@ class SeriesTeamView(SeriesView):
         all_col_requests = ColumnRequest.requests(table_spec.all_mixed_cols)
         # --------------------------------------------------------------
         # Convert points list to presentation string:
-        for cr in race_col_requests.values():
-            if cr in points_list_cols:
-                df_races[cr] = df_races[cr].map(self._format_team_points)
+        # for cr in race_col_requests.values():
+        #     if cr in points_list_cols:
+        #         df_races[cr] = df_races[cr].map(self._format_team_points)
 
-        # logger.debug('df_races       \t= \n%s', df_races.to_string(max_rows=100, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_races       \t= \n%s', df_races.map(repr).to_string(max_rows=100, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug("df_races[Col.BOAT_NAMES_TEAM]:\n%s", df_races[Col.BOAT_NAMES_TEAM].map(repr).to_string())
         # logger.debug('self.df_scores \t= \n%s', self.df_scores.to_string(max_rows=20, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        # logger.debug(f'table_spec.race_cols \t= \n{table_spec.race_cols}') # yapf: disable
+        #logger.debug(f'table_spec.race_cols \t= \n{table_spec.race_cols}') # yapf: disable
+
 
         # --------------------------------------------------------------
         logger.warning('FIXME: Tidy code.  Maybe delete.')
@@ -1165,6 +1168,10 @@ class SeriesTeamView(SeriesView):
         # races_cols = [c for c in races_cols if c and c.strip()]
         # --------------------------------------------------------------
         df_reset = df_races.reset_index()
+
+        logger.debug(f'race_col_requests \t= \n{pformat(race_col_requests)}') # yapf: disable
+        logger.debug('df_reset \t= \n%s', df_reset.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
         # Index (Field, RACE_NO):
         df_race_wide = df_reset.pivot_table(
             index=Col.TEAM,
@@ -1204,13 +1211,13 @@ class SeriesTeamView(SeriesView):
         # ==============================================================
         # Teams
         # Convert all requested team columns to strings for display:
-        cols_in_df = [c for c in competitor_col_requests.keys() if c in df_teams.columns]
-        for col in cols_in_df:
-            df_teams[col] = df_teams[col].map(
-                lambda vals: "[" + ", ".join(
-                    "-" if pd.isna(val) else str(val)
-                    for val in vals) + "]"
-            )
+        # cols_in_df = [c for c in competitor_col_requests.keys() if c in df_teams.columns]
+        # for col in cols_in_df:
+        #     df_teams[col] = df_teams[col].map(
+        #         lambda vals: "[" + ", ".join(
+        #             "-" if pd.isna(val) else str(val)
+        #             for val in vals) + "]"
+        #     )
 
         # Note: in a team context all team competitors are registered.
         df_teams[Col.TEAM] = df_teams.index # our index is also an important column

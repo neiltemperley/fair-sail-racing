@@ -140,7 +140,7 @@ class Normalise:
                         rename_map[raw_col] = col  # canonical name
                         # Then check name match:
                         if raw_col != col:
-                            logger.debug('Column name issue!')
+                            logger.debug(f'Column name issue! col = "{col}"')
                             warnings.warn(SheetWarning(
                                 f"Assuming '{col_spec.name}' is meant by column name '{raw_col}'.",
                                 workbook_name=workbook_name,

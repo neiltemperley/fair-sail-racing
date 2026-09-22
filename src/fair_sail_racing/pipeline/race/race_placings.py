@@ -302,7 +302,7 @@ class RacePlacings:
         placing_col = canonical(SemanticCol.PLACE_RACE, fleet)
         pts_col = canonical(SemanticCol.POINTS_RACE, fleet)
         pts_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED, fleet)
-        team_pts_list_col = canonical(SemanticCol.POINTS_RACE_TEAM_LIST, fleet)
+        team_pts_list_col = canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL_LIST, fleet)
         team_pts_total_col = canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL, fleet)
         team_pts_col = canonical(SemanticCol.POINTS_RACE_TEAM, fleet)
         rank_col = canonical(SemanticCol.RANK_RACE, fleet)

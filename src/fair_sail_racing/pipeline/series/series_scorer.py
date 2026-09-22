@@ -759,10 +759,11 @@ class SeriesTeamScorer(SeriesScorer):
 
         """
         if fleet is FleetType.HANDICAP:
-            n_discards, _ = series.handicap_settings.get_discards_allowed(
+            logger.debug(f'n_races \t= {n_races}') # yapf: disable
+            n_discards = series.team_settings.get_scratch_discards_allowed(
                 race_count=n_races)
         else:
-            n_discards = series.scratch_settings.get_discards_allowed(
+            n_discards = series.team_settings.get_scratch_discards_allowed(
                 race_count=n_races)
         logger.warning('FIXME: Get team discards!')
         return n_discards
@@ -794,9 +795,9 @@ class SeriesTeamScorer(SeriesScorer):
         # Canonical column names
         discard_col = canonical(SemanticCol.DISCARD_RACE, fleet=fleet)
         team_points_col = canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL, fleet=fleet)
-        points_total_col = canonical(SemanticCol.POINTS_SERIES_TEAM_GROSS,
+        points_total_col = canonical(SemanticCol.POINTS_SERIES_TEAM_TOTAL_GROSS,
                                      fleet=fleet)
-        points_net_col = canonical(SemanticCol.POINTS_SERIES_TEAM_NET, fleet=fleet)
+        points_net_col = canonical(SemanticCol.POINTS_SERIES_TEAM_TOTAL_NET, fleet=fleet)
         a81_tie_break_col = canonical(SemanticCol.A81_TIE_BREAK, fleet=fleet)
         a82_tie_break_col = canonical(SemanticCol.A82_TIE_BREAK, fleet=fleet)
         scores_all_gross_col = canonical(SemanticCol.SCORES_ALL_GROSS,
@@ -844,8 +845,8 @@ class SeriesTeamScorer(SeriesScorer):
 
         # --------------------------------------------------------------
         # Debug:
-        # logger.debug(f'n_races    \t= \n{n_races}')
-        # logger.debug(f'n_discards \t= \n{n_discards}')
+        logger.debug(f'n_races    \t= \n{n_races}')
+        logger.debug(f'n_discards \t= \n{n_discards}')
         # Print final slice:
         # if n_races == n_total_races:
         #     logger.debug(f'n_races = {n_races}; df_n_race_team_scores \t= \n%s', df_n_race_team_scores.to_string(max_rows=20, float_format=lambda x: f"{x:.3f}")) # yapf: disable

@@ -141,9 +141,13 @@ class ExcelSanityExporter(Exporter):
         if self.series.competitor_data.df_teams.empty:
             series_team_scratch_scores = None
             series_team_handicap_scores = None
+            df_races_scratch_team_scored = None
         else:
             series_team_scratch_scores = self.series.team_results.scratch.final # type: ignore
             series_team_handicap_scores = self.series.team_results.handicap.final # type: ignore
+            df_races_scratch_team_scored = self.series.race_results.scratch.df_for_team_series_scoring.copy()
+            logger.warning('df_races_scratch_team_scored \t= \n%s', df_races_scratch_team_scored.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
         # --------------------------------------------------------------
 
         df_races_basic = self.series.race_results.scratch.df_base.copy()
@@ -151,6 +155,7 @@ class ExcelSanityExporter(Exporter):
         df_races_handicap_analysis = self.series.race_results.handicap.df_for_analysis.copy()
         df_races_scratch_scored = series_division_scratch_scores.df_races_scored.copy()
         df_races_handicap_scored = series_division_handicap_scores.df_races_scored.copy()
+
 
         # df_races_scratch_annotated = series.series_scores_scratch.final().df_races_scored
         # Must convert to object before creating blanks:
@@ -287,7 +292,8 @@ class ExcelSanityExporter(Exporter):
                 "bool": {"fmt": "",
                          "cols": [
                              Col.NOMINAL_HER, Col.FIRST_VALID_PRE_RACE_HANDICAP,
-                             Col.DISCARD_SCRATCH, Col.DISCARD_HANDICAP, Col.AVERAGING, Col.REGISTERED, Col.PARTICIPANT],
+                             Col.DISCARD_SCRATCH, Col.DISCARD_HANDICAP, Col.DISCARD_TEAM_SCRATCH, Col.DISCARD_TEAM_HANDICAP,
+                             Col.AVERAGING, Col.REGISTERED, Col.PARTICIPANT],
                 },
 
             } # yapf: disable

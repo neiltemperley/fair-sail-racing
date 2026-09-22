@@ -138,6 +138,9 @@ def calc_series(
     get_exporter(ExporterKind.HTML_TEAM_RACE_RESULTS,
                  series=series,
                  filename_stem=workbook_stem).export(table_key=Tbl.TEAM_HANDICAP_MIN_DETAIL)
+    get_exporter(ExporterKind.HTML_TEAM_RACE_RESULTS,
+                 series=series,
+                 filename_stem=workbook_stem).export(table_key=Tbl.TEAM_SCRATCH_MIN_DETAIL)
     # get_exporter(ExporterKind.HTML_RACE_RESULTS,
     #              series=series,
     #              filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MAX_DETAIL)

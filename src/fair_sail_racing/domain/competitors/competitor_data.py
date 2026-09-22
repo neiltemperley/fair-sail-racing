@@ -98,6 +98,7 @@ class CompetitorData:
                 Col.CREW: Col.CREWS_TEAM,
                 Col.CLUB: Col.CLUBS_TEAM,
             }) # yapf: disable
+        # logger.debug("df_teams[Col.BOAT_NAMES_TEAM]:\n%s", df_teams[Col.BOAT_NAMES_TEAM].map(repr).to_string())
         # logger.debug('Created: df_teams \t= \n%s', df_teams.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # ==============================================================

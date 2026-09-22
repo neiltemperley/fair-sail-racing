@@ -54,7 +54,7 @@ class TeamSettingsSheet(Sheet):
 
     def validate_extra(self) -> pd.DataFrame:
         df_validated = self.df_validated.copy()
-        required_numeric = [Col.UP_TO_INCLUDING_RACE, Col.DISCARDS]
+        required_numeric = [Col.UP_TO_INCLUDING_RACE, Col.DISCARD_TEAM_SCRATCH]
         # Drop rows missing required numeric data
         df_validated = df_validated.dropna(subset=required_numeric)
         for col in required_numeric:
@@ -77,7 +77,7 @@ class TeamSettingsSheet(Sheet):
             """
         return self.df_validated
 
-    def get_discards_allowed(
+    def get_scratch_discards_allowed(
         self,
         race_count: int,
         # is_handicap: bool = False
@@ -89,6 +89,8 @@ class TeamSettingsSheet(Sheet):
         :returns: int no of discards
 
         """
+        # logger.debug(f'race_count \t= {race_count}') # yapf: disable
+
         df_sorted = self.df_validated.sort_values(Col.UP_TO_INCLUDING_RACE)
         mask = df_sorted[Col.UP_TO_INCLUDING_RACE] >= race_count
         # logger.debug(f'race_count \t= {race_count} [-]')
@@ -101,7 +103,7 @@ class TeamSettingsSheet(Sheet):
                 workbook_name=self.workbook_name,
                 sheet_name=self.sheet_name,
             )
-        discard = df_sorted.loc[mask, Col.DISCARDS].iloc[0]  # first on list
+        discard = df_sorted.loc[mask, Col.DISCARD_TEAM_SCRATCH].iloc[0]  # first on list
         #logger.debug(f'is_handicap {is_handicap}, race_count = {race_count}, discards = {discard}.')
         return discard
 
@@ -116,7 +118,7 @@ class TeamSettingsSheet(Sheet):
         lines: list[str] = []
         lines.append(f'{"N Races":>7}\t{"N Discards":>10}')
         for n in range(1, 10 + 1):
-            n_discards = self.get_discards_allowed(n)
+            n_discards = self.get_scratch_discards_allowed(n)
             line = f'{n:7d}\t{n_discards:10d}'
             lines.append(line)
         s = "\n".join(lines)

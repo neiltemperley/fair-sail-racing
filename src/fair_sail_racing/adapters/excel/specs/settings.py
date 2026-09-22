@@ -210,9 +210,11 @@ TEAM_SETTINGS = SheetSpec(
         ,
         examples=[3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 99],
     ),
-    Col.DISCARDS: ColumnSpec(
-        name=Col.DISCARDS,
-        pattern=re.compile(r"^(Discard).*", re.I),
+    Col.DISCARD_TEAM_SCRATCH: ColumnSpec(
+        name=Col.DISCARD_TEAM_SCRATCH,
+        # Col.DISCARDS: ColumnSpec(
+        #     name=Col.DISCARDS,
+        pattern=re.compile(r"^(Discard|Team Discard).*", re.I),
         column_width=10,
         help_text="Number of discards to apply." ,
         examples=[0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 4],

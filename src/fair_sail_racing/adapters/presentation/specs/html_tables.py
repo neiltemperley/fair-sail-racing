@@ -520,6 +520,24 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
         caption="Handicap Results",
     ),
     # ==============================================================
+    Tbl.TEAM_SCRATCH_MIN_DETAIL:
+    HtmlTableSpec(
+        fleet=FleetType.SCRATCH,
+        series_cols_lhs = [canonical(SemanticCol.RANK_SERIES_TEAM, fleet=FleetType.SCRATCH)],
+        competitor_cols=[Col.TEAM, Col.SAIL_NOS_TEAM, Col.CREWS_TEAM,], # Col.CLUBS_TEAM],
+        race_cols=[#
+            # canonical(SemanticCol.DISCARD_RACE_TEAM, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
+            canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.SCRATCH),      # FIXME TEST 2026-09-22 19:30
+            Col.RACE_NAME, # MUST BE PRESENT!
+            canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL_LIST, fleet=FleetType.SCRATCH),
+            canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL, fleet=FleetType.SCRATCH),
+            canonical(SemanticCol.RANK_RACE_TEAM, fleet=FleetType.SCRATCH),
+            canonical(SemanticCol.POINTS_RACE_TEAM, fleet=FleetType.SCRATCH),
+        ],
+        series_cols_rhs = [canonical(SemanticCol.POINTS_SERIES_TEAM_TOTAL_NET, fleet=FleetType.SCRATCH)],
+        filename_core="Team-Scratch_Results-Min_Detail",
+        caption="Team: Scratch Results",
+    ),
     Tbl.TEAM_HANDICAP_MIN_DETAIL:
     HtmlTableSpec(
         fleet=FleetType.HANDICAP,
@@ -528,11 +546,12 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
         race_cols=[#
             # canonical(SemanticCol.DISCARD_RACE_TEAM, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
             Col.RACE_NAME, # MUST BE PRESENT!
+            canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL_LIST, fleet=FleetType.HANDICAP),
             canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL, fleet=FleetType.HANDICAP),
             canonical(SemanticCol.RANK_RACE_TEAM, fleet=FleetType.HANDICAP),
             canonical(SemanticCol.POINTS_RACE_TEAM, fleet=FleetType.HANDICAP),
         ],
-        series_cols_rhs = [canonical(SemanticCol.POINTS_SERIES_TEAM_NET, fleet=FleetType.HANDICAP)],
+        series_cols_rhs = [canonical(SemanticCol.POINTS_SERIES_TEAM_TOTAL_NET, fleet=FleetType.HANDICAP)],
         filename_core="Team-Handicap_Results-Min_Detail",
         caption="Team: Handicap Results",
     ),
