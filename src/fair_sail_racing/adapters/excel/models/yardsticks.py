@@ -38,10 +38,6 @@ class YardsticksSheet(Sheet):
         df = self.run_validatation_fns(df)
         df = self.run_data_normalisation_fns(df)
         df = self.validate_normalised_column_data(df)
-
-        logger.warning('FIXME: Remove???')
-        self.df_normalised = df
-        df = self.validate_extra(df)
         self.df_validated = self.process(df)
 
     @classmethod
@@ -56,16 +52,8 @@ class YardsticksSheet(Sheet):
 
     def validate_normalised_column_data(self,
                                         df: pd.DataFrame) -> pd.DataFrame:
-        """Validate the sheet BEFORE normalisation.
+        """Validate the column data.
         Check for missing or extra values.
-        """
-        logger.warning('FIXME: Work to do here? See handicap_settings.py!')
-        return df
-
-    def validate_extra(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Use validation engine to report data problems to the user.
-        :returns: 
-
         """
         df_validated = df.copy()
         rules = [
@@ -94,7 +82,7 @@ class YardsticksSheet(Sheet):
         ]
         return run_validation(self, df_validated, rules)
 
-    def normalise_yardstick(self, df: pd.DataFrame) -> pd.Series:
+    def _normalise_yardstick(self, df: pd.DataFrame) -> pd.Series:
         """Yardsticks may be scaled relative to 100 or 1000.
         Normalise all to a reference 1000.
         :param df: 
@@ -107,6 +95,6 @@ class YardsticksSheet(Sheet):
         """Extra processing of sheet if required.
             """
         # Ensure yardstick scaling is normalised to reference 1000:
-        df[Col.YARDSTICK] = self.normalise_yardstick(df)
+        df[Col.YARDSTICK] = self._normalise_yardstick(df)
 
         return df

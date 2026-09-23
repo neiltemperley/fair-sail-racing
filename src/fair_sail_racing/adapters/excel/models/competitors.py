@@ -55,8 +55,6 @@ class CompetitorsSheet(Sheet):
         df = self.run_validatation_fns(df)
         df = self.run_data_normalisation_fns(df)
         df = self.validate_normalised_column_data(df)
-        logger.warning('FIXME: Remove???')
-        self.df_normalised = df
         df = self.validate_extra(df)
         self.df_validated = self.process(df)
 

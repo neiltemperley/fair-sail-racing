@@ -32,9 +32,6 @@ class ScratchSettingsSheet(Sheet):
         df = self.run_validatation_fns(df)
         df = self.run_data_normalisation_fns(df)
         df = self.validate_normalised_column_data(df)
-
-        logger.warning('FIXME: Remove???')
-        self.df_normalised = df
         df = self.validate_extra(df)
         self.df_validated = df
         if logger.level == logging.DEBUG:
@@ -56,23 +53,40 @@ class ScratchSettingsSheet(Sheet):
         """Validate the sheet BEFORE normalisation.
         Check for missing or extra values.
         """
-        logger.warning('FIXME: Work to do here? See handicap_settings.py!')
-        return df
+        logger.warning('FIXME: Work to do here? Is validation done elsewhere?')
+        # Discard-related data is validated elsewhere.
 
-    def validate_extra(self, df: pd.DataFrame) -> pd.DataFrame:
         df_validated = df.copy()
+        # --------------------------------------------------------------
         required_numeric = [Col.UP_TO_INCLUDING_RACE, Col.DISCARDS]
         # Drop rows missing required numeric data
         df_validated = df_validated.dropna(subset=required_numeric)
         for col in required_numeric:
             df_validated[col] = pd.to_numeric(df_validated[col],
                                               errors="coerce")
-
         # Convert only numeric columns
         df_validated[required_numeric] = df_validated[required_numeric].astype(
             int)
         # Sort by race number
         df_validated = df_validated.sort_values(Col.UP_TO_INCLUDING_RACE)
+        # --------------------------------------------------------------
+
+        return df_validated
+
+    def validate_extra(self, df: pd.DataFrame) -> pd.DataFrame:
+        df_validated = df.copy()
+        # required_numeric = [Col.UP_TO_INCLUDING_RACE, Col.DISCARDS]
+        # # Drop rows missing required numeric data
+        # df_validated = df_validated.dropna(subset=required_numeric)
+        # for col in required_numeric:
+        #     df_validated[col] = pd.to_numeric(df_validated[col],
+        #                                       errors="coerce")
+
+        # # Convert only numeric columns
+        # df_validated[required_numeric] = df_validated[required_numeric].astype(
+        #     int)
+        # # Sort by race number
+        # df_validated = df_validated.sort_values(Col.UP_TO_INCLUDING_RACE)
         return df_validated
 
     def get_discards_allowed(

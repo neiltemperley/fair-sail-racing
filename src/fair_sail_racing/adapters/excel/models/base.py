@@ -28,7 +28,7 @@ help_str: str = "Note: Running the program with the option --help will show how 
 class Sheet:
     df_raw: pd.DataFrame  # raw user input
     # After pre_normalisation and normalisation:
-    df_normalised: pd.DataFrame = field(init=False)
+    # df_normalised: pd.DataFrame = field(init=False)
     # normalised and validated:
     df_validated: pd.DataFrame = field(init=False)
     workbook_name: str
@@ -41,16 +41,16 @@ class Sheet:
         breakpoint()  #### FIXME BREAKPOINT #### yapf: disable
         return
 
-    def normalise_and_validate_data_DEPRECATED(
-            self, df_canonical: pd.DataFrame) -> None:
-        """
-        :param df_canonical: sheet dataframe with canonical column label names.
-        :returns: None
-        """
-        logger.warning('FIXME: DEPRECATED CODE')
-        self.df_validated = df_canonical
-        self.df_normalised = self.normalise_data_OLD(df_canonical)
-        self.df_validated = self.validate_OLD()
+    # def normalise_and_validate_data_DEPRECATED(
+    #         self, df_canonical: pd.DataFrame) -> None:
+    #     """
+    #     :param df_canonical: sheet dataframe with canonical column label names.
+    #     :returns: None
+    #     """
+    #     logger.warning('FIXME: DEPRECATED CODE')
+    #     self.df_validated = df_canonical
+    #     self.df_normalised = self.normalise_data_OLD(df_canonical)
+    #     self.df_validated = self.validate_OLD()
 
     def normalise_to_canonical_column_names(
         self,
@@ -294,53 +294,53 @@ class Sheet:
         return df_validated
 
 
-    def validate_OLD(self) -> pd.DataFrame:
-        """Validate column names then validate column data if a
-        function is provided in the specification.
-        """
-        df_validated = self.df_normalised.copy()
-        # logger.debug('self.df_normalised \t= \n%s', self.df_normalised.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+    # def validate_OLD(self) -> pd.DataFrame:
+    #     """Validate column names then validate column data if a
+    #     function is provided in the specification.
+    #     """
+    #     df_validated = self.df_normalised.copy()
+    #     # logger.debug('self.df_normalised \t= \n%s', self.df_normalised.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
-        df_validated = Validator.validate_column_names_DEPRECATED(
-            df_validated,
-            col_specs=self.sheet_spec.columns,
-            group_col_specs=self.sheet_spec.group_columns,
-            workbook_name=self.workbook_name,
-            sheet_name=self.sheet_name)
-        # Validator.validate_group_column_names(self.df,
-        #                                       specs=self.SPEC.group_columns,
-        #                                       workbook_name=self.workbook_name,
-        #                                       sheet_name=self.sheet_name)
-        for spec in self.sheet_spec.columns.values():
+    #     df_validated = Validator.validate_column_names_DEPRECATED(
+    #         df_validated,
+    #         col_specs=self.sheet_spec.columns,
+    #         group_col_specs=self.sheet_spec.group_columns,
+    #         workbook_name=self.workbook_name,
+    #         sheet_name=self.sheet_name)
+    #     # Validator.validate_group_column_names(self.df,
+    #     #                                       specs=self.SPEC.group_columns,
+    #     #                                       workbook_name=self.workbook_name,
+    #     #                                       sheet_name=self.sheet_name)
+    #     for spec in self.sheet_spec.columns.values():
 
-            if not spec.validate_data_fn:
-                continue
+    #         if not spec.validate_data_fn:
+    #             continue
 
-            try:
-                # logger.debug(f'spec.name  \t= \n{spec.name}') # yapf: disable
-                if spec.name in df_validated.columns:
-                    df_validated[spec.name] = df_validated[spec.name].map(
-                        partial(
-                            spec.validate_data_fn,
-                            column_name=spec.name,  # pyright: ignore
-                            workbook_name=self. workbook_name,  # pyright: ignore
-                            sheet_name=self.sheet_name))  # pyright: ignore yapf: disable
-            except Exception as exc:
-                with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-                    logger.error(
-                        f'self.df \t= \n{df_validated}.\nException: {exc}')
-                # raise SheetError(
-                #     f"Failed to validate column"
-                #     f"Columns \t = \n{self.df.columns}",
-                #     workbook_name=self.workbook_name,
-                #     sheet_name=self.sheet_name)
-                raise TypeError(
-                    f"\n❌ Failed to validate data in column:\n"
-                    f"  Spec   \t= {spec}\n"
-                    f"  Note:\n"
-                    f"  Columns\t= {df_validated.columns!r}\n") from exc
-        # logger.debug('df_validated \t= \n%s', df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        return df_validated
+    #         try:
+    #             # logger.debug(f'spec.name  \t= \n{spec.name}') # yapf: disable
+    #             if spec.name in df_validated.columns:
+    #                 df_validated[spec.name] = df_validated[spec.name].map(
+    #                     partial(
+    #                         spec.validate_data_fn,
+    #                         column_name=spec.name,  # pyright: ignore
+    #                         workbook_name=self. workbook_name,  # pyright: ignore
+    #                         sheet_name=self.sheet_name))  # pyright: ignore yapf: disable
+    #         except Exception as exc:
+    #             with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+    #                 logger.error(
+    #                     f'self.df \t= \n{df_validated}.\nException: {exc}')
+    #             # raise SheetError(
+    #             #     f"Failed to validate column"
+    #             #     f"Columns \t = \n{self.df.columns}",
+    #             #     workbook_name=self.workbook_name,
+    #             #     sheet_name=self.sheet_name)
+    #             raise TypeError(
+    #                 f"\n❌ Failed to validate data in column:\n"
+    #                 f"  Spec   \t= {spec}\n"
+    #                 f"  Note:\n"
+    #                 f"  Columns\t= {df_validated.columns!r}\n") from exc
+    #     # logger.debug('df_validated \t= \n%s', df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+    #     return df_validated
 
 
     def to_canonical_column_names_OLD(self, df: pd.DataFrame) -> pd.DataFrame:
