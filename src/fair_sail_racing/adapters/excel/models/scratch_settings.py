@@ -27,13 +27,19 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 class ScratchSettingsSheet(Sheet):
 
     def __post_init__(self):
-        df_pre_normal = self.to_canonical_column_names(self.df_raw)
-        self.validate_data_pre_normalisation(df_pre_normal)
-        self.normalise_and_validate_data(df_pre_normal)
-        self.df_validated = self.validate_extra()
-        self.df_validated = self.process()
+        df = self.normalise_to_canonical_column_names(self.df_raw)
+        df = self.validate_column_schema(df)
+        df = self.run_validatation_fns(df)
+        df = self.run_data_normalisation_fns(df)
+        df = self.validate_normalised_column_data(df)
+
+        logger.warning('FIXME: Remove???')
+        self.df_normalised = df
+        df = self.validate_extra(df)
+        self.df_validated = df
         if logger.level == logging.DEBUG:
             self.print_discards()
+        return
 
     @classmethod
     def from_workbook(cls, wb: ExcelWorkbook) -> ScratchSettingsSheet:
@@ -45,7 +51,7 @@ class ScratchSettingsSheet(Sheet):
                    sheet_name=SCRATCH_SETTINGS.name,
                    sheet_spec=SCRATCH_SETTINGS)
 
-    def validate_data_pre_normalisation(self,
+    def validate_normalised_column_data(self,
                                         df: pd.DataFrame) -> pd.DataFrame:
         """Validate the sheet BEFORE normalisation.
         Check for missing or extra values.
@@ -53,8 +59,8 @@ class ScratchSettingsSheet(Sheet):
         logger.warning('FIXME: Work to do here? See handicap_settings.py!')
         return df
 
-    def validate_extra(self) -> pd.DataFrame:
-        df_validated = self.df_validated.copy()
+    def validate_extra(self, df: pd.DataFrame) -> pd.DataFrame:
+        df_validated = df.copy()
         required_numeric = [Col.UP_TO_INCLUDING_RACE, Col.DISCARDS]
         # Drop rows missing required numeric data
         df_validated = df_validated.dropna(subset=required_numeric)
@@ -62,41 +68,12 @@ class ScratchSettingsSheet(Sheet):
             df_validated[col] = pd.to_numeric(df_validated[col],
                                               errors="coerce")
 
-        # logger.debug(type(required_numeric))
-        # logger.debug(df_validated.columns.duplicated())
-
-        # logger.debug(f'required_numeric \t= \n{required_numeric}')
-        # logger.debug(f'df_validated.columns \t= \n{df_validated.columns}')
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_validated \t= \n{df_validated}')
-        #     logger.debug(f'df_validated.types \t= \n{df_validated.dtypes}')
-
-        # logger.debug(type(df_validated.columns))
-        # logger.debug(df_validated.columns.nlevels)
-        # logger.debug(
-        #     f'repr(df_validated.columns) \t= \n{repr(df_validated.columns)}')
-
-        # for c in df_validated.columns:
-        #     print(c, type(c))
-
-        # subset = df_validated[required_numeric]
-        # logger.debug(f'df_validated[required_numeric] \t= \n{subset}')
-
-        # logger.debug(
-        #     f'df_validated[required_numeric] \t= \n{df_validated[required_numeric]}'
-        # )
-
         # Convert only numeric columns
         df_validated[required_numeric] = df_validated[required_numeric].astype(
             int)
         # Sort by race number
         df_validated = df_validated.sort_values(Col.UP_TO_INCLUDING_RACE)
         return df_validated
-
-    def process(self) -> pd.DataFrame:
-        """After validation create extra data column.
-            """
-        return self.df_validated
 
     def get_discards_allowed(
         self,

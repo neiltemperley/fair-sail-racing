@@ -28,10 +28,21 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 class EventSheet(Sheet):
 
     def __post_init__(self):
-        df_pre_normal = self.to_canonical_column_names(self.df_raw)
-        self.validate_data_pre_normalisation(df_pre_normal)
-        self.normalise_and_validate_data(df_pre_normal)
-        self.df_validated = self.process()
+        """Steps:
+          Normalise column names.
+          Validate schema
+          Validate column contents
+          Convert to canonical/internal data
+        """
+        df = self.normalise_to_canonical_column_names(self.df_raw)
+        df = self.validate_column_schema(df)
+        df = self.run_validatation_fns(df)
+        df = self.run_data_normalisation_fns(df)
+        df = self.validate_normalised_column_data(df)
+        logger.warning('FIXME: Remove???')
+        self.df_normalised = df
+        self.df_validated = df
+        return
 
     @classmethod
     def from_workbook(cls, wb: ExcelWorkbook) -> EventSheet:
@@ -40,7 +51,8 @@ class EventSheet(Sheet):
             df = pd.DataFrame()
         return cls(df, wb.name, sheet_name=EVENT.name, sheet_spec=EVENT)
 
-    def validate_data_pre_normalisation(self, df: pd.DataFrame):
+    def validate_normalised_column_data(self,
+                                        df: pd.DataFrame) -> pd.DataFrame:
         """Validate the sheet BEFORE normalisation.
         Check for missing or extra values.
         """
@@ -139,11 +151,4 @@ class EventSheet(Sheet):
                 severity=Severity.WARNING,
             ),
         ]
-        run_validation(self, df, rules, strict=False)
-        return
-
-    def process(self) -> pd.DataFrame:
-        """Extra processing of sheet if required.
-            """
-        #logger.debug(f'self.df.types \t= \n{self.df.dtypes}')
-        return self.df_validated
+        return run_validation(self, df, rules, strict=False)

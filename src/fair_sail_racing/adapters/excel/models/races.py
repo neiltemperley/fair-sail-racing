@@ -34,7 +34,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -68,39 +68,26 @@ class RaceSheet(Sheet):
     competitors: CompetitorsSheet
 
     def __post_init__(self):
-        # df_pre_normal = self.to_canonical_column_names(self.df_raw)
-        df_pre_normal = Normalise.to_canonical_column_names(
-            self.df_raw,
-            specs=self.sheet_spec.columns,
-            workbook_name=self.workbook_name,
-            sheet_name=self.sheet_name)
-
+        df = self.normalise_to_canonical_column_names(self.df_raw)
+        df = self.validate_column_schema(df)
         # Ensure these columns exist for data tests:
         for col in [
                 Col.TIME_START_HMS, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS
         ]:
-            if col not in df_pre_normal.columns:
-                df_pre_normal[col] = pd.Series(
+            if col not in df.columns:
+                df[col] = pd.Series(
                     pd.NaT,
-                    index=df_pre_normal.index,
+                    index=df.index,
                     dtype="timedelta64[ns]",
                 )
+        df = self.run_validatation_fns(df)
+        df = self.run_data_normalisation_fns(df)
+        df = self.validate_normalised_column_data(df)
+        logger.warning('FIXME: Remove???')
+        self.df_normalised = df
+        df = self.validate_extra(df)
+        self.df_validated = self.process(df)
 
-        df_pre_normal = Validator.validate_column_names(
-            df_pre_normal,
-            col_specs=self.sheet_spec.columns,
-            group_col_specs=self.sheet_spec.group_columns,
-            workbook_name=self.workbook_name,
-            sheet_name=self.sheet_name)
-
-        self.validate_data_pre_normalisation(df_pre_normal)
-        self.normalise_and_validate_data(df_pre_normal)
-        self.df_validated = self.validate_extra()
-        self.df_validated = self.process()
-
-        # Note: Competitor list may be updated from race data!
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'self.competitors.df_validated \t= \n{self.competitors.df_validated}') # yapf: disable
         return
 
     @classmethod
@@ -114,8 +101,9 @@ class RaceSheet(Sheet):
                    race_no=race_no,
                    competitors=competitors)
 
-    def validate_data_pre_normalisation(self, df: pd.DataFrame) -> None:
-        """Validate the sheet BEFORE data normalisation.
+    def validate_normalised_column_data(self,
+                                        df: pd.DataFrame) -> pd.DataFrame:
+        """Validate the column data.
         e.g. check SAIL_NO data is correct for ID creation.
         For exmaple: Check for scoring_codes in wrong columns or weird strings.
         """
@@ -270,18 +258,16 @@ class RaceSheet(Sheet):
                 severity=Severity.WARNING,
             ),
         ]
-        run_validation(self, df, rules)
-        return None
 
-    def validate_extra(self) -> pd.DataFrame:
+        return run_validation(self, df, rules)
+
+    def validate_extra(self, df: pd.DataFrame) -> pd.DataFrame:
         """Extra validation specific to this Sheet
 
-        :returns: updated copy of df_validated
-
+        :returns: updated df
         """
-
         # --------------------------------------------------------------
-        df_validated = self.df_validated.copy()
+        df_validated = df.copy()
         df_validated = self.validate_scoring_codes_penalties_times(
             df_validated)
         df_validated = self.validate_race(df_validated)
@@ -414,7 +400,6 @@ class RaceSheet(Sheet):
             ),
         ]
 
-
         # ==============================================================
         # Check Col.SCORING_PENALTY_OR_REDRESS values make sense:
         rules.extend([
@@ -475,8 +460,8 @@ class RaceSheet(Sheet):
             ))
 
         # ==============================================================
-        run_validation(self, df_validated, rules)
-        return df_validated
+
+        return run_validation(self, df_validated, rules)
 
     def validate_race(self, df_validated: pd.DataFrame):
         """Try to do minimal validate and fast fail on error.
@@ -538,8 +523,8 @@ class RaceSheet(Sheet):
 
         # ==============================================================
         df_validated = create_unique_id(df_validated,
-                                              workbook_name=self.workbook_name,
-                                              sheet_name=self.sheet_name)
+                                        workbook_name=self.workbook_name,
+                                        sheet_name=self.sheet_name)
         # Add key cols:
         df_validated[Col.RACE_NO] = self.race_no
         df_validated[Col.SHEET] = self.sheet_name  # keep a record of this in the frame. yapf: disable
@@ -562,10 +547,8 @@ class RaceSheet(Sheet):
         :returns: races df_validated
 
         """
-        expected_ids = set(
-            self.competitors.df_validated.loc[
-                self.competitors.df_validated[Col.PARTICIPANT],
-                Col.ID])
+        expected_ids = set(self.competitors.df_validated.loc[
+            self.competitors.df_validated[Col.PARTICIPANT], Col.ID])
         all_known_ids = set(self.competitors.df_validated[Col.ID])
         present_ids = set(df_race_validated[Col.ID])
         missing_ids = expected_ids - present_ids  # should be counted but missing from race.
@@ -576,7 +559,8 @@ class RaceSheet(Sheet):
         if missing_ids:
             df_missing = (
                 self.competitors.df_validated.loc[
-                    self.competitors.df_validated[Col.ID].isin(missing_ids) # type: ignore 
+                    self.competitors.df_validated[Col.ID].isin(
+                        missing_ids)  # type: ignore 
                 ].assign(Issue="Missing from this race sheet!"))
             ERROR_COLS = [Col.SAIL_NO, Col.BOAT_NAME, Col.ISSUE]
             table_str, _ = issue_table(
@@ -597,9 +581,11 @@ class RaceSheet(Sheet):
             # ==============================================================
             # Create race entry from competitor data for registered competitors missing from this race!
 
-            mask_missing = self.competitors.df_validated[Col.ID].isin(missing_ids) # type: ignore
+            mask_missing = self.competitors.df_validated[Col.ID].isin(
+                missing_ids)  # type: ignore
             ids = self.competitors.df_validated.loc[
-                mask_missing, Col.SAIL_NO.value].apply(sail_no_to_ID).to_numpy()
+                mask_missing,
+                Col.SAIL_NO.value].apply(sail_no_to_ID).to_numpy()
             s_sail_nos = self.competitors.df_validated.loc[
                 mask_missing, Col.SAIL_NO.value].to_numpy()  # string list
 
@@ -622,20 +608,25 @@ class RaceSheet(Sheet):
                     Col.TIME_ELAPSED_RAW: np.nan,
                     Col.COMMENT: "Missing race entry for this competitor added!",
                 },
-                )# yapf: disable
+                ) # yapf: disable
 
             # Needs no index, just matching columns:
             df_race_validated = (pd.concat(
-                [df_race_validated, df_new_competitors_in_race], ignore_index=True,)
-                            .reset_index(drop=True)) # Tidy index.
+                [df_race_validated, df_new_competitors_in_race],
+                ignore_index=True,
+            ).reset_index(drop=True))  # Tidy index.
 
         # ==============================================================
         # Extra boats or not included boats are in this race.
         if new_unknown_ids:
-            mask_unknown_ids = df_race_validated[Col.ID].isin(new_unknown_ids) # type: ignore
-            df_extras = (df_race_validated.loc[mask_unknown_ids].assign(Issue="Unknown boat in this race sheet!"))
+            mask_unknown_ids = df_race_validated[Col.ID].isin(
+                new_unknown_ids)  # type: ignore
+            df_extras = (df_race_validated.loc[mask_unknown_ids].assign(
+                Issue="Unknown boat in this race sheet!"))
             ERROR_COLS = [Col.SAIL_NO, Col.ISSUE]
-            table_str, _ = issue_table(pd.DataFrame(df_extras[ERROR_COLS].sort_values(by=Col.SAIL_NO))) # pyright: ignore
+            table_str, _ = issue_table(
+                pd.DataFrame(df_extras[ERROR_COLS].sort_values(
+                    by=Col.SAIL_NO)))  # pyright: ignore
             # logger.warning(
             #     "Race %s: %d unrecognised competitors present", self.race_no, len(new_unknown_ids))
             warnings.warn(
@@ -643,14 +634,15 @@ class RaceSheet(Sheet):
                     f'Note: Extra unrecognised competitors participated in Race {self.race_no}.\n'
                     f'  The {len(new_unknown_ids)} extra competitor(s) are:\n{table_str}\n'
                     f'  Since they are unregistered for this series they will be ignored for this race!'
-                    f'  These boats need proper entries in the "Competitors" sheet!'
-                    ,
-                    workbook_name=self.workbook_name, sheet_name=self.sheet_name),
+                    f'  These boats need proper entries in the "Competitors" sheet!',
+                    workbook_name=self.workbook_name,
+                    sheet_name=self.sheet_name),
                 stacklevel=2,
             )
             # --------------------------------------------------------------
             # Create matching entry df_validated:
-            s_sail_nos = df_race_validated.loc[mask_unknown_ids, [Col.ID, Col.SAIL_NO]]
+            s_sail_nos = df_race_validated.loc[mask_unknown_ids,
+                                               [Col.ID, Col.SAIL_NO]]
             # Extract the IDs explicitly
             ids = s_sail_nos[Col.ID].to_numpy()
             df_new_competitors = pd.DataFrame(
@@ -663,13 +655,13 @@ class RaceSheet(Sheet):
                     Col.CREW: "[Unknown CHECK YOUR DATA!]",
                     Col.CLUB: "[Unknown CHECK YOUR DATA!]",
                     Col.YARDSTICK: np.nan,
-                    Col.HANDICAP_PRE_SERIES: pd.Series([np.nan]*len(ids), dtype=float),
+                    Col.HANDICAP_PRE_SERIES: pd.Series([np.nan] * len(ids), dtype=float),
                     Col.HANDICAP_CONFIDENCE_PRE_SERIES: "Zero",
                     Col.REGISTERED: False,
                     Col.PARTICIPANT: True,
-                    Col.COMMENT: f"Missing entry added from sheet {self.sheet_name}!",
-                },
-            )
+                    Col.COMMENT:
+                    f"Missing entry added from sheet {self.sheet_name}!",
+                }, ) # yapf: disable
             self.competitors.add_competitors(df_new_competitors)
 
         # ==============================================================
@@ -681,13 +673,13 @@ class RaceSheet(Sheet):
 
         return df_race_validated
 
-    def process(self) -> pd.DataFrame:
+    def process(self, df: pd.DataFrame) -> pd.DataFrame:
         """Calc Col.TIME_YARDSTICK
         If no yardsticks where provided all yardsticks = YARDSTICK_REFERENCE so
         Col.RACE_YARDSTICK_CORRECTED_ELAPSED = Col.TIME_ELAPSED
         Final processing specific to race sheet ready for calculating, placings and performance etc.
             """
-        df = self.df_validated.copy()
+        df = df.copy()
 
         # Copy across class and yardsticks:
         df = df.merge(

@@ -48,7 +48,7 @@ class Validator:
     """
 
     @staticmethod
-    def validate_column_names(
+    def validate_column_names_DEPRECATED(
         df: pd.DataFrame,
         col_specs: dict[Col, ColumnSpec],
         workbook_name: str,
@@ -184,6 +184,7 @@ class Validator:
         sheet_name: str = "<unknown sheet>",
     ):
         """
+        Check for some obvious bad data cases.
         :param value: raw value read by pandas from Excel sheet.
         :param workbook_name: source
         :param sheet_name: source

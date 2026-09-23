@@ -29,11 +29,16 @@ logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
 class HandicapSettingsSheet(Sheet):
 
     def __post_init__(self):
-        df_pre_normal = self.to_canonical_column_names(self.df_raw)
-        self.validate_data_pre_normalisation(df_pre_normal)
-        self.normalise_and_validate_data(df_pre_normal)
-        self.df_validated = self.validate_extra()
-        self.df_validated = self.process()
+        df = self.normalise_to_canonical_column_names(self.df_raw)
+        df = self.validate_column_schema(df)
+        df = self.run_validatation_fns(df)
+        df = self.run_data_normalisation_fns(df)
+        df = self.validate_normalised_column_data(df)
+
+        logger.warning('FIXME: Remove???')
+        self.df_normalised = df
+        df = self.validate_extra(df)
+        self.df_validated = self.process(df)
         if logger.level == logging.DEBUG:
             self.print_discards()
 
@@ -47,7 +52,7 @@ class HandicapSettingsSheet(Sheet):
                    sheet_name=HANDICAP_SETTINGS.name,
                    sheet_spec=HANDICAP_SETTINGS)
 
-    def validate_data_pre_normalisation(self, df: pd.DataFrame):
+    def validate_normalised_column_data(self, df: pd.DataFrame):
         """Validate the sheet BEFORE normalisation.
         Check for missing or extra values.
         """
@@ -89,12 +94,11 @@ class HandicapSettingsSheet(Sheet):
                 severity=Severity.WARNING,
             ),
         ]
-        run_validation(self, df, rules, strict=False)
-        return
+        return run_validation(self, df, rules, strict=False)
 
-    def validate_extra(self) -> pd.DataFrame:
+    def validate_extra(self, df: pd.DataFrame) -> pd.DataFrame:
 
-        df_validated = self.df_validated.copy()
+        df_validated = df.copy()
         # ==============================================================
         rules = [
             ValidationRule(
@@ -135,13 +139,13 @@ class HandicapSettingsSheet(Sheet):
         # Sort by race number
         df_validated = df_validated.sort_values(Col.UP_TO_INCLUDING_RACE)
         # --------------------------------------------------------------
-        run_validation(self, df_validated, rules, strict=False)
-        return df_validated
 
-    def process(self) -> pd.DataFrame:
+        return run_validation(self, df_validated, rules, strict=False)
+
+    def process(self, df: pd.DataFrame) -> pd.DataFrame:
         """After validation create extra data column.
             """
-        df_validated = self.df_validated.copy()
+        df_validated = df.copy()
         # New column:
         df_validated[Col.DISCARD_HANDICAP] = df_validated[
             Col.ADDITIONAL_DISCARDS] + df_validated[

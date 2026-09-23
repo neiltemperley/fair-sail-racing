@@ -116,8 +116,8 @@ RACE = SheetSpec(
         Col.TIME_FINISH_HMS: ColumnSpec(
         name=Col.TIME_FINISH_HMS, # "Finish Time",
             pattern=re.compile(r"^(Fin|Finish)\s*(T|Time).*", re.I),
-            normalise_data_fn=Normalise.finish_or_elapsed_time_value,
             validate_data_fn=Validator.finish_or_elapsed_time_value,
+            normalise_data_fn=Normalise.finish_or_elapsed_time_value,
             is_column_required=False,
             cell_number_format="hh:mm:ss",
             column_width=10,

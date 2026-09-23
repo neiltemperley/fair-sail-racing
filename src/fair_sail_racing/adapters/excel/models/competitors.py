@@ -43,19 +43,25 @@ class CompetitorsSheet(Sheet):
     to ``self.df_validated``."""
     yardsticks: YardsticksSheet | None
 
-    # group_tracker: GroupTracker = field(init=False)
-
     def __post_init__(self):
-        df_pre_normal = self.to_canonical_column_names(self.df_raw)
-        df_pre_normal = Normalise.to_canonical_group_names(
-            df_pre_normal,
+        df = self.normalise_to_canonical_column_names(self.df_raw)
+        df = Normalise.to_canonical_group_names(
+            df,
             group_col_specs=COMPETITORS.group_columns,
             workbook_name=self.workbook_name,
             sheet_name=self.sheet_name)
-        self.validate_data_pre_normalisation(df_pre_normal)
-        self.normalise_and_validate_data(df_pre_normal)
-        self.df_validated = self.validate_extra()
-        self.df_validated = self.process()
+
+        df = self.validate_column_schema(df)
+        df = self.run_validatation_fns(df)
+        df = self.run_data_normalisation_fns(df)
+        df = self.validate_normalised_column_data(df)
+        logger.warning('FIXME: Remove???')
+        self.df_normalised = df
+        df = self.validate_extra(df)
+        self.df_validated = self.process(df)
+
+
+        logger.debug('self.df_validated \t= \n%s', self.df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         return
 
     @classmethod
@@ -82,7 +88,8 @@ class CompetitorsSheet(Sheet):
             .reset_index(drop=True))  # tidy index.
         return
 
-    def validate_data_pre_normalisation(self, df: pd.DataFrame) -> None:
+    def validate_normalised_column_data(self,
+                                        df: pd.DataFrame) -> pd.DataFrame:
         """Basic validation of the sheet BEFORE normalisation.
         e.g. check SAIL_NO data is correct for ID creation.
         """
@@ -110,8 +117,7 @@ class CompetitorsSheet(Sheet):
                 severity=Severity.ERROR,
             ),
         ]
-        run_validation(self, df, rules)
-        return None
+        return run_validation(self, df, rules)
 
     @staticmethod
     def update_workbook(
@@ -197,12 +203,12 @@ class CompetitorsSheet(Sheet):
         print(f"Saved temporary workbook as {new_file}")
         return
 
-    def validate_extra(self) -> pd.DataFrame:
+    def validate_extra(self, df: pd.DataFrame) -> pd.DataFrame:
         """Use validation engine to report data problems to the user.
         :returns: 
 
         """
-        df_validated = self.df_validated.copy()
+        df_validated = df.copy()
         rules = []
 
         if self.yardsticks:
@@ -303,24 +309,23 @@ class CompetitorsSheet(Sheet):
         ]
 
         # self.validate_pre_series_handicap_confidences()
-        run_validation(self, df_validated, rules, fixes)
-        return df_validated
 
-    def validate_ID(self, df_validated: pd.DataFrame) -> None:
+        return run_validation(self, df_validated, rules, fixes)
+
+    def validate_ID(self, df_validated: pd.DataFrame) -> pd.DataFrame:
         """Must be done AFTER ID is created.
         This step should always succeed because Col.SAIL_NO is valid.
         :returns: N/A
         """
         rules = validate_ID_rules()
-        run_validation(self, df_validated, rules)
-        return
+        return run_validation(self, df_validated, rules)
 
-    def process(self) -> pd.DataFrame:
+    def process(self, df: pd.DataFrame) -> pd.DataFrame:
         """Create index ready for matching to Race Sheets
         This is called after complete normalisation and validation
         so we don't need to check the data.
             """
-        df_validated = self.df_validated.copy()
+        df_validated = df.copy()
         # We'll use this to write back Post-Series Handicap to each competitor:
         df_validated[Col.EXCEL_ROW] = range(2, 2 + len(df_validated))
         # Remove rows with missing Sail No

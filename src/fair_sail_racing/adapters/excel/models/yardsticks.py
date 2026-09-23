@@ -33,10 +33,16 @@ class YardsticksSheet(Sheet):
     def __post_init__(self):
         """Note: It won't be called if object is None.
         """
-        df_pre_normal = self.to_canonical_column_names(self.df_raw)
-        self.normalise_and_validate_data(df_pre_normal)
-        self.df_validated = self.validate_extra()
-        self.df_validated = self.process()
+        df = self.normalise_to_canonical_column_names(self.df_raw)
+        df = self.validate_column_schema(df)
+        df = self.run_validatation_fns(df)
+        df = self.run_data_normalisation_fns(df)
+        df = self.validate_normalised_column_data(df)
+
+        logger.warning('FIXME: Remove???')
+        self.df_normalised = df
+        df = self.validate_extra(df)
+        self.df_validated = self.process(df)
 
     @classmethod
     def from_workbook(cls, wb: ExcelWorkbook) -> YardsticksSheet | None:
@@ -48,12 +54,20 @@ class YardsticksSheet(Sheet):
                    sheet_name=YARDSTICKS.name,
                    sheet_spec=YARDSTICKS)
 
-    def validate_extra(self) -> pd.DataFrame:
+    def validate_normalised_column_data(self,
+                                        df: pd.DataFrame) -> pd.DataFrame:
+        """Validate the sheet BEFORE normalisation.
+        Check for missing or extra values.
+        """
+        logger.warning('FIXME: Work to do here? See handicap_settings.py!')
+        return df
+
+    def validate_extra(self, df: pd.DataFrame) -> pd.DataFrame:
         """Use validation engine to report data problems to the user.
         :returns: 
 
         """
-        df_validated = self.df_validated.copy()
+        df_validated = df.copy()
         rules = [
             ValidationRule(
                 id=Col.CLASS + " DUPLICATE",
@@ -78,8 +92,7 @@ class YardsticksSheet(Sheet):
                 severity=Severity.WARNING,
             ),
         ]
-        run_validation(self, df_validated, rules)
-        return df_validated
+        return run_validation(self, df_validated, rules)
 
     def normalise_yardstick(self, df: pd.DataFrame) -> pd.Series:
         """Yardsticks may be scaled relative to 100 or 1000.
@@ -90,11 +103,10 @@ class YardsticksSheet(Sheet):
         yardsticks = pd.to_numeric(df[Col.YARDSTICK], errors="coerce")
         return yardsticks.where(yardsticks > 200, yardsticks * 10) # type: ignore yapf: disable
 
-    def process(self) -> pd.DataFrame:
+    def process(self, df: pd.DataFrame) -> pd.DataFrame:
         """Extra processing of sheet if required.
             """
         # Ensure yardstick scaling is normalised to reference 1000:
-        self.df_validated[Col.YARDSTICK] = self.normalise_yardstick(
-            self.df_validated)
+        df[Col.YARDSTICK] = self.normalise_yardstick(df)
 
-        return self.df_validated
+        return df

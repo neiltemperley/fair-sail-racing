@@ -27,13 +27,19 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 class TeamSettingsSheet(Sheet):
 
     def __post_init__(self):
-        df_pre_normal = self.to_canonical_column_names(self.df_raw)
-        self.validate_data_pre_normalisation(df_pre_normal)
-        self.normalise_and_validate_data(df_pre_normal)
-        self.df_validated = self.validate_extra()
-        self.df_validated = self.process()
+        df = self.normalise_to_canonical_column_names(self.df_raw)
+        df = self.validate_column_schema(df)
+        df = self.run_validatation_fns(df)
+        df = self.run_data_normalisation_fns(df)
+        df = self.validate_normalised_column_data(df)
+
+        logger.warning('FIXME: Remove???')
+        self.df_normalised = df
+        df = self.validate_extra(df)
+        self.df_validated = df
         if logger.level == logging.DEBUG:
             self.print_discards()
+        return
 
     @classmethod
     def from_workbook(cls, wb: ExcelWorkbook) -> TeamSettingsSheet:
@@ -49,7 +55,7 @@ class TeamSettingsSheet(Sheet):
                    sheet_name=TEAM_SETTINGS.name,
                    sheet_spec=TEAM_SETTINGS)
 
-    def validate_data_pre_normalisation(self,
+    def validate_normalised_column_data(self,
                                         df: pd.DataFrame) -> pd.DataFrame:
         """Validate the sheet BEFORE normalisation.
         Check for missing or extra values.
@@ -58,8 +64,8 @@ class TeamSettingsSheet(Sheet):
             'FIXME: Work to do here? See handicap_settings.py event.py!')
         return df
 
-    def validate_extra(self) -> pd.DataFrame:
-        df_validated = self.df_validated.copy()
+    def validate_extra(self, df: pd.DataFrame) -> pd.DataFrame:
+        df_validated = df.copy()
         required_numeric = [Col.UP_TO_INCLUDING_RACE, Col.DISCARD_TEAM_SCRATCH]
         # Drop rows missing required numeric data
         df_validated = df_validated.dropna(subset=required_numeric)
@@ -77,11 +83,6 @@ class TeamSettingsSheet(Sheet):
         # Sort by race number
         df_validated = df_validated.sort_values(Col.UP_TO_INCLUDING_RACE)
         return df_validated
-
-    def process(self) -> pd.DataFrame:
-        """After validation create extra data column.
-            """
-        return self.df_validated
 
     def get_scratch_discards_allowed(
         self,

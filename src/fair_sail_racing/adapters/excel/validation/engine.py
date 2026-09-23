@@ -123,7 +123,7 @@ def run_validation(sheet: "Sheet",
                    rules: list[ValidationRule],
                    fixes: list[FixRule] | None = None,
                    strict: bool = False,
-                   classifier: dict | None = None) -> None:
+                   classifier: dict | None = None) -> pd.DataFrame:
     """Apply the rules and report to the user on
     data input problems for a worksheet.
 
@@ -132,12 +132,12 @@ def run_validation(sheet: "Sheet",
     :param rules: list of rules to apply
     :param fixes: list of data fixes to apply to df.
     :param strict: if True halt the program.
-    :returns: N/A
+    :returns: dataframe with any fixes applied.
 
     """
 
-    # df = sheet.df_normalised
-
+    df = df.copy()
+    # --------------------------------------------------------------
     # Apply fixes
     if fixes:
         for fix in fixes:
@@ -252,7 +252,7 @@ def run_validation(sheet: "Sheet",
             workbook_name=sheet.workbook_name,
             sheet_name=sheet.sheet_name,
         )
-    return
+    return df
 
 
 def run_cross_validation(
@@ -292,4 +292,5 @@ def run_cross_validation(
             # workbook_name=sheet.workbook_name,
             # sheet_name=sheet.sheet_name,
         )
-    return
+
+    return None
