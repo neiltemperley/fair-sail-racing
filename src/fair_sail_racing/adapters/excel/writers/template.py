@@ -11,7 +11,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 from openpyxl.worksheet.datavalidation import DataValidation
 
 from ..specs.base import SheetSpec
-from ..specs.settings import HANDICAP_SETTINGS, SCRATCH_SETTINGS, TEAM_SETTINGS
+from fair_sail_racing.adapters.excel import HANDICAP_SETTINGS, SCRATCH_SETTINGS, TEAM_SETTINGS
 
 # from pprint import pformat
 

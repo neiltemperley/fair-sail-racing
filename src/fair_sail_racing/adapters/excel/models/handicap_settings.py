@@ -8,7 +8,7 @@ import pandas as pd
 from fair_sail_racing.schema import Col, HandicapBlendingBalance, canonical
 from fair_sail_racing.utils import SheetError
 
-from ..specs.settings import HANDICAP_SETTINGS
+from ..specs.handicap_settings import HANDICAP_SETTINGS
 from ..validation.engine import run_validation
 from ..validation.rules import Severity, ValidationRule
 from ..workbook import ExcelWorkbook
@@ -29,12 +29,11 @@ logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
 class HandicapSettingsSheet(Sheet):
 
     def __post_init__(self):
-        df = self.normalise_to_canonical_column_names(self.df_raw)
-        df = self.validate_column_schema(df)
-        df = self.run_validatation_fns(df)
+        super().__post_init__()
+        df = self.validate_column_schema(self.df_validated)
+        df = self.run_data_validatation_fns(df)
         df = self.run_data_normalisation_fns(df)
         df = self.validate_normalised_column_data(df)
-        df = self.validate_extra(df)
         self.df_validated = self.process(df)
         if logger.level == logging.DEBUG:
             self.print_discards()
@@ -58,7 +57,7 @@ class HandicapSettingsSheet(Sheet):
             ValidationRule(
                 id=Col.HANDICAP_BLENDING_BALANCE + " MISSING",
                 # Test for one value in row 0.
-                mask=lambda df: (
+                error_mask=lambda df: (
                     ~df[Col.HANDICAP_BLENDING_BALANCE]  #
                     .astype("string")  #
                     .replace(r"^\s*$", pd.NA, regex=True)  #
@@ -74,7 +73,7 @@ class HandicapSettingsSheet(Sheet):
             ),
             ValidationRule(
                 id=Col.HANDICAP_BLENDING_BALANCE + " EXTRA VALUES",
-                mask=lambda df: (
+                error_mask=lambda df: (
                     # Test no values in row 1 onwards:
                     df[Col.HANDICAP_BLENDING_BALANCE].astype("string")  #
                     .replace(r"^\s*$", pd.NA, regex=True)  #
@@ -90,18 +89,10 @@ class HandicapSettingsSheet(Sheet):
                 ],
                 severity=Severity.WARNING,
             ),
-        ]
-        return run_validation(self, df, rules, strict=False)
-
-    def validate_extra(self, df: pd.DataFrame) -> pd.DataFrame:
-
-        df_validated = df.copy()
-        # ==============================================================
-        rules = [
             ValidationRule(
                 id=Col.HANDICAP_BLENDING_BALANCE + " UNRECOGNISED",
                 # Test for one value in row 0.
-                mask=lambda df: (  #
+                error_mask=lambda df: (  #
                     (df.index == df.index[0])
                     & ~df[Col.HANDICAP_BLENDING_BALANCE]  #
                     .astype("string")  #
@@ -117,27 +108,59 @@ class HandicapSettingsSheet(Sheet):
                 ],
                 severity=Severity.ERROR,
             ),
-        ]
-        # ==============================================================
-        # Drop rows missing required numeric data
-        required_numeric = [
-            Col.UP_TO_INCLUDING_RACE,
-            Col.ADDITIONAL_DISCARDS,
-            Col.HANDICAP_ESTABLISHMENT_RACES,
-        ]
+            # --------------------------------------------------------------
+            # Identify strings:
+            # error_mask=lambda df: df[Col.SOME_COLUMN].map(lambda value: isinstance(value, str))
 
-        df_validated = df_validated.dropna(subset=required_numeric)
-        for col in required_numeric:
-            df_validated[col] = pd.to_numeric(df_validated[col],
-                                              errors="coerce")
-        # Convert only numeric columns
-        df_validated[required_numeric] = df_validated[required_numeric].astype(
-            int)
-        # Sort by race number
-        df_validated = df_validated.sort_values(Col.UP_TO_INCLUDING_RACE)
-        # --------------------------------------------------------------
+            # Must have matching entries for these columns.
 
-        return run_validation(self, df_validated, rules, strict=False)
+            ValidationRule(
+                id=Col.UP_TO_INCLUDING_RACE + " MISSING",
+                error_mask=lambda df: (
+                    df[Col.UP_TO_INCLUDING_RACE].isna() &
+                    (df[Col.HANDICAP_ESTABLISHMENT_RACES].notna() |
+                     df[Col.ADDITIONAL_DISCARDS].notna())
+                ),
+                issue=f'"{Col.UP_TO_INCLUDING_RACE}" value missing.',
+                report_cols=[
+                    Col.UP_TO_INCLUDING_RACE,
+                    Col.HANDICAP_ESTABLISHMENT_RACES,
+                    Col.ADDITIONAL_DISCARDS,
+                ],
+                severity=Severity.ERROR,
+            ),
+            ValidationRule(
+                id=Col.HANDICAP_ESTABLISHMENT_RACES + " MISSING",
+                error_mask=lambda df: (
+                    df[Col.HANDICAP_ESTABLISHMENT_RACES].isna() &
+                    (df[Col.UP_TO_INCLUDING_RACE].notna() |
+                     df[Col.ADDITIONAL_DISCARDS].notna())
+                ),
+                issue=f'"{Col.HANDICAP_ESTABLISHMENT_RACES}" value missing.',
+                report_cols=[
+                    Col.UP_TO_INCLUDING_RACE,
+                    Col.HANDICAP_ESTABLISHMENT_RACES,
+                    Col.ADDITIONAL_DISCARDS,
+                ],
+                severity=Severity.ERROR,
+            ),
+            ValidationRule(
+                id=Col.ADDITIONAL_DISCARDS + " MISSING",
+                error_mask=lambda df: (
+                    df[Col.ADDITIONAL_DISCARDS].isna() &
+                    (df[Col.UP_TO_INCLUDING_RACE].notna() |
+                     df[Col.HANDICAP_ESTABLISHMENT_RACES].notna())
+                ),
+                issue=f'"{Col.ADDITIONAL_DISCARDS}" value missing.',
+                report_cols=[
+                    Col.UP_TO_INCLUDING_RACE,
+                    Col.HANDICAP_ESTABLISHMENT_RACES,
+                    Col.ADDITIONAL_DISCARDS,
+                ],
+                severity=Severity.ERROR,
+            ),
+        ] # yapf: disable
+        return run_validation(self, df, rules, strict=False)
 
     def process(self, df: pd.DataFrame) -> pd.DataFrame:
         """After validation create extra data column.

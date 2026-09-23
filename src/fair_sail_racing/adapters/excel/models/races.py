@@ -15,7 +15,7 @@ from fair_sail_racing.utils import (SheetWarning, create_unique_id,
                                     issue_table, order_columns,
                                     race_cols_order, sail_no_to_ID)
 
-from ..normalise import Normalise
+from ..normalisation import Normalisation
 from ..specs.base import ScoringPenaltyRequirement, ValidTimeRequirement
 from ..specs.race import RACE
 from ..validation.engine import (mask_numeric_pre_normalisation,
@@ -80,7 +80,7 @@ class RaceSheet(Sheet):
                     index=df.index,
                     dtype="timedelta64[ns]",
                 )
-        df = self.run_validatation_fns(df)
+        df = self.run_data_validatation_fns(df)
         df = self.run_data_normalisation_fns(df)
         df = self.validate_normalised_column_data(df)
         df = self.validate_extra(df)
@@ -138,8 +138,8 @@ class RaceSheet(Sheet):
             # Basic check because unique ID is built on SAIL_NO:
             ValidationRule(
                 id=Col.SAIL_NO + " DUPLICATE",
-                mask=lambda df: (df[Col.SAIL_NO].astype(str).str.strip().
-                                 duplicated(keep=False)),
+                error_mask=lambda df: (df[Col.SAIL_NO].astype(str).str.strip().
+                                       duplicated(keep=False)),
                 issue=f'Duplicate "{Col.SAIL_NO}".',
                 report_cols=[
                     Col.SAIL_NO, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS,
@@ -149,7 +149,7 @@ class RaceSheet(Sheet):
             ),
             ValidationRule(
                 id=Col.SAIL_NO + " MISSING",
-                mask=lambda df: (pd.Series(df[Col.SAIL_NO].isna())),
+                error_mask=lambda df: (pd.Series(df[Col.SAIL_NO].isna())),
                 issue=f'Missing "{Col.SAIL_NO}".',
                 report_cols=[
                     Col.SAIL_NO, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS,
@@ -160,7 +160,7 @@ class RaceSheet(Sheet):
             # Scoring code found in wrong column:
             ValidationRule(
                 id=f"{Col.SCORING_CODE}_WRONG_COLUMN",
-                mask=lambda df:
+                error_mask=lambda df:
                 (has_scoring_code(df_masks_timedelta, Col.TIME_START_HMS)
                  | has_scoring_code(df_masks_timedelta, Col.TIME_FINISH_HMS)
                  | has_scoring_code(df_masks_timedelta, Col.TIME_ELAPSED_HMS)
@@ -179,7 +179,7 @@ class RaceSheet(Sheet):
             # Invalid value/string found:
             ValidationRule(
                 id="INVALID_STRING",
-                mask=lambda df: (
+                error_mask=lambda df: (
                     has_match(df_masks_timedelta, Col.TIME_START_HMS,
                               "INVALID_STRING") |  #
                     has_match(df_masks_timedelta, Col.TIME_FINISH_HMS,
@@ -203,7 +203,7 @@ class RaceSheet(Sheet):
             ValidationRule(
                 id=Col.START_DATE + " MISSING",
                 # Test for one value in row 0.
-                mask=lambda df: (
+                error_mask=lambda df: (
                     ~df[Col.START_DATE].astype("string")  #
                     .replace(r"^\s*$", pd.NA, regex=True)  #
                     .notna()
@@ -220,7 +220,7 @@ class RaceSheet(Sheet):
             ),
             ValidationRule(
                 id=Col.START_DATE + " EXTRA VALUES",
-                mask=lambda df: (
+                error_mask=lambda df: (
                     # Test no values in row 1 onwards:
                     df[Col.START_DATE]  #
                     .astype("string")  #
@@ -239,7 +239,7 @@ class RaceSheet(Sheet):
             ),
             ValidationRule(
                 id=Col.RACE_NAME + " EXTRA VALUES",
-                mask=lambda df: (
+                error_mask=lambda df: (
                     # Test no values in row 1 onwards:
                     df[Col.RACE_NAME].astype("string")  #
                     .replace(r"^\s*$", pd.NA, regex=True)  #
@@ -324,7 +324,7 @@ class RaceSheet(Sheet):
         return ValidationRule(
             id=f"{scoring_code}_{req.name}",
             # Ensure we pass on each value from call:
-            mask=lambda df, scoring_code=scoring_code, req=req: self.
+            error_mask=lambda df, scoring_code=scoring_code, req=req: self.
             _invalid_penalty_mask(df, scoring_code, req),
             issue=self._penalty_issue(scoring_code, req),
             report_cols=[
@@ -377,17 +377,18 @@ class RaceSheet(Sheet):
         rules = [
             ValidationRule(
                 id="UNRECOGNISED",
-                mask=lambda df: (df[Col.SCORING_CODE].notna()
-                                 & ~df[Col.SCORING_CODE].isin(
-                                     scoring_codes(is_RRS_only=False))),
+                error_mask=lambda df: (df[Col.SCORING_CODE].notna()
+                                       & ~df[Col.SCORING_CODE].isin(
+                                           scoring_codes(is_RRS_only=False))),
                 issue=f'Unrecoginsed "{Col.SCORING_CODE}"!',
                 report_cols=[Col.SAIL_NO, Col.SCORING_CODE],
                 severity=Severity.ERROR,
             ),
             ValidationRule(
                 id="BLANK_EXPECTED",
-                mask=lambda df: (df[Col.SCORING_CODE].isna()
-                                 & df[Col.SCORING_PENALTY_OR_REDRESS].notna()),
+                error_mask=lambda df:
+                (df[Col.SCORING_CODE].isna()
+                 & df[Col.SCORING_PENALTY_OR_REDRESS].notna()),
                 issue=
                 f'If "{Col.SCORING_CODE}" is blank, "{Col.SCORING_PENALTY_OR_REDRESS}" should be blank too!',
                 report_cols=[
@@ -411,7 +412,7 @@ class RaceSheet(Sheet):
                 rules.append(
                     ValidationRule(
                         id=f"{code}_FORBIDDEN_TIME",
-                        mask=lambda df, code=code: (
+                        error_mask=lambda df, code=code: (
                             (df[Col.SCORING_CODE] == code)
                             & (df[Col.TIME_FINISH_HMS].notna()
                                | df[Col.TIME_ELAPSED_HMS].notna())),
@@ -427,7 +428,7 @@ class RaceSheet(Sheet):
                 rules.append(
                     ValidationRule(
                         id=f"{code}_REQUIRED_TIME",
-                        mask=lambda df, code=code: (
+                        error_mask=lambda df, code=code: (
                             (df[Col.SCORING_CODE] == code)
                             & ~self.valid_time(df)),
                         issue=
@@ -445,8 +446,8 @@ class RaceSheet(Sheet):
         rules.append(
             ValidationRule(
                 id="NA",
-                mask=lambda df: (df[Col.SCORING_CODE].isna()
-                                 & ~self.valid_time(df)),
+                error_mask=lambda df: (df[Col.SCORING_CODE].isna()
+                                       & ~self.valid_time(df)),
                 issue=f'This entry requires a proper:\n'
                 f'"{Col.TIME_START_HMS}" and "{Col.TIME_FINISH_HMS}"; OR "{Col.TIME_ELAPSED_HMS}";\nOR a "{Code.DID_NOT_COMPETE}", "{Code.DID_NOT_FINISH}" or similar "{Col.SCORING_CODE}"!',
                 report_cols=[

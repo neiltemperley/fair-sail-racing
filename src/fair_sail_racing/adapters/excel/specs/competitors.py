@@ -4,7 +4,7 @@ import re
 import pandas as pd
 from fair_sail_racing.schema import Col, GroupType, Confidence
 
-from ..normalise import Normalise
+from ..normalisation import Normalisation
 from .base import ColumnSpec, EXAMPLE_COLUMN_PREFIX, BULLET  # , sample_sheet_one_value_help
 from .base import GroupColumnSpec, SheetSpec
 
@@ -41,7 +41,7 @@ COMPETITORS = SheetSpec(
             f'If two boats shave the same "{Col.SAIL_NO}" add an "a" (for example) to one.\n'
             ,
             examples=["2872", "AUS 1885", "1234", "5678", "AUS 98765", "IRL 1982"],
-            normalise_data_fn=Normalise.sail_no,
+            normalise_data_fn=Normalisation.sail_no,
         ),
         Col.BOAT_NAME: ColumnSpec(
             name=Col.BOAT_NAME,
@@ -176,7 +176,7 @@ COMPETITORS = SheetSpec(
                 confidence_values.index(Confidence.ZERO.value),
                 confidence_values.index(Confidence.LOW.value),
             ],
-            normalise_data_fn=Normalise.handicap_confidence,
+            normalise_data_fn=Normalisation.handicap_confidence,
         ),
         Col.REGISTERED: ColumnSpec(
             name=Col.REGISTERED,
@@ -188,7 +188,7 @@ COMPETITORS = SheetSpec(
             "Unregistered competitor's results are ignored when scoring.\n\n"
             "Permitted Values:\nYes OR No.",
             examples=["Yes", "No", "Yes", "Yes", "Yes", "Yes"],
-            normalise_data_fn=Normalise.yes_no_value,
+            normalise_data_fn=Normalisation.yes_no_value,
         ),
         Col.COMMENT: ColumnSpec(
             name=Col.COMMENT,

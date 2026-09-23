@@ -22,7 +22,7 @@ class ValidationRule:
     """Rule to validate a worksheet."""
     id: str
     # Series indicates row level issue. A single bool indicates a Sheet-level issue:
-    mask: Mask
+    error_mask: Mask  # masks (identifies) rows with errors
     issue: str
     report_cols: list[str]
     severity: Severity = Severity.ERROR

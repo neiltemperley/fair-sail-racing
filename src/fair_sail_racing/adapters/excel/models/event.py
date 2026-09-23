@@ -36,7 +36,7 @@ class EventSheet(Sheet):
         """
         df = self.normalise_to_canonical_column_names(self.df_raw)
         df = self.validate_column_schema(df)
-        df = self.run_validatation_fns(df)
+        df = self.run_data_validatation_fns(df)
         df = self.run_data_normalisation_fns(df)
         df = self.validate_normalised_column_data(df)
         self.df_validated = df
@@ -59,7 +59,7 @@ class EventSheet(Sheet):
             ValidationRule(
                 id=Col.EVENT_TITLE + " MISSING",
                 # Test for one value in row 0.
-                mask=lambda df: (
+                error_mask=lambda df: (
                     ~df[Col.EVENT_TITLE]  #
                     .astype("string")  #
                     .replace(r"^\s*$", pd.NA, regex=True)  #
@@ -77,7 +77,7 @@ class EventSheet(Sheet):
             ),
             ValidationRule(
                 id=Col.EVENT_TITLE + " EXTRA VALUES",
-                mask=lambda df: (
+                error_mask=lambda df: (
                     # Test no values in row 1 onwards:
                     df[Col.EVENT_TITLE].astype("string")  #
                     .replace(r"^\s*$", pd.NA, regex=True)  #
@@ -95,7 +95,7 @@ class EventSheet(Sheet):
             # --------------------------------------------------------------
             ValidationRule(
                 id=Col.EVENT_SUBTITLE + " EXTRA VALUES",
-                mask=lambda df: (
+                error_mask=lambda df: (
                     # Test no values in row 1 onwards:
                     df[Col.EVENT_SUBTITLE].astype("string")  #
                     .replace(r"^\s*$", pd.NA, regex=True)  #
@@ -114,7 +114,7 @@ class EventSheet(Sheet):
             ValidationRule(
                 id=Col.EVENT_VENUE + " MISSING",
                 # Test for one value in row 0.
-                mask=lambda df: (
+                error_mask=lambda df: (
                     ~df[Col.EVENT_VENUE]  #
                     .astype("string")  #
                     .replace(r"^\s*$", pd.NA, regex=True)  #
@@ -133,7 +133,7 @@ class EventSheet(Sheet):
             ),
             ValidationRule(
                 id=Col.EVENT_VENUE + " EXTRA VALUES",
-                mask=lambda df: (
+                error_mask=lambda df: (
                     # Test no values in row 1 onwards:
                     df[Col.EVENT_VENUE].astype("string")  #
                     .replace(r"^\s*$", pd.NA, regex=True)  #

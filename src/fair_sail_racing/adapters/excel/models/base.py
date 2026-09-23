@@ -7,7 +7,7 @@ from pprint import pformat
 import pandas as pd
 from fair_sail_racing.utils import SheetError, SheetWarning
 
-from ..normalise import Normalise
+from ..normalisation import Normalisation
 from ..specs.base import SheetSpec
 from ..validation.validation import Validator
 
@@ -27,18 +27,18 @@ help_str: str = "Note: Running the program with the option --help will show how 
 @dataclass
 class Sheet:
     df_raw: pd.DataFrame  # raw user input
-    # After pre_normalisation and normalisation:
-    # df_normalised: pd.DataFrame = field(init=False)
-    # normalised and validated:
+    # Normalised and validated:
     df_validated: pd.DataFrame = field(init=False)
     workbook_name: str
     sheet_name: str
     sheet_spec: SheetSpec
 
     def __post_init__(self):
-        logger.error('FIXME: THIS SHOULD NOT BE CALLED')
-        logger.warning('FIXME: Remove breakpoint()!')
-        breakpoint()  #### FIXME BREAKPOINT #### yapf: disable
+        df = self.normalise_to_canonical_column_names(self.df_raw)
+        # Empty excels cells are pd.NA; we convert any "empty" strings cells
+        # to pd.NA too for consistent processing:
+        df = df.replace(r"^\s*$", pd.NA, regex=True)
+        self.df_validated = df
         return
 
     # def normalise_and_validate_data_DEPRECATED(
@@ -58,8 +58,8 @@ class Sheet:
     ) -> pd.DataFrame:
         """
         Rename recognised columns of a DataFrame to canonical Col names based on regex matches.
-        This does not apply to Division columns because Division column names
-        are not unique.
+        This safely ignores Division columns.
+        Note: Division column names are not unique.
         Do this as the first step after reading a sheet.
         :param workbook_name: source
         :param sheet_name: source
@@ -259,7 +259,7 @@ class Sheet:
         # logger.debug('AFTER: df_normalised \t= \n%s', df_normalised.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         return df_normalised
 
-    def run_validatation_fns(self, df: pd.DataFrame) -> pd.DataFrame:
+    def run_data_validatation_fns(self, df: pd.DataFrame) -> pd.DataFrame:
         """Run validation function on column data if provided.
         FIXME: 2026-09-23 11:19 This may be redundant!
         """
@@ -352,7 +352,7 @@ class Sheet:
         :returns: dataframe with canonical column labels.
         """
         df_normalised_names = df.copy()
-        df_normalised_names = Normalise.to_canonical_column_names(
+        df_normalised_names = Normalisation.to_canonical_column_names(
             df_normalised_names,
             specs=self.sheet_spec.columns,
             workbook_name=self.workbook_name,

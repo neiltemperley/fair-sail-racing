@@ -86,9 +86,7 @@ class ColumnSpec:
     pattern: Pattern  # regexp matches
     # Set this to EXAMPLE_COLUMN_PREFIX to have column ignored in template:
     template_col_prefix: str = ""
-    validate_data_fn: Callable[
-        [object], object
-        | None] | None = None  # check missing or bad data
+    validate_data_fn: Callable[[object], object | None] | None = None  # check missing or bad data # yapf: disable
     # Do this after validate_data_fn:
     normalise_data_fn: Callable[
         [object], object | None] | None = None  # convert to correct form.

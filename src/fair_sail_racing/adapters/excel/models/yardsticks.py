@@ -35,7 +35,7 @@ class YardsticksSheet(Sheet):
         """
         df = self.normalise_to_canonical_column_names(self.df_raw)
         df = self.validate_column_schema(df)
-        df = self.run_validatation_fns(df)
+        df = self.run_data_validatation_fns(df)
         df = self.run_data_normalisation_fns(df)
         df = self.validate_normalised_column_data(df)
         self.df_validated = self.process(df)
@@ -59,21 +59,21 @@ class YardsticksSheet(Sheet):
         rules = [
             ValidationRule(
                 id=Col.CLASS + " DUPLICATE",
-                mask=lambda df: (df[Col.CLASS].duplicated(keep=False)),
+                error_mask=lambda df: (df[Col.CLASS].duplicated(keep=False)),
                 issue="Duplicate Class entry.",
                 report_cols=[Col.CLASS, Col.YARDSTICK],
                 severity=Severity.ERROR,
             ),
             ValidationRule(
                 id="MISSING",
-                mask=lambda df: (pd.Series(df[Col.YARDSTICK].isna())),
+                error_mask=lambda df: (pd.Series(df[Col.YARDSTICK].isna())),
                 issue="Missing yardstick value for this Class.",
                 report_cols=[Col.CLASS, Col.YARDSTICK],
                 severity=Severity.ERROR,
             ),
             ValidationRule(
                 id=Col.YARDSTICK + " OUT OF RANGE",
-                mask=lambda df: ~df[Col.YARDSTICK].between(700, 1400),
+                error_mask=lambda df: ~df[Col.YARDSTICK].between(700, 1400),
                 issue=f'"{Col.YARDSTICK}" out of normal range.\n'
                 'Expecting values between 700 and 1400.',
                 report_cols=[Col.CLASS, Col.YARDSTICK],

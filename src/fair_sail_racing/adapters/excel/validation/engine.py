@@ -156,7 +156,7 @@ def run_validation(sheet: "Sheet",
     row_issue_rules = []
     sheet_issue_rules = []
     for rule in rules:
-        mask = rule.mask(df)
+        mask = rule.error_mask(df)
         # For a sheet mask is a single bool:
         if isinstance(mask, bool):
             if mask:
@@ -203,7 +203,7 @@ def run_validation(sheet: "Sheet",
     warning_dfs = []
     for rule in row_issue_rules:
         # Sheet-level mask?
-        mask = rule.mask(df)
+        mask = rule.error_mask(df)
         if isinstance(mask, bool):
             continue
         # mask = rule_mask(rule, df, classifier)  #rule.mask(df)
@@ -235,7 +235,10 @@ def run_validation(sheet: "Sheet",
             ordered_cols.append(Col.ISSUE)
         df_warn = df_warn[ordered_cols]
         table_str, _ = issue_table(df_warn)  # type: ignore
-        logger.warning("Warnings found:\n" + table_str)
+        logger.warning(
+            "Warnings found:\n" + table_str +
+            f'\n  See sheet \'{sheet.sheet_name}\' in workbook \'{sheet.workbook_name}\'.'
+        )
 
     # ==============================================================
     # Handle row errors
@@ -286,7 +289,7 @@ def run_cross_validation(
         table_str, _ = issue_table(df_errors)  # type: ignore
         logger.error("Cross-sheet validation failed:\n" + table_str)
         logger.warning('FIXME: Call missing parameters?')
-        raise SheetError(
+        raise SheetError(  # pyright: ignore 
             "Probable incorrect or conflicting competitor entry data:\n"
             "  Please fix and try again.\n" + table_str,
             # workbook_name=sheet.workbook_name,

@@ -7,12 +7,12 @@ from fair_sail_racing.pipeline.race.code_specs import (
     scoring_codes_short_help)
 from fair_sail_racing.schema import Code, Col
 
-from ..normalise import Normalise
+from ..normalisation import Normalisation
 from ..validation.validation import Validator
 from .base import ColumnSpec, SheetSpec, sample_sheet_one_value_help
 
-td = Normalise.excel_time_to_timedelta  # method alias
-edv = Normalise.excel_date_value  # method alias
+td = Normalisation.excel_time_to_timedelta  # method alias
+edv = Normalisation.excel_date_value  # method alias
 # ##############################################################
 
 nfc = "\n".join(scoring_codes(is_RRS_only=False))
@@ -63,7 +63,7 @@ RACE = SheetSpec(
         Col.START_DATE: ColumnSpec(
             name=Col.START_DATE, # "Start Date",
             pattern=re.compile(r"^(Start\s+Date).*", re.I),
-            normalise_data_fn=Normalise.excel_date_value,
+            normalise_data_fn=Normalisation.excel_date_value,
             cell_number_format="YYYY-MM-DD",
             column_width=11,
             help_text=f"{sample_sheet_one_value_help}"
@@ -82,7 +82,7 @@ RACE = SheetSpec(
         Col.TIME_START_HMS: ColumnSpec(
             name=Col.TIME_START_HMS, # "Start Time",
             pattern=re.compile(r"^(Start\s+Time).*", re.I),
-            normalise_data_fn=Normalise.excel_time_value,
+            normalise_data_fn=Normalisation.excel_time_value,
             cell_number_format="hh:mm:ss",
             column_width=10,
             help_text=f"{sample_sheet_one_value_help}"
@@ -100,7 +100,7 @@ RACE = SheetSpec(
         Col.SAIL_NO: ColumnSpec(
             name=Col.SAIL_NO,
             pattern=re.compile(r"^(Sail\s*No|Sail\s*Number|Number).*", re.I),
-            normalise_data_fn=Normalise.sail_no,
+            normalise_data_fn=Normalisation.sail_no,
             help_text=
             "Sail Numbers. Can be anything BUT...\nMust match Sail Number in Competitors sheet!",
             examples=[
@@ -117,7 +117,7 @@ RACE = SheetSpec(
         name=Col.TIME_FINISH_HMS, # "Finish Time",
             pattern=re.compile(r"^(Fin|Finish)\s*(T|Time).*", re.I),
             validate_data_fn=Validator.finish_or_elapsed_time_value,
-            normalise_data_fn=Normalise.finish_or_elapsed_time_value,
+            normalise_data_fn=Normalisation.finish_or_elapsed_time_value,
             is_column_required=False,
             cell_number_format="hh:mm:ss",
             column_width=10,
@@ -138,7 +138,7 @@ RACE = SheetSpec(
         Col.TIME_ELAPSED_HMS: ColumnSpec(
             name=Col.TIME_ELAPSED_HMS, # "Elapsed Time",
             pattern=re.compile(r"^(Elapsed).*", re.I),
-            normalise_data_fn=Normalise.finish_or_elapsed_time_value,
+            normalise_data_fn=Normalisation.finish_or_elapsed_time_value,
             validate_data_fn=Validator.finish_or_elapsed_time_value,
             is_column_required=False,
             cell_number_format="hh:mm:ss",
@@ -160,7 +160,7 @@ RACE = SheetSpec(
         Col.SCORING_CODE: ColumnSpec(
             name=Col.SCORING_CODE,
             pattern=re.compile(r"^(Scoring|Fin|Finish)\s*(C).*", re.I),
-            normalise_data_fn=Normalise.scoring_code,
+            normalise_data_fn=Normalisation.scoring_code,
             #validate_data_fn=Validator.scoring_code, # Validate done elsewhere!
             is_column_required=True,
             column_width=10,
