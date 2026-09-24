@@ -1,18 +1,17 @@
 """Rules to validate and fix worksheet data."""
 from dataclasses import dataclass
-from enum import Enum, auto
 from typing import Callable
 
 import pandas as pd
 
+from .validation_issues import Severity
+
 # ##############################################################
 
-
-class Severity(Enum):
-    """Failed validation severity."""
-    ERROR = auto()  # report and stop
-    WARNING = auto()  # continue with warning.
-
+# class Severity(Enum):
+#     """Failed validation severity."""
+#     ERROR = auto()  # report and stop
+#     WARNING = auto()  # continue with warning.
 
 Mask = Callable[[pd.DataFrame], pd.Series | bool]  # pyright: ignore
 

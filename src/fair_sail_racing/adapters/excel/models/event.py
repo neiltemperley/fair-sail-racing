@@ -34,12 +34,8 @@ class EventSheet(Sheet):
           Validate column contents
           Convert to canonical/internal data
         """
-        df = self.normalise_to_canonical_column_names(self.df_raw)
-        df = self.validate_column_schema(df)
-        df = self.run_data_validatation_fns(df)
-        df = self.run_data_normalisation_fns(df)
-        df = self.validate_normalised_column_data(df)
-        self.df_validated = df
+        super().__post_init__()
+        self.issues.report()
         return
 
     @classmethod

@@ -30,11 +30,8 @@ class HandicapSettingsSheet(Sheet):
 
     def __post_init__(self):
         super().__post_init__()
-        df = self.validate_column_schema(self.df_validated)
-        df = self.run_data_validatation_fns(df)
-        df = self.run_data_normalisation_fns(df)
-        df = self.validate_normalised_column_data(df)
-        self.df_validated = self.process(df)
+        self.issues.report()
+        self.df_validated = self.process(self.df_validated)
         if logger.level == logging.DEBUG:
             self.print_discards()
 

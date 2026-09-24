@@ -33,12 +33,10 @@ class YardsticksSheet(Sheet):
     def __post_init__(self):
         """Note: It won't be called if object is None.
         """
-        df = self.normalise_to_canonical_column_names(self.df_raw)
-        df = self.validate_column_schema(df)
-        df = self.run_data_validatation_fns(df)
-        df = self.run_data_normalisation_fns(df)
-        df = self.validate_normalised_column_data(df)
-        self.df_validated = self.process(df)
+        super().__post_init__()
+        self.issues.report()
+        self.df_validated = self.process(self.df_validated)
+        return
 
     @classmethod
     def from_workbook(cls, wb: ExcelWorkbook) -> YardsticksSheet | None:

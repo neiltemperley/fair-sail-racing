@@ -16,12 +16,13 @@ from openpyxl.utils import get_column_letter
 
 from ..specs.competitors import COMPETITORS
 from ..validation.engine import run_validation
-from ..validation.rules import FixRule, Severity, ValidationRule
+from ..validation.rules import FixRule, ValidationRule
 from ..validation.validation import validate_ID_rules
 from ..workbook import ExcelWorkbook
 from .base import Sheet
 from .yardsticks import YardsticksSheet
 from ..normalisation import Normalisation
+from ..validation.validation_issues import Severity, ValidationIssues
 
 if TYPE_CHECKING:  # prevent circular reference
     from fair_sail_racing.series import Series
@@ -44,20 +45,27 @@ class CompetitorsSheet(Sheet):
     yardsticks: YardsticksSheet | None
 
     def __post_init__(self):
+        # NOTE: Can't simply call super().__post_init__() because
+        # of extra group related validations...
+        self.issues = ValidationIssues(self.workbook_name, self.sheet_name,
+                                       self.df_raw)
         df = self.normalise_to_canonical_column_names(self.df_raw)
         df = Normalisation.to_canonical_group_names(
             df,
             group_col_specs=COMPETITORS.group_columns,
             workbook_name=self.workbook_name,
             sheet_name=self.sheet_name)
-
+        #
         df = self.validate_column_schema(df)
         df = self.run_data_validatation_fns(df)
         df = self.run_data_normalisation_fns(df)
         df = self.validate_normalised_column_data(df)
+        #
         df = self.validate_extra(df)
+        self.issues.report()
+        #
         self.df_validated = self.process(df)
-
+        return
 
         logger.debug('self.df_validated \t= \n%s', self.df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         return

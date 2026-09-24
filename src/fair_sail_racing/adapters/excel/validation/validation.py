@@ -11,6 +11,7 @@ import warnings
 from dataclasses import dataclass
 from pprint import pformat
 from typing import Sequence
+from typing import TYPE_CHECKING
 
 import pandas as pd
 from fair_sail_racing.pipeline import scoring_codes
@@ -18,7 +19,10 @@ from fair_sail_racing.schema import Col
 from fair_sail_racing.utils import SheetError, SheetWarning, format_time
 
 from ..specs.base import ColumnSpec, GroupColumnSpec
-from ..validation.rules import Severity, ValidationRule
+from ..validation.rules import ValidationRule
+
+#if TYPE_CHECKING:  # prevent circular reference
+from ..validation.validation_issues import Severity
 
 # ##############################################################
 logger = logging.getLogger(__name__)

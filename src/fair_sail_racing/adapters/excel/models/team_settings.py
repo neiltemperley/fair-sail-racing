@@ -29,13 +29,8 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 class TeamSettingsSheet(Sheet):
 
     def __post_init__(self):
-        logger.debug('self.df_raw \t= \n%s', self.df_raw.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        df = self.normalise_to_canonical_column_names(self.df_raw)
-        df = self.validate_column_schema(df)
-        df = self.run_data_validatation_fns(df)
-        df = self.run_data_normalisation_fns(df)
-        df = self.validate_normalised_column_data(df)
-        self.df_validated = df
+        super().__post_init__()
+        self.issues.report()
         if logger.level == logging.DEBUG:
             self.print_discards()
         logger.warning('FIXME: Remove breakpoint()!')

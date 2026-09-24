@@ -6,7 +6,8 @@ import pandas as pd
 from fair_sail_racing.schema import Col
 from fair_sail_racing.utils import SheetError, issue_table
 
-from .rules import CrossRule, FixRule, Severity, ValidationRule
+from .rules import CrossRule, FixRule, ValidationRule
+from .validation_issues import Severity, ValidationIssues
 
 if TYPE_CHECKING:  # prevent circular reference
     from ..models.base import Sheet
@@ -147,7 +148,7 @@ def run_validation(sheet: "Sheet",
                 if fix.message:
                     logger.warning(fix.message)
 
-    # --------------------------------------------------------------
+    # ==============================================================
     # Seperate sheet from row issues and
     # ensure we have all relevant columns for display in table
     # for row issues:
@@ -162,15 +163,20 @@ def run_validation(sheet: "Sheet",
             if mask:
                 sheet_issue_rules.append(rule)
             continue
-        # For rows mask is a pd.Series:
+        # For rows, error_mask is a pd.Series:
         if not mask.any():
             continue
         # Keep row issues that have a mask match:
         row_issue_rules.append(rule)
+        # --------------------------------------------------------------
         for col in rule.report_cols:
             if col not in _seen:
                 _seen.add(col)
                 unique_cols.append(col)
+        df_issue = df.loc[mask][unique_cols]
+        df_issue[Col.SEVERITY] = rule.severity
+        df_issue[Col.ISSUE] = rule.issue
+        sheet.issues.add_issue(df_issue)
 
     # ==============================================================
     # Report sheet-level issues:

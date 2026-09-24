@@ -15,14 +15,13 @@ from fair_sail_racing.utils import (SheetWarning, create_unique_id,
                                     issue_table, order_columns,
                                     race_cols_order, sail_no_to_ID)
 
-from ..normalisation import Normalisation
 from ..specs.base import ScoringPenaltyRequirement, ValidTimeRequirement
 from ..specs.race import RACE
 from ..validation.engine import (mask_numeric_pre_normalisation,
                                  mask_timedeltas_pre_normalisation,
                                  run_validation)
-from ..validation.rules import Severity, ValidationRule
-from ..validation.validation import Validator
+from ..validation.rules import ValidationRule
+from ..validation.validation_issues import Severity, ValidationIssues
 from ..workbook import ExcelWorkbook
 from .base import Sheet
 from .competitors import CompetitorsSheet
@@ -68,6 +67,10 @@ class RaceSheet(Sheet):
     competitors: CompetitorsSheet
 
     def __post_init__(self):
+        # NOTE: Can't simply call super().__post_init__() because
+        # of extra group related validations...
+        self.issues = ValidationIssues(self.workbook_name, self.sheet_name,
+                                       self.df_raw)
         df = self.normalise_to_canonical_column_names(self.df_raw)
         df = self.validate_column_schema(df)
         # Ensure these columns exist for data tests:
@@ -83,9 +86,11 @@ class RaceSheet(Sheet):
         df = self.run_data_validatation_fns(df)
         df = self.run_data_normalisation_fns(df)
         df = self.validate_normalised_column_data(df)
+        #
         df = self.validate_extra(df)
+        self.issues.report()
+        #
         self.df_validated = self.process(df)
-
         return
 
     @classmethod

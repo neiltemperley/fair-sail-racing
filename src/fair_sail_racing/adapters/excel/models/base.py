@@ -10,6 +10,7 @@ from fair_sail_racing.utils import SheetError, SheetWarning
 from ..normalisation import Normalisation
 from ..specs.base import SheetSpec
 from ..validation.validation import Validator
+from ..validation.validation_issues import Severity, ValidationIssues
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -28,29 +29,34 @@ help_str: str = "Note: Running the program with the option --help will show how 
 class Sheet:
     df_raw: pd.DataFrame  # raw user input
     # Normalised and validated:
-    df_validated: pd.DataFrame = field(init=False)
     workbook_name: str
     sheet_name: str
     sheet_spec: SheetSpec
+    df_validated: pd.DataFrame = field(init=False)
+    issues: ValidationIssues = field(init=False)  # errors and warnings.
 
     def __post_init__(self):
+        self.issues = ValidationIssues(self.workbook_name, self.sheet_name,
+                                       self.df_raw)
         df = self.normalise_to_canonical_column_names(self.df_raw)
+        df = self.validate_column_schema(df)
         # Empty excels cells are pd.NA; we convert any "empty" strings cells
         # to pd.NA too for consistent processing:
         df = df.replace(r"^\s*$", pd.NA, regex=True)
+        df = self.run_data_validatation_fns(df)
+        df = self.run_data_normalisation_fns(df)
+        df = self.validate_normalised_column_data(df)
         self.df_validated = df
         return
 
-    # def normalise_and_validate_data_DEPRECATED(
-    #         self, df_canonical: pd.DataFrame) -> None:
-    #     """
-    #     :param df_canonical: sheet dataframe with canonical column label names.
-    #     :returns: None
-    #     """
-    #     logger.warning('FIXME: DEPRECATED CODE')
-    #     self.df_validated = df_canonical
-    #     self.df_normalised = self.normalise_data_OLD(df_canonical)
-    #     self.df_validated = self.validate_OLD()
+    def validate_normalised_column_data(self,
+                                        df: pd.DataFrame) -> pd.DataFrame:
+        """Parent should provide this code if required.
+        :param df: 
+        :returns: df unchanged
+        """
+        logger.warning('Normally a method should be supplied in parent.')
+        return df
 
     def normalise_to_canonical_column_names(
         self,

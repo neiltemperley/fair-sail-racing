@@ -99,11 +99,13 @@ class Col(StrEnum):
     # --------------------------------------------------------------
     EXAMPLE_DIVISION_AGE = "Division: Age"  # for template only
     # --------------------------------------------------------------
+    ISSUE = "Issue"  # error reporting column.
+    SEVERITY = "Severity"  # error reporting column.
+    # --------------------------------------------------------------
     BLEND_FACTOR = "Blend Factor"
     UNSIGNED = "Unsigned"  # True if missing sign on or off
     ID = "ID"
     IDS_TEAM = "Team IDs"
-    ISSUE = "Issue"  # error reporting column.
     RACE_NO = "Race No"
     RACE_COUNT = "Race Count"
     FLEET = "Fleet"  # FleetType

@@ -1,0 +1,94 @@
+"""Schema."""
+import re
+
+from fair_sail_racing.schema import Col, TeamScoring
+
+from .base import (BULLET, LEFT_ARROW, ColumnSpec, SheetSpec,
+                   sample_sheet_one_value_help)
+
+# ##############################################################
+
+TEAM_SETTINGS = SheetSpec(
+    name="Team Settings",
+    pattern=re.compile(r"^(Team).*", re.I),
+    help_text="Contains settings and discard pattern for team races.",
+    generate_samples_from_columns=True,
+    columns={ #
+        Col.UP_TO_INCLUDING_RACE: ColumnSpec(
+        name=Col.UP_TO_INCLUDING_RACE,
+        pattern=re.compile(r"^(Up to and including).*", re.I),
+        column_width=10,
+        help_text="From previous Race Number up to and including this Race Number."
+        ,
+        examples=[3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 99],
+    ),
+    Col.DISCARD_TEAM_SCRATCH: ColumnSpec(
+        name=Col.DISCARD_TEAM_SCRATCH,
+        # Col.DISCARDS: ColumnSpec(
+        #     name=Col.DISCARDS,
+        pattern=re.compile(r"^(Discard|Team Discard).*", re.I),
+        column_width=10,
+        help_text="Number of discards to apply." ,
+        examples=[0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 4],
+    ),
+    Col.COMMENT_DISCARDS: ColumnSpec(
+        name=Col.COMMENT_DISCARDS,
+        pattern=re.compile(r"^(Comment|Note|Help)\s*-\s*[D].*", re.I),
+        column_width=55,
+        help_text="Optional comments can be added here.\n\n"
+        "Permitted Values:\nAnything you like!",
+        examples=[#
+            "NOTE: This is an example of a discard pattern for scratch races...",
+             LEFT_ARROW + " we can start discards around this number of races. One discard, 3 races scored.",
+             LEFT_ARROW + " one discard, 4 races scored.",
+             LEFT_ARROW + " one discard, 5 races scored.",
+             LEFT_ARROW + " two discards, 5 races scored.",
+             LEFT_ARROW + " two discards, 6 races scored.",
+             "",
+             "",
+             "",
+             "",
+             LEFT_ARROW + " this applies to 13 or more races.",
+            ],
+        is_column_required=False,
+    ),
+    Col.TEAM_SIZE: ColumnSpec(
+        name=Col.TEAM_SIZE,
+        pattern=re.compile(r"^(Team Size|Size).*", re.I),
+        column_width=8,
+        help_text=f"{sample_sheet_one_value_help}"
+        "Number in each team.\n\n"
+        f"{BULLET} If a team has more members only the best \"{Col.TEAM_SIZE}\" number are counted.\n"
+        f"{BULLET} If a team has less members a dummy member(s) is added to make up numbers usually scoring maximum points.\n"
+        ,
+        examples=[4],
+        is_column_required=True,
+        # normalise_data_fn=Normalise.handicap_blending, # FIXME
+    ),
+   Col.TEAM_SCORING: ColumnSpec(
+        name=Col.TEAM_SCORING,
+        pattern=re.compile(r"(Scoring|Team Scoring).*", re.I),
+        column_width=14,
+        value_range=(TeamScoring.BY_RACE.value, TeamScoring.OTHER.value),
+        help_text=f"{sample_sheet_one_value_help}"
+        "Teams can be scored a variety of ways.... TBA\n\n"
+        "Permitted Values: TBA!\n"
+        f"{TeamScoring.BY_RACE.value}\n"
+        f"{TeamScoring.OTHER.value}\n\n",
+        examples=[0],           # default. Index to value_range tuple.
+        is_column_required=True,
+        # normalise_data_fn=Normalise.handicap_blending, # FIXME
+    ),
+    Col.COMMENT: ColumnSpec(
+        name=Col.COMMENT,
+        pattern=re.compile(r"^(Comment|Note)$", re.I),
+        column_width=60,
+        is_column_required=False,
+        help_text="Optional comments can be added here.\n\n"
+        "Permitted Values:\nAnything you like!",
+        examples=[#
+            "", "", "", "", "", "", "", "", "", "", "", "", "",
+             # ARROW + " this applies to 13 or more races.",
+            ],
+    ),
+    }) # yapf: disable
