@@ -61,7 +61,7 @@ class ValidationIssues:
             )
         else:
             logger.warning(
-                "\n" + table_str +
+                "Issues!\n" + table_str +
                 f'\n  See sheet \'{self.sheet_name}\' in workbook \'{self.workbook_name}\'.'
             )
 

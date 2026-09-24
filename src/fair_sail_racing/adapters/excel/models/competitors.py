@@ -19,7 +19,7 @@ from ..validation.engine import run_validation
 from ..validation.rules import FixRule, ValidationRule
 from ..validation.validation import validate_ID_rules
 from ..workbook import ExcelWorkbook
-from .base import Sheet
+from .sheet import Sheet
 from .yardsticks import YardsticksSheet
 from ..normalisation import Normalisation
 from ..validation.validation_issues import Severity, ValidationIssues

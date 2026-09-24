@@ -11,7 +11,7 @@ from ..specs.event import EVENT
 from ..validation.engine import run_validation
 from ..validation.rules import Severity, ValidationRule
 from ..workbook import ExcelWorkbook
-from .base import Sheet
+from .sheet import Sheet
 
 # ##############################################################
 logger = logging.getLogger(__name__)

@@ -10,7 +10,7 @@ from .rules import CrossRule, FixRule, ValidationRule
 from .validation_issues import Severity, ValidationIssues
 
 if TYPE_CHECKING:  # prevent circular reference
-    from ..models.base import Sheet
+    from ..models.sheet import Sheet
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -234,17 +234,17 @@ def run_validation(sheet: "Sheet",
 
     # ==============================================================
     # Handle row warnings
-    if warning_dfs:
-        df_warn = pd.concat(warning_dfs, ignore_index=True)
-        ordered_cols = [col for col in df.columns if col in df_warn.columns]
-        if Col.ISSUE in df_warn.columns:
-            ordered_cols.append(Col.ISSUE)
-        df_warn = df_warn[ordered_cols]
-        table_str, _ = issue_table(df_warn)  # type: ignore
-        logger.warning(
-            "Warnings found:\n" + table_str +
-            f'\n  See sheet \'{sheet.sheet_name}\' in workbook \'{sheet.workbook_name}\'.'
-        )
+    # if warning_dfs:
+    #     df_warn = pd.concat(warning_dfs, ignore_index=True)
+    #     ordered_cols = [col for col in df.columns if col in df_warn.columns]
+    #     if Col.ISSUE in df_warn.columns:
+    #         ordered_cols.append(Col.ISSUE)
+    #     df_warn = df_warn[ordered_cols]
+    #     table_str, _ = issue_table(df_warn)  # type: ignore
+    #     logger.warning(
+    #         "Warnings found:\n" + table_str +
+    #         f'\n  See sheet \'{sheet.sheet_name}\' in workbook \'{sheet.workbook_name}\'.'
+    #     )
 
     # ==============================================================
     # Handle row errors

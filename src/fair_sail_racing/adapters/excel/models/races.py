@@ -23,7 +23,7 @@ from ..validation.engine import (mask_numeric_pre_normalisation,
 from ..validation.rules import ValidationRule
 from ..validation.validation_issues import Severity, ValidationIssues
 from ..workbook import ExcelWorkbook
-from .base import Sheet
+from .sheet import Sheet
 from .competitors import CompetitorsSheet
 
 # ##############################################################
