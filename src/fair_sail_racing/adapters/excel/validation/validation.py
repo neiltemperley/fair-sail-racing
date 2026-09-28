@@ -7,22 +7,20 @@ Structural errors
 import logging
 import re
 import sys
-import warnings
 from dataclasses import dataclass
-from pprint import pformat
-from typing import Sequence
 from typing import TYPE_CHECKING
 
 import pandas as pd
 from fair_sail_racing.pipeline import scoring_codes
 from fair_sail_racing.schema import Col
-from fair_sail_racing.utils import SheetError, SheetWarning, format_time
+from fair_sail_racing.utils import SheetError
 
-from ..specs.base import ColumnSpec, GroupColumnSpec
 from ..validation.rules import ValidationRule
-
 #if TYPE_CHECKING:  # prevent circular reference
 from ..validation.validation_issues import Severity
+
+if TYPE_CHECKING:  # prevent circular reference
+    from ..models.sheet import Sheet
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -51,133 +49,6 @@ class Validator:
     Structural errors
     """
 
-    #    @staticmethod
-    # def validate_column_names_DEPRECATED(
-    #     df: pd.DataFrame,
-    #     col_specs: dict[Col, ColumnSpec],
-    #     workbook_name: str,
-    #     sheet_name: str,
-    #     group_col_specs: Sequence[GroupColumnSpec] = [],
-    # ) -> pd.DataFrame:
-    #     """Validate column name.
-    #     :param df:
-    #     :param specs:
-    #     :param workbook_name:
-    #     :param sheet_name:
-    #     :returns:
-
-    #     """
-    #     # if sheet_name == "Competitors":
-    #     #     logger.debug(f'col_specs \t= \n{pformat(col_specs, width=140, sort_dicts=False)}') # yapf: disable
-
-    #     if df.empty:  # No sheet to check.
-    #         return df
-
-    #     rename_map = {}
-    #     used_columns = set()
-
-    #     # ==============================================================
-    #     # Look at potential group columns first:
-    #     non_group_cols = []
-    #     matched_cols = set()
-
-    #     for group_col_spec in group_col_specs:
-    #         group_matches = []
-    #         for col in df.columns:
-    #             if isinstance(col,
-    #                           str) and group_col_spec.pattern.fullmatch(col):
-    #                 # logger.debug(f'Match found! \t= "{col}"') # yapf: disable
-    #                 group_matches.append(col)
-    #                 matched_cols.add(col)
-
-    #         if len(group_matches) > 1:
-    #             raise SheetError(
-    #                 f"Ambiguous column names {group_matches} match "
-    #                 f"this match pattern: '/{group_col_spec.pattern.pattern}/'",
-    #                 workbook_name=workbook_name,
-    #                 sheet_name=sheet_name)
-
-    #     non_group_cols = [col for col in df.columns if col not in matched_cols]
-
-    #     # ==============================================================
-    #     # Look at regular (non group) columns:
-    #     for col_spec in col_specs.values():
-    #         matches = [
-    #             col for col in non_group_cols
-    #             if isinstance(col, str) and col_spec.pattern.fullmatch(col)
-    #         ]
-    #         # if sheet_name == "Competitors":
-    #         if sheet_name == "Team Settings": # "Competitors":
-    #             logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-    #             logger.debug(f'matches \t= \n{pformat(matches, width=140, sort_dicts=False)}') # yapf: disable
-
-    #         if not matches:
-    #             if col_spec.is_column_required:
-    #                 logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-    #                 logger.debug(
-    #                     f"Missing column name matching /{col_spec.pattern.pattern}/.  See exception for details."
-    #                 )
-    #                 raise SheetError(
-    #                     f"Missing column name \"{col_spec.name}\"!\n"
-    #                     f"  Note: Column names must be in first (top) row of the spreadsheet.\n"
-    #                     f'  {help_str}',
-    #                     workbook_name=workbook_name,
-    #                     sheet_name=sheet_name)
-    #             else:
-    #                 if col_spec.create_missing_col_fn:
-    #                     logger.debug('BEFORE COLUMN ADDED: df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-    #                     df = col_spec.create_missing_col_fn(df)
-    #                     logger.debug('AFTER COLUMN ADDED: df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-
-    #         if len(matches) > 1:
-    #             with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #                 logger.debug(f'df \t= \n{df}')
-    #             raise SheetError(
-    #                 f"Ambiguous column names {matches} match "
-    #                 f"/{col_spec.pattern.pattern}/ for '{col_spec.name}'",
-    #                 workbook_name=workbook_name,
-    #                 sheet_name=sheet_name)
-
-    #         if matches:
-    #             col = matches[0]
-    #             if col in used_columns:
-    #                 with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #                     logger.debug(f'df \t= \n{df}')
-
-    #                 raise SheetError(
-    #                     f"Column '{col}' matched multiple specifications",
-    #                     workbook_name=workbook_name,
-    #                     sheet_name=sheet_name,
-    #                 )
-    #             # rename_map[src] = specification.name
-    #             used_columns.add(col)
-
-    #     df = df.rename(columns=rename_map)
-
-    #     # --------------------------------------------------------------
-    #     # Columns that exist but didn't match any spec
-    #     # If they consist of a datetime convert back to string.
-    #     unmatched_columns = [
-    #         format_time(col) for col in non_group_cols
-    #         if col not in used_columns
-    #     ]
-    #     # Don't report those starting with '#'
-    #     unmatched_columns = [
-    #         c for c in unmatched_columns if not c.startswith("#")
-    #     ]
-    #     if unmatched_columns:
-    #         logger.debug('Extra column(s) found that are ignored.',
-    #                      stack_info=False)
-    #         warnings.warn(
-    #             SheetWarning(
-    #                 f'Extra column(s) found that are ignored are: {pformat(list(unmatched_columns))}',
-    #                 workbook_name=workbook_name,
-    #                 sheet_name=sheet_name,
-    #             ),
-    #             stacklevel=2,
-    #         )
-    #     return df
-
     @staticmethod
     def integer_not_string(
         value: object,
@@ -196,8 +67,33 @@ class Validator:
             raise SheetError(
                 f'Unexpected entry {value!r} found in column "{column_name}"!\n'
                 '  This should be an integer value, e.g. 0, 1, 2 etc.\n'
-                '  Warning: In Excel a \' character in front of a number makes it a string instead!'
-                ,
+                '  Warning: In Excel a \' character in front of a number makes it a string instead!',
+                workbook_name=workbook_name,
+                sheet_name=sheet_name,
+            )
+        else:
+            return value
+
+    @staticmethod
+    def integer_not_string_TEST(
+        value: object,
+        sheet: "Sheet",
+        *,  # means keyword only parameters follow.
+        column_name: str = "<unknown column>",
+        workbook_name: str = "<unknown workbook>",
+        sheet_name: str = "<unknown sheet>",
+    ):
+        """Check a value is not a string.
+        :param value: 
+        :param workbook_name: 
+        :param sheet_name: 
+        :returns: 
+        """
+        if isinstance(value, str):
+            raise SheetError(
+                f'Unexpected entry {value!r} found in column "{column_name}"!\n'
+                '  This should be an integer value, e.g. 0, 1, 2 etc.\n'
+                '  Warning: In Excel a \' character in front of a number makes it a string instead!',
                 workbook_name=workbook_name,
                 sheet_name=sheet_name,
             )
@@ -219,6 +115,9 @@ class Validator:
         :param sheet_name: source
         :returns: string or timedelta
          """
+        logger.warning('FIXME: Testing this code. Do we need it?')
+        return value  # FIXME Delete
+
         # Ignore empty or " " blank string cells:
         if isinstance(value, str) and value.strip():
             if bool(FINISH_ELAPSED_TIME_RE.match(value)):
@@ -227,7 +126,7 @@ class Validator:
             # if not pd.isna(value) and isinstance(value, str):
             #if pd.notna(elapsed_str) and elapsed_str not in {"", "NAN"}:
             if value in scoring_codes(is_RRS_only=False):
-                logger.debug(f'String value \t= "{value}"')
+                logger.debug(f'VALIDATOR: String value \t= "{value}"')
                 raise SheetError(
                     f'Scoring (finish) code {value!r} found in "{column_name}"!\n'
                     f'  Please create a special column "{Col.SCORING_CODE.value}".\n'

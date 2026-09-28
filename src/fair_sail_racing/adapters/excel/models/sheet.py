@@ -3,14 +3,15 @@ import sys
 import warnings
 from dataclasses import dataclass, field
 from functools import partial
-from pprint import pformat
+
+# from pprint import pformat
 import pandas as pd
 from fair_sail_racing.utils import SheetError, SheetWarning
+from fair_sail_racing.schema import Col
 
 from ..normalisation import Normalisation
 from ..specs.base import SheetSpec
-from ..validation.validation import Validator
-from ..validation.validation_issues import Severity, ValidationIssues
+from ..validation.validation_issues import ValidationIssues
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -40,6 +41,7 @@ class Sheet:
                                        self.df_raw)
         df = self.normalise_to_canonical_column_names(self.df_raw)
         df = self.validate_column_schema(df)
+        df[Col.EXCEL_ROW_NO] = df.index + 2
         # Empty excels cells are pd.NA; we convert any "empty" strings cells
         # to pd.NA too for consistent processing:
         df = df.replace(r"^\s*$", pd.NA, regex=True)
@@ -191,6 +193,17 @@ class Sheet:
         # --------------------------------------------------------------
         # logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         return df
+
+    def mask_to_last_value(self, series) -> pd.Series:
+        """Trick to ignore trailing pd.NAs in a column
+        Solves problem of Excel reader padding of columns to equal lengths
+        with NAs, e.g. a Comments column may introduce extra
+        rows that may pad data columns with NAs.
+        :param series: 
+        :returns: mask ignoring trailing pd.NAs
+        """
+        # Reverses column then checks cummax then restores order:
+        return series.notna()[::-1].cummax()[::-1]
 
     def normalise_data_OLD(self, df: pd.DataFrame) -> pd.DataFrame:
         """Normalise column names to canonical names then normalise column data

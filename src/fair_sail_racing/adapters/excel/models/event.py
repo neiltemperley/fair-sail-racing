@@ -20,7 +20,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -28,14 +28,10 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 class EventSheet(Sheet):
 
     def __post_init__(self):
-        """Steps:
-          Normalise column names.
-          Validate schema
-          Validate column contents
-          Convert to canonical/internal data
-        """
         super().__post_init__()
         self.issues.report()
+        logger.debug('self.df_validated       \t= \n%s', self.df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.debug(f"self.df_validated.types\t=\n{self.df_validated.dtypes}")
         return
 
     @classmethod
@@ -56,10 +52,7 @@ class EventSheet(Sheet):
                 id=Col.EVENT_TITLE + " MISSING",
                 # Test for one value in row 0.
                 error_mask=lambda df: (
-                    ~df[Col.EVENT_TITLE]  #
-                    .astype("string")  #
-                    .replace(r"^\s*$", pd.NA, regex=True)  #
-                    .notna()
+                    df[Col.EVENT_TITLE].isna()
                     # First row mask
                     & (df.index == df.index[0])),
                 issue=f'Missing "{Col.EVENT_TITLE}" in Row 2.\n'
@@ -75,9 +68,7 @@ class EventSheet(Sheet):
                 id=Col.EVENT_TITLE + " EXTRA VALUES",
                 error_mask=lambda df: (
                     # Test no values in row 1 onwards:
-                    df[Col.EVENT_TITLE].astype("string")  #
-                    .replace(r"^\s*$", pd.NA, regex=True)  #
-                    .notna()
+                    df[Col.EVENT_TITLE].notna()
                     # Trick to force row0 = False
                     & (df.index != df.index[0])),
                 issue=
@@ -93,9 +84,7 @@ class EventSheet(Sheet):
                 id=Col.EVENT_SUBTITLE + " EXTRA VALUES",
                 error_mask=lambda df: (
                     # Test no values in row 1 onwards:
-                    df[Col.EVENT_SUBTITLE].astype("string")  #
-                    .replace(r"^\s*$", pd.NA, regex=True)  #
-                    .notna()
+                    df[Col.EVENT_SUBTITLE].notna()
                     # Trick to force row0 = False
                     & (df.index != df.index[0])),
                 issue=
@@ -111,10 +100,7 @@ class EventSheet(Sheet):
                 id=Col.EVENT_VENUE + " MISSING",
                 # Test for one value in row 0.
                 error_mask=lambda df: (
-                    ~df[Col.EVENT_VENUE]  #
-                    .astype("string")  #
-                    .replace(r"^\s*$", pd.NA, regex=True)  #
-                    .notna()
+                    ~df[Col.EVENT_VENUE].notna()
                     # First row mask
                     & (df.index == df.index[0])),
                 issue=
@@ -131,9 +117,7 @@ class EventSheet(Sheet):
                 id=Col.EVENT_VENUE + " EXTRA VALUES",
                 error_mask=lambda df: (
                     # Test no values in row 1 onwards:
-                    df[Col.EVENT_VENUE].astype("string")  #
-                    .replace(r"^\s*$", pd.NA, regex=True)  #
-                    .notna()
+                    df[Col.EVENT_VENUE].notna()
                     # Trick to force row0 = False
                     & (df.index != df.index[0])),
                 issue=
@@ -144,5 +128,6 @@ class EventSheet(Sheet):
                 ],
                 severity=Severity.WARNING,
             ),
-        ]
+            # --------------------------------------------------------------
+        ] # yapf: disable
         return run_validation(self, df, rules, strict=False)

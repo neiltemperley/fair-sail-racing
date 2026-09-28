@@ -21,21 +21,22 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
 @dataclass
 class YardsticksSheet(Sheet):
-    """Yardsticks if the yardsticks sheet is missing.
+    """Yardsticks.
+    If the yardsticks sheet is missing.
     In this case no yardstick calculations are required."""
 
     def __post_init__(self):
-        """Note: It won't be called if object is None.
-        """
         super().__post_init__()
         self.issues.report()
         self.df_validated = self.process(self.df_validated)
+        logger.debug('self.df_validated       \t= \n%s', self.df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.debug(f"self.df_validated.types\t=\n{self.df_validated.dtypes}")
         return
 
     @classmethod
@@ -55,17 +56,12 @@ class YardsticksSheet(Sheet):
         """
         df_validated = df.copy()
         rules = [
+            # --------------------------------------------------------------
+            # Miscellaneous:
             ValidationRule(
                 id=Col.CLASS + " DUPLICATE",
                 error_mask=lambda df: (df[Col.CLASS].duplicated(keep=False)),
                 issue="Duplicate Class entry.",
-                report_cols=[Col.CLASS, Col.YARDSTICK],
-                severity=Severity.ERROR,
-            ),
-            ValidationRule(
-                id="MISSING",
-                error_mask=lambda df: (pd.Series(df[Col.YARDSTICK].isna())),
-                issue="Missing yardstick value for this Class.",
                 report_cols=[Col.CLASS, Col.YARDSTICK],
                 severity=Severity.ERROR,
             ),
@@ -77,7 +73,48 @@ class YardsticksSheet(Sheet):
                 report_cols=[Col.CLASS, Col.YARDSTICK],
                 severity=Severity.WARNING,
             ),
-        ]
+            # --------------------------------------------------------------
+            # Identify strings or floating point, real numbers:
+            ValidationRule(
+                id=Col.YARDSTICK + " WHOLE NUMBER",
+                error_mask=lambda df: (
+                    self.mask_to_last_value(df[Col.YARDSTICK]) &
+                    pd.to_numeric(df[Col.YARDSTICK], errors="coerce").mod(1).ne(0)  # type: ignore 
+                ),
+                issue=f'"{Col.YARDSTICK}" must be an integer.',
+                report_cols=[
+                    Col.YARDSTICK,
+                ],
+                severity=Severity.ERROR,
+            ),
+            # --------------------------------------------------------------
+            # Must have matching entries for these columns.
+            ValidationRule(
+                id=Col.CLASS + " MISSING",
+                error_mask=lambda df:
+                (df[Col.CLASS].isna() &
+                 df[Col.YARDSTICK].notna()),
+                issue=f'"{Col.CLASS}" value missing.',
+                report_cols=[
+                    Col.CLASS,
+                    Col.YARDSTICK,
+                ],
+                severity=Severity.ERROR,
+            ),
+            ValidationRule(
+                id=Col.YARDSTICK + " MISSING",
+                error_mask=lambda df:
+                (df[Col.YARDSTICK].isna() &
+                 df[Col.CLASS].notna()),
+                issue=f'"{Col.YARDSTICK}" value missing.',
+                report_cols=[
+                    Col.CLASS,
+                    Col.YARDSTICK,
+                ],
+                severity=Severity.ERROR,
+            ),
+            # --------------------------------------------------------------
+        ] # yapf: disable
         return run_validation(self, df_validated, rules)
 
     def _normalise_yardstick(self, df: pd.DataFrame) -> pd.Series:

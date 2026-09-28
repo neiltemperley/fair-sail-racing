@@ -32,6 +32,8 @@ class HandicapSettingsSheet(Sheet):
         super().__post_init__()
         self.issues.report()
         self.df_validated = self.process(self.df_validated)
+        logger.debug('self.df_validated       \t= \n%s', self.df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.debug(f"self.df_validated.types\t=\n{self.df_validated.dtypes}")
         if logger.level == logging.DEBUG:
             self.print_discards()
 
@@ -106,11 +108,45 @@ class HandicapSettingsSheet(Sheet):
                 severity=Severity.ERROR,
             ),
             # --------------------------------------------------------------
-            # Identify strings:
-            # error_mask=lambda df: df[Col.SOME_COLUMN].map(lambda value: isinstance(value, str))
-
+            # Identify strings or floating point, real numbers:
+            ValidationRule(
+                id=Col.UP_TO_INCLUDING_RACE + " WHOLE NUMBER",
+                error_mask=lambda df: (
+                    self.mask_to_last_value(df[Col.UP_TO_INCLUDING_RACE]) &
+                    pd.to_numeric(df[Col.UP_TO_INCLUDING_RACE], errors="coerce").mod(1).ne(0)  # type: ignore 
+                ),
+                issue=f'"{Col.UP_TO_INCLUDING_RACE}" must be an integer.',
+                report_cols=[
+                    Col.UP_TO_INCLUDING_RACE,
+                ],
+                severity=Severity.ERROR,
+            ),
+            ValidationRule(
+                id=Col.HANDICAP_ESTABLISHMENT_RACES + " WHOLE NUMBER",
+                error_mask=lambda df: (
+                    self.mask_to_last_value(df[Col.HANDICAP_ESTABLISHMENT_RACES]) &
+                    pd.to_numeric(df[Col.HANDICAP_ESTABLISHMENT_RACES], errors="coerce").mod(1).ne(0)  # type: ignore 
+                ),
+                issue=f'"{Col.HANDICAP_ESTABLISHMENT_RACES}" must be an integer.',
+                report_cols=[
+                    Col.HANDICAP_ESTABLISHMENT_RACES,
+                ],
+                severity=Severity.ERROR,
+            ),
+            ValidationRule(
+                id=Col.ADDITIONAL_DISCARDS + " WHOLE NUMBER",
+                error_mask=lambda df: (
+                    self.mask_to_last_value(df[Col.ADDITIONAL_DISCARDS]) &
+                    pd.to_numeric(df[Col.ADDITIONAL_DISCARDS], errors="coerce").mod(1).ne(0)  # type: ignore 
+                ),
+                issue=f'"{Col.ADDITIONAL_DISCARDS}" must be an integer.',
+                report_cols=[
+                    Col.ADDITIONAL_DISCARDS,
+                ],
+                severity=Severity.ERROR,
+            ),
+            # --------------------------------------------------------------
             # Must have matching entries for these columns.
-
             ValidationRule(
                 id=Col.UP_TO_INCLUDING_RACE + " MISSING",
                 error_mask=lambda df: (
@@ -156,29 +192,30 @@ class HandicapSettingsSheet(Sheet):
                 ],
                 severity=Severity.ERROR,
             ),
+            # --------------------------------------------------------------
         ] # yapf: disable
         return run_validation(self, df, rules, strict=False)
 
     def process(self, df: pd.DataFrame) -> pd.DataFrame:
-        """After validation create extra data column.
-            """
-        df_validated = df.copy()
+        """After validation, force column types."""
+        df = df.copy()
+        int_columns = [
+            Col.UP_TO_INCLUDING_RACE,
+            Col.HANDICAP_ESTABLISHMENT_RACES,
+            Col.ADDITIONAL_DISCARDS,
+        ]
+        df[int_columns] = df[int_columns].astype("Int64")
         # New column:
-        df_validated[Col.DISCARD_HANDICAP] = df_validated[
-            Col.ADDITIONAL_DISCARDS] + df_validated[
-                Col.HANDICAP_ESTABLISHMENT_RACES]
+        df[Col.DISCARD_HANDICAP] = (
+            df[Col.ADDITIONAL_DISCARDS] +  #
+            df[Col.HANDICAP_ESTABLISHMENT_RACES])
+        return df
 
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'self.df \t= \n{self.df}')
-        #     logger.debug(f'df.types \t= \n{self.df.dtypes}')
-        return df_validated
-
-
-
-    def get_discards_allowed(self, race_count: int,
-                           #is_handicap: bool = False
-                             )-> tuple[int, int]:
-
+    def get_discards_allowed(
+        self,
+        race_count: int,
+        #is_handicap: bool = False
+    ) -> tuple[int, int]:
         """Lookup number of discards permitted matching race_count.
 
         :param race_count: Number of races
@@ -190,11 +227,15 @@ class HandicapSettingsSheet(Sheet):
         up_to = Col.UP_TO_INCLUDING_RACE
         df_sorted = self.df_validated.sort_values(up_to)
         if not df_sorted.empty and race_count > df_sorted[up_to].iloc[-1]:
-            logger.debug(f"Requested number of races = {race_count}. This exceeds values in column \"Discards\".", stack_info=True)
-            non_her_discards = df_sorted[canonical(Col.ADDITIONAL_DISCARDS)].iloc[-1]
-            her_discards = df_sorted[canonical(Col.HANDICAP_ESTABLISHMENT_RACES)].iloc[-1]
+            logger.debug(
+                f"Requested number of races = {race_count}. This exceeds values in column \"Discards\".",
+                stack_info=True)
+            non_her_discards = df_sorted[canonical(
+                Col.ADDITIONAL_DISCARDS)].iloc[-1]
+            her_discards = df_sorted[canonical(
+                Col.HANDICAP_ESTABLISHMENT_RACES)].iloc[-1]
         else:
-            mask = df_sorted[up_to] >= race_count # only those >= race_count
+            mask = df_sorted[up_to] >= race_count  # only those >= race_count
             # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
             #     logger.debug(f'race_count \t= {race_count} [-]')
             #     logger.debug(f'df_sorted \t= \n{df_sorted}')
@@ -210,7 +251,7 @@ class HandicapSettingsSheet(Sheet):
             her_discards = df_sorted.loc[mask, canonical(Col.HANDICAP_ESTABLISHMENT_RACES)].iloc[0] # first on list
 
         total_discards = non_her_discards + her_discards
-        logger.debug(f'Handicap: race_count = {race_count}, her_discards = {her_discards}; discards = {non_her_discards}.')
+        # logger.debug(f'Handicap: race_count = {race_count}, her_discards = {her_discards}; discards = {non_her_discards}.')
         return total_discards, her_discards
 
     def print_discards(self):
@@ -223,7 +264,9 @@ class HandicapSettingsSheet(Sheet):
         #
         lines: list[str] = []
         lines.append(f'{"N Races":>12}\t{"N HERs":>10}\t{"N Total Discards":>16}')
-        for n in range(1,10+1):
+        # Print up to 12 values:
+        max = min(12, self.df_validated[Col.UP_TO_INCLUDING_RACE].max())
+        for n in range(1, max + 1):
             n_total_discards, n_her_required = self.get_discards_allowed(n)
             line = f'{n:12d}\t{n_her_required:10d}\t{n_total_discards:16d}'
             lines.append(line)

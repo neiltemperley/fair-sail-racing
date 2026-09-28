@@ -1,6 +1,9 @@
 # Issues
 
 ## 🐞 Bugs
+ - [ ] 2026-09-25 08:11: Reading... comments create extra rows
+       creates missing errors.
+ - [ ] Reading Races.  Check codes in wrong column detected. 2026-09-25 17:16
  - [ ] 2026-09-22 18:57: pattern match on columns occurs twice on raw
        name and canonical name.  So
        pattern must match canonical name. Don't match
@@ -8,7 +11,6 @@
  - [ ] TEAM discards use discards from df_races.  Check!!!!
 	   
  - [ ] Check fleet size for penalties make sense.
- - [ ] 2026-09-04 10:50: SeriesScrRank is always 1.
  - [ ] 2026-09-09 12:10: Check Usage: POINTS_RACE vs POINTS_RACE_ADUSTED
  - [ ] 2026-09-13 14:31: Internals.xlsx Scratch columns missing.
  - [ ] Fix example 

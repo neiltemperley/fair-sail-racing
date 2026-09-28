@@ -57,17 +57,19 @@ class CompetitorsSheet(Sheet):
             sheet_name=self.sheet_name)
         #
         df = self.validate_column_schema(df)
+        # Data:
+        df[Col.EXCEL_ROW_NO] = df.index + 2
+        df = df.replace(r"^\s*$", pd.NA, regex=True)  # tidy empty strings
         df = self.run_data_validatation_fns(df)
         df = self.run_data_normalisation_fns(df)
         df = self.validate_normalised_column_data(df)
-        #
         df = self.validate_extra(df)
+        #
         self.issues.report()
         #
         self.df_validated = self.process(df)
-        return
-
-        logger.debug('self.df_validated \t= \n%s', self.df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.debug('self.df_validated       \t= \n%s', self.df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.debug(f"self.df_validated.types\t=\n{self.df_validated.dtypes}")
         return
 
     @classmethod
@@ -100,6 +102,7 @@ class CompetitorsSheet(Sheet):
         e.g. check SAIL_NO data is correct for ID creation.
         """
         rules = [
+            # --------------------------------------------------------------
             # Basic check because unique ID is built on SAIL_NO:
             ValidationRule(
                 id=Col.SAIL_NO + " DUPLICATE",
@@ -122,7 +125,50 @@ class CompetitorsSheet(Sheet):
                 ],
                 severity=Severity.ERROR,
             ),
-        ]
+            # --------------------------------------------------------------
+            # Must have matching entries for these columns.
+            ValidationRule(
+                id=Col.REGISTERED + " MISSING",
+                error_mask=lambda df: (
+                    df[Col.REGISTERED].isna() &
+                    df[Col.SAIL_NO].notna()
+                ),
+                issue=f'"{Col.REGISTERED}" value missing.',
+                report_cols=[
+                    Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, # Col.CREW, Col.CLUB,
+                    Col.REGISTERED,
+                ],
+                severity=Severity.ERROR,
+            ),
+            # Pre-Series Handicap:
+            ValidationRule(
+                id=Col.HANDICAP_PRE_SERIES + " MISSING",
+                error_mask=lambda df: (
+                    df[Col.HANDICAP_PRE_SERIES].isna() &
+                    df[Col.HANDICAP_CONFIDENCE_PRE_SERIES].notna()
+                ),
+                issue=f'"{Col.HANDICAP_PRE_SERIES}" value missing.',
+                report_cols=[
+                    Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, # Col.CREW, Col.CLUB,
+                    Col.HANDICAP_PRE_SERIES, Col.HANDICAP_CONFIDENCE_PRE_SERIES,
+                ],
+                severity=Severity.ERROR,
+            ),
+            ValidationRule(
+                id=Col.HANDICAP_CONFIDENCE_PRE_SERIES + " MISSING",
+                error_mask=lambda df: (
+                    df[Col.HANDICAP_CONFIDENCE_PRE_SERIES].isna() &
+                    df[Col.HANDICAP_PRE_SERIES].notna()
+                ),
+                issue=f'"{Col.HANDICAP_CONFIDENCE_PRE_SERIES}" value missing.',
+                report_cols=[
+                    Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, # Col.CREW, Col.CLUB,
+                    Col.HANDICAP_PRE_SERIES, Col.HANDICAP_CONFIDENCE_PRE_SERIES,
+                ],
+                severity=Severity.ERROR,
+            ),
+            # --------------------------------------------------------------
+        ] # yapf: disable
         return run_validation(self, df, rules)
 
     @staticmethod
@@ -182,7 +228,7 @@ class CompetitorsSheet(Sheet):
 
         # Write values (row index alignment assumed)
         for _, row in df_competitors.iterrows():
-            excel_row = int(row[Col.EXCEL_ROW])
+            excel_row = int(row[Col.EXCEL_ROW_NO])
             value = row[col_post_series_handicap]
             cell = ws[f"{col_letter}{excel_row}"]
             cell.value = value
@@ -334,7 +380,7 @@ class CompetitorsSheet(Sheet):
             """
         df_validated = df.copy()
         # We'll use this to write back Post-Series Handicap to each competitor:
-        df_validated[Col.EXCEL_ROW] = range(2, 2 + len(df_validated))
+        df_validated[Col.EXCEL_ROW_NO] = range(2, 2 + len(df_validated))
         # Remove rows with missing Sail No
         df_validated = df_validated.dropna(subset=[Col.SAIL_NO])
         df_validated = create_unique_id(df_validated,

@@ -21,7 +21,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -31,10 +31,11 @@ class TeamSettingsSheet(Sheet):
     def __post_init__(self):
         super().__post_init__()
         self.issues.report()
+        self.df_validated = self.process(self.df_validated)
+        logger.debug('self.df_validated       \t= \n%s', self.df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.debug(f"self.df_validated.types\t=\n{self.df_validated.dtypes}")
         if logger.level == logging.DEBUG:
             self.print_discards()
-        logger.warning('FIXME: Remove breakpoint()!')
-        breakpoint()  #### FIXME BREAKPOINT #### yapf: disable
         return
 
     @classmethod
@@ -63,6 +64,7 @@ class TeamSettingsSheet(Sheet):
         # masks to show errors in columns:
         rules = [
             # --------------------------------------------------------------
+            # Identify strings or floating point, real numbers:
             ValidationRule(
                 id=Col.TEAM_SIZE + " MISSING",
                 # Test for one value in row 0.
@@ -74,20 +76,20 @@ class TeamSettingsSheet(Sheet):
                 report_cols=[
                     Col.TEAM_SIZE,
                 ],
-                severity=Severity.WARNING,
+                severity=Severity.ERROR,
             ),
             ValidationRule(
                 id=Col.TEAM_SIZE + " WHOLE NUMBER",
                 # Test for one value in row 0.
                 error_mask=lambda df: (
-                    (pd.to_numeric(df[Col.TEAM_SIZE], errors="coerce") % 1 != 0)  # type: ignore 
+                    pd.to_numeric(df[Col.TEAM_SIZE], errors="coerce").mod(1).ne(0)  # type: ignore 
                     # First row mask
                     & (df.index == df.index[0])),
                 issue=f'"{Col.TEAM_SIZE}" must be an integer.',
                 report_cols=[
                     Col.TEAM_SIZE,
                 ],
-                severity=Severity.WARNING,
+                severity=Severity.ERROR,
             ),
             ValidationRule(
                 id=Col.TEAM_SIZE + " EXTRA VALUES",
@@ -101,10 +103,37 @@ class TeamSettingsSheet(Sheet):
                 report_cols=[
                     Col.TEAM_SIZE,
                 ],
-                severity=Severity.WARNING,
+                severity=Severity.ERROR,
             ),
             # --------------------------------------------------------------
+            # Identify strings or floating point, real numbers:
             ValidationRule(
+                id=Col.UP_TO_INCLUDING_RACE + " WHOLE NUMBER",
+                error_mask=lambda df: (
+                    self.mask_to_last_value(df[Col.UP_TO_INCLUDING_RACE]) &
+                    pd.to_numeric(df[Col.UP_TO_INCLUDING_RACE], errors="coerce").mod(1).ne(0)  # type: ignore 
+                ),
+                issue=f'"{Col.UP_TO_INCLUDING_RACE}" must be an integer.',
+                report_cols=[
+                    Col.UP_TO_INCLUDING_RACE,
+                ],
+                severity=Severity.ERROR,
+            ),
+            ValidationRule(
+                id=Col.DISCARD_TEAM_SCRATCH + " WHOLE NUMBER",
+                error_mask=lambda df: (
+                    self.mask_to_last_value(df[Col.DISCARD_TEAM_SCRATCH]) &
+                    pd.to_numeric(df[Col.DISCARD_TEAM_SCRATCH], errors="coerce").mod(1).ne(0)  # type: ignore 
+                ),
+                issue=f'"{Col.DISCARD_TEAM_SCRATCH}" must be an integer.',
+                report_cols=[
+                    Col.DISCARD_TEAM_SCRATCH,
+                ],
+                severity=Severity.ERROR,
+            ),
+            # --------------------------------------------------------------
+            # Must have matching entries for these columns.
+             ValidationRule(
                 id=Col.UP_TO_INCLUDING_RACE + " MISSING",
                 error_mask=lambda df: (
                     df[Col.UP_TO_INCLUDING_RACE].isna() &
@@ -114,7 +143,7 @@ class TeamSettingsSheet(Sheet):
                     Col.UP_TO_INCLUDING_RACE,
                     Col.DISCARD_TEAM_SCRATCH,
                 ],
-                severity=Severity.WARNING,
+                severity=Severity.ERROR,
             ),
             ValidationRule(
                 id=Col.DISCARD_TEAM_SCRATCH + " MISSING",
@@ -126,7 +155,7 @@ class TeamSettingsSheet(Sheet):
                     Col.UP_TO_INCLUDING_RACE,
                     Col.DISCARD_TEAM_SCRATCH,
                 ],
-                severity=Severity.WARNING,
+                severity=Severity.ERROR,
             ),
         ] # yapf: disable
         # --------------------------------------------------------------
@@ -144,6 +173,17 @@ class TeamSettingsSheet(Sheet):
 
         # logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         return run_validation(self, df, rules, strict=False)
+
+    def process(self, df: pd.DataFrame) -> pd.DataFrame:
+        """After validation, force column types."""
+        df = df.copy()
+        int_columns = [
+            Col.UP_TO_INCLUDING_RACE,
+            Col.DISCARD_TEAM_SCRATCH,
+            Col.TEAM_SIZE
+        ]
+        df[int_columns] = df[int_columns].astype("Int64")
+        return df
 
     def get_scratch_discards_allowed(
         self,
@@ -185,10 +225,12 @@ class TeamSettingsSheet(Sheet):
         #
         lines: list[str] = []
         lines.append(f'{"N Races":>7}\t{"N Discards":>10}')
-        for n in range(1, 10 + 1):
+        # Print up to 12 values:
+        max = min(12, self.df_validated[Col.UP_TO_INCLUDING_RACE].max())
+        for n in range(1, max + 1):
             n_discards = float(self.get_scratch_discards_allowed(n))
             line = f'{n:7d}\t{n_discards:10.0f}'
             lines.append(line)
         s = "\n".join(lines)
-        logger.debug(f'\n{"Scratch"} Discards\n{s}')
+        logger.debug(f'\nTeam Discards\n{s}')
         return

@@ -44,14 +44,16 @@ class ValidationIssues:
             col for col in self.df_raw.columns if col in df_invalid.columns
         ]
 
-        ordered_cols.extend(col for col in (Col.ISSUE, Col.SEVERITY)
+        ordered_cols.extend(col for col in (Col.ISSUE, Col.SEVERITY,
+                                            Col.EXCEL_ROW_NO)
                             if col in self.df_invalid.columns)
-        # if Col.ISSUE in self.df_invalid.columns:
-        #     ordered_cols.append(Col.ISSUE)
         df_invalid = df_invalid[ordered_cols]
+        # Move to LHS:
+        df_invalid.insert(0, Col.EXCEL_ROW_NO,
+                          df_invalid.pop(Col.EXCEL_ROW_NO))
+        df_invalid = df_invalid.sort_values(Col.EXCEL_ROW_NO)
         table_str, _ = issue_table(df_invalid)  # type: ignore
         mask_fatal = self.df_invalid[Col.SEVERITY].eq(Severity.ERROR)
-
         if bool(mask_fatal.any()):
             raise SheetError(
                 "Probable incorrect or conflicting entry data:\n"

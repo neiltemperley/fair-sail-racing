@@ -101,6 +101,7 @@ class Col(StrEnum):
     # --------------------------------------------------------------
     ISSUE = "Issue"  # error reporting column.
     SEVERITY = "Severity"  # error reporting column.
+    EXCEL_ROW_NO = "Row No"  # Used to write back to competitors sheet and report errors.
     # --------------------------------------------------------------
     BLEND_FACTOR = "Blend Factor"
     UNSIGNED = "Unsigned"  # True if missing sign on or off
@@ -136,8 +137,8 @@ class Col(StrEnum):
     TIME_LAG_RACE_YARDSTICK = "Yardstick Time Lag"  # HH:MM:SS after winner
     PERFORMANCE_LAG_RACE_HANDICAP_PCT = "Hcp Performance Lag %"  # % performance behind winner
     # --------------------------------------------------------------
-    DISCARD_HANDICAP = "Handicap Discard"
-    DISCARD_SCRATCH = "Scratch Discard"
+    DISCARD_HANDICAP = "Total Handicap Discards"
+    DISCARD_SCRATCH = "Scratch Discards"
     DISCARD_TEAM_HANDICAP = "Team Handicap Discard"
     DISCARD_TEAM_SCRATCH = "Team Discard"
     DISCARDS = "Discards"
@@ -233,7 +234,6 @@ class Col(StrEnum):
     #   used for performance, handicapping and placing.
     # VALID_PLACING_TIME = "Valid Placing Time"  # True if placing can use time.
     #
-    EXCEL_ROW = "_excel_row"  # Used to write back to competitors sheet.
     A81_TIE_BREAK = "A8.1 Tie Break Key: Net Scores Best to Worst"  # tuples for sorting
     A81_SAILBOARD_TIE_BREAK = "Sailboard A8.1 Tie Break Key: Discarded Scores Best to Worst"  # tuples for sorting
     A82_TIE_BREAK = "A8.2 Tie Break Key: Gross Scores Last to First"  # tuples for sorting

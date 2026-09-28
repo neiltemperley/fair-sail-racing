@@ -7,7 +7,7 @@ from fair_sail_racing.schema import Col
 from fair_sail_racing.utils import SheetError, issue_table
 
 from .rules import CrossRule, FixRule, ValidationRule
-from .validation_issues import Severity, ValidationIssues
+from .validation_issues import Severity
 
 if TYPE_CHECKING:  # prevent circular reference
     from ..models.sheet import Sheet
@@ -153,7 +153,7 @@ def run_validation(sheet: "Sheet",
     # ensure we have all relevant columns for display in table
     # for row issues:
     _seen = set()
-    unique_cols = []
+    unique_cols = [Col.EXCEL_ROW_NO.value]
     row_issue_rules = []
     sheet_issue_rules = []
     for rule in rules:
@@ -248,19 +248,19 @@ def run_validation(sheet: "Sheet",
 
     # ==============================================================
     # Handle row errors
-    if error_dfs:
-        df_errors = pd.concat(error_dfs, ignore_index=True)
-        ordered_cols = [col for col in df.columns if col in df_errors.columns]
-        if Col.ISSUE in df_errors.columns:
-            ordered_cols.append(Col.ISSUE)
-        df_errors = df_errors[ordered_cols]
-        table_str, _ = issue_table(df_errors)  # type: ignore
-        raise SheetError(
-            "Probable incorrect or conflicting entry data:\n"
-            "  Please fix and try again.\n" + table_str,
-            workbook_name=sheet.workbook_name,
-            sheet_name=sheet.sheet_name,
-        )
+    # if error_dfs:
+    #     df_errors = pd.concat(error_dfs, ignore_index=True)
+    #     ordered_cols = [col for col in df.columns if col in df_errors.columns]
+    #     if Col.ISSUE in df_errors.columns:
+    #         ordered_cols.append(Col.ISSUE)
+    #     df_errors = df_errors[ordered_cols]
+    #     table_str, _ = issue_table(df_errors)  # type: ignore
+    #     raise SheetError(
+    #         "Probable incorrect or conflicting entry data:\n"
+    #         "  Please fix and try again.\n" + table_str,
+    #         workbook_name=sheet.workbook_name,
+    #         sheet_name=sheet.sheet_name,
+    #     )
     return df
 
 

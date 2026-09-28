@@ -427,7 +427,7 @@ def check_duplicates(obj_dict: dict):
 
     if duplicates:
         dup_str = ", ".join(f"{g}/{n}" for g, n in duplicates)
-        logger.error(
+    logger.error(
             f"Duplicate entries detected in HTML_COLUMN_SPECS for (group/display_name): {dup_str}"
         )
     return

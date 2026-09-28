@@ -165,7 +165,7 @@ class Normalisation:
         column_name: str = "<unknown column>",
         workbook_name: str = "<unknown workbook>",
         sheet_name: str = "<unknown sheet>",
-    ) -> str | None:
+    ):
         """Normalises values of handicap confidence.
         df["Confidence"] = df["Confidence"].map(partial(handicap_confidence, workbook_name="x", sheet_name="y"))
         returns: None on empty cell, else canonical value if matched.
@@ -176,19 +176,12 @@ class Normalisation:
             (re.compile(r"^(Identical|Matching|Same)",
                         re.I), HandicapBlendingBalance.INDENTICAL.value),
         ]
-        # logger.debug(f'value \t= \n{value} in {sheet_name}')
-        # Is empty cell?
         if pd.isna(value):  # type: ignore
-            return None
+            return pd.NA
         text = str(value).strip()
         for regex, canonical in patterns:
             if regex.match(text):
                 return canonical
-        # raise ValueError(
-        #     f"Unrecognised \"Handicap Blending\" value {value!r}.\n"
-        #     f"Recommended value is \"Recommended\".\n"
-        #     f"See sheet '{sheet_name}' in workbook '{workbook_name}'.")
-        # Nothing recognised.  Validation will pick up the problem.
         return None
 
     @staticmethod
@@ -249,16 +242,16 @@ class Normalisation:
           - Missing / invalid values
         """
 
-        # 1. Missing values
+        # Missing values
         if value is None or pd.isna(value) or value is pd.NaT:  # type: ignore
             return pd.NaT
-        # 2. Already a datetime-like object
+        # Already a datetime-like object
         if isinstance(value, (pd.Timestamp, dt.datetime, dt.date)):
             return pd.to_datetime(value)
-        # 3. Excel serial date (float or int)
+        # Excel serial date (float or int)
         if isinstance(value, (int, float)):
             return pd.to_datetime(value, unit="D", origin="1899-12-30")
-        # 4. Strings (last resort)
+        # Strings (last resort)
         if isinstance(value, str):
             value = value.strip()
             if not value:
@@ -269,7 +262,7 @@ class Normalisation:
                 errors="coerce",
                 dayfirst=True,  # Excel in AU/UK contexts
             )
-        # 5. Anything else → NaT
+        # Anything else → NaT
         return pd.NaT
 
     @staticmethod
@@ -357,7 +350,7 @@ class Normalisation:
         column_name: str = "<unknown column>",
         workbook_name: str = "<unknown workbook>",
         sheet_name: str = "<unknown sheet>",
-    ) -> str | None:
+    ) -> str | Any:
         """Sail numbers can be strings or integers.  But pandas excel might read them as floats so fix them all to be
         strings without decimals.
         Usage: df['Sail No'] = df['Sail No'].apply(normalize_sail_no)
@@ -369,7 +362,7 @@ class Normalisation:
         # missing values
         if bool(pd.isna(value)) or (isinstance(value, float)
                                     and np.isnan(value)):
-            return None  # np.nan  # ""
+            return pd.NA
         # floats like 2890.0 -> "2890"
         if isinstance(value, float) and value.is_integer():
             return str(int(value))
@@ -408,7 +401,7 @@ class Normalisation:
         column_name: str = "<unknown column>",
         workbook_name: str = "<unknown workbook>",
         sheet_name: str = "<unknown sheet>",
-    ) -> str | None:
+    ) -> str | Any:
         """Normalises values of handicap confidence.
         df["Confidence"] = df["Confidence"].map(partial(handicap_confidence, workbook_name="x", sheet_name="y"))
         returns: None on empty cell, else canonical value if matched.
@@ -422,11 +415,12 @@ class Normalisation:
         # logger.debug(f'value \t= \n{value} in {sheet_name}')
         # Is empty cell?
         if pd.isna(value):  # pyright: ignore
-            return None
+            return pd.NA
         text = str(value).strip()
         for regex, canonical in patterns:
             if regex.match(text):
                 return canonical
-        raise ValueError(
-            f"\n❌ Invalid value {value!r} in column \"{column_name}\"!\n"
-            f"  See sheet '{sheet_name}' in workbook '{workbook_name}'.")
+        # raise ValueError(
+        #     f"\n❌ Invalid value {value!r} in column \"{column_name}\"!\n"
+        #     f"  See sheet '{sheet_name}' in workbook '{workbook_name}'.")
+        return pd.NA

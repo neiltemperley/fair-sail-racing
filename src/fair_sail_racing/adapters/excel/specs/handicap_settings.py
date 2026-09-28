@@ -26,7 +26,7 @@ HANDICAP_SETTINGS = SheetSpec(
         Col.HANDICAP_ESTABLISHMENT_RACES: ColumnSpec(
             name=Col.HANDICAP_ESTABLISHMENT_RACES,
             pattern=re.compile(r"^Handicap\s*Establish.*", re.I),
-            validate_data_fn=Validator.integer_not_string,
+            # validate_data_fn=Validator.integer_not_string,
             column_width=12,
             help_text=
             "No. of handicap races to discard or drop when establishing a valid handicap.  Usually 1-3.",

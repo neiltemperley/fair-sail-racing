@@ -99,6 +99,7 @@ class ColumnSpec:
     cell_number_format: str | None = None  # Excel template number format
     # 2026-08-23 20:03 FIXME: Must be True!!! Crash if not.  Maybe deprecate!
     is_column_required: bool = True
+    validate: bool = True
 
 
 @dataclass  # (frozen=True)

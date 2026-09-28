@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import sys
+from types import CellType
 import warnings
 from dataclasses import dataclass
 
@@ -9,6 +10,7 @@ import numpy as np
 import pandas as pd
 from fair_sail_racing.pipeline import (ALL_INPUT_CODE_SPECS, scoring_codes,
                                        scoring_codes_selection)
+from fair_sail_racing.pipeline.race.code_specs import SCORING_PENALTY_CODES
 from fair_sail_racing.schema import (UNKNOWN_CLASS, YARDSTICK_REFERENCE, Code,
                                      Col, canonical)
 from fair_sail_racing.utils import (SheetWarning, create_unique_id,
@@ -25,6 +27,7 @@ from ..validation.validation_issues import Severity, ValidationIssues
 from ..workbook import ExcelWorkbook
 from .sheet import Sheet
 from .competitors import CompetitorsSheet
+from ..validation.type_classifier import classify_df, CellType
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -73,7 +76,12 @@ class RaceSheet(Sheet):
                                        self.df_raw)
         df = self.normalise_to_canonical_column_names(self.df_raw)
         df = self.validate_column_schema(df)
-        # Ensure these columns exist for data tests:
+        # Data:
+        df[Col.EXCEL_ROW_NO] = df.index + 2
+        df = df.replace(r"^\s*$", pd.NA, regex=True)  # tidy empty strings
+
+        # --------------------------------------------------------------
+        # Ensure these columns exist for missing data tests:
         for col in [
                 Col.TIME_START_HMS, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS
         ]:
@@ -83,14 +91,26 @@ class RaceSheet(Sheet):
                     index=df.index,
                     dtype="timedelta64[ns]",
                 )
-        df = self.run_data_validatation_fns(df)
-        df = self.run_data_normalisation_fns(df)
+        # --------------------------------------------------------------
+        # Initial issues:
         df = self.validate_normalised_column_data(df)
-        #
+        self.issues.report()
+
+        # --------------------------------------------------------------
+        # More complex cross-column validation:
+        # Data should be valid now:
+        df = self.normalise_types(df)
+        df = self.fill_column(df)
         df = self.validate_extra(df)
         self.issues.report()
-        #
+
+        # Integrate with competitors and yardsticks:
         self.df_validated = self.process(df)
+
+        logger.debug(f'========== RACE NO. {self.race_no}: self.df_validated       \t= \n%s', self.df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.debug(
+            f"## RACE NO. {self.race_no}: self.df_validated.types\t=\n{self.df_validated.dtypes}"
+        )
         return
 
     @classmethod
@@ -110,32 +130,38 @@ class RaceSheet(Sheet):
         e.g. check SAIL_NO data is correct for ID creation.
         For exmaple: Check for scoring_codes in wrong columns or weird strings.
         """
-        all_codes = scoring_codes(is_RRS_only=False)
+        # all_codes = scoring_codes(is_RRS_only=False)
 
-        time_cols = [
-            col for col in
-            [Col.TIME_START_HMS, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS]
-            if col in df.columns
-        ]
-        df_masks_timedelta = mask_timedeltas_pre_normalisation(
-            df, time_cols, all_codes)
+        # time_cols = [
+        #     col for col in
+        #     [Col.TIME_START_HMS, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS]
+        #     if col in df.columns
+        # ]
 
-        df_masks_numeric = mask_numeric_pre_normalisation(
-            df, [Col.SCORING_PENALTY_OR_REDRESS], all_codes)
+        # Classify the data types in a race sheet.
+        df_types = classify_df(df, self.sheet_spec)
 
-        # ==============================================================
-        def has_match(df: pd.DataFrame, col: str,
-                      match_str: str) -> pd.Series | bool:
-            """Helper fn."""
-            if col not in df:
-                return False
-            return df[col] == match_str
+        # df_masks_timedelta = mask_timedeltas_pre_normalisation(
+        #     df, time_cols, all_codes)
 
-        def has_scoring_code(df: pd.DataFrame, col: str) -> pd.Series | bool:
-            """Helper fn."""
-            if col not in df:
-                return False
-            return df[col] == "SCORING_CODE"
+        # df_masks_numeric = mask_numeric_pre_normalisation(
+        #     df, [Col.SCORING_PENALTY_OR_REDRESS], all_codes)
+
+        # # ==============================================================
+        # def has_match(df: pd.DataFrame, col: str,
+        #               match_str: str) -> pd.Series | bool:
+        #     """Helper fn."""
+        #     if col not in df:
+        #         return False
+        #     return df[col] == match_str
+
+        # def has_scoring_code(df: pd.DataFrame, col: str) -> pd.Series | bool:
+        #     """Helper fn."""
+        #     if col not in df:
+        #         return False
+        #     logger.warning('FIXME: This makes no sense 2026-09-27 16:44!!!')
+        #     # This must be a marker left by another check...
+        #     return df[col] == "SCORING_CODE"
 
         # ==============================================================
         # Data check rules.
@@ -152,6 +178,7 @@ class RaceSheet(Sheet):
                 ],
                 severity=Severity.ERROR,
             ),
+            # logger.warning('FIXME: What about trailing NAs')
             ValidationRule(
                 id=Col.SAIL_NO + " MISSING",
                 error_mask=lambda df: (pd.Series(df[Col.SAIL_NO].isna())),
@@ -162,64 +189,137 @@ class RaceSheet(Sheet):
                 ],
                 severity=Severity.ERROR,
             ),
+            # --------------------------------------------------------------
             # Scoring code found in wrong column:
             ValidationRule(
-                id=f"{Col.SCORING_CODE}_WRONG_COLUMN",
-                error_mask=lambda df:
-                (has_scoring_code(df_masks_timedelta, Col.TIME_START_HMS)
-                 | has_scoring_code(df_masks_timedelta, Col.TIME_FINISH_HMS)
-                 | has_scoring_code(df_masks_timedelta, Col.TIME_ELAPSED_HMS)
-                 | has_scoring_code(
-                     df_masks_numeric,
-                     Col.SCORING_PENALTY_OR_REDRESS,
-                 )),
-                issue=f'"{Col.SCORING_CODE}" found in wrong column!',
+                id=Col.SCORING_CODE + " WRONG COLUMN FINISH",
+                error_mask=lambda df: (
+                    df_types[Col.TIME_FINISH_HMS].eq(CellType.SCORING_CODE) # type: ignore 
+                ),
+                issue=f'"{Col.SCORING_CODE}" found in "{Col.TIME_FINISH_HMS}" column!\n'
+                f'Should be a single code in the "{Col.SCORING_CODE}" column.',
                 report_cols=[
-                    Col.SAIL_NO, Col.TIME_START_HMS, Col.TIME_FINISH_HMS,
-                    Col.TIME_ELAPSED_HMS, Col.SCORING_CODE,
+                    Col.SAIL_NO, Col.SCORING_CODE,
+                    Col.TIME_FINISH_HMS
+                ],
+                severity=Severity.ERROR,
+            ),
+            ValidationRule(
+                id=Col.SCORING_CODE + " WRONG COLUMN ELAPSED",
+                error_mask=lambda df: (
+                    df_types[Col.TIME_ELAPSED_HMS].eq(CellType.SCORING_CODE) # type: ignore 
+                ),
+                issue=f'"{Col.SCORING_CODE}" found in "{Col.TIME_ELAPSED_HMS}" column!\n'
+                f'Should be a single code in the "{Col.SCORING_CODE}" column.',
+                report_cols=[
+                    Col.SAIL_NO, Col.SCORING_CODE,
+                    Col.TIME_ELAPSED_HMS
+                ],
+                severity=Severity.ERROR,
+            ),
+            ValidationRule(
+                id=Col.SCORING_CODE + " WRONG COLUMN REDRESS",
+                error_mask=lambda df: (
+                    df_types[Col.SCORING_PENALTY_OR_REDRESS].eq(CellType.SCORING_CODE) # type: ignore 
+                ),
+                issue=f'"{Col.SCORING_CODE}" found in "{Col.SCORING_PENALTY_OR_REDRESS}" column!\n'
+                f'Should be a single code in the "{Col.SCORING_CODE}" column.',
+                report_cols=[
+                    Col.SAIL_NO, Col.SCORING_CODE,
                     Col.SCORING_PENALTY_OR_REDRESS
                 ],
                 severity=Severity.ERROR,
             ),
+            # --------------------------------------------------------------
             # Invalid value/string found:
             ValidationRule(
-                id="INVALID_STRING",
+                id=Col.TIME_START_HMS + " INVALID",
                 error_mask=lambda df: (
-                    has_match(df_masks_timedelta, Col.TIME_START_HMS,
-                              "INVALID_STRING") |  #
-                    has_match(df_masks_timedelta, Col.TIME_FINISH_HMS,
-                              "INVALID_STRING") |  #
-                    has_match(df_masks_timedelta, Col.TIME_ELAPSED_HMS,
-                              "INVALID_STRING") |  #
-                    has_match(df_masks_numeric, Col.SCORING_PENALTY_OR_REDRESS,
-                              "INVALID_STRING")),
+                    ~(df_types[Col.TIME_START_HMS].isna() |
+                     df_types[Col.TIME_START_HMS].eq(CellType.TIME) |
+                     df_types[Col.TIME_START_HMS].eq(CellType.TIME_STR))
+                ),
                 issue=
-                f'Unrecognised value in "{Col.TIME_START_HMS}" or "{Col.TIME_FINISH_HMS}"\n'
-                f'or "{Col.TIME_ELAPSED_HMS}" or "{Col.SCORING_PENALTY_OR_REDRESS}"!',
+                f'Unrecognised value in "{Col.TIME_START_HMS}" column!',
                 report_cols=[
                     Col.SAIL_NO,
                     Col.TIME_START_HMS,
-                    Col.TIME_FINISH_HMS,
-                    Col.TIME_ELAPSED_HMS,
-                    Col.SCORING_PENALTY_OR_REDRESS,
                 ],
-                severity=Severity.ERROR,  # definitely ERROR
+                severity=Severity.ERROR,
             ),
+            ValidationRule(
+                id=Col.TIME_FINISH_HMS + " INVALID",
+                error_mask=lambda df: (
+                    ~(df_types[Col.TIME_FINISH_HMS].isna() |
+                     df_types[Col.TIME_FINISH_HMS].eq(CellType.TIME) |
+                     df_types[Col.TIME_FINISH_HMS].eq(CellType.TIME_STR))
+                ),
+                issue=
+                f'Unrecognised value in "{Col.TIME_FINISH_HMS}" column!',
+                report_cols=[
+                    Col.SAIL_NO,
+                    Col.TIME_FINISH_HMS,
+                ],
+                severity=Severity.ERROR,
+            ),
+            ValidationRule(
+                id=Col.TIME_ELAPSED_HMS + " INVALID",
+                error_mask=lambda df: (
+                    ~(df_types[Col.TIME_ELAPSED_HMS].isna() |
+                     df_types[Col.TIME_ELAPSED_HMS].eq(CellType.TIME) |
+                     df_types[Col.TIME_ELAPSED_HMS].eq(CellType.TIME_STR))
+                ),
+                issue=
+                f'Unrecognised value in "{Col.TIME_ELAPSED_HMS}" column!',
+                report_cols=[
+                    Col.SAIL_NO,
+                    Col.TIME_ELAPSED_HMS,
+                ],
+                severity=Severity.ERROR,
+            ),
+            # --------------------------------------------------------------
+            # Missing:
             ValidationRule(
                 id=Col.START_DATE + " MISSING",
                 # Test for one value in row 0.
                 error_mask=lambda df: (
-                    ~df[Col.START_DATE].astype("string")  #
-                    .replace(r"^\s*$", pd.NA, regex=True)  #
-                    .notna()
+                    ~df[Col.START_DATE].astype("string").notna()
                     # First row mask
                     & (df.index == df.index[0])),
                 issue=f'Missing "{Col.START_DATE}" in Row 2.\n'
                 'International form is best YYYY-MM-DD, e.g. 2027-01-31.',
                 report_cols=[
-                    Col.SAIL_NO,
                     Col.START_DATE,
+                ],
+                severity=Severity.WARNING,
+            ),
+            ValidationRule(
+                id=Col.TIME_START_HMS + " MISSING",
+                # Test for one value in row 0.
+                error_mask=lambda df: (
+                    ~df[Col.TIME_START_HMS].astype("string").notna()
+                    # First row mask
+                    & (df.index == df.index[0])),
+                issue=f'Missing "{Col.TIME_START_HMS}" in Row 2.\n'
+                'International form is best YYYY-MM-DD, e.g. 2027-01-31.',
+                report_cols=[
                     Col.TIME_START_HMS,
+                ],
+                severity=Severity.ERROR,
+            ),
+            # --------------------------------------------------------------
+            # Extra values:
+            ValidationRule(
+                id=Col.RACE_NAME + " EXTRA VALUES",
+                error_mask=lambda df: (
+                    # Test no values in row 1 onwards:
+                    df[Col.RACE_NAME].astype("string").notna()
+                    # Trick to force row0 = False
+                    & (df.index != df.index[0])),
+                issue=f'Extra or misplaced value in "{Col.RACE_NAME}" column.\n'
+                'It only needs one value in Row 2.',
+                report_cols=[
+                    Col.RACE_NAME,
                 ],
                 severity=Severity.WARNING,
             ),
@@ -227,42 +327,136 @@ class RaceSheet(Sheet):
                 id=Col.START_DATE + " EXTRA VALUES",
                 error_mask=lambda df: (
                     # Test no values in row 1 onwards:
-                    df[Col.START_DATE]  #
-                    .astype("string")  #
-                    .replace(r"^\s*$", pd.NA, regex=True)  #
-                    .notna()
+                    df[Col.START_DATE].notna()
                     # Trick to force row0 = False
                     & (df.index != df.index[0])),
                 issue=f'Extra or misplaced value in "{Col.START_DATE}" column.\n'
                 'It only needs one value in Row 2.',
                 report_cols=[
-                    Col.SAIL_NO,
                     Col.START_DATE,
-                    Col.TIME_START_HMS,
                 ],
                 severity=Severity.WARNING,
             ),
             ValidationRule(
-                id=Col.RACE_NAME + " EXTRA VALUES",
+                id=Col.TIME_START_HMS + " EXTRA VALUES",
                 error_mask=lambda df: (
                     # Test no values in row 1 onwards:
-                    df[Col.RACE_NAME].astype("string")  #
-                    .replace(r"^\s*$", pd.NA, regex=True)  #
-                    .notna()
+                    df[Col.TIME_START_HMS].notna()
                     # Trick to force row0 = False
                     & (df.index != df.index[0])),
-                issue=f'Extra or misplaced value in "{Col.RACE_NAME}" column.\n'
+                issue=f'Extra or misplaced value in "{Col.TIME_START_HMS}" column.\n'
                 'It only needs one value in Row 2.',
                 report_cols=[
-                    Col.SAIL_NO,
-                    Col.RACE_NAME,
-                    Col.START_DATE,
+                    Col.TIME_START_HMS,
+                ],
+                severity=Severity.ERROR,
+            ),
+            # --------------------------------------------------------------
+            # Simple Scoring Code related issues:
+            # More complex cross-column relationship issues are checked elsewhere.
+            ValidationRule(
+                id=Col.SCORING_CODE + " UNRECOGNISED",
+                error_mask=lambda df: (
+                    ~(df_types[Col.SCORING_CODE].isna() |
+                    df_types[Col.SCORING_CODE].eq(CellType.SCORING_CODE))
+                ),
+                issue=f'Unrecognised value found in "{Col.SCORING_CODE}" column!\n'
+                f'Must be a legitmate "{Col.SCORING_CODE}".',
+                report_cols=[
+                    Col.SAIL_NO, Col.SCORING_CODE,
+                ],
+                severity=Severity.ERROR,
+            ),
+            ValidationRule(
+                id=Col.SCORING_PENALTY_OR_REDRESS + " UNRECOGNISED",
+                error_mask=lambda df: (
+                    ~(df_types[Col.SCORING_PENALTY_OR_REDRESS].isna()
+                      | df_types[Col.SCORING_PENALTY_OR_REDRESS].eq(CellType.FLOAT)
+                      | df_types[Col.SCORING_PENALTY_OR_REDRESS].eq(CellType.FLOAT_STR)
+                      | df_types[Col.SCORING_PENALTY_OR_REDRESS].eq(CellType.INT)
+                      | df_types[Col.SCORING_PENALTY_OR_REDRESS].eq(CellType.INT_STR)
+                      # | df_types[Col.SCORING_PENALTY_OR_REDRESS].eq(CellType.FLOAT_STR)
+                      )
+                ),
+                issue=f'Unrecognised value found in "{Col.SCORING_PENALTY_OR_REDRESS}" column!\n'
+                f'Must be a number.',
+                report_cols=[
+                    Col.SAIL_NO, Col.SCORING_PENALTY_OR_REDRESS,
+                ],
+                severity=Severity.ERROR,
+            ),
+            ValidationRule(
+                id=Col.SCORING_PENALTY_OR_REDRESS + " BLANK_EXPECTED",
+                error_mask=lambda df:
+                (df[Col.SCORING_CODE].isna()
+                 & df[Col.SCORING_PENALTY_OR_REDRESS].notna()),
+                issue=
+                f'If "{Col.SCORING_CODE}" is blank, "{Col.SCORING_PENALTY_OR_REDRESS}" should be blank too!',
+                report_cols=[
+                    Col.SAIL_NO, Col.SCORING_CODE,
+                    Col.SCORING_PENALTY_OR_REDRESS
                 ],
                 severity=Severity.WARNING,
             ),
-        ]
+            # --------------------------------------------------------------
+        ] # yapf: disable
 
         return run_validation(self, df, rules)
+
+    def normalise_types(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Normalise types on column validated DataFrame
+        Do this prior to complex cross column validation.
+        :param df: 
+        :returns: df with column types
+        """
+        string_cols = [
+            Col.ID, Col.RACE_NAME, Col.SAIL_NO, Col.SCORING_CODE, Col.COMMENT
+        ]
+        cols = [col for col in string_cols if col in df.columns]
+        df[cols] = df[cols].astype("string")
+
+        # NOte: Convert to string first because some values may be strings:
+        df[Col.START_DATE] = pd.to_datetime(
+            df[Col.START_DATE].astype("string"))
+        df[Col.TIME_START_HMS] = pd.to_timedelta(
+            df[Col.TIME_START_HMS].astype("string"))  # type: ignore
+        df[Col.TIME_FINISH_HMS] = pd.to_timedelta(
+            df[Col.TIME_FINISH_HMS].astype("string"))  # type: ignore
+        df[Col.TIME_ELAPSED_HMS] = pd.to_timedelta(
+            df[Col.TIME_ELAPSED_HMS].astype("string"))  # type: ignore
+
+        df[Col.SCORING_PENALTY_OR_REDRESS] = pd.to_numeric(
+            df[Col.SCORING_PENALTY_OR_REDRESS]).astype("Float64")  # type: ignore # yapf: disable
+
+        # logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug(f'df.types \t= \n{df.dtypes}')  # or df.dtypes["A"]
+        return df
+
+    def fill_column(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Fill columns with one value in first row
+        :param df: 
+        :returns: 
+        """
+        # Force fill whole column:
+        df[Col.RACE_NAME] = df[Col.RACE_NAME].bfill().ffill()
+        df[Col.START_DATE] = df[Col.START_DATE].bfill().ffill()
+        first = df[Col.TIME_START_HMS].iloc[0]
+        if pd.notna(first):  # ensure type doesn't change to datetime on fill.
+            df[Col.TIME_START_HMS] = first
+
+        # df[Col.TIME_START_HMS] = pd.to_timedelta(
+        #     df[Col.TIME_START_HMS],  # type: ignore
+        #     errors="coerce")
+        # if Col.TIME_FINISH_HMS in df.columns:
+        #     df[Col.TIME_FINISH_HMS] = pd.to_timedelta(
+        #         df[Col.TIME_FINISH_HMS],  # type: ignore
+        #         errors="coerce")
+        # if Col.TIME_ELAPSED_HMS in df.columns:
+        #     df[Col.TIME_ELAPSED_HMS] = pd.to_timedelta(
+        #         df[Col.TIME_ELAPSED_HMS],  # type: ignore
+        #         errors="coerce")
+
+        return df
 
     def validate_extra(self, df: pd.DataFrame) -> pd.DataFrame:
         """Extra validation specific to this Sheet
@@ -270,12 +464,11 @@ class RaceSheet(Sheet):
         :returns: updated df
         """
         # --------------------------------------------------------------
-        df_validated = df.copy()
-        df_validated = self.validate_scoring_codes_penalties_times(
-            df_validated)
-        df_validated = self.validate_race(df_validated)
-        df_validated = self.validate_race_competitors(df_validated)
-        return df_validated
+        df = df.copy()
+        df = self.validate_scoring_codes_penalties_times(df)
+        df = self.validate_race(df)
+        df = self.validate_race_competitors(df)
+        return df
 
     def _penalties_num(self, df: pd.DataFrame) -> pd.Series:
         """Create a cached value using the df."""
@@ -353,63 +546,15 @@ class RaceSheet(Sheet):
         Assumes data is normalised, e.g. blank times are pd.NaT, blanks are pd.NA
         Assumes codes are valid.
         """
-        # A fully empty column is NaN not pd.NA so we ensure pd.NAs:
-        df_validated[Col.SCORING_CODE] = df_validated[Col.SCORING_CODE].astype(
-            "string")
-        # ==============================================================
-
-        # Fill times and ensure correct types:
-        # Force fill whole column:
-        df_validated[Col.RACE_NAME] = df_validated[
-            Col.RACE_NAME].bfill().ffill()
-        df_validated[Col.START_DATE] = df_validated[
-            Col.START_DATE].bfill().ffill()
-        first = df_validated[Col.TIME_START_HMS].iloc[0]
-        if pd.notna(first):  # ensure type doesn't change to datetime on fill.
-            df_validated[Col.TIME_START_HMS] = first
-        df_validated[Col.TIME_START_HMS] = pd.to_timedelta(
-            df_validated[Col.TIME_START_HMS],  # type: ignore 
-            errors="coerce")
-        if Col.TIME_FINISH_HMS in df_validated.columns:
-            df_validated[Col.TIME_FINISH_HMS] = pd.to_timedelta(
-                df_validated[Col.TIME_FINISH_HMS],  # type: ignore 
-                errors="coerce")
-        if Col.TIME_ELAPSED_HMS in df_validated.columns:
-            df_validated[Col.TIME_ELAPSED_HMS] = pd.to_timedelta(
-                df_validated[Col.TIME_ELAPSED_HMS],  # type: ignore 
-                errors="coerce")
-        # ==============================================================
-        rules = [
-            ValidationRule(
-                id="UNRECOGNISED",
-                error_mask=lambda df: (df[Col.SCORING_CODE].notna()
-                                       & ~df[Col.SCORING_CODE].isin(
-                                           scoring_codes(is_RRS_only=False))),
-                issue=f'Unrecoginsed "{Col.SCORING_CODE}"!',
-                report_cols=[Col.SAIL_NO, Col.SCORING_CODE],
-                severity=Severity.ERROR,
-            ),
-            ValidationRule(
-                id="BLANK_EXPECTED",
-                error_mask=lambda df:
-                (df[Col.SCORING_CODE].isna()
-                 & df[Col.SCORING_PENALTY_OR_REDRESS].notna()),
-                issue=
-                f'If "{Col.SCORING_CODE}" is blank, "{Col.SCORING_PENALTY_OR_REDRESS}" should be blank too!',
-                report_cols=[
-                    Col.SAIL_NO, Col.SCORING_CODE,
-                    Col.SCORING_PENALTY_OR_REDRESS
-                ],
-                severity=Severity.WARNING,
-            ),
-        ]
-
+        # # A fully empty column is NaN not pd.NA so we ensure pd.NAs:
+        # df_validated[Col.SCORING_CODE] = df_validated[Col.SCORING_CODE].astype(
+        #     "string")
         # ==============================================================
         # Check Col.SCORING_PENALTY_OR_REDRESS values make sense:
-        rules.extend([
+        rules = [
             self.make_penalty_rule(code, spec.scoring_penalty_req)
             for code, spec in ALL_INPUT_CODE_SPECS.items()
-        ])
+        ]
 
         # ==============================================================
         for code, spec in ALL_INPUT_CODE_SPECS.items():
@@ -468,12 +613,11 @@ class RaceSheet(Sheet):
         return run_validation(self, df_validated, rules)
 
     def validate_race(self, df_validated: pd.DataFrame):
-        """Try to do minimal validate and fast fail on error.
+        """Calc and validate complex time relationships.
         Fixes types.
         Ensures we have a valid Elapsed Time if possible.
         Converts frame to multi-index for processing and combining with Competitors.
-        This assumes all data is valid or None.
-        Assume types etc are OK.
+        This assumes all data is valid or NA.
         """
         df_validated = df_validated.dropna(subset=[canonical(
             Col.SAIL_NO)]).copy()  # drop rows without sail numbers
@@ -708,6 +852,10 @@ class RaceSheet(Sheet):
              | df[Col.SCORING_CODE].isna()))
         df.loc[mask_elapsed_valid, Col.TIME_PLACING_SCRATCH] = (
             df.loc[mask_elapsed_valid, Col.TIME_YARDSTICK_SCRATCH])
+
+        # Set some types:
+        string_cols = [Col.RACE_NAME, Col.SHEET, Col.SAIL_NO, Col.COMMENT] # Col.ID?
+        df[string_cols] = df[string_cols].astype("string")
 
         #logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 

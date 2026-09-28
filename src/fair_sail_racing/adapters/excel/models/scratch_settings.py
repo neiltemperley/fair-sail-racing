@@ -21,7 +21,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -31,6 +31,9 @@ class ScratchSettingsSheet(Sheet):
     def __post_init__(self):
         super().__post_init__()
         self.issues.report()
+        self.df_validated = self.process(self.df_validated)
+        logger.debug('self.df_validated \t= \n%s', self.df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.debug(f"self.df_validated.types\t=\n{self.df_validated.dtypes}")
         if logger.level == logging.DEBUG:
             self.print_discards()
         return
@@ -57,7 +60,34 @@ class ScratchSettingsSheet(Sheet):
         # ==============================================================
         # masks to show errors in columns:
         rules = [
+             # --------------------------------------------------------------
+             # Identify strings or floating point, real numbers:
+             ValidationRule(
+                id=Col.UP_TO_INCLUDING_RACE + " WHOLE NUMBER",
+                error_mask=lambda df: (
+                    self.mask_to_last_value(df[Col.UP_TO_INCLUDING_RACE]) &
+                    pd.to_numeric(df[Col.UP_TO_INCLUDING_RACE], errors="coerce").mod(1).ne(0)  # type: ignore 
+                ),
+                issue=f'"{Col.UP_TO_INCLUDING_RACE}" must be an integer.',
+                report_cols=[
+                    Col.UP_TO_INCLUDING_RACE,
+                ],
+                severity=Severity.ERROR,
+             ),
+             ValidationRule(
+                id=Col.DISCARDS + " WHOLE NUMBER",
+                error_mask=lambda df: (
+                    self.mask_to_last_value(df[Col.DISCARDS]) &
+                    pd.to_numeric(df[Col.DISCARDS], errors="coerce").mod(1).ne(0)  # type: ignore 
+                ),
+                issue=f'"{Col.DISCARDS}" must be an integer.',
+                report_cols=[
+                    Col.DISCARDS,
+                ],
+                severity=Severity.ERROR,
+             ),
             # --------------------------------------------------------------
+            # Must have matching entries for these columns.
             ValidationRule(
                 id=Col.UP_TO_INCLUDING_RACE + " MISSING",
                 error_mask=lambda df: (
@@ -68,7 +98,7 @@ class ScratchSettingsSheet(Sheet):
                     Col.UP_TO_INCLUDING_RACE,
                     Col.DISCARDS,
                 ],
-                severity=Severity.WARNING,
+                severity=Severity.ERROR,
             ),
             ValidationRule(
                 id=Col.DISCARDS + " MISSING",
@@ -80,8 +110,9 @@ class ScratchSettingsSheet(Sheet):
                     Col.UP_TO_INCLUDING_RACE,
                     Col.DISCARDS,
                 ],
-                severity=Severity.WARNING,
+                severity=Severity.ERROR,
             ),
+            # --------------------------------------------------------------
         ] # yapf: disable
         # ==============================================================
 
@@ -94,10 +125,20 @@ class ScratchSettingsSheet(Sheet):
         # df[required_numeric] = df[required_numeric].astype(int)
         # # Sort by race number
         # df = df.sort_values(Col.UP_TO_INCLUDING_RACE)
-        logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # --------------------------------------------------------------
 
         return run_validation(self, df, rules, strict=False)
+
+    def process(self, df: pd.DataFrame) -> pd.DataFrame:
+        """After validation, force column types."""
+        df = df.copy()
+        int_columns = [
+            Col.UP_TO_INCLUDING_RACE,
+            Col.DISCARDS,
+        ]
+        df[int_columns] = df[int_columns].astype("Int64")
+        return df
 
     def get_discards_allowed(
         self,
@@ -119,7 +160,7 @@ class ScratchSettingsSheet(Sheet):
         if not mask.any():
             raise SheetError(
                 f"Problem looking up matching number of discards in column \"{Col.DISCARDS}\"\n"
-                f"when number of races is {race_count} in column \"Up to and including Race\".",
+                f"when number of races is {race_count} in column \"{Col.UP_TO_INCLUDING_RACE}\".",
                 workbook_name=self.workbook_name,
                 sheet_name=self.sheet_name,
             )
@@ -137,10 +178,12 @@ class ScratchSettingsSheet(Sheet):
         #
         lines: list[str] = []
         lines.append(f'{"N Races":>7}\t{"N Discards":>10}')
-        for n in range(1, 10 + 1):
+        # Print up to 12 values:
+        max = min(12, self.df_validated[Col.UP_TO_INCLUDING_RACE].max())
+        for n in range(1, max + 1):
             n_discards = self.get_discards_allowed(n)
             line = f'{n:7d}\t{n_discards:10d}'
             lines.append(line)
         s = "\n".join(lines)
-        # logger.debug(f'\n{"Scratch"} Discards\n{s}')
+        logger.debug(f'\n{"Scratch"} Discards\n{s}')
         return
