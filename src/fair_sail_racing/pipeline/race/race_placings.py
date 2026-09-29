@@ -388,7 +388,7 @@ class RacePlacings:
             # A team less than the minimum size scores max_points for missing members.
             # This gives a team result but sums all the matching Teams. Not just the top x.
 
-            logger.warning('####### FIXME: UNFINISHED. TIDY TEAMS!!!!!!!!!')
+            logger.warning('####### FIXME: UNFINISHED. TIDY TEAMS n_min_team_size = 4 max_points = 10!!!!!!!!!')
             n_min_team_size = 4
             max_points = 10         # max points last place (not penalty).
 

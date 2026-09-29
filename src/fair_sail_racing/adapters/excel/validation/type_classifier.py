@@ -53,7 +53,8 @@ def is_float_string(value: str) -> bool:
 
 
 def is_scoring_code(value: str) -> bool:
-    """Return True if value is a recognised scoring code."""
+    """Return True if value is a recognised scoring code.
+    Used to check if a code is in the wrong column."""
     is_scoring_code = value.strip().upper() in scoring_codes(is_RRS_only=False)
     return is_scoring_code
 
@@ -74,12 +75,13 @@ def is_time_string(value: str) -> bool:
         pd.to_timedelta(value)
     except (TypeError, ValueError):
         return False
-    logger.debug(f'pd.to_timedelta(value) \t= {pd.to_timedelta(value)}') # yapf: disable
+    # logger.debug(f'pd.to_timedelta(value) \t= {pd.to_timedelta(value)}') # yapf: disable
     return True
 
 
 def classify_cell(value: Any) -> CellType | object:
     """Classify the raw value found in a spreadsheet cell.
+    Note: A user may accidentally enter numbers, dates, times as strings.
     Usage: df_types = df.map(classify_cell) """
 
     if value is pd.NA or value is pd.NaT or (isinstance(value, float)
@@ -91,13 +93,12 @@ def classify_cell(value: Any) -> CellType | object:
 
     # Order matters: Check for time before datetime.
     if isinstance(value, (time, timedelta)):
-        # I don't think we ever see this:
-        logger.debug(f'Note: Timedelta found \t= {value}') # yapf: disable
+        # Note: From excel we usually see a time not timedelta.
         return CellType.TIME
     if isinstance(value, datetime):
         return CellType.DATETIME
 
-    # Order matters: check these after times and datetimes:
+    # Order matters: check these after times and datetimes.
     if isinstance(value, bool):
         return CellType.BOOL
     if isinstance(value, int):
@@ -106,9 +107,9 @@ def classify_cell(value: Any) -> CellType | object:
         return CellType.FLOAT
 
     # Now check string values:
-    # Times and Dates may be accidentally entered as strings.
+    # Numbers, times and dates may be accidentally entered as strings
+    # so we detect them here.
     if isinstance(value, str):
-        logger.debug(f'String value \t= {value}') # yapf: disable
         if is_scoring_code(value):
             return CellType.SCORING_CODE
 
@@ -129,7 +130,7 @@ def classify_cell(value: Any) -> CellType | object:
     return CellType.UNKNOWN
 
 
-def classify_df(df: pd.DataFrame, sheet_spec) -> pd.DataFrame:
+def df_classify_cell_types(df: pd.DataFrame, sheet_spec) -> pd.DataFrame:
     """Classify an input DataFrame in terms of types of interest.
     Use on Race sheets to as precursor to
     Detecting bad or misplaced data.
@@ -143,7 +144,7 @@ def classify_df(df: pd.DataFrame, sheet_spec) -> pd.DataFrame:
         col for col, col_spec in sheet_spec.columns.items()
         if col_spec.validate if col_spec.validate
     ]
-    logger.debug(f'columns_to_classify \t= \n{columns_to_classify}') # yapf: disable
+    # logger.debug(f'columns_to_classify \t= \n{columns_to_classify}') # yapf: disable
     # if columns_to_classify not in df.columns:
     #     logger.error(f'Columns missing in input dataframe \t= \n{columns_to_classify}') # yapf: disable
 
@@ -155,12 +156,12 @@ def classify_df(df: pd.DataFrame, sheet_spec) -> pd.DataFrame:
         raise ValueError(f"Columns not found in DataFrame: {missing_columns}")
 
 
-    df_types = df[columns_to_classify].map(classify_cell)
+    df_types = pd.DataFrame(df[columns_to_classify].map(classify_cell))
 
     # columns_to_classify = {
     #     col
     #     for col, col_spec in sheet_spec.columns.items() if col_spec.validate
     # }
     # df_types = pd.DataFrame(df[list(columns_to_classify)].map(classify_cell))
-    logger.debug('df_types \t= \n%s', df_types.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+    # logger.debug('df_types \t= \n%s', df_types.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
     return df_types

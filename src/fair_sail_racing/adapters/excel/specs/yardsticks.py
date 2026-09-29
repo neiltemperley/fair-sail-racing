@@ -15,14 +15,15 @@ YARDSTICKS = SheetSpec(
     is_required=False,
     columns={
         Col.CLASS: ColumnSpec(
+            # Note: We don't use 'None' or 'N/A' as suggested user values for 'Unknown' because
+            # they are interpreted by the Excel reader.
             name=Col.CLASS,
             pattern=re.compile(r"^(Class)", re.I),
             help_text="Class of boat.\n"
             "Must have one entry for each class name in the \"Competitors\" sheet!\n"
-            f"Use \"{Col.CLASS}\" = N/A and \"{Col.YARDSTICK}\" = 1000\n"
+            f"Use \"{Col.CLASS}\" = Unknown and \"{Col.YARDSTICK}\" = 1000\n"
             "when all competing boats are the same class.",
-            examples=["N/A", "29er", "49er", "Corsair", "ILCA 7", "Tasar", ],
-            #normalise_data_fn=Normalise.sail_no,
+            examples=["Unknown", "29er", "49er", "Corsair", "ILCA 7", "Tasar", ],
             is_column_required=True,
             column_width=8,
         ),
@@ -41,7 +42,7 @@ YARDSTICKS = SheetSpec(
             is_column_required=False,
             help_text="Optional comments can be added here.\n\n"
             "Permitted Values:\nAnything you like!",
-            examples=["Not Applicable: Use this when all competing boats are the same class and yardsticks aren't really required.", "", "",
+            examples=["Unknown: Use this when all competing boats are the same class and yardsticks aren't really required.", "", "",
                       "De Havilland 16' Corsair.","","",],
         ),
     }) # yapf: disable

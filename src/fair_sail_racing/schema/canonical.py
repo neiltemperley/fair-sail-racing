@@ -237,9 +237,9 @@ class Col(StrEnum):
     A81_TIE_BREAK = "A8.1 Tie Break Key: Net Scores Best to Worst"  # tuples for sorting
     A81_SAILBOARD_TIE_BREAK = "Sailboard A8.1 Tie Break Key: Discarded Scores Best to Worst"  # tuples for sorting
     A82_TIE_BREAK = "A8.2 Tie Break Key: Gross Scores Last to First"  # tuples for sorting
-    HANDICAP_A81_TIE_BREAK = "HcP A8.1 Tie Break Key: Kept Scores Best to Worst"  # tuples for sorting
-    HANDICAP_A81_SAILBOARD_TIE_BREAK = "HcP Sailboard A8.1 Tie Break Key: Discarded Scores Best to Worst"  # tuples for sorting
-    HANDICAP_A82_TIE_BREAK = "HcP A8.2 Tie Break Key: All Scores Last to First"  # tuples for sorting
+    HANDICAP_A81_TIE_BREAK = "Hcp A8.1 Tie Break Key: Kept Scores Best to Worst"  # tuples for sorting
+    HANDICAP_A81_SAILBOARD_TIE_BREAK = "Hcp Sailboard A8.1 Tie Break Key: Discarded Scores Best to Worst"  # tuples for sorting
+    HANDICAP_A82_TIE_BREAK = "Hcp A8.2 Tie Break Key: All Scores Last to First"  # tuples for sorting
     SCORES_SCRATCH_ALL_NET = "Net Scores In Order"  # tuple list
     SCORES_HANDICAP_ALL_NET = "Hcp Net Scores In Order"
     SCORES_SCRATCH_ALL_GROSS = "Gross Scores In Order"

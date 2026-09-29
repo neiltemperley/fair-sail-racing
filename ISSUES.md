@@ -1,9 +1,16 @@
 # Issues
 
 ## 🐞 Bugs
+ - [x] 2026-09-29 08:13: Crashes during scoring if Competitors sheet TEAM column not present.
+ - [x] 2026-09-29 08:31: Crash if Competitors sheet TEAM column is empty (or has N/As)?
+ - [ ] 2026-09-29 08:14: Crash if Yardstick sheet not present.
+ - [ ] 2026-09-29 08:21: Error if Team Settings sheet not present.
+ - [ ] 2026-09-29 08:28: Note: Competitors requires a Class column.
+	   
+
+ 
  - [ ] 2026-09-25 08:11: Reading... comments create extra rows
        creates missing errors.
- - [ ] Reading Races.  Check codes in wrong column detected. 2026-09-25 17:16
  - [ ] 2026-09-22 18:57: pattern match on columns occurs twice on raw
        name and canonical name.  So
        pattern must match canonical name. Don't match
@@ -13,10 +20,6 @@
  - [ ] Check fleet size for penalties make sense.
  - [ ] 2026-09-09 12:10: Check Usage: POINTS_RACE vs POINTS_RACE_ADUSTED
  - [ ] 2026-09-13 14:31: Internals.xlsx Scratch columns missing.
- - [ ] Fix example 
-       - [ ] RDG is on Unknown boat.
-       - [ ] Label Unknown.
- - [ ] 
 
 	   
 	   

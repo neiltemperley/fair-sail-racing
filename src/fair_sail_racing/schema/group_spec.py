@@ -20,7 +20,7 @@ from typing import Literal, Optional
 class GroupType(StrEnum):
     """These are conceptually different.
     Membership is read from columns in Competitors sheet."""
-    TEAM = "Team"  # Collaboration group within a race.
+    # TEAM = "Team"  # DEPRECATED 2026-09-29 07:47 Collaboration group within a race.
     DIVISION = "Division"  # Competition division within a race
 
 

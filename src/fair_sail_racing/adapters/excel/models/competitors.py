@@ -68,8 +68,8 @@ class CompetitorsSheet(Sheet):
         self.issues.report()
         #
         self.df_validated = self.process(df)
-        logger.debug('self.df_validated       \t= \n%s', self.df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        logger.debug(f"self.df_validated.types\t=\n{self.df_validated.dtypes}")
+        # logger.debug('self.df_validated       \t= \n%s', self.df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug(f"self.df_validated.types\t=\n{self.df_validated.dtypes}")
         return
 
     @classmethod
@@ -317,7 +317,7 @@ class CompetitorsSheet(Sheet):
                  & df[Col.HANDICAP_PRE_SERIES].notna()
                  & (df[Col.HANDICAP_PRE_SERIES] != 1.0)),
                 issue=
-                f'"{Confidence.ZERO}" requires blank "{Col.HANDICAP_PRE_SERIES}" or = 1.0!',
+                f'"{Confidence.ZERO}" requires a blank "{Col.HANDICAP_PRE_SERIES}" or = 1.0!',
                 report_cols=[
                     Col.SAIL_NO, Col.BOAT_NAME, Col.HANDICAP_PRE_SERIES,
                     Col.HANDICAP_CONFIDENCE_PRE_SERIES
@@ -378,34 +378,44 @@ class CompetitorsSheet(Sheet):
         This is called after complete normalisation and validation
         so we don't need to check the data.
             """
-        df_validated = df.copy()
+        df = df.copy()
         # We'll use this to write back Post-Series Handicap to each competitor:
-        df_validated[Col.EXCEL_ROW_NO] = range(2, 2 + len(df_validated))
+        df[Col.EXCEL_ROW_NO] = range(2, 2 + len(df))
         # Remove rows with missing Sail No
-        df_validated = df_validated.dropna(subset=[Col.SAIL_NO])
-        df_validated = create_unique_id(df_validated,
-                                        workbook_name=self.workbook_name,
-                                        sheet_name=self.sheet_name)
-        self.validate_ID(df_validated)  # double check!
+        df = df.dropna(subset=[Col.SAIL_NO])
+        df = create_unique_id(df,
+                              workbook_name=self.workbook_name,
+                              sheet_name=self.sheet_name)
+        self.validate_ID(df)  # double check!
         # mask = (df_validated[Col.REGISTERED] == True)  # Note: NA == False
         # Map yardsticks to competitors:
         if self.yardsticks:
             yardstick_map = (self.yardsticks.df_validated.set_index(
                 self.yardsticks.df_validated[Col.CLASS].str.upper())[
                     Col.YARDSTICK])
-            df_validated[Col.YARDSTICK] = (
-                df_validated[Col.CLASS].str.upper().map(yardstick_map))
+            df[Col.YARDSTICK] = (df[Col.CLASS].str.upper().map(yardstick_map))
         else:
-            df_validated[Col.YARDSTICK] = YARDSTICK_REFERENCE
+            df[Col.YARDSTICK] = YARDSTICK_REFERENCE
 
         #  Initialise SCORING_INCLUDE:
-        df_validated[Col.PARTICIPANT] = df_validated[Col.REGISTERED]
+        df[Col.PARTICIPANT] = df[Col.REGISTERED]
 
         # Tidy:
-        col = df_validated.pop(Col.YARDSTICK)
-        col_no = df_validated.columns.get_loc(Col.CLASS)
-        df_validated.insert(col_no + 1, Col.YARDSTICK, col)  # type: ignore
+        col = df.pop(Col.YARDSTICK)
+        col_no = df.columns.get_loc(Col.CLASS)
+        df.insert(col_no + 1, Col.YARDSTICK, col)  # type: ignore
+
+        # Set some types:
+        string_cols = [
+            Col.ID, Col.SAIL_NO, Col.BOAT_NAME,
+            Col.CLASS, Col.HELM, Col.CREW, Col.CLUB,
+            Col.TEAM,
+            Col.HANDICAP_CONFIDENCE_PRE_SERIES,
+            Col.COMMENT,
+        ] # yapf: disable
+        cols = [col for col in string_cols if col in df.columns]
+        df[cols] = df[cols].astype("string")
 
         # logger.warning('FIXME: TODO: Put cols in preferred order.')
         # df_validated = order_columns(df_validated, )
-        return df_validated
+        return df

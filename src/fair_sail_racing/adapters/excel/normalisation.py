@@ -72,8 +72,9 @@ class Normalisation:
         sheet_name: str = "<unknown sheet>",
     ) -> pd.DataFrame:
         """
-        Rename group columns of a DataFrame to canonical group based on regex matches.
+        Rename group columns of a DataFrame to canonical group name based on regex matches.
         This is for Division and Team columns.
+        2026-09-29 07:46: Team columns are DEPRECATED!
         :param workbook_name: source
         :param sheet_name: source
         :returns: renamed DataFrame

@@ -535,7 +535,7 @@ class SeriesView:
         logger.warning('FIXME: INDEX REMOVAL')
         # df_races = pd.concat([self._find_race_result_column(cr, df_races, table_spec.fleet)
         #                       for cr in race_col_requests.values()], axis=1) # type: ignore
-        df_races = (pd.concat([self._find_race_result_column(cr, df_races, Col.ID, table_spec.fleet)
+        df_races = (pd.concat([self._find_race_result_column(cr, df_races, table_spec.fleet)
                                for cr in race_col_requests.values()], axis=1)#
                     .reset_index()) # type: ignore
 
@@ -754,7 +754,6 @@ class SeriesDivisionView(SeriesView):
         df_races = (pd.concat( #
             [self._find_race_result_column(cr,
                                            df_races,
-                                           Col.ID,
                                            table_spec.fleet) for cr in race_col_requests.values()], axis=1)#
                     .reset_index()) # type: ignore
         #df_races = df_races.reset_index()

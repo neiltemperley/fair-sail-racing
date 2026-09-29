@@ -27,7 +27,7 @@ from ..validation.validation_issues import Severity, ValidationIssues
 from ..workbook import ExcelWorkbook
 from .sheet import Sheet
 from .competitors import CompetitorsSheet
-from ..validation.type_classifier import classify_df, CellType
+from ..validation.type_classifier import df_classify_cell_types, CellType
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -107,10 +107,8 @@ class RaceSheet(Sheet):
         # Integrate with competitors and yardsticks:
         self.df_validated = self.process(df)
 
-        logger.debug(f'========== RACE NO. {self.race_no}: self.df_validated       \t= \n%s', self.df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        logger.debug(
-            f"## RACE NO. {self.race_no}: self.df_validated.types\t=\n{self.df_validated.dtypes}"
-        )
+        # logger.debug(f'========== RACE NO. {self.race_no}: self.df_validated       \t= \n%s', self.df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug(f"## RACE NO. {self.race_no}: self.df_validated.types\t=\n{self.df_validated.dtypes}") # yapf: disable
         return
 
     @classmethod
@@ -127,41 +125,12 @@ class RaceSheet(Sheet):
     def validate_normalised_column_data(self,
                                         df: pd.DataFrame) -> pd.DataFrame:
         """Validate the column data.
-        e.g. check SAIL_NO data is correct for ID creation.
+        This runs initial validation before we convert to standard types
+        and move on to complex cross-column validation.
         For exmaple: Check for scoring_codes in wrong columns or weird strings.
         """
-        # all_codes = scoring_codes(is_RRS_only=False)
-
-        # time_cols = [
-        #     col for col in
-        #     [Col.TIME_START_HMS, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS]
-        #     if col in df.columns
-        # ]
-
-        # Classify the data types in a race sheet.
-        df_types = classify_df(df, self.sheet_spec)
-
-        # df_masks_timedelta = mask_timedeltas_pre_normalisation(
-        #     df, time_cols, all_codes)
-
-        # df_masks_numeric = mask_numeric_pre_normalisation(
-        #     df, [Col.SCORING_PENALTY_OR_REDRESS], all_codes)
-
-        # # ==============================================================
-        # def has_match(df: pd.DataFrame, col: str,
-        #               match_str: str) -> pd.Series | bool:
-        #     """Helper fn."""
-        #     if col not in df:
-        #         return False
-        #     return df[col] == match_str
-
-        # def has_scoring_code(df: pd.DataFrame, col: str) -> pd.Series | bool:
-        #     """Helper fn."""
-        #     if col not in df:
-        #         return False
-        #     logger.warning('FIXME: This makes no sense 2026-09-27 16:44!!!')
-        #     # This must be a marker left by another check...
-        #     return df[col] == "SCORING_CODE"
+        # Classify the data types in each cell of a race sheet.
+        df_types = df_classify_cell_types(df, self.sheet_spec)
 
         # ==============================================================
         # Data check rules.
@@ -567,7 +536,7 @@ class RaceSheet(Sheet):
                             & (df[Col.TIME_FINISH_HMS].notna()
                                | df[Col.TIME_ELAPSED_HMS].notna())),
                         issue=
-                        f'"{code}" requires blank "{Col.TIME_FINISH_HMS}" and "{Col.TIME_ELAPSED_HMS}"!',
+                        f'"{code}" requires a blank "{Col.TIME_FINISH_HMS}" and "{Col.TIME_ELAPSED_HMS}"!',
                         report_cols=[
                             Col.SAIL_NO, Col.TIME_FINISH_HMS,
                             Col.TIME_ELAPSED_HMS, Col.SCORING_CODE

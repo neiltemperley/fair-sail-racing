@@ -112,15 +112,16 @@ class SeriesScorer:
             .agg(lambda s: list(map(float, s)))  # lambda cleans "Float64" from debug printouts
         ) # yapf: disable
 
-        logger.warning('FIXME: Hardwired TEAM here?????!!!!!!')
+        # --------------------------------------------------------------
         # All scores no discards:
         all_scores_gross = (
             df_races_scored
             .sort_values( # Sort for readability
-                by=[Col.TEAM, Col.RACE_NO, points_col],
-                ascending=[True, True, True])
+                by=[*group_cols, Col.RACE_NO, points_col],
+                ascending=[*group_sort_ascending, True, True])
             .groupby(group_cols)[points_col]
-            .agg(lambda s: list(map(float, s)))
+            .agg(lambda s: list(map(float, s)) # clean the "Float64" annotation from debug printouts.
+                 )
         ) # yapf: disable
 
         # All scores with discards:
@@ -131,8 +132,8 @@ class SeriesScorer:
                 by=[*group_cols, Col.RACE_NO, points_col],
                 ascending=[*group_sort_ascending, True, True])
             .groupby(group_cols)[points_col]
-            .agg(lambda s: list(map(float, s))
-            )  # clean the "Float64" annotation from debug printouts.
+            .agg(lambda s: list(map(float, s)) # clean the "Float64" annotation from debug printouts.
+                 )
         ) # yapf: disable
 
         # ==============================================================
@@ -845,8 +846,8 @@ class SeriesTeamScorer(SeriesScorer):
 
         # --------------------------------------------------------------
         # Debug:
-        logger.debug(f'n_races    \t= \n{n_races}')
-        logger.debug(f'n_discards \t= \n{n_discards}')
+        logger.debug(f'n_races    \t= {n_races}')
+        logger.debug(f'n_discards \t= {n_discards}')
         # Print final slice:
         # if n_races == n_total_races:
         #     logger.debug(f'n_races = {n_races}; df_n_race_team_scores \t= \n%s', df_n_race_team_scores.to_string(max_rows=20, float_format=lambda x: f"{x:.3f}")) # yapf: disable

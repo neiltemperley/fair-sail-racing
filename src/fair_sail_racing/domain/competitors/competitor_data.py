@@ -213,7 +213,6 @@ class CompetitorData:
                Col.NOMINAL_HER,
                Col.SCORING_CODE,
                Col.SCORING_PENALTY_OR_REDRESS,
-               Col.TEAM,
             ]
         else:
             df_races_for_placing_cols = [
@@ -226,8 +225,9 @@ class CompetitorData:
                 Col.TIME_PLACING_SCRATCH,
                 Col.SCORING_CODE,
                 Col.SCORING_PENALTY_OR_REDRESS,
-                Col.TEAM,
             ]
+        if not self.df_teams.empty:
+            df_races_for_placing_cols.append(Col.TEAM)
         # --------------------------------------------------------------
         # Melt self.division_columns into long format rows
         df_races_for_placing_core = (
