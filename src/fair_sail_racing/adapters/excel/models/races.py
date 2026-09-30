@@ -132,6 +132,9 @@ class RaceSheet(Sheet):
         # Classify the data types in each cell of a race sheet.
         df_types = df_classify_cell_types(df, self.sheet_spec)
 
+        # df with junk rows and columns ignored:
+        df = self.df_data_rows(df)
+
         # ==============================================================
         # Data check rules.
         rules = [

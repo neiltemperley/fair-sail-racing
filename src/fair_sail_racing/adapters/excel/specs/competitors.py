@@ -86,6 +86,7 @@ COMPETITORS = SheetSpec(
             pattern=re.compile(r"^(Division).*", re.I),
             column_width=14,
             is_column_required=False,
+            validate = False,
             create_missing_col_fn=None, # example! Don't create on read if missing!
             help_text="[Note: Any # in front of a column name, e.g. \"# Division: Age\", means it will be ignored.  Remove it to make an example active.]\n\n"
             "Optional column(s) to specify Division memberships begin with the name \"Division:\", e.g. \"Division: Age\", \"Division: Performance\".\n"
@@ -114,8 +115,8 @@ COMPETITORS = SheetSpec(
             name=Col.TEAM,
             template_col_prefix=EXAMPLE_COLUMN_PREFIX,
             pattern=re.compile(r"^(Team).*", re.I),
-            column_width=9,
             is_column_required=False,
+            column_width=9,
             # Empty team column if teams not present.
             create_missing_col_fn=lambda df: df.assign(
                 **{Col.TEAM: pd.Series(pd.NA, index=df.index, dtype="string",)}),
@@ -140,7 +141,7 @@ COMPETITORS = SheetSpec(
         ),
         Col.HANDICAP_PRE_SERIES: ColumnSpec(
             name=Col.HANDICAP_PRE_SERIES,
-            pattern=re.compile(r"^(Pre-Series\s+Handicap)", re.I),
+            pattern=re.compile(r"^Pre-Series\s+Handicap", re.I),
             column_width=10,  # Excel template
             cell_number_format="0.000",  # Excel template
             help_text="Performance handicap.\n\n"
@@ -194,8 +195,6 @@ COMPETITORS = SheetSpec(
             pattern=re.compile(r"^(Comment).*", re.I),
             column_width=40,
             is_column_required=False,
-            create_missing_col_fn=lambda df: df.assign(
-                **{Col.COMMENT: pd.Series(pd.NA, index=df.index, dtype="string",)}),
             help_text="Optional comments can be added here.\n\n"
             "Permitted Values:\nAnything you like!",
             examples=[

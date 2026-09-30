@@ -34,6 +34,7 @@ TEAM_SETTINGS = SheetSpec(
     Col.COMMENT_DISCARDS: ColumnSpec(
         name=Col.COMMENT_DISCARDS,
         pattern=re.compile(r"^(Comment|Note|Help)\s*-\s*[D].*", re.I),
+        is_column_required=False,
         column_width=55,
         help_text="Optional comments can be added here.\n\n"
         "Permitted Values:\nAnything you like!",
@@ -50,7 +51,6 @@ TEAM_SETTINGS = SheetSpec(
              "",
              LEFT_ARROW + " this applies to 13 or more races.",
             ],
-        is_column_required=False,
     ),
     Col.TEAM_SIZE: ColumnSpec(
         name=Col.TEAM_SIZE,
@@ -82,8 +82,8 @@ TEAM_SETTINGS = SheetSpec(
     Col.COMMENT: ColumnSpec(
         name=Col.COMMENT,
         pattern=re.compile(r"^(Comment|Note)$", re.I),
-        column_width=60,
         is_column_required=False,
+        column_width=60,
         help_text="Optional comments can be added here.\n\n"
         "Permitted Values:\nAnything you like!",
         examples=[#

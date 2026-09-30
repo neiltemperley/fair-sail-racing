@@ -1,15 +1,15 @@
 import logging
+import re
 import sys
 import warnings
 from dataclasses import dataclass, field
 from functools import partial
+from pprint import pformat
 
-# from pprint import pformat
 import pandas as pd
+from fair_sail_racing.schema import Col, COMMENT_CHAR
 from fair_sail_racing.utils import SheetError, SheetWarning
-from fair_sail_racing.schema import Col
 
-from ..normalisation import Normalisation
 from ..specs.base import SheetSpec
 from ..validation.validation_issues import ValidationIssues
 
@@ -20,7 +20,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  #ERROR)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.INFO)  #ERROR)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 help_str: str = "Note: Running the program with the option --help will show how to create a working template with correct sheet and column names."
@@ -50,6 +50,42 @@ class Sheet:
         df = self.validate_normalised_column_data(df)
         self.df_validated = df
         return
+
+    def df_data_rows(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Returns a reduced DataFrame only with rows containing
+        data for validation.
+        Addresses problem of long Col.COMMENT columns creating extra
+        data rows containing pd.NAs that may be seen as missing data entry errors.
+        :param df: raw input dataframe
+        :returns: df with valid data rows only
+
+        """
+        data_columns = self.data_columns(list(df.columns))
+        mask_has_data = df[data_columns].notna().any(axis=1)
+        # logger.debug(f'data_columns  \t= \n{data_columns}') # yapf: disable
+        # logger.debug(f'mask_has_data \t= \n{mask_has_data}') # yapf: disable
+        return df.loc[mask_has_data]
+
+    def data_columns(self, columns: list[Col]) -> list[Col]:
+        """Returns a list of columns that are probably data columns,
+        i.e. they are not columns to ignore.
+
+        Using this to validate a DataFrame addresses problem of long Col.COMMENT columns
+        creating extra data rows containing pd.NAs that may be seen as missing data entry errors.
+
+        :param columns: names of DataFrame columns
+        :returns: list of data_column names.
+        """
+        ignore_cols = [Col.EXCEL_ROW_NO, Col.COMMENT, Col.COMMENT_DISCARDS]
+        ignore_patterns = [
+            r"^Unnamed:",  # column with blank name gets this from Excel reader.
+            rf"^\s*{re.escape(COMMENT_CHAR)}.*",  # ignore cols beginning with "#"
+        ]
+        data_cols = [
+            col for col in columns if col not in ignore_cols and not any(
+                re.match(pattern, str(col)) for pattern in ignore_patterns)
+        ]
+        return data_cols
 
     def validate_normalised_column_data(self,
                                         df: pd.DataFrame) -> pd.DataFrame:
@@ -118,60 +154,64 @@ class Sheet:
         Do this after normalising column names.
         """
         df = df.copy()
-        logger.warning('FIXME: WIP. Fix for groups.')
         # --------------------------------------------------------------
         required_columns = {
             col: col_spec
             for col, col_spec in self.sheet_spec.columns.items()
-            if (col_spec.template_col_prefix == "")
-            & col_spec.is_column_required
+            if col_spec.is_column_required
         }
         optional_columns = {
             col: col_spec
             for col, col_spec in self.sheet_spec.columns.items()
-            if (col_spec.template_col_prefix == "")
-            & (not col_spec.is_column_required)
+            if not col_spec.is_column_required
         }
         # --------------------------------------------------------------
         # Create sets() for comparisons:
         required_cols = set(required_columns.keys())
         optional_cols = set(optional_columns.keys())
-        actual_cols = {col for col in df.columns if not col.startswith("#")}
-        duplicate_cols = {
-            col
-            for col in df.columns[df.columns.duplicated(keep=False)]
-            if not col.startswith("#")
-        }
+        data_cols = set(self.data_columns(list(df.columns)))
+        duplicate_cols = set(
+            self.data_columns(list(df.columns.duplicated(keep=False))))
+
         # --------------------------------------------------------------
         # Missing required columns are an error:
-        missing_required_cols = required_cols - actual_cols
+        missing_required_cols = required_cols - data_cols
         if missing_required_cols:
             col_names = ", ".join(f'"{c.value}"'
                                   for c in missing_required_cols)
-            logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-            logger.debug(f"Missing column name(s): {col_names}.  See exception for details.") # yapf: disable
+            logger.info('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+            logger.info(f"Missing column name(s): {col_names}.  See exception for details.") # yapf: disable
             raise SheetError(
                 f"Missing column name(s) {col_names}!\n"
                 f"  Note: Column names must be in first (top) row of the spreadsheet.\n"
                 f'  {help_str}',
                 workbook_name=self.workbook_name,
                 sheet_name=self.sheet_name)
+
         # --------------------------------------------------------------
         # Create dummy optional columns if function provided.
-        missing_optional_cols = optional_cols - actual_cols
+        missing_optional_cols = optional_cols - data_cols
         if missing_optional_cols:
             for missing_col in missing_optional_cols:
                 col_spec = optional_columns[missing_col]
                 if col_spec.create_missing_col_fn:
+                    logger.debug(f'Adding missing column \t= "{missing_col}".') # yapf: disable
                     logger.debug('BEFORE COLUMN ADDED: df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
                     df = col_spec.create_missing_col_fn(df)
                     logger.debug('AFTER COLUMN ADDED: df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
         # --------------------------------------------------------------
         # Report harmless unexpected extra columns:
-        unexpected_cols = actual_cols - required_cols - optional_cols
+        # logger.debug(f'sheet_name    \t= {self.sheet_name}') # yapf: disable
+        # from pprint import pformat
+        # logger.debug(f'data_cols     \t= \n{pformat(data_cols, width=140, sort_dicts=False)}') # yapf: disable
+        # logger.debug(f'required_cols \t= \n{pformat(required_cols, width=140, sort_dicts=False)}') # yapf: disable
+        # logger.debug(f'optional_cols \t= \n{pformat(optional_cols, width=140, sort_dicts=False)}') # yapf: disable
+
+        unexpected_cols = data_cols - required_cols - optional_cols
         if unexpected_cols:
             col_names = ", ".join(f'"{c}"' for c in unexpected_cols)
-            logger.debug('Extra column(s) found that are ignored.',
+            logger.info('Extra column(s) found that are ignored.',
                          stack_info=False)
             warnings.warn(
                 SheetWarning(
@@ -185,7 +225,7 @@ class Sheet:
         # Any duplicate column names may be an error:
         if len(duplicate_cols) > 1:
             col_names = ", ".join(f'"{c}"' for c in duplicate_cols)
-            logger.debug('Duplicate column names in df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+            logger.info('Duplicate column names in df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
             raise SheetError(
                 f"Ambiguous or duplicate column names: {col_names}.",
                 workbook_name=self.workbook_name,

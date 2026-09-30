@@ -11,6 +11,7 @@ from fair_sail_racing.utils import SheetError
 from ..specs.team_settings import TEAM_SETTINGS
 from ..validation.engine import run_validation
 from ..validation.rules import Severity, ValidationRule
+from ..validation.type_classifier import CellType, df_classify_cell_types
 from ..workbook import ExcelWorkbook
 from .sheet import Sheet
 
@@ -57,9 +58,14 @@ class TeamSettingsSheet(Sheet):
         """Validate column data.
         Check for missing or extra values.
         """
-        df = df.copy()
+        # Classify the data types in each cell of a race sheet.
+        df_types = df_classify_cell_types(df, self.sheet_spec)
+
+        # df with junk rows and columns ignored:
+        df = self.df_data_rows(df)
+
         # logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        # --------------------------------------------------------------
+
         # ==============================================================
         # masks to show errors in columns:
         rules = [

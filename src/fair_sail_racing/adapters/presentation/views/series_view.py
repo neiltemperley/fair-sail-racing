@@ -24,7 +24,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 # Race Nos 1, 2, 3... become R1, R2, R3...
@@ -532,9 +532,6 @@ class SeriesView:
         race_col_requests: dict = ColumnRequest.requests(table_spec.race_cols) # type: ignore
         df_races: pd.DataFrame = self.series.race_results.scratch.df_for_analysis
         # Get any missing columns:
-        logger.warning('FIXME: INDEX REMOVAL')
-        # df_races = pd.concat([self._find_race_result_column(cr, df_races, table_spec.fleet)
-        #                       for cr in race_col_requests.values()], axis=1) # type: ignore
         df_races = (pd.concat([self._find_race_result_column(cr, df_races, table_spec.fleet)
                                for cr in race_col_requests.values()], axis=1)#
                     .reset_index()) # type: ignore

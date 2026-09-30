@@ -11,6 +11,7 @@ from fair_sail_racing.utils import SheetError
 from ..specs.scratch_settings import SCRATCH_SETTINGS
 from ..validation.engine import run_validation
 from ..validation.rules import Severity, ValidationRule
+from ..validation.type_classifier import CellType, df_classify_cell_types
 from ..workbook import ExcelWorkbook
 from .sheet import Sheet
 
@@ -52,11 +53,16 @@ class ScratchSettingsSheet(Sheet):
                                         df: pd.DataFrame) -> pd.DataFrame:
         """Validate column data.
         Check for missing or extra values.
-        """
-        logger.warning('FIXME: Work to do here? Is validation done elsewhere?')
+        Basic validation here.
         # Discard-related data is validated elsewhere.
+        """
 
-        df = df.copy()
+        # Classify the data types in each cell of a race sheet.
+        df_types = df_classify_cell_types(df, self.sheet_spec)
+
+        # df with junk rows and columns ignored:
+        df = self.df_data_rows(df)
+
         # ==============================================================
         # masks to show errors in columns:
         rules = [
@@ -115,18 +121,6 @@ class ScratchSettingsSheet(Sheet):
             # --------------------------------------------------------------
         ] # yapf: disable
         # ==============================================================
-
-        # required_numeric = [Col.UP_TO_INCLUDING_RACE, Col.DISCARDS]
-        # # Drop rows missing required numeric data
-        # df = df.dropna(subset=required_numeric)
-        # for col in required_numeric:
-        #     df[col] = pd.to_numeric(df[col], errors="coerce")
-        # # Convert only numeric columns
-        # df[required_numeric] = df[required_numeric].astype(int)
-        # # Sort by race number
-        # df = df.sort_values(Col.UP_TO_INCLUDING_RACE)
-        # logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        # --------------------------------------------------------------
 
         return run_validation(self, df, rules, strict=False)
 

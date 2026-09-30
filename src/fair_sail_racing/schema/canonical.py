@@ -2,6 +2,9 @@
 from enum import StrEnum, unique
 from typing import Literal
 
+# To comment out sheet and column names put this char first:
+COMMENT_CHAR = "#"
+
 
 # TODO: Duplicate of Confidence?
 @unique

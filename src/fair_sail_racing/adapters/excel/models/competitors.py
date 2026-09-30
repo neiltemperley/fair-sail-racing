@@ -14,15 +14,16 @@ from openpyxl import load_workbook
 from openpyxl.comments import Comment
 from openpyxl.utils import get_column_letter
 
+from ..normalisation import Normalisation
 from ..specs.competitors import COMPETITORS
 from ..validation.engine import run_validation
 from ..validation.rules import FixRule, ValidationRule
+from ..validation.type_classifier import CellType, df_classify_cell_types
 from ..validation.validation import validate_ID_rules
+from ..validation.validation_issues import Severity, ValidationIssues
 from ..workbook import ExcelWorkbook
 from .sheet import Sheet
 from .yardsticks import YardsticksSheet
-from ..normalisation import Normalisation
-from ..validation.validation_issues import Severity, ValidationIssues
 
 if TYPE_CHECKING:  # prevent circular reference
     from fair_sail_racing.series import Series
@@ -101,6 +102,13 @@ class CompetitorsSheet(Sheet):
         """Basic validation of the sheet BEFORE normalisation.
         e.g. check SAIL_NO data is correct for ID creation.
         """
+        # Classify the data types in each cell of a race sheet.
+        df_types = df_classify_cell_types(df, self.sheet_spec)
+
+        # df with junk rows and columns ignored:
+        df = self.df_data_rows(df)
+
+        # ==============================================================
         rules = [
             # --------------------------------------------------------------
             # Basic check because unique ID is built on SAIL_NO:

@@ -5,12 +5,14 @@ import sys
 from dataclasses import dataclass
 
 import pandas as pd
-
 from fair_sail_racing.schema import Col
-from fair_sail_racing.schema.canonical import UNKNOWN_CLASS, YARDSTICK_REFERENCE
+from fair_sail_racing.schema.canonical import (UNKNOWN_CLASS,
+                                               YARDSTICK_REFERENCE)
+
 from ..specs.yardsticks import YARDSTICKS
 from ..validation.engine import run_validation
 from ..validation.rules import Severity, ValidationRule
+from ..validation.type_classifier import CellType, df_classify_cell_types
 from ..workbook import ExcelWorkbook
 from .sheet import Sheet
 
@@ -54,7 +56,13 @@ class YardsticksSheet(Sheet):
         """Validate the column data.
         Check for missing or extra values.
         """
-        df_validated = df.copy()
+        # Classify the data types in each cell of a race sheet.
+        df_types = df_classify_cell_types(df, self.sheet_spec)
+
+        # df with junk rows and columns ignored:
+        df = self.df_data_rows(df)
+
+        # ==============================================================
         rules = [
             # --------------------------------------------------------------
             # Miscellaneous:
@@ -115,7 +123,7 @@ class YardsticksSheet(Sheet):
             ),
             # --------------------------------------------------------------
         ] # yapf: disable
-        return run_validation(self, df_validated, rules)
+        return run_validation(self, df, rules)
 
     def _normalise_yardstick(self, df: pd.DataFrame) -> pd.Series:
         """Yardsticks may be scaled relative to 100 or 1000.

@@ -6,6 +6,8 @@
  - [ ] 2026-09-29 08:14: Crash if Yardstick sheet not present.
  - [ ] 2026-09-29 08:21: Error if Team Settings sheet not present.
  - [ ] 2026-09-29 08:28: Note: Competitors requires a Class column.
+ - [ ] 2026-09-30 08:20: Competitors Sheet doesn't ignore extra rows
+       due to extra length of Col.COMMENTS.
 	   
 
  
@@ -15,7 +17,9 @@
        name and canonical name.  So
        pattern must match canonical name. Don't match
        canonical!!!!!!!!!!!
- - [ ] TEAM discards use discards from df_races.  Check!!!!
+	   
+ - [ ] CHECK: TEAM size hardwired not read sheet.
+ - [ ] CHECK: Team discards read from settings sheet.
 	   
  - [ ] Check fleet size for penalties make sense.
  - [ ] 2026-09-09 12:10: Check Usage: POINTS_RACE vs POINTS_RACE_ADUSTED
@@ -25,7 +29,8 @@
 	   
 	   
 ## ✅ Features/TODOs
- 
+- [ ] 2026-09-30 08:12: TEST: Team Settings sheet required IF valid Col.TEAM
+      specified in competitors sheet.
 - [ ] Table to show progressive results.
 - [ ] Since the terminal is a bit daunting for many; make a very simple GUI:
 	- [ ] To help user select the input Excel sheet.

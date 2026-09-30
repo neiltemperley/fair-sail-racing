@@ -17,7 +17,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.WARNING)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -411,23 +411,32 @@ def resolve_semantic_col(col: SemanticCol | Col,
 
 def check_duplicates(obj_dict: dict):
     """
-    Raise an error if there are accidental duplicates in a list of objects.
+    Report accidental duplicates in a list of column display names.
     Duplicates are detected based on the combination of `group` and `display_name`.
     Usage: check_duplicates(HTML_COLUMN_SPECS)
     """
     seen = {}
-    duplicates = []
 
-    for obj in obj_dict.values():
+    for k, obj in obj_dict.items():
         key = (obj.group, obj.display_name)
-        if key in seen:
-            duplicates.append(key)
-        else:
-            seen[key] = obj
+        seen.setdefault(key, []).append((k, obj))
+
+    duplicates = {
+        key: entries
+        for key, entries in seen.items()
+        if len(entries) > 1
+    }
 
     if duplicates:
-        dup_str = ", ".join(f"{g}/{n}" for g, n in duplicates)
-    logger.error(
-            f"Duplicate entries detected in HTML_COLUMN_SPECS for (group/display_name): {dup_str}"
+        dup_str = "\n".join(
+            f"{group}/{display_name}: \t"
+            + ", \t".join(f"{k!r}" for k, _ in entries)
+            for (group, display_name), entries in duplicates.items()
+        )
+
+        logger.info(
+            f"\nDuplicate entries detected in HTML_COLUMN_SPECS "
+            f"for (group name/display_name):\n{dup_str}\n"
+            f"This is not serious if the duplicates don't appear in the same table!"
         )
     return

@@ -5,11 +5,12 @@ import sys
 from dataclasses import dataclass
 
 import pandas as pd
-
 from fair_sail_racing.schema import Col
+
 from ..specs.event import EVENT
 from ..validation.engine import run_validation
 from ..validation.rules import Severity, ValidationRule
+from ..validation.type_classifier import CellType, df_classify_cell_types
 from ..workbook import ExcelWorkbook
 from .sheet import Sheet
 
@@ -46,6 +47,11 @@ class EventSheet(Sheet):
         """Validate the sheet BEFORE normalisation.
         Check for missing or extra values.
         """
+        # Classify the data types in each cell of a race sheet.
+        df_types = df_classify_cell_types(df, self.sheet_spec)
+
+        # df with junk rows and columns ignored:
+        df = self.df_data_rows(df)
         # --------------------------------------------------------------
         rules = [
             ValidationRule(

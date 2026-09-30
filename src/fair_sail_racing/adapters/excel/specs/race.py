@@ -209,8 +209,6 @@ RACE = SheetSpec(
             pattern=re.compile(r"^(Comment|Note).*", re.I),
             column_width=70,
             is_column_required=False,
-            create_missing_col_fn=lambda df: df.assign(
-                **{Col.COMMENT: pd.Series(pd.NA, index=df.index, dtype="string",)}),
             help_text="Optional comments can be added here.\n\n"
             "Permitted Values:\nAnything you like!",
             examples=[
