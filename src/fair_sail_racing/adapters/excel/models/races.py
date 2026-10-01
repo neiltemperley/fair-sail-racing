@@ -36,7 +36,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -71,17 +71,25 @@ class RaceSheet(Sheet):
 
     def __post_init__(self):
         # NOTE: Can't simply call super().__post_init__() because
-        # of extra group related validations...
-        self.issues = ValidationIssues(self.workbook_name, self.sheet_name,
-                                       self.df_raw)
+        # of extra steps and validations...
+        # --------------------------------------------------------------
+        # For diagnositcs and writeback, we can use as a default index
+        # to Excel raw sheet if required.
+        self.df_raw[Col.EXCEL_ROW_NO] = self.df_raw.index + 2
+        # --------------------------------------------------------------
         df = self.normalise_to_canonical_column_names(self.df_raw)
         df = self.validate_column_schema(df)
+        #
+        # Do this after column name changes:
+        self.issues = ValidationIssues(
+            self.workbook_name, self.sheet_name, self.df_raw,
+            self.map_raw_to_normalised_column_names(df))
         # Data:
-        df[Col.EXCEL_ROW_NO] = df.index + 2
+        df = self.add_extra_columns(df)
         df = df.replace(r"^\s*$", pd.NA, regex=True)  # tidy empty strings
 
         # --------------------------------------------------------------
-        # Ensure these columns exist for missing data tests:
+        # Ensure these columns exist for missing-data tests:
         for col in [
                 Col.TIME_START_HMS, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS
         ]:
@@ -135,29 +143,40 @@ class RaceSheet(Sheet):
         # df with junk rows and columns ignored:
         df = self.df_data_rows(df)
 
+        logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # ==============================================================
         # Data check rules.
         rules = [
             # Basic check because unique ID is built on SAIL_NO:
             ValidationRule(
                 id=Col.SAIL_NO + " DUPLICATE",
-                error_mask=lambda df: (df[Col.SAIL_NO].astype(str).str.strip().
-                                       duplicated(keep=False)),
+                # error_mask=lambda df: (df[Col.SAIL_NO].astype(str).str.strip().
+                #                        duplicated(keep=False)),
+                error_mask=lambda df: (
+                    df[Col.SAIL_NO].notna() &
+                    df[Col.SAIL_NO].astype(str).str.strip() #
+                    .duplicated(keep=False)),
                 issue=f'Duplicate "{Col.SAIL_NO}".',
-                report_cols=[
-                    Col.SAIL_NO, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS,
-                    Col.SCORING_CODE, Col.SCORING_PENALTY_OR_REDRESS
-                ],
+                report_cols=[Col.SAIL_NO],
                 severity=Severity.ERROR,
             ),
-            # logger.warning('FIXME: What about trailing NAs')
             ValidationRule(
                 id=Col.SAIL_NO + " MISSING",
-                error_mask=lambda df: (pd.Series(df[Col.SAIL_NO].isna())),
+                error_mask=lambda df: (
+                    df[Col.SAIL_NO].isna()
+                    & (df[Col.TIME_FINISH_HMS].notna() |
+                       df[Col.TIME_ELAPSED_HMS].notna())
+                    #     df_types[Col.TIME_FINISH_HMS].eq(CellType.TIME)
+                    #     | df_types[Col.TIME_FINISH_HMS].eq(CellType.TIME_STR)
+                    #     | df_types[Col.TIME_ELAPSED_HMS].eq(CellType.TIME)
+                    #     | df_types[Col.TIME_ELAPSED_HMS].eq(CellType.TIME_STR)
+                    # )
+                ),
                 issue=f'Missing "{Col.SAIL_NO}".',
                 report_cols=[
-                    Col.SAIL_NO, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS,
-                    Col.SCORING_CODE, Col.SCORING_PENALTY_OR_REDRESS
+                    Col.SAIL_NO,
+                    #Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS,
+                    #Col.SCORING_CODE, Col.SCORING_PENALTY_OR_REDRESS
                 ],
                 severity=Severity.ERROR,
             ),
@@ -219,9 +238,33 @@ class RaceSheet(Sheet):
                 ],
                 severity=Severity.ERROR,
             ),
+            # --------------------------------------------------------------
+            ValidationRule(
+                id=Col.TIME_FINISH_HMS + " DATETIME",
+                error_mask=lambda df: (
+                    df_types[Col.TIME_FINISH_HMS].notna() &
+                    (df_types[Col.TIME_FINISH_HMS].eq(CellType.DATETIME) |
+                     df_types[Col.TIME_FINISH_HMS].eq(CellType.DATETIME_STR))
+                ),
+                issue="A combined date and time was found where a simple time is expected "
+                f"in the \"{Col.TIME_FINISH_HMS}\" column!\n"
+                "Check your data carefully by moving to the cell and comparing the value "
+                "displayed in the forumula bar (above the column headings) to the value "
+                "displayed in the cell. Reformating the cell may also expose the problem.\n"
+                "It may be safer to delete the cell and re-enter the data!"
+                ,
+                report_cols=[
+                    Col.SAIL_NO,
+                    Col.TIME_FINISH_HMS,
+                ],
+                severity=Severity.ERROR,
+            ),
             ValidationRule(
                 id=Col.TIME_FINISH_HMS + " INVALID",
                 error_mask=lambda df: (
+                    # We check for DATETIME elsewhere so we exclude that case:
+                    ~(df_types[Col.TIME_FINISH_HMS].eq(CellType.DATETIME) |
+                      df_types[Col.TIME_FINISH_HMS].eq(CellType.DATETIME_STR)) &
                     ~(df_types[Col.TIME_FINISH_HMS].isna() |
                      df_types[Col.TIME_FINISH_HMS].eq(CellType.TIME) |
                      df_types[Col.TIME_FINISH_HMS].eq(CellType.TIME_STR))

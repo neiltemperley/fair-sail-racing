@@ -244,32 +244,6 @@ def format_time(col) -> str:
     return str(col)
 
 
-# def seconds_to_hms(seconds) -> str:
-#     """Convert seconds to HHMMSS format.
-
-#     :param seconds:
-#     :returns:
-
-#     """
-#     # Ignore missing or already formatted entries
-#     if pd.isna(seconds) or isinstance(seconds, str):
-#         return seconds if isinstance(seconds, str) else ""
-#     try:
-#         td = timedelta(seconds=float(round(seconds)))
-#         s = str(td)
-#         # Drop leading 0: if no hours
-#         if s.startswith("0:"):
-#             s = s[2:]
-#         return s
-#     except Exception:
-#         # Fallback for unexpected types
-#         return str(seconds)
-
-# def is_time_format(hms_str: str) -> bool:
-#     """HH:MM:SS or H:MM:SS"""
-#     return bool(re.fullmatch(r"\d{1,2}:\d{2}:\d{2}", hms_str))
-
-
 def sail_no_to_ID(sail_no):
     """Convert Sail No to an ID."""
     return sail_no.strip().upper()
@@ -322,28 +296,29 @@ def create_unique_id(df: pd.DataFrame,
     return df
 
 
-# def df_races_to_csv(df, basename="debug"):
-#     """Multi-Index DataFrame to CSV"""
-#     #from datetime import datetime
-#     #filename = f"{basename}_{datetime.now():%H%M%S}.csv"
-#     logger.warning('FIXME: INDEX REMOVAL')
-#     df = df.reset_index()  # flatten indexes.
-#     filename = f"{basename}.csv"
-#     df.to_csv(filename, index=False)
-#     print(f"→ {filename}")
-#     return df
 
 
 def issue_table(df_errors: pd.DataFrame) -> tuple[str, int]:
     """Create a nice ascii table to show errors from a DataFrame.
+    We the data in the df is raw data which we must convert to
+    a string for display.
     :param df_errors: All errors in neat dataframe
     :returns: ascii table as string
     """
+    ISSUE_WIDTH = 60
     df_display = df_errors.copy()
-    # Get rid of NaNs NaTs for printing
-    df_display = df_display.astype(object).fillna("")
+    # df_display = df_display.astype(object).fillna("")
     # Tidy ALL times prior to display:
-    df_display = df_display.map(format_time)
+    #df_display = df_display.map(format_time)
+    # Get rid of NaNs NaTs for printing
+    df_display = df_display.astype("string").fillna("")
+    df_display[Col.ISSUE] = df_display[Col.ISSUE].map(
+        lambda text: (
+            "\n".join(
+                textwrap.fill(line, width=ISSUE_WIDTH) if line else ""
+                for line in text.splitlines()
+            )
+            if pd.notna(text) else text))
     df_display.columns = [
         textwrap.fill(str(col), width=9) for col in df_display.columns
     ]

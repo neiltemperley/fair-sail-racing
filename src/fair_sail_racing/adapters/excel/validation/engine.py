@@ -138,13 +138,14 @@ def run_validation(sheet: "Sheet",
     """
 
     df = df.copy()
+    # logger.debug('df \t= \n%s', df.to_string(max_rows=25, float_format=lambda x: f"{x:.3f}")) # yapf: disable
     # --------------------------------------------------------------
     # Apply fixes
     if fixes:
         for fix in fixes:
-            mask = fix.mask(df)
-            if mask.any():
-                fix.apply(df, mask)
+            error_mask = fix.mask(df)
+            if error_mask.any():
+                fix.apply(df, error_mask)
                 if fix.message:
                     logger.warning(fix.message)
 
@@ -152,30 +153,25 @@ def run_validation(sheet: "Sheet",
     # Seperate sheet from row issues and
     # ensure we have all relevant columns for display in table
     # for row issues:
-    _seen = set()
-    unique_cols = [Col.EXCEL_ROW_NO.value]
-    row_issue_rules = []
     sheet_issue_rules = []
     for rule in rules:
-        mask = rule.error_mask(df)
+        error_mask = rule.error_mask(df)
+        # logger.debug(f'error_mask \t= \n{error_mask}') # yapf: disable
         # For a sheet mask is a single bool:
-        if isinstance(mask, bool):
-            if mask:
+        if isinstance(error_mask, bool):
+            if error_mask:
                 sheet_issue_rules.append(rule)
             continue
         # For rows, error_mask is a pd.Series:
-        if not mask.any():
+        if not error_mask.any():
             continue
         # Keep row issues that have a mask match:
-        row_issue_rules.append(rule)
-        # --------------------------------------------------------------
-        for col in rule.report_cols:
-            if col not in _seen:
-                _seen.add(col)
-                unique_cols.append(col)
-        df_issue = df.loc[mask][unique_cols]
-        df_issue[Col.SEVERITY] = rule.severity
-        df_issue[Col.ISSUE] = rule.issue
+        # Capture which data the rule was applied to, and rule for reporting:
+        report_cols = rule.report_cols + (
+            [Col.EXCEL_ROW_NO] if Col.EXCEL_ROW_NO not in rule.report_cols else [])
+        df_issue = df.loc[error_mask][report_cols]
+        df_issue["Rule"] = [rule] * len(df_issue)
+        #
         sheet.issues.add_issue(df_issue)
 
     # ==============================================================
@@ -204,33 +200,37 @@ def run_validation(sheet: "Sheet",
         )
 
     # ==============================================================
-    # Row-level issues:
-    error_dfs = []
-    warning_dfs = []
-    for rule in row_issue_rules:
-        # Sheet-level mask?
-        mask = rule.error_mask(df)
-        if isinstance(mask, bool):
-            continue
-        # mask = rule_mask(rule, df, classifier)  #rule.mask(df)
-        if not mask.any():
-            continue
-        # logger.debug(f'rule.id \t= {rule.id}')
-        # logger.debug(f'unique_cols \t= \n{unique_cols}')
-        # logger.debug(f'mask \t= \n{mask}')
+    # # Row-level issues:
+    # error_dfs = []
+    # warning_dfs = []
+    # # Always use raw user input data for reporting:
+    # # Ensure masks will work equally well on df_raw:
+    # df_raw = sheet.df_raw.loc[df.index]
 
-        # Always use raw user input data for reporting:
-        cols = [c for c in unique_cols if c in sheet.df_raw.columns]
-        df_issue = sheet.df_raw.loc[mask, cols].copy()
-        # df_issue = sheet.df_raw.loc[mask, unique_cols].copy()
-        # Set same for all rows:
-        df_issue["error_id"] = rule.id
-        df_issue[Col.ISSUE] = rule.issue
+    # for rule in row_issue_rules:
+    #     # Sheet-level mask?
+    #     error_mask = rule.error_mask(df)
+    #     if isinstance(error_mask, bool):
+    #         continue
+    #     # mask = rule_mask(rule, df, classifier)  #rule.mask(df)
+    #     if not error_mask.any():
+    #         continue
+    #     logger.debug(f'rule.id     \t= {rule.id}')
+    #     logger.debug(f'unique_cols \t= \n{unique_cols}')
+    #     logger.debug(f'error_mask  \t= \n{error_mask}')
 
-        if rule.severity == Severity.ERROR or strict:
-            error_dfs.append(df_issue)
-        else:
-            warning_dfs.append(df_issue)
+    #     cols = [c for c in unique_cols if c in df_raw.columns]
+    #     df_issue = df_raw.loc[error_mask, cols].copy()
+    #     # df_issue = sheet.df_raw.loc[mask, unique_cols].copy()
+    #     # Set same for all rows:
+    #     df_issue["error_id"] = rule.id
+    #     df_issue[Col.ISSUE] = rule.issue
+    #     logger.debug('df_issue \t= \n%s', df_issue.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
+    #     if rule.severity == Severity.ERROR or strict:
+    #         error_dfs.append(df_issue)
+    #     else:
+    #         warning_dfs.append(df_issue)
 
     # ==============================================================
     # Handle row warnings

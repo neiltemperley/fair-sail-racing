@@ -1,6 +1,12 @@
 # Issues
 
 ## 🐞 Bugs
+- [x] 2026-09-30 16:31: Races crash when too many elapsed times
+      without sails nunmbers
+- [x] 2026-09-30 16:32: Races: Empty sail numbers are detected as
+      duplicates.
+- [ ] 2026-09-30 17:49: Races errors.  Not showing column data in errors.
+	  
  - [x] 2026-09-29 08:13: Crashes during scoring if Competitors sheet TEAM column not present.
  - [x] 2026-09-29 08:31: Crash if Competitors sheet TEAM column is empty (or has N/As)?
  - [ ] 2026-09-29 08:14: Crash if Yardstick sheet not present.

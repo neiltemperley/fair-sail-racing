@@ -19,9 +19,9 @@ logger.setLevel(logging.DEBUG)  #ERROR)  # DEBUG, INFO, WARNING, ERROR
 
 
 class Severity(StrEnum):
-    WARNING = "Warning"
-    ERROR = "Error"
-    FATAL = "Fatal"
+    WARNING = "⚠️ Warning"
+    ERROR = "❌ Error"
+    FATAL = "✖️ Fatal"
 
 
 @dataclass
@@ -31,6 +31,7 @@ class ValidationIssues:
     workbook_name: str
     sheet_name: str
     df_raw: pd.DataFrame
+    map_raw_to_normalised: dict
     df_invalid: pd.DataFrame = field(default_factory=pd.DataFrame)
 
     def report(self) -> None:
@@ -40,20 +41,57 @@ class ValidationIssues:
         if self.df_invalid.empty:
             return
         df_invalid = self.df_invalid.copy()
-        ordered_cols = [
-            col for col in self.df_raw.columns if col in df_invalid.columns
+        # --------------------------------------------------------------
+        # Fix column order of df_invalid to match df_raw:
+        # logger.warning('FIXME: Check Does this work if df_raw columns have been normalised!')
+        report_cols = list(
+            dict.fromkeys(col for rule in df_invalid["Rule"]
+                          for col in rule.report_cols))
+        display_raw_cols = [
+            col for col in self.df_raw.columns
+            if self.map_raw_to_normalised[col] in report_cols
         ]
+        display_raw_cols.append(Col.EXCEL_ROW_NO)
 
-        ordered_cols.extend(col for col in (Col.ISSUE, Col.SEVERITY,
-                                            Col.EXCEL_ROW_NO)
-                            if col in self.df_invalid.columns)
-        df_invalid = df_invalid[ordered_cols]
-        # Move to LHS:
+        # --------------------------------------------------------------
+        # Add columns for display
+        # Rename normalised columns:
+        df_invalid = df_invalid.rename(
+            columns={col: f"_Normalised_{col}"
+                     for col in report_cols})
+        # logger.debug('df_invalid \t= \n%s', df_invalid.to_string(max_rows=24, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('self.df_raw \t= \n%s', self.df_raw.to_string(max_rows=24, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        df_invalid = df_invalid.merge(
+            self.df_raw[[
+                Col.EXCEL_ROW_NO,
+                *report_cols,
+            ]],
+            on=Col.EXCEL_ROW_NO,
+            how="left",
+            validate="many_to_one",
+        )
+        # Expand key values to display:
+        df_invalid[Col.ISSUE] = df_invalid["Rule"].map(lambda rule: rule.issue)
+        df_invalid[Col.SEVERITY] = df_invalid["Rule"].map(
+            lambda rule: rule.severity)
+        # --------------------------------------------------------------
+        # Make sure we display these:
+        display_raw_cols.extend([
+            col for col in (Col.ISSUE, Col.SEVERITY)
+            if col in df_invalid.columns
+        ])
+        # Reduced and ordered DataFrame for display:
+        df_invalid = df_invalid[display_raw_cols]
+
+        # --------------------------------------------------------------
+        # Tidy:
+        # Move Col.EXCEL_ROW_NO to LHS:
         df_invalid.insert(0, Col.EXCEL_ROW_NO,
                           df_invalid.pop(Col.EXCEL_ROW_NO))
-        df_invalid = df_invalid.sort_values(Col.EXCEL_ROW_NO)
+        df_invalid = df_invalid.sort_values([Col.EXCEL_ROW_NO, Col.ISSUE])  # pyright: ignore yapf: disable
+
         table_str, _ = issue_table(df_invalid)  # type: ignore
-        mask_fatal = self.df_invalid[Col.SEVERITY].eq(Severity.ERROR)
+        mask_fatal = df_invalid[Col.SEVERITY].eq(Severity.ERROR)
         if bool(mask_fatal.any()):
             raise SheetError(
                 "Probable incorrect or conflicting entry data:\n"

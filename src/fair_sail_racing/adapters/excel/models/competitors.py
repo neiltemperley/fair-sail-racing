@@ -48,18 +48,25 @@ class CompetitorsSheet(Sheet):
     def __post_init__(self):
         # NOTE: Can't simply call super().__post_init__() because
         # of extra group related validations...
-        self.issues = ValidationIssues(self.workbook_name, self.sheet_name,
-                                       self.df_raw)
+        # --------------------------------------------------------------
+        # For diagnositcs and writeback, we can use as a default index
+        # to Excel raw sheet if required.
+        self.df_raw[Col.EXCEL_ROW_NO] = self.df_raw.index + 2
+        # --------------------------------------------------------------
         df = self.normalise_to_canonical_column_names(self.df_raw)
         df = Normalisation.to_canonical_group_names(
             df,
             group_col_specs=COMPETITORS.group_columns,
             workbook_name=self.workbook_name,
             sheet_name=self.sheet_name)
-        #
         df = self.validate_column_schema(df)
+
+        # Do this after column name changes:
+        self.issues = ValidationIssues(
+            self.workbook_name, self.sheet_name, self.df_raw,
+            self.map_raw_to_normalised_column_names(df))
         # Data:
-        df[Col.EXCEL_ROW_NO] = df.index + 2
+        df = self.add_extra_columns(df)
         df = df.replace(r"^\s*$", pd.NA, regex=True)  # tidy empty strings
         df = self.run_data_validatation_fns(df)
         df = self.run_data_normalisation_fns(df)

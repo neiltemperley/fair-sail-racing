@@ -29,6 +29,7 @@ help_str: str = "Note: Running the program with the option --help will show how 
 @dataclass
 class Sheet:
     df_raw: pd.DataFrame  # raw user input
+
     # Normalised and validated:
     workbook_name: str
     sheet_name: str
@@ -37,11 +38,17 @@ class Sheet:
     issues: ValidationIssues = field(init=False)  # errors and warnings.
 
     def __post_init__(self):
-        self.issues = ValidationIssues(self.workbook_name, self.sheet_name,
-                                       self.df_raw)
+        # For diagnositcs and writeback, we can use as a default index
+        # to Excel raw sheet if required.
+        self.df_raw[Col.EXCEL_ROW_NO] = self.df_raw.index + 2
+        # --------------------------------------------------------------
         df = self.normalise_to_canonical_column_names(self.df_raw)
         df = self.validate_column_schema(df)
-        df[Col.EXCEL_ROW_NO] = df.index + 2
+        self.issues = ValidationIssues(
+            self.workbook_name, self.sheet_name, self.df_raw,
+            self.map_raw_to_normalised_column_names(df))
+        #
+        df = self.add_extra_columns(df)
         # Empty excels cells are pd.NA; we convert any "empty" strings cells
         # to pd.NA too for consistent processing:
         df = df.replace(r"^\s*$", pd.NA, regex=True)
@@ -50,6 +57,24 @@ class Sheet:
         df = self.validate_normalised_column_data(df)
         self.df_validated = df
         return
+
+    def map_raw_to_normalised_column_names(
+        self,
+        df_normalised: pd.DataFrame,
+    ) -> dict:
+        """Create a column name map of normalised to raw names.
+        This is used for error reporting.
+        :param df: df_raw with altered names
+        """
+        assert len(df_normalised.columns) == len(self.df_raw.columns), (
+            "Cannot map normalised columns to raw columns: "
+            f"{len(df_normalised.columns)} != {len(self.df_raw.columns)}\n"
+            f"df_normalised.columns \t=\n{df_normalised.columns}\n"
+            f"df_raw.columns        \t=\n{self.df_raw.columns}")
+        map = dict(zip(self.df_raw.columns, df_normalised.columns))
+        # from pprint import pformat
+        # logger.debug(f'map \t= \n{pformat(map, width=140, sort_dicts=False)}') # yapf: disable
+        return map
 
     def df_data_rows(self, df: pd.DataFrame) -> pd.DataFrame:
         """Returns a reduced DataFrame only with rows containing
@@ -145,6 +170,34 @@ class Sheet:
                     f"  columns \t= {list(df.columns)!r}") from exc
         return df.rename(columns=rename_map)
 
+    def add_extra_columns(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Create extra dummy columns if required.
+        :param df: 
+        :returns: df with added columns
+        """
+        # ==============================================================
+        # Create missing dummy columns if required:
+        optional_columns = {
+            col: col_spec
+            for col, col_spec in self.sheet_spec.columns.items()
+            if not col_spec.is_column_required
+        }
+        # Create sets() for comparisons:
+        optional_cols = set(optional_columns.keys())
+        data_cols = set(self.data_columns(list(df.columns)))
+        # --------------------------------------------------------------
+        # Create dummy optional columns if function provided.
+        missing_optional_cols = optional_cols - data_cols
+        if missing_optional_cols:
+            for missing_col in missing_optional_cols:
+                col_spec = optional_columns[missing_col]
+                if col_spec.create_missing_col_fn:
+                    logger.debug(f'Adding missing column \t= "{missing_col}".') # yapf: disable
+                    logger.debug('BEFORE COLUMN ADDED: df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+                    df = col_spec.create_missing_col_fn(df)
+                    logger.debug('AFTER COLUMN ADDED: df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        return df
+
     def validate_column_schema(self, df: pd.DataFrame) -> pd.DataFrame:
         """
         Check for:
@@ -190,15 +243,16 @@ class Sheet:
 
         # --------------------------------------------------------------
         # Create dummy optional columns if function provided.
-        missing_optional_cols = optional_cols - data_cols
-        if missing_optional_cols:
-            for missing_col in missing_optional_cols:
-                col_spec = optional_columns[missing_col]
-                if col_spec.create_missing_col_fn:
-                    logger.debug(f'Adding missing column \t= "{missing_col}".') # yapf: disable
-                    logger.debug('BEFORE COLUMN ADDED: df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-                    df = col_spec.create_missing_col_fn(df)
-                    logger.debug('AFTER COLUMN ADDED: df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # missing_optional_cols = optional_cols - data_cols
+        # if missing_optional_cols:
+        #     for missing_col in missing_optional_cols:
+        #         col_spec = optional_columns[missing_col]
+        #         if col_spec.create_missing_col_fn:
+        #             logger.debug(f'Adding missing column \t= "{missing_col}".') # yapf: disable
+        #             logger.debug('BEFORE COLUMN ADDED: df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        #             logger.warning('FIXME: temp Killed column creation!!')
+        #             # df = col_spec.create_missing_col_fn(df)
+        #             logger.debug('AFTER COLUMN ADDED: df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # --------------------------------------------------------------
         # Report harmless unexpected extra columns:
