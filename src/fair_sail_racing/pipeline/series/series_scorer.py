@@ -22,7 +22,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -223,15 +223,17 @@ class SeriesScorer:
         # NOTE: This breaks on any pd.NA or NaN in tuples.
         #   May break on empty tuples too??.  They must all be float("inf") instead!
         # Get rank from tuple:
+        logger.debug(f'Races: {n_races}: df_n_race_scores \t= \n%s', df_n_race_scores.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         if rank_group_cols:
             df_n_race_scores[rank_col] = (
                 df_n_race_scores.groupby(rank_group_cols,
                                          sort=False)[tie_break_col]  #
-                .rank(method="min").astype(int))
+                .rank(method="min").astype("Int64"))  # .astype(int))
         else:
             df_n_race_scores[rank_col] = (
                 df_n_race_scores[tie_break_col]  # 
-                .rank(method="min").astype(int))
+                .rank(method="min").astype("Int64")
+            )  # .astype(int)).astype(int))
 
         # Sort for diagnostic viewing
         df_n_race_scores = df_n_race_scores.sort_values(

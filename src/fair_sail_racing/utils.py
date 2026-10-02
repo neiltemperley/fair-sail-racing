@@ -205,7 +205,10 @@ class SheetWarning(UserWarning):
         super().__init__(message)
 
     def __str__(self):
-        return f'\n⚠️ {self.message}\n  See sheet \'{self.sheet_name}\' in workbook \'{self.workbook_name}\'.'
+        wb = ""
+        if self.workbook_name:
+            wb = f"\n  See sheet '{self.sheet_name}' in workbook '{self.workbook_name}'."
+        return f'\n⚠️ {self.message}{wb}'
 
 
 def simple_showwarning(message,

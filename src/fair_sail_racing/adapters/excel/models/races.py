@@ -36,7 +36,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -58,6 +58,40 @@ class RaceSheets:
         ]
         return cls(races)
 
+    def calc_yardstick_times(self, df_races: pd.DataFrame,
+                             df_competitors: pd.DataFrame) -> pd.DataFrame:
+        """Calc Col.TIME_YARDSTICK
+        If no yardsticks where provided all yardsticks = YARDSTICK_REFERENCE so
+        Col.RACE_YARDSTICK_CORRECTED_ELAPSED = Col.TIME_ELAPSED
+        Final processing specific to race sheet ready for calculating, placings and performance etc.
+            """
+        df = df_races.copy()
+
+        assert Col.YARDSTICK not in df.columns, "Yardstick already in DataFrame!"
+        # Copy across class and yardsticks:
+        df = df.merge(
+            df_competitors[[Col.ID, Col.REGISTERED, Col.CLASS, Col.YARDSTICK]],
+            on=Col.ID,
+            how="left",
+            validate="many_to_one",
+        )
+        # logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
+        df[Col.TIME_YARDSTICK_SCRATCH] = df[Col.TIME_ELAPSED_RAW] * YARDSTICK_REFERENCE / df[Col.YARDSTICK]
+
+        # --------------------------------------------------------------
+        # Time used for initial scratch placing before any points correction, e.g. redress.
+        # This = np.nan in rare case of not valid, e.g. with DSQ:
+        df[Col.TIME_PLACING_SCRATCH] = np.nan  # 0.0
+        mask_elapsed_valid = (
+            df[Col.TIME_YARDSTICK_SCRATCH].notna() &
+            (df[Col.SCORING_CODE].isin(
+                scoring_codes_selection(is_points_adjustment=True))
+             | df[Col.SCORING_CODE].isna()))
+        df.loc[mask_elapsed_valid, Col.TIME_PLACING_SCRATCH] = (
+            df.loc[mask_elapsed_valid, Col.TIME_YARDSTICK_SCRATCH])
+
+        return df
 
 @dataclass
 class RaceSheet(Sheet):
@@ -143,7 +177,7 @@ class RaceSheet(Sheet):
         # df with junk rows and columns ignored:
         df = self.df_data_rows(df)
 
-        logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # ==============================================================
         # Data check rules.
         rules = [
@@ -248,7 +282,7 @@ class RaceSheet(Sheet):
                 ),
                 issue="A combined date and time was found where a simple time is expected "
                 f"in the \"{Col.TIME_FINISH_HMS}\" column!\n"
-                "Check your data carefully by moving to the cell and comparing the value "
+                "Check your data carefully by moving to the spreadsheet cell and comparing the value "
                 "displayed in the forumula bar (above the column headings) to the value "
                 "displayed in the cell. Reformating the cell may also expose the problem.\n"
                 "It may be safer to delete the cell and re-enter the data!"
@@ -704,6 +738,86 @@ class RaceSheet(Sheet):
         return df_validated
 
     def validate_race_competitors(self, df_race_validated: pd.DataFrame):
+        """Validates the race in terms of registered competitors.
+        Is a registered competitor missing from this race?
+        Note: self.df is multi-index[Col.RACE_NO, Col.ID] with one race number.
+        :returns: races df_validated
+
+        """
+        expected_ids = set(self.competitors.df_validated.loc[
+            self.competitors.df_validated[Col.REGISTERED], Col.ID])
+        present_ids = set(df_race_validated[Col.ID])
+        missing_ids = list(expected_ids - present_ids)  # should be counted but missing from race.
+
+        if missing_ids:
+            df_missing = (
+                self.competitors.df_validated.loc[
+                    self.competitors.df_validated[Col.ID].isin(
+                        missing_ids)
+                ].assign(Issue="Missing from this race sheet!"))
+            ERROR_COLS = [Col.SAIL_NO, Col.BOAT_NAME, Col.ISSUE]
+            table_str, _ = issue_table(
+                pd.DataFrame(
+                    df_missing[ERROR_COLS].sort_values(by=Col.SAIL_NO)))
+            logger.debug("Race %s: %d registered competitors missing:", self.race_no, len(df_missing))
+            warnings.warn(
+                SheetWarning(
+                    f'Note: Entries for {len(missing_ids)} registered competitor(s) are missing from Race {self.race_no}.\n{table_str}\n'
+                    f'  They will be awarded "{Code.DID_NOT_COMPETE}" for this race.\n'
+                    f'  Check the "{Col.SAIL_NO}s" entered in this race sheet are correct and match those of expected competitors.\n'
+                    f'  Have you missed someone?',
+                    workbook_name=self.workbook_name,
+                    sheet_name=self.sheet_name),
+                stacklevel=2,
+            )
+            # ==============================================================
+            # Create race entry from competitor data for registered competitors missing from this race!
+
+            mask_missing = self.competitors.df_validated[Col.ID].isin(
+                missing_ids)  # type: ignore
+            ids = self.competitors.df_validated.loc[
+                mask_missing,
+                Col.SAIL_NO.value].apply(sail_no_to_ID).to_numpy()
+            s_sail_nos = self.competitors.df_validated.loc[
+                mask_missing, Col.SAIL_NO.value].to_numpy()  # string list
+
+            # BEWARE!: WRONG TYPES HERE WILL CRASH THE CODE!
+            df_new_competitors_in_race = pd.DataFrame(
+                {
+                    Col.RACE_NO: self.race_no,
+                    Col.ID: ids,
+                    Col.SHEET: df_race_validated[Col.SHEET].iloc[0],
+                    Col.RACE_NAME: df_race_validated[Col.RACE_NAME].iloc[0],
+                    Col.START_DATE: df_race_validated[Col.START_DATE].iloc[0],
+                    Col.TIME_START_HMS: df_race_validated[Col.TIME_START_HMS].iloc[0],
+                    Col.SAIL_NO: s_sail_nos,
+                    # For NaT to be the right type do this trick:
+                    Col.TIME_ELAPSED_HMS: pd.Series([pd.NaT] * len(ids),
+                              dtype="timedelta64[ns]"),  # trick to get timedelta NaTs.
+                    Col.SCORING_CODE: Code.DID_NOT_COMPETE,
+                    Col.TIME_ELAPSED_RAW: np.nan,
+                    Col.COMMENT: "Missing race entry for this competitor added!",
+                    Col.EXCEL_ROW_NO: pd.NA,
+                },
+                ) # yapf: disable
+
+            # Needs no index, just matching columns:
+            df_race_validated = (pd.concat(
+                [df_race_validated, df_new_competitors_in_race],
+                ignore_index=True,
+            ).reset_index(drop=True))  # Tidy index.
+
+
+        # ==============================================================
+        # logger.debug(f'Race {self.race_no}: expected_ids  \t= {expected_ids}') # yapf: disable
+        # logger.debug(f'Race {self.race_no}: missing_ids   \t= {missing_ids}') # yapf: disable
+        # logger.debug('self.competitors.df_validated \t= \n%s', self.competitors.df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_race_validated \t= \n%s', df_race_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
+        return df_race_validated
+
+
+    def validate_race_competitors_OLD(self, df_race_validated: pd.DataFrame):
         """Validates the race in terms of competitors.
         Did we have unregistered visitors?
         Note: self.df is multi-index[Col.RACE_NO, Col.ID] with one race number.
@@ -762,11 +876,9 @@ class RaceSheet(Sheet):
                     Col.START_DATE: df_race_validated[Col.START_DATE].iloc[0],
                     Col.TIME_START_HMS: df_race_validated[Col.TIME_START_HMS].iloc[0],
                     Col.SAIL_NO: s_sail_nos,
-                    Col.CLASS: UNKNOWN_CLASS,
-                    Col.YARDSTICK: YARDSTICK_REFERENCE,
                     # For NaT to be the right type do this trick:
                     Col.TIME_ELAPSED_HMS: pd.Series([pd.NaT] * len(ids),
-                              dtype="timedelta64[ns]"),  # trick to get NaTs.
+                              dtype="timedelta64[ns]"),  # trick to get timedelta NaTs.
                     Col.SCORING_CODE: Code.DID_NOT_COMPETE,
                     Col.TIME_ELAPSED_RAW: np.nan,
                     Col.COMMENT: "Missing race entry for this competitor added!",
@@ -808,6 +920,7 @@ class RaceSheet(Sheet):
                                                [Col.ID, Col.SAIL_NO]]
             # Extract the IDs explicitly
             ids = s_sail_nos[Col.ID].to_numpy()
+            logger.warning('FIXME: Maybe nan for Col.HANDICAP_PRE_SERIES: ')
             df_new_competitors = pd.DataFrame(
                 {
                     Col.ID: ids,
@@ -817,15 +930,16 @@ class RaceSheet(Sheet):
                     Col.HELM: "[Unknown CHECK YOUR DATA!]",
                     Col.CREW: "[Unknown CHECK YOUR DATA!]",
                     Col.CLUB: "[Unknown CHECK YOUR DATA!]",
-                    Col.YARDSTICK: np.nan,
-                    Col.HANDICAP_PRE_SERIES: pd.Series([np.nan] * len(ids), dtype=float),
+                    # Col.YARDSTICK: np.nan,
+                    # Col.HANDICAP_PRE_SERIES: pd.Series([np.nan] * len(ids), dtype=float), # FIXME
+                    Col.HANDICAP_PRE_SERIES: pd.Series([1.000] * len(ids), dtype=float), # FIXME
                     Col.HANDICAP_CONFIDENCE_PRE_SERIES: "Zero",
                     Col.REGISTERED: False,
                     Col.PARTICIPANT: True,
                     Col.COMMENT:
                     f"Missing entry added from sheet {self.sheet_name}!",
                 }, ) # yapf: disable
-            self.competitors.add_competitors(df_new_competitors)
+            self.competitors.add_competitors_OLD(df_new_competitors)
 
         # ==============================================================
         logger.debug(f'Race {self.race_no}: expected_ids  \t= {expected_ids}') # yapf: disable
@@ -837,36 +951,39 @@ class RaceSheet(Sheet):
         return df_race_validated
 
     def process(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Calc Col.TIME_YARDSTICK
-        If no yardsticks where provided all yardsticks = YARDSTICK_REFERENCE so
-        Col.RACE_YARDSTICK_CORRECTED_ELAPSED = Col.TIME_ELAPSED
-        Final processing specific to race sheet ready for calculating, placings and performance etc.
+        """Final cleanup.
             """
         df = df.copy()
 
-        # Copy across class and yardsticks:
-        df = df.merge(
-            self.competitors.df_validated[
-                [Col.ID, Col.REGISTERED, Col.CLASS, Col.YARDSTICK]
-            ],
-            on=Col.ID,
-            how="left",
-            validate="many_to_one",
-        )
+        # # logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
-        df[Col.TIME_YARDSTICK_SCRATCH] = df[Col.TIME_ELAPSED_RAW] * YARDSTICK_REFERENCE / df[Col.YARDSTICK]
+        # logger.warning('FIXME: This process "fails" if values aren\'t present in competitors.')
 
-        # --------------------------------------------------------------
-        # Time used for initial scratch placing before any points correction, e.g. redress.
-        # This = np.nan in rare case of not valid, e.g. with DSQ:
-        df[Col.TIME_PLACING_SCRATCH] = np.nan  # 0.0
-        mask_elapsed_valid = (
-            df[Col.TIME_YARDSTICK_SCRATCH].notna() &
-            (df[Col.SCORING_CODE].isin(
-                scoring_codes_selection(is_points_adjustment=True))
-             | df[Col.SCORING_CODE].isna()))
-        df.loc[mask_elapsed_valid, Col.TIME_PLACING_SCRATCH] = (
-            df.loc[mask_elapsed_valid, Col.TIME_YARDSTICK_SCRATCH])
+        # assert Col.YARDSTICK not in df.columns, "Yardstick already in DataFrame!"
+        # # Copy across class and yardsticks:
+        # df = df.merge(
+        #     self.competitors.df_validated[
+        #         [Col.ID, Col.REGISTERED, Col.CLASS, Col.YARDSTICK]
+        #     ],
+        #     on=Col.ID,
+        #     how="left",
+        #     validate="many_to_one",
+        # )
+        # # logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
+        # df[Col.TIME_YARDSTICK_SCRATCH] = df[Col.TIME_ELAPSED_RAW] * YARDSTICK_REFERENCE / df[Col.YARDSTICK]
+
+        # # --------------------------------------------------------------
+        # # Time used for initial scratch placing before any points correction, e.g. redress.
+        # # This = np.nan in rare case of not valid, e.g. with DSQ:
+        # df[Col.TIME_PLACING_SCRATCH] = np.nan  # 0.0
+        # mask_elapsed_valid = (
+        #     df[Col.TIME_YARDSTICK_SCRATCH].notna() &
+        #     (df[Col.SCORING_CODE].isin(
+        #         scoring_codes_selection(is_points_adjustment=True))
+        #      | df[Col.SCORING_CODE].isna()))
+        # df.loc[mask_elapsed_valid, Col.TIME_PLACING_SCRATCH] = (
+        #     df.loc[mask_elapsed_valid, Col.TIME_YARDSTICK_SCRATCH])
 
         # Set some types:
         string_cols = [Col.RACE_NAME, Col.SHEET, Col.SAIL_NO, Col.COMMENT] # Col.ID?

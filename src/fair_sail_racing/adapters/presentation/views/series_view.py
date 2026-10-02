@@ -264,7 +264,7 @@ class SeriesView:
         # and copy across desired columns instead?
 
         idx_cols = [Col.RACE_NO, Col.ID]
-        logger.debug(f'request.col \t= {request.col}') # yapf: disable
+        # logger.debug(f'request.col \t= {request.col}') # yapf: disable
         if request.col in df:
             # logger.debug('df.set_index(idx_cols) \t= \n%s', df.set_index(idx_cols).to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
             return (df.set_index(idx_cols)[request.col])
@@ -295,10 +295,12 @@ class SeriesView:
         :returns: Rows = IDs, Columns = Metrics, Values. Ready for styling by column.
         """
         # --------------------------------------------------------------
-        df_competitors = self.series.competitor_data.df.copy()
+        # Note: Metrics use Col.ID as the index:
+        df_competitors = self.series.competitor_data.df.copy().set_index(Col.ID)
         df_competitor_metrics = self.series.division_results.analysis.df_event_metrics_by_competitor.copy()
-
         all_col_requests = ColumnRequest.requests(table_spec.all_mixed_cols)
+
+        # logger.debug('df_competitor_metrics \t= \n%s', df_competitor_metrics.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # --------------------------------------------------------------
         # Transform and rename
@@ -334,8 +336,7 @@ class SeriesView:
             df_display.columns,
             names=[Lvl.GROUP, Lvl.FIELD]
         )
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_display \t= \n{df_display}')
+        # logger.debug('df_display \t= \n%s', df_display.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug(f'df_display.columns \t= \n{df_display.columns}')
         return SeriesStyler(df_display, self, label_meta=col_meta) # type: ignore
 

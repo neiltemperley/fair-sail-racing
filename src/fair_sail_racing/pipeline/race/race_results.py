@@ -51,13 +51,14 @@ class RacesData:
     notes: NotesCollector = field(init=False)
 
     def __repr__(self):
-        s = f"Class: {self.__class__.__name__} >>>>\n"
-        s += ("df_base         \t=\n" + self.df_base.to_string(        max_rows=8, float_format=lambda x: f"{x:.3f}") + "\n") # yapf: disable
-        s += ("df_for_analysis \t=\n" + self.df_for_analysis.to_string(max_rows=8, float_format=lambda x: f"{x:.3f}") + "\n") # yapf: disable
-        s += ("df_for_placing  \t=\n" + self.df_for_placing.to_string( max_rows=8, float_format=lambda x: f"{x:.3f}") + "\n") # yapf: disable
-        s += ("df_for_scoring  \t=\n" + self.df_for_series_scoring.to_string( max_rows=8, float_format=lambda x: f"{x:.3f}") + "\n") # yapf: disable
+        max_rows = 20
+        s = f"\nClass: {self.__class__.__name__} >>>>\n"
+        s += (">> df_base         \t=\n" + self.df_base.to_string(        max_rows=max_rows, float_format=lambda x: f"{x:.3f}") + "\n") # yapf: disable
+        s += (">> df_for_analysis \t=\n" + self.df_for_analysis.to_string(max_rows=max_rows, float_format=lambda x: f"{x:.3f}") + "\n") # yapf: disable
+        s += (">> df_for_placing  \t=\n" + self.df_for_placing.to_string( max_rows=max_rows, float_format=lambda x: f"{x:.3f}") + "\n") # yapf: disable
+        s += (">> df_for_scoring  \t=\n" + self.df_for_series_scoring.to_string( max_rows=max_rows, float_format=lambda x: f"{x:.3f}") + "\n") # yapf: disable
         if self.df_for_team_series_scoring is not None:
-            s += ("df_for_team_series_scoring  \t=\n" + self.df_for_team_series_scoring.to_string( max_rows=8, float_format=lambda x: f"{x:.3f}") + "\n") # yapf: disable
+            s += (">> df_for_team_series_scoring  \t=\n" + self.df_for_team_series_scoring.to_string( max_rows=max_rows, float_format=lambda x: f"{x:.3f}") + "\n") # yapf: disable
         return s
 
     def __post_init__(self):

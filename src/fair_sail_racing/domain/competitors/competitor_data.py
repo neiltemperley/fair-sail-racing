@@ -49,8 +49,6 @@ class CompetitorData:
         Factory method to create a CompetitorData instance from a validated df_competitors.
         Handles any number of 'Division: XXX' columns and one Team column if present.
         """
-        logger.warning(
-            'FIXME: This code works independently of the GroupSpec mechanism.')
 
         # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
         def make_team_columns(df_competitors, column_map: dict[Col, Col]):
