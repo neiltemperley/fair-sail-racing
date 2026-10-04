@@ -17,7 +17,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.ERROR)  # INFO DEBUG, WARNING, ERROR
 # ##############################################################
 
 
@@ -388,9 +388,9 @@ class RacePlacings:
             # A team less than the minimum size scores max_points for missing members.
             # This gives a team result but sums all the matching Teams. Not just the top x.
 
-            logger.warning('####### FIXME: UNFINISHED. TIDY TEAMS n_min_team_size = 4 max_points = 10!!!!!!!!!')
-            n_min_team_size = 4
-            max_points = 10         # max points last place (not penalty).
+            n_min_team_size = 3
+            max_points = 4         # max points last place (not penalty).
+            logger.warning(f'####### FIXME: UNFINISHED. TIDY TEAMS n_min_team_size = {n_min_team_size} max_points = {max_points}!!!!!!')
 
             # logger.debug('BEFORE: df_races_placed \t= \n%s', df_races_placed.to_string(max_rows=100, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 

@@ -22,7 +22,7 @@ formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-1
 formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
-logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.ERROR)  # INFO, DEBUG, WARNING, ERROR
 # ##############################################################
 
 

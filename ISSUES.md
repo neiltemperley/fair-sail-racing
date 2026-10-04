@@ -3,14 +3,21 @@
 
 ## 🐞 Bugs
 
- - [ ] Unknown boat participates in all races. Has registered = None
- - [ ] 
-
-
- - [ ] 2026-10-01 18:23: Crash when unknown boat sails Race 2 but not
-       when it sails race 1.
+ - [ ] 2026-10-01 15:52: Scoring unregistered boats can crash.  Do we
+       give them max scores or ignore.  Some can get NA which crashes code.
+ - [ ] 2026-09-29 08:14: Crash if Yardstick sheet not present.
+ - [ ] 2026-09-29 08:21: Error if Team Settings sheet not present.
+ - [ ] 2026-09-29 08:28: Note: Competitors requires a Class column.
  - [ ] 2026-10-01 18:47: Zero confidence requires a Pre-Series Handicap.
+
+
+ - [x] 2026-10-05 08:37: Race data Error reported for missing times for boat
+       with no sail number entry 
 	   
+ - [x] Unknown boat participates in all races. Has registered = None
+ 
+ - [x] 2026-10-01 18:23: Crash when unknown boat sails Race 2 but not
+       when it sails race 1.
 - [x] 2026-09-30 16:31: Races crash when too many elapsed times
       without sails nunmbers
 - [x] 2026-09-30 16:32: Races: Empty sail numbers are detected as
@@ -20,13 +27,6 @@
  - [x] 2026-09-29 08:13: Crashes during scoring if Competitors sheet TEAM column not present.
  - [x] 2026-09-29 08:31: Crash if Competitors sheet TEAM column is
        empty (or has N/As)?
-	   
- - [ ] 2026-10-01 15:52: Scoring unregistered boats can crash.  Do we
-       give them max scores or ignore.  Some can get NA which crashes code.
-	   
- - [ ] 2026-09-29 08:14: Crash if Yardstick sheet not present.
- - [ ] 2026-09-29 08:21: Error if Team Settings sheet not present.
- - [ ] 2026-09-29 08:28: Note: Competitors requires a Class column.
  - [x] 2026-09-30 08:20: Competitors Sheet doesn't ignore extra rows
        due to extra length of Col.COMMENTS.
  - [x] 2026-09-25 08:11: Reading... comments create extra rows

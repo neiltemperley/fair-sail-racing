@@ -18,6 +18,7 @@ formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.ERROR)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 

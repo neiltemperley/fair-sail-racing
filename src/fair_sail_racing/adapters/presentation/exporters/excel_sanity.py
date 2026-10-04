@@ -146,7 +146,7 @@ class ExcelSanityExporter(Exporter):
             series_team_scratch_scores = self.series.team_results.scratch.final # type: ignore
             series_team_handicap_scores = self.series.team_results.handicap.final # type: ignore
             df_races_scratch_team_scored = self.series.race_results.scratch.df_for_team_series_scoring.copy()
-            logger.warning('df_races_scratch_team_scored \t= \n%s', df_races_scratch_team_scored.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+            # logger.warning('df_races_scratch_team_scored \t= \n%s', df_races_scratch_team_scored.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # --------------------------------------------------------------
 
