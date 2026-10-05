@@ -79,14 +79,15 @@ class Series:
         self.yardsticks = YardsticksSheet.from_workbook(wb)
         self.competitors = CompetitorsSheet.from_workbook(
             wb, yardsticks=self.yardsticks)
+
         self.races_raw = RaceSheets.from_workbook(wb, self.competitors)
+        self.races_raw.report_missing_registered_competitors()
 
         # --------------------------------------------------------------
         # Search and update participants then apply yardstick corrections.
-        df_races = self._join_races()
-
         # Pipeline to reconcile competitor lists to participants in races
         # and deal with yardsticks copied across:
+        df_races = self.races_raw.df_races
         df_competitors = self.competitors.df_validated
         df_races, df_competitors = self.find_new_participants(
             df_races, df_competitors)
@@ -111,6 +112,7 @@ class Series:
         """Analyse race participants to find all new competitors
         and add them to competitors.
         This ensures we can score each race.
+        Also reports problems across the series of races.
         :param df_races: long form of all races.
         :param df_competitors: all competitors validated
         :returns: tuple of df_races with participants added, modified df_competitors
@@ -176,6 +178,7 @@ class Series:
             missing_combinations = expected_combinations.difference(
                 new_participant_combinations)
 
+            # Add missing and report:
             df_races = self.add_missing_unexpected_participants_to_races(
                 df_races, df_competitors, missing_combinations)
 
@@ -186,6 +189,7 @@ class Series:
             missing_combinations) -> pd.DataFrame:
         """Create race entries from competitor data for competitors missing from this race!
         The resulting long form races DataFrame features all participants in all races.
+        Reports the problems.
         :param missing_combinations: Multiindex combinations of RACE_NO, IDs where ID is missing
         from RACE_NO
         :returns: df_races with missing entries added.
@@ -250,9 +254,9 @@ class Series:
 
         # ==============================================================
         # Report warning:
-        df_missing_info = (df_missing.assign(
-            Issue=
-            "Unexpected participant in other races but missing in this race!"))
+        df_missing_info = df_missing.assign(
+            **{Col.ISSUE: "Unexpected participant in other races but missing in this race!"}
+        )
         ERROR_COLS = [
             Col.SHEET, Col.RACE_NO, Col.RACE_NAME, Col.SAIL_NO,
             Col.SCORING_CODE, Col.ISSUE

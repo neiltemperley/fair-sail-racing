@@ -102,8 +102,8 @@ class Col(StrEnum):
     # --------------------------------------------------------------
     EXAMPLE_DIVISION_AGE = "Division: Age"  # for template only
     # --------------------------------------------------------------
-    ISSUE = "Issue"  # error reporting column.
-    SEVERITY = "Severity"  # error reporting column.
+    ISSUE = "ISSUE"  # error reporting column.
+    SEVERITY = "SEVERITY"  # error reporting column.
     EXCEL_ROW_NO = "Row No"  # Used to write back to competitors sheet and report errors.
     # --------------------------------------------------------------
     BLEND_FACTOR = "Blend Factor"

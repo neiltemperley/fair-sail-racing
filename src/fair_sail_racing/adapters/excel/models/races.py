@@ -3,15 +3,14 @@ from __future__ import annotations
 import logging
 import sys
 import warnings
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import CellType
 
 import numpy as np
 import pandas as pd
 from fair_sail_racing.pipeline import (ALL_INPUT_CODE_SPECS,
                                        scoring_codes_selection)
-from fair_sail_racing.schema import (UNKNOWN_CLASS, YARDSTICK_REFERENCE, Code,
-                                     Col, canonical)
+from fair_sail_racing.schema import YARDSTICK_REFERENCE, Code, Col, canonical
 from fair_sail_racing.utils import (SheetWarning, create_unique_id,
                                     issue_table, order_columns,
                                     race_cols_order, sail_no_to_ID)
@@ -39,21 +38,82 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 @dataclass
 class RaceSheets:
-    races: list[RaceSheet]  # races in order
+    # All races in long format:
+    df_races: pd.DataFrame
+    df_missing_registered_competitors: pd.DataFrame = field(
+        default_factory=pd.DataFrame)
+    workbook_name: str = field(default="")
 
     @classmethod
-    def from_workbook(cls, wb: ExcelWorkbook,
-                      competitors: CompetitorsSheet) -> RaceSheets:
+    def from_workbook(
+        cls,
+        wb: ExcelWorkbook,
+        competitors: CompetitorsSheet,
+    ) -> RaceSheets:
         races_data = wb.get_race_sheets()
-        races = [
-            RaceSheet.from_df(df,
-                              i,
-                              competitors,
-                              wb.name,
-                              sheet_name=sheet_name)
-            for i, sheet_name, df in races_data
+        df_races = []
+        df_missing_registered_competitors = []
+
+        for i, sheet_name, df in races_data:
+            rs = RaceSheet.from_df(
+                df,
+                i,
+                competitors,
+                wb.name,
+                sheet_name=sheet_name,
+            )
+
+            df_races.append(rs.df_validated)
+
+            if not rs.df_missing_registered_competitors.empty:
+                df_missing_registered_competitors.append(
+                    rs.df_missing_registered_competitors)
+
+        return cls(
+            pd.concat(df_races, ignore_index=True),
+            pd.concat(
+                df_missing_registered_competitors,
+                ignore_index=True,
+            ) if df_missing_registered_competitors else pd.DataFrame(),
+            wb.name,
+        )
+
+    def report_missing_registered_competitors(self):
+        """Report registered competitors that didn't appear in one or more races.
+        Run this after all races have been read.
+        
+        :param df_races: long form of all races.
+        :returns: N/A
+        """
+        if self.df_missing_registered_competitors.empty:
+            return
+        n_missing = self.df_missing_registered_competitors[Col.ID].nunique()
+        # logger.debug('self.df_missing_registered_competitors \t= \n%s', self.df_missing_registered_competitors.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        error_cols = [
+            Col.SHEET,
+            Col.RACE_NO,
+            Col.RACE_NAME,
+            Col.SAIL_NO,
+            Col.BOAT_NAME,
+            Col.ISSUE,
+            Col.SEVERITY,
         ]
-        return cls(races)
+        table_str, _ = issue_table(self.df_missing_registered_competitors[error_cols].sort_values(
+            by=[Col.RACE_NO, Col.SAIL_NO]))  # type: ignore
+        logger.debug(f"{n_missing} registered competitor(s) missing from race(s).") # yapf: disable
+        warnings.warn(
+            SheetWarning(
+                f"Note: {n_missing} registered competitor(s) missing from race(s) shown.\n"
+                f"{table_str}\n"
+                f'  They will be awarded "{Code.DID_NOT_COMPETE}" for the relevant races.\n'
+                f'  Check the "{Col.SAIL_NO}s" entered in each race '
+                f"sheet are correct and match those of expected competitors.\n"
+                f"  Have you missed someone?",
+                workbook_name=self.workbook_name,
+                sheet_name=None,
+            ),
+            stacklevel=2,
+        )
 
     def calc_yardstick_times(self, df_races: pd.DataFrame,
                              df_competitors: pd.DataFrame) -> pd.DataFrame:
@@ -99,6 +159,7 @@ class RaceSheet(Sheet):
     """
     race_no: int  # 1...N races in order
     competitors: CompetitorsSheet
+    df_missing_registered_competitors: pd.DataFrame = field(default_factory=pd.DataFrame)
 
     def __post_init__(self):
         # NOTE: Can't simply call super().__post_init__() because
@@ -748,26 +809,17 @@ class RaceSheet(Sheet):
         missing_ids = list(expected_ids - present_ids)  # should be counted but missing from race.
 
         if missing_ids:
-            df_missing = (
+            self.df_missing_registered_competitors = (
                 self.competitors.df_validated.loc[
                     self.competitors.df_validated[Col.ID].isin(
                         missing_ids)
-                ].assign(Issue="Missing from this race sheet!"))
-            ERROR_COLS = [Col.SAIL_NO, Col.BOAT_NAME, Col.ISSUE]
-            table_str, _ = issue_table(
-                pd.DataFrame(
-                    df_missing[ERROR_COLS].sort_values(by=Col.SAIL_NO)))
-            logger.debug("Race %s: %d registered competitors missing:", self.race_no, len(df_missing))
-            warnings.warn(
-                SheetWarning(
-                    f'Note: Entries for {len(missing_ids)} registered competitor(s) are missing from Race {self.race_no}.\n{table_str}\n'
-                    f'  They will be awarded "{Code.DID_NOT_COMPETE}" for this race.\n'
-                    f'  Check the "{Col.SAIL_NO}s" entered in this race sheet are correct and match those of expected competitors.\n'
-                    f'  Have you missed someone?',
-                    workbook_name=self.workbook_name,
-                    sheet_name=self.sheet_name),
-                stacklevel=2,
-            )
+                ].assign(**{
+                    Col.RACE_NO: df_race_validated.iloc[0][Col.RACE_NO],
+                    Col.SHEET: self.sheet_name,
+                    Col.RACE_NAME: df_race_validated.iloc[0][Col.RACE_NAME],
+                    Col.ISSUE: "Missing from this race sheet!",
+                    Col.SEVERITY: Severity.WARNING,
+                }))
             # ==============================================================
             # Create race entry from competitor data for registered competitors missing from this race!
 
@@ -832,7 +884,7 @@ class RaceSheet(Sheet):
 
     #     # ==============================================================
     #     if missing_ids:
-    #         df_missing = (
+    #         df_missing_registered_competitors = (
     #             self.competitors.df_validated.loc[
     #                 self.competitors.df_validated[Col.ID].isin(
     #                     missing_ids)  # type: ignore
@@ -840,8 +892,8 @@ class RaceSheet(Sheet):
     #         ERROR_COLS = [Col.SAIL_NO, Col.BOAT_NAME, Col.ISSUE]
     #         table_str, _ = issue_table(
     #             pd.DataFrame(
-    #                 df_missing[ERROR_COLS].sort_values(by=Col.SAIL_NO)))
-    #         # logger.warning("Race %s: %d expected competitors missing:", self.race_no, len(df_missing))
+    #                 df_missing_registered_competitors[ERROR_COLS].sort_values(by=Col.SAIL_NO)))
+    #         # logger.warning("Race %s: %d expected competitors missing:", self.race_no, len(df_missing_registered_competitors))
     #         warnings.warn(
     #             SheetWarning(
     #                 f'Note: Entries for registered or previously participating competitors are missing from Race {self.race_no}.\n'

@@ -198,16 +198,23 @@ class SheetWarning(UserWarning):
     warnings.simplefilter("default", SheetWarning)
     """
 
-    def __init__(self, message: str, *, workbook_name: str, sheet_name: str):
+    def __init__(self,
+                 message: str,
+                 *,
+                 workbook_name: str | None = None,
+                 sheet_name: str | None = None):
         self.message = message
         self.workbook_name = workbook_name
         self.sheet_name = sheet_name
         super().__init__(message)
 
     def __str__(self):
+        sn = ""
         wb = ""
+        if self.sheet_name:
+            sn = f"sheet '{self.sheet_name}' in "
         if self.workbook_name:
-            wb = f"\n  See sheet '{self.sheet_name}' in workbook '{self.workbook_name}'."
+            wb = f"\n  See {sn}workbook '{self.workbook_name}'."
         return f'\n⚠️ {self.message}{wb}'
 
 
@@ -281,8 +288,9 @@ def create_unique_id(df: pd.DataFrame,
         ]
         error_columns = [c for c in columns if c in df.columns]
         df_errors = pd.DataFrame(
-            df.loc[mask_duplicates,
-                   error_columns]).assign(Issue="Duplicate sail number!")
+            df.loc[mask_duplicates, error_columns]).assign(
+                **{Col.ISSUE: "Duplicate sail number!"})
+
         logger.debug("Probable incorrect entries:\n")
         table_str, _ = issue_table(df_errors)
         raise SheetError('Duplicate IDs based on Sail Numbers found!\n'
