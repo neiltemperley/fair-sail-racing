@@ -68,14 +68,15 @@ class CompetitorsSheet(Sheet):
         # Data:
         df = self.add_extra_columns(df)
         df = df.replace(r"^\s*$", pd.NA, regex=True)  # tidy empty strings
-        df = self.run_data_validatation_fns(df)
+        df = self.run_data_validatation_fns_DEPRECATED(df)
         df = self.validate_normalised_column_data(df)
 
         logger.warning(
-            'FIXME: Should should be deprecated or should be removed!')
+            'FIXME: run_data_normalisation_fns() Should should be deprecated or should be removed!'
+        )
         # Blanks on normalisation of bool can create rows so do this
         # after self.df_data_rows(df):
-        df = self.run_data_normalisation_fns(df)
+        df = self.run_data_normalisation_fns_DEPRECATED(df)
 
         df = self.validate_extra(df)
         #

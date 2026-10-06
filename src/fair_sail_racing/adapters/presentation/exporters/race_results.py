@@ -72,16 +72,6 @@ class HTMLRaceResultsExporter(Exporter):
 
         html_table = styler.to_html(
             caption=division_info.caption)  # table caption goes here.
-        # ==============================================================
-        # FIXME: This belongs in "series_race_results-template.html"
-        # Thicker column line between Race headings. BUT THIS TRASHES DISCARD STYLES!!
-        # styler.set_table_styles([
-        #     {
-        #         "selector": "thead tr:first-child th:not(:last-child)",
-        #         "props": [("border-right", "2px solid black")]
-        #     }
-        # ])
-        # CSS class specific to this template and HTMLRaceResultsExporter:
 
         # Filename with division info:
         div_filename = f"{division_info.filename_key}-{filename}"

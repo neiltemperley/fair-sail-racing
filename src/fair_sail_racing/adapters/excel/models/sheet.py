@@ -52,8 +52,8 @@ class Sheet:
         # Empty excels cells are pd.NA; we convert any "empty" strings cells
         # to pd.NA too for consistent processing:
         df = df.replace(r"^\s*$", pd.NA, regex=True)
-        df = self.run_data_validatation_fns(df)
-        df = self.run_data_normalisation_fns(df)
+        df = self.run_data_validatation_fns_DEPRECATED(df)
+        df = self.run_data_normalisation_fns_DEPRECATED(df)
         df = self.validate_normalised_column_data(df)
         self.df_validated = df
         return
@@ -241,18 +241,6 @@ class Sheet:
                 workbook_name=self.workbook_name,
                 sheet_name=self.sheet_name)
 
-        # --------------------------------------------------------------
-        # Create dummy optional columns if function provided.
-        # missing_optional_cols = optional_cols - data_cols
-        # if missing_optional_cols:
-        #     for missing_col in missing_optional_cols:
-        #         col_spec = optional_columns[missing_col]
-        #         if col_spec.create_missing_col_fn:
-        #             logger.debug(f'Adding missing column \t= "{missing_col}".') # yapf: disable
-        #             logger.debug('BEFORE COLUMN ADDED: df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        #             logger.warning('FIXME: temp Killed column creation!!')
-        #             # df = col_spec.create_missing_col_fn(df)
-        #             logger.debug('AFTER COLUMN ADDED: df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # --------------------------------------------------------------
         # Report harmless unexpected extra columns:
@@ -299,53 +287,12 @@ class Sheet:
         # Reverses column then checks cummax then restores order:
         return series.notna()[::-1].cummax()[::-1]
 
-    def normalise_data_OLD(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Normalise column names to canonical names then normalise column data
-        if a function is provided in the specification.
-        """
-        df_normalised = df.copy()
-        # logger.debug('BEFORE: df_normalised \t= \n%s', df_normalised.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
-        # Normalise empty strings, "", " ", "\t", "\n" etc to pd.NA
-        df_normalised = df_normalised.replace(r'^\s*$', pd.NA, regex=True)
-
-        expected_columns = {
-            spec.name: spec
-            for spec in self.sheet_spec.columns.values()
-            # if spec.is_column_required
-            if spec.template_col_prefix == ""
-        }
-
-        # if self.sheet_spec.name == "Competitors":
-        #     logger.debug(f'{self.sheet_spec.name}: expected_columns \t= \n{[c.name for c in expected_columns.values()]}') # yapf: disable
-
-        for name, spec in expected_columns.items():
-            if name not in df_normalised.columns:
-                continue  # optional + missing handled elsewhere
-
-            if not spec.normalise_data_fn:
-                continue
-
-            try:
-                df_normalised[spec.name] = df_normalised[spec.name].map(
-                    partial(
-                        spec.normalise_data_fn,
-                        column_name=name,                 # pyright: ignore 
-                        workbook_name=self.workbook_name,  # pyright: ignore 
-                        sheet_name=self.sheet_name))  # pyright: ignore yapf: disable
-            except Exception as exc:
-                raise SheetError(
-                    f"Suspect bad data or value in column \"{spec.name}\"!",
-                    workbook_name=self.workbook_name,
-                    sheet_name=self.sheet_name) from exc
-        # logger.debug('AFTER: df_normalised \t= \n%s', df_normalised.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        return df_normalised
-
-    def run_data_normalisation_fns(self, df: pd.DataFrame) -> pd.DataFrame:
+    def run_data_normalisation_fns_DEPRECATED(self, df: pd.DataFrame) -> pd.DataFrame:
         """Normalise column data if a function is provided in the specification.
         """
         df_normalised = df.copy()
-        logger.warning('FIXME: Is this redundant!  Check caller.')
+        logger.warning('FIXME: Is this method redundant!  Check caller.')
         # logger.debug('BEFORE: df_normalised \t= \n%s', df_normalised.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # # Normalise empty strings, "", " ", "\t", "\n" etc to pd.NA
@@ -373,10 +320,11 @@ class Sheet:
         # logger.debug('AFTER: df_normalised \t= \n%s', df_normalised.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         return df_normalised
 
-    def run_data_validatation_fns(self, df: pd.DataFrame) -> pd.DataFrame:
+    def run_data_validatation_fns_DEPRECATED(self, df: pd.DataFrame) -> pd.DataFrame:
         """Run validation function on column data if provided.
         FIXME: 2026-09-23 11:19 This may be redundant!
         """
+        logger.warning('FIXME: FYI Obselete? Data validation function run!')
         df_validated = df.copy()
         for spec in self.sheet_spec.columns.values():
             if not spec.validate_data_fn:

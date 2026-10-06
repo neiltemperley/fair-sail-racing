@@ -43,7 +43,6 @@ class ValidationIssues:
         df_invalid = self.df_invalid.copy()
         # --------------------------------------------------------------
         # Fix column order of df_invalid to match df_raw:
-        # logger.warning('FIXME: Check Does this work if df_raw columns have been normalised!')
         report_cols = list(
             dict.fromkeys(col for rule in df_invalid["Rule"]
                           for col in rule.report_cols))
@@ -59,8 +58,6 @@ class ValidationIssues:
         df_invalid = df_invalid.rename(
             columns={col: f"_Normalised_{col}"
                      for col in report_cols})
-        # logger.debug('df_invalid \t= \n%s', df_invalid.to_string(max_rows=24, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        # logger.debug('self.df_raw \t= \n%s', self.df_raw.to_string(max_rows=24, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         df_invalid = df_invalid.merge(
             self.df_raw[[
                 Col.EXCEL_ROW_NO,

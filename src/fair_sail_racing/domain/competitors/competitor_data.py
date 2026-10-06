@@ -80,7 +80,7 @@ class CompetitorData:
         # Ensure teams column exists
         if Col.TEAM not in df_competitors.columns:
             df_teams: pd.DataFrame = pd.DataFrame()  # None  # type: ignore
-            logger.warning('FIXME: No Team!')
+            logger.warning('FIXME: FYI No Team!')
         else:
             # Index is Col.IDS_TEAM:
             df_teams = (
@@ -136,8 +136,7 @@ class CompetitorData:
         # logger.debug('df_competitors  \t= \n%s', df_competitors.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug('df_teams        \t= \n%s', df_teams.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug('df_group_counts \t= \n%s', df_group_counts.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        # logger.warning('FIXME: Remove breakpoint()!')
-        # breakpoint()  #### FIXME BREAKPOINT #### yapf: disable
+
 
         return cls(df=df_competitors,
                    df_teams=df_teams,

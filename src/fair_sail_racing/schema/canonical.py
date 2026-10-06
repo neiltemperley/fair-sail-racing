@@ -181,9 +181,9 @@ class Col(StrEnum):
     POINTS_RACE_HANDICAP = "Raw Hcp Pts"
     POINTS_RACE_HANDICAP_ADJUSTED = "Adjusted Hcp Pts"
     POINTS_RACE_HANDICAP_COMPACT = "Compact Hcp Pts"
-    POINTS_RACE_SCRATCH = "Raw Scr Pts"  # FIXME 2026-02-17 14:25 Raw Points
-    POINTS_RACE_SCRATCH_ADJUSTED = "Adjusted Scr Pts"
-    POINTS_RACE_SCRATCH_COMPACT = "Compact Scr Pts"  # Combined ADJUSTED_RACE_POINTS with SCORING CODE
+    POINTS_RACE_SCRATCH = "Raw Pts"
+    POINTS_RACE_SCRATCH_ADJUSTED = "Adjusted Pts"
+    POINTS_RACE_SCRATCH_COMPACT = "Compact Pts"  # Combined ADJUSTED_RACE_POINTS with SCORING CODE
     POINTS_SERIES_HANDICAP_GROSS = "Hcp Gross Pts"
     POINTS_SERIES_HANDICAP_NET = "Hcp Net Pts"  # Note: Handicap names in series scoring are identical with Scratch.
     POINTS_SERIES_SCRATCH_GROSS = "Gross Pts"

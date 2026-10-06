@@ -73,14 +73,7 @@ EXAMPLE_COLUMN_PREFIX = "# "
 
 @dataclass  # (frozen=True)
 class ColumnSpec:
-    """Usage:
-    ColumnSpec(
-        name="Helm",
-        pattern=re.compile(r"^(Helm|Skipper|Driver)$", re.I),
-        dtype=str,
-        help="Full name of the person helming the boat.",
-        example="June Smith",
-    )
+    """Specifies an Excel sheet input column.
     """
     name: str  # canonical name used by my code
     pattern: Pattern  # regexp matches
@@ -97,14 +90,13 @@ class ColumnSpec:
     examples: list[object] | list[list[object]] | None = None
     column_width: int | None = None  # Excel template column width.
     cell_number_format: str | None = None  # Excel template number format
-    # 2026-08-23 20:03 FIXME: Must be True!!! Crash if not.  Maybe deprecate!
     is_column_required: bool = True
     validate: bool = True
 
 
 @dataclass  # (frozen=True)
 class GroupColumnSpec(ColumnSpec):
-    """Special group column in Competitors sheet."""
+    """Special group column in Competitors sheet, i.e. a division or team."""
     group_type: Optional[GroupType] = None
     example_name: Optional[str] = None  # column name for an example.
     # regexp pattern to rename to "canonical" version, e.g. from "Div. A" to "Division: A":

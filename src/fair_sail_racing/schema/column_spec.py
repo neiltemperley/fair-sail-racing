@@ -205,7 +205,7 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.TIME_PLACING_HANDICAP:          ColumnSpec(Grp.RACE, "Hcp Corrected Elapsed [s]",       kind="float", fmt="{:.1f}"),
     Col.TIME_YARDSTICK_SCRATCH:         ColumnSpec(Grp.RACE, "Yardstick Corrected Elapsed [s]", kind="float", fmt="{:.1f}"),
    # --------------------------------------------------------------
-
+   # Competitors and Teams:
     Col.BOAT_NAME:                      ColumnSpec(Grp.COMPETITOR, Col.BOAT_NAME,   kind="string", css_class="left-align"),
     Col.BOAT_NAMES_TEAM:                ColumnSpec(Grp.TEAM,       "Boat Names",    kind="string", fmt=fmt_team_list, css_class="left-align"),
     Col.CLUB:                           ColumnSpec(Grp.COMPETITOR, Col.CLUB,        kind="string", css_class="left-align"),
@@ -216,7 +216,7 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.HELMS_TEAM:                     ColumnSpec(Grp.TEAM,       Col.HELMS_TEAM,  kind="string", fmt=fmt_team_list, css_class="left-align"),
     Col.SAIL_NO:                        ColumnSpec(Grp.COMPETITOR, Col.SAIL_NO,     kind="string"),
     Col.SAIL_NOS_TEAM:                  ColumnSpec(Grp.TEAM,       "Sail Numbers", kind="string", fmt=fmt_team_list, css_class="left-align"), # Note: the raw data is list[str] not a single string.
-    # logger.warning('FIXME: INDEX REMOVAL Added this???')
+
     Col.HANDICAP_PRE_SERIES:            ColumnSpec(Grp.COMPETITOR, "Pre-Series Hcp", kind="float",  fmt="{:.3f}", css_class="highlight_low"),
     Col.HANDICAP_CONFIDENCE_PRE_SERIES: ColumnSpec(Grp.COMPETITOR, "Pre-Series Hcp Confidence",  kind="string", fmt="{}"),
     Col.CLASS:                          ColumnSpec(Grp.COMPETITOR, Col.CLASS,      kind="string", fmt="{}"),

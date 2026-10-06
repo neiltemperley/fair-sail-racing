@@ -81,7 +81,6 @@ class EventAnalysis:
         df_races = df_races_analysis.copy()
         df_races["_deviation"] = (df_races[Col.PERFORMANCE_RACE_SCRATCH] - df_races[Col.HANDICAP_PRE_RACE])
 
-        logger.warning('FIXME: This is probably better!')
         df_series_stats = (
             df_races
             .groupby(Col.RACE_NO)
