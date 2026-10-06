@@ -192,10 +192,6 @@ TABLE_STYLES: list[dict] = [
 ]
 
 
-def trfrm(col: Col, transform: TransformKey = "identity"):
-    return ColumnRequest(col, transform)
-
-
 @dataclass
 class HtmlTableSpec:
     """Define an HTML Table contents.
@@ -203,6 +199,7 @@ class HtmlTableSpec:
     Note that series_cols_rhs etc are canconical names.
      A typical final table for display is multi-index with 2-levels, (Lvl.GROUP, Lvl.FIELD), e.g. ("R1", "Elapsed Time")
      In a multi-index column dataframe they are Lvl.FIELD names.
+    Note: The col lists get converted to ColumnRequests, permitting simple Cols is just for short hand.
     """
     fleet: FleetType = None  # type: ignore
     series_cols_lhs: list[Col | ColumnRequest] = field(
@@ -251,6 +248,33 @@ class HtmlTableSpec:
         return spec_cols
 
 
+def colreq(col: Col,
+           trnsfrm: TransformKey = "identity",
+           description: str | None = None) -> ColumnRequest:
+    """Shorthand helper to ColumnRequest with an optional transform and optional description.
+
+    :param col: 
+    :param transform: transform the data on display. "identity" means do nothing.
+    :param description: Column description for table notes.
+       None means use default in ColumnSpec if available, else override.
+    :returns: ColumnRequest
+
+    """
+    return ColumnRequest(col, trnsfrm, description)  # type: ignore
+
+
+# def colreq(col: Col, description: str | None = None) -> ColumnRequest:
+#     """Helper to provide ColumnRequest with default transform and optional description.
+
+#     :param col:
+#     :param transform: transform the data on display. "identity" means do nothing.
+#     :param description: Column description for table notes.
+#        None means use default in ColumnSpec if available, else override.
+#     :returns: ColumnRequest
+#     """
+#     return ColumnRequest(col, transform="identity", description)  # type: ignore yapf: disable
+
+
 # ##############################################################
 # These are the different types of tables for presentation/printouts:
 HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
@@ -277,8 +301,8 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
                       canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
                       Col.RACE_NAME, # MUST BE PRESENT!
                       # trfrm(Col.TIME_ELAPSED_RAW, "identity"),
-                      trfrm(Col.TIME_ELAPSED_HMS, transform="identity"), # "identity"), # race_cols must be unique so we can't trfrm(Col.TIME_ELAPSED_RAW, "s2hms"),
-                      trfrm(Col.TIME_YARDSTICK_SCRATCH, transform="s2hms"),
+                      colreq(Col.TIME_ELAPSED_HMS, trnsfrm="identity"), # "identity"), # race_cols must be unique so we can't trfrm(Col.TIME_ELAPSED_RAW, "s2hms"),
+                      colreq(Col.TIME_YARDSTICK_SCRATCH, trnsfrm="s2hms"),
                       Col.SCORING_CODE,
                       Col.SCORING_PENALTY_OR_REDRESS,
                       canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=FleetType.SCRATCH),
@@ -295,8 +319,8 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
                   race_cols=[ #
                       canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
                       Col.RACE_NAME, # MUST BE PRESENT!
-                      trfrm(Col.TIME_ELAPSED_RAW, "s2hms"),
-                      trfrm(Col.TIME_YARDSTICK_SCRATCH, "s2hms"),
+                      colreq(Col.TIME_ELAPSED_RAW, "s2hms"),
+                      colreq(Col.TIME_YARDSTICK_SCRATCH, "s2hms"),
                       canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=FleetType.SCRATCH),
                       canonical(SemanticCol.RANK_RACE, fleet=FleetType.SCRATCH),
                   ],
@@ -311,8 +335,8 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
                   race_cols=[#
                       canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
                       Col.RACE_NAME, # MUST BE PRESENT!
-                      trfrm(Col.TIME_ELAPSED_RAW, "s2hms"),
-                      trfrm(Col.TIME_YARDSTICK_SCRATCH, "s2hms"),
+                      colreq(Col.TIME_ELAPSED_RAW, "s2hms"),
+                      colreq(Col.TIME_YARDSTICK_SCRATCH, "s2hms"),
                       # resolve_col(SemanticCol.RACE_PLACE, fleet=FleetType.SCRATCH),
                       # resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=FleetType.SCRATCH),
                       canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=FleetType.SCRATCH),
@@ -349,9 +373,9 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
         race_cols=[             #
             canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
             Col.RACE_NAME, # MUST BE PRESENT!
-            trfrm(Col.TIME_ELAPSED_RAW, "identity"),
-            trfrm(Col.TIME_YARDSTICK_SCRATCH, "identity"),
-            trfrm(Col.TIME_PLACING_HANDICAP, "identity"),
+            colreq(Col.TIME_ELAPSED_RAW, "identity"),
+            colreq(Col.TIME_YARDSTICK_SCRATCH, "identity"),
+            colreq(Col.TIME_PLACING_HANDICAP, "identity"),
             Col.SCORING_CODE,
             Col.SCORING_PENALTY_OR_REDRESS,
             canonical(SemanticCol.PLACE_RACE, fleet=FleetType.HANDICAP),
@@ -375,9 +399,9 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
         race_cols=[             #
             canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
             Col.RACE_NAME, # MUST BE PRESENT!
-            trfrm(Col.TIME_ELAPSED_RAW, transform="s2hms"),
-            trfrm(Col.TIME_YARDSTICK_SCRATCH, transform="s2hms"),
-            trfrm(Col.TIME_PLACING_HANDICAP, transform="s2hms"),
+            colreq(Col.TIME_ELAPSED_RAW, trnsfrm="s2hms"),
+            colreq(Col.TIME_YARDSTICK_SCRATCH, trnsfrm="s2hms"),
+            colreq(Col.TIME_PLACING_HANDICAP, trnsfrm="s2hms"),
             canonical(SemanticCol.PLACE_RACE, fleet=FleetType.HANDICAP),
             # resolve_col(SemanticCol.RACE_POINTS, fleet=FleetType.HANDICAP),
             # resolve_col(SemanticCol.CORRECTED_RACE_POINTS, fleet=FleetType.HANDICAP),
@@ -534,9 +558,9 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
     # Rows = Fleet Metrics, Columns = R1, R2 etc.
     HtmlTableSpec(fleet=FleetType.HANDICAP,
                   series_cols_lhs = [
-                      trfrm(Col.RACE_CHAOS, transform="pct"),
+                      colreq(Col.RACE_CHAOS, trnsfrm="pct"),
                       # trfrm(Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG, transform="log2pct"),
-                      trfrm(Col.RACE_RANDOMNESS, transform="pct"),
+                      colreq(Col.RACE_RANDOMNESS, trnsfrm="pct"),
                       Col.PERFORMANCE_RACE_SCRATCH_MEAN,
                       Col.PERFORMANCE_RACE_HANDICAP_MEAN,
                       Col.PERFORMANCE_RACE_SCRATCH_STD_DEV,
@@ -569,12 +593,12 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
                   race_cols=[],
                   series_cols_rhs=[
                       # Col.PERFORMANCE_FIT_INITIAL_CAPABILITY_LOG,
-                      trfrm(Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG, transform="log2pct"),
+                      colreq(Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG, trnsfrm="log2pct"),
                       # col(Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG, transform="log2exp"),
-                      trfrm(Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG_STD_DEV, transform="log2pct"),
-                      trfrm(Col.PERFORMANCE_FIT_RESIDUAL_LOG_RSE, transform="log2pct"),
-                      trfrm(Col.PERFORMANCE_FIT_RESIDUAL_LOG_VARIANCE, transform="log2pct"),
-                      trfrm(Col.RISK_APPETITE, transform="pct"),
+                      colreq(Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG_STD_DEV, trnsfrm="log2pct"),
+                      colreq(Col.PERFORMANCE_FIT_RESIDUAL_LOG_RSE, trnsfrm="log2pct"),
+                      colreq(Col.PERFORMANCE_FIT_RESIDUAL_LOG_VARIANCE, trnsfrm="log2pct"),
+                      colreq(Col.RISK_APPETITE, trnsfrm="pct"),
                       Col.HANDICAP_POST_SERIES,
                   ],
                   filename_core="Event-Competitor_Metrics",

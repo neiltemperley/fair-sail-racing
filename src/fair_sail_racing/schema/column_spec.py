@@ -91,7 +91,9 @@ class ColumnRequest:
     See also COLUMN_TRANSFORM_SPECS
     """
     col: Col
-    transform_key: TransformKey = "identity"
+    transform_key: TransformKey = "identity" # "identity" means no transform.
+    # Optional column description for table footnotes.
+    description: str = None     # None means use default in ColumnSpec if available. # type: ignore
 
     @classmethod
     def requests(
@@ -101,12 +103,14 @@ class ColumnRequest:
     ) -> dict[Col, Self]:
         """Convert a mixed list of Col and ColumnRequest into ColumnRequests
         Can also check that the columns exist in DataFrame
+        Permitting mixed_cols to be Cols enables shorthand data entry.
         :param mixed_cols: a mix of types.
         :param df: if not None we only keep requests that match df.columns 
         :returns: an ordered dict that enables lookup by col
         """
-        result = {}
+        result: dict[Col, Self] = {}
         for item in mixed_cols:
+            # Convert any Cols to ColumnRequest with "identity" transform
             req = item if isinstance(item, cls) else cls(item)  # type: ignore
             if req.col in result:
                 raise ValueError(f"Duplicate request for {req.col}!")
@@ -166,7 +170,11 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.HANDICAP_POST_RACE:             ColumnSpec(Grp.RACE, "Post-Race Hcp",      kind="float",  fmt="{:.3f}", css_class="highlight_low"),
     Col.HANDICAP_PRE_RACE:              ColumnSpec(Grp.RACE, "Pre-Race Hcp",       kind="float",  fmt="{:.3f}", css_class="highlight_low"),
     Col.PERFORMANCE_RACE_HANDICAP:      ColumnSpec(Grp.RACE, "Hcp Performance",    kind="float",  fmt="{:.3f}"),
-    Col.PERFORMANCE_RACE_SCRATCH:       ColumnSpec(Grp.RACE, "USR Performance",    kind="float",  fmt="{:.3f}"),
+    Col.PERFORMANCE_RACE_SCRATCH:       ColumnSpec(Grp.RACE, "USR Performance",    kind="float",  fmt="{:.3f}",
+                                                   description="This is an experimental estimate of a \"Universal Sailor Rating\" applicable across fleets and classes. "
+                                                   "Ratings are most valid when confidence in pre-series handicaps is high, and influenced by competitors with international, multi-class exposure. "
+                                                   "Typically the average experienced \"mid-fleet\" racing sailor has a USR = 1.00 while a top sailor has a USR = 1.10. "
+                                                   "For boats with a crew the USR is a team rating."),
     Col.PLACE_RACE_HANDICAP:            ColumnSpec(Grp.RACE, "Hcp Place",          kind="string", fmt="{}"),
     Col.PLACE_RACE_SCRATCH:             ColumnSpec(Grp.RACE, "Place",              kind="string", fmt="{}"), # place is a string e.g. DNF
     Col.POINTS_PROGRESSIVE_HANDICAP_NET: ColumnSpec(Grp.RACE, "Hcp Prog. Pts",     kind="float",  fmt="{:.1f}"),

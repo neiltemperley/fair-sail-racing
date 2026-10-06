@@ -434,12 +434,12 @@ class Series:
         self._race_results.scratch.notes.add(
             f"Number of races = {n_races}."
             f"  Number of discards = {n_scratch_discards}.",
-            note_type=NoteType.INFO)
+            note_type=NoteType.INFO_LEVEL1)
         self._race_results.handicap.notes.add(
             f"Number of races = {n_races}."
             f"  Number of Handicap Establishment Races (HERs) required = {n_her_required}."
             f"  Total number of discards = {n_total_handicap_discards}.",
-            note_type=NoteType.INFO)
+            note_type=NoteType.INFO_LEVEL1)
 
         logger.debug(f'self._race_results \t= \n{self._race_results}') # yapf: disable
 

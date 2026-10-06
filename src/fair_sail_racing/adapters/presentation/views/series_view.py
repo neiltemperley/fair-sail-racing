@@ -6,6 +6,7 @@ from pprint import pformat
 import numpy as np
 import pandas as pd
 from pandas._config.config import _build_option_description
+from fair_sail_racing.annotations import NoteType
 from fair_sail_racing.pipeline import SCORING_PENALTY_CODES
 from fair_sail_racing.schema import (COLUMN_SPECS, TRANSFORMS, Code, Col,
                                      ColumnRequest, ColumnSpec, Grp, Lvl,
@@ -774,13 +775,26 @@ class SeriesDivisionView(SeriesView):
         # logger.debug(f'table_spec.competitor_cols \t= \n{table_spec.competitor_cols}') # yapf: disable
         # logger.debug(f'competitor_col_requests \t= \n{competitor_col_requests}') # yapf: disable
         # --------------------------------------------------------------
-        # Transform but don't rename
+        # Transform and add column notes but don't rename
         for col, req in all_col_requests.items():
             if col in df_races.columns:
                 # transform_specs = COLUMN_TRANSFORM_SPECS.get(req.col)
                 if req.transform_key:
                     # Transform:
                     df_races[col] = TRANSFORMS[req.transform_key](df_races[col])
+
+                    # Add column specific notes:
+                    display_name, col_spec, _ = resolve_column_spec(col, all_col_requests)
+                    if req.description is not None:
+                        desc = req.description
+                    elif col_spec is not None:
+                        desc = col_spec.description # may be None
+                    else:
+                        desc = None
+                    if desc is not None:
+                        desc = f'"{display_name}": {desc}'
+                        table_spec.table_notes.add(desc, note_type=NoteType.INFO_LEVEL2)
+
 
         # --------------------------------------------------------------
         # Create a new Race NO combining number and RACE_NAME, e.g., R1<br>CC1

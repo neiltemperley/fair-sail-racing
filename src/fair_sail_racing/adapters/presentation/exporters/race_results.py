@@ -58,7 +58,7 @@ class HTMLRaceResultsExporter(Exporter):
         else:
             table_spec.table_notes.extend(series.race_results.scratch.notes)
         table_spec.table_notes.add("Discarded results are shown in brackets.",
-                                   note_type=NoteType.INFO)
+                                   note_type=NoteType.INFO_LEVEL1)
         # --------------------------------------------------------------
         # (find-file "../html_templates/series_race_results-template.html")
         template: Template = self.env.get_template(

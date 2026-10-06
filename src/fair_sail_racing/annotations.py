@@ -20,8 +20,9 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 class NoteType(Enum):
     """The number is the preferred display order in dot point list."""
-    INFO = 0
-    SCORE_CODE = 1
+    INFO_LEVEL1 = 0
+    INFO_LEVEL2 = 1  # below LEVEL1
+    SCORE_CODE = 2  # last
 
 
 @dataclass(slots=True)
@@ -29,7 +30,7 @@ class TableNote:
     """Note to appear on a table.
     Usually a dot point list in footnote."""
     text: str
-    note_type: NoteType = NoteType.INFO
+    note_type: NoteType = NoteType.INFO_LEVEL1
     score_code: Code | None = None
 
 
@@ -42,7 +43,7 @@ class NotesCollector:
             self,
             text: str,
             *,
-            note_type: NoteType = NoteType.INFO,
+            note_type: NoteType = NoteType.INFO_LEVEL1,
             score_code: Code = None,  # type: ignore
     ):
         key = (text, note_type, score_code)
