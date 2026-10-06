@@ -81,7 +81,6 @@ class CompetitorData:
         if Col.TEAM not in df_competitors.columns:
             df_teams: pd.DataFrame = pd.DataFrame()  # None  # type: ignore
             logger.warning('FIXME: No Team!')
-
         else:
             # Index is Col.IDS_TEAM:
             df_teams = (

@@ -64,15 +64,6 @@ class RacesData:
     def __post_init__(self):
         self.notes = NotesCollector()
 
-    # def set_raw(self, df: pd.DataFrame):
-    #     logger.warning('FIXME: DEPRECATED')
-    #     if self._frozen:
-    #         raise RuntimeError("Cannot modify frozen RacesData!")
-    #     self._df_raw = df
-    #     with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #         logger.debug(f'df_raw \t= \n{self._df_raw}') # yapf: disable
-    #     return self
-
     def set_for_analysis(self, df: pd.DataFrame,
                          fleet: FleetType) -> "RacesData":
         """Sets the core race data and analysis-ready dataframe.

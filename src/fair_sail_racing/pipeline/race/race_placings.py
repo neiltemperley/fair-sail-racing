@@ -430,7 +430,7 @@ class RacePlacings:
             )
 
             # Points equals ranking for a Team (no adjustments required)
-            df_team_races_placed[team_pts_col] = df_team_races_placed[team_rank_col]
+            df_team_races_placed[team_pts_col] = df_team_races_placed[team_rank_col].astype("float64")
             df_team_races_placed[Col.FLEET] = fleet # for safer diagnostics
 
             logger.debug('df_team_races_placed \t= \n%s', df_team_races_placed.to_string(max_rows=999, float_format=lambda x: f"{x:.3f}")) # yapf: disable

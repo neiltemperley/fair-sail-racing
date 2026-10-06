@@ -345,6 +345,7 @@ class Sheet:
         """Normalise column data if a function is provided in the specification.
         """
         df_normalised = df.copy()
+        logger.warning('FIXME: Is this redundant!  Check caller.')
         # logger.debug('BEFORE: df_normalised \t= \n%s', df_normalised.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # # Normalise empty strings, "", " ", "\t", "\n" etc to pd.NA

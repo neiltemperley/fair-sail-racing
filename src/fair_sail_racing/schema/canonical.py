@@ -5,6 +5,9 @@ from typing import Literal
 # To comment out sheet and column names put this char first:
 COMMENT_CHAR = "#"
 
+# Appears in team lists of members where a value isn't given.
+UNKNOWN = "Unknown"  # boat name, helm, crew etc.
+
 
 # TODO: Duplicate of Confidence?
 @unique
@@ -252,15 +255,15 @@ class Col(StrEnum):
     # These are INPUT SPREADSHEET COLUMN NAMES (and canonical names).
     # CHANGING THESE BECOMES A NEW VERSION OF THE CODE NOT COMPATIBLE WITH PAST INPUT SPREADSHEETS!
     BOAT_NAME = "Boat Name"
-    BOAT_NAMES_TEAM = "Team Boat Names"
+    BOAT_NAMES_TEAM = "Boat Names"
     CLASS = "Class"
     CLUB = "Club"
-    CLUBS_TEAM = "Team Clubs"
+    CLUBS_TEAM = "Clubs"
     COMMENT = "Comment"
     COMMENT_DISCARDS = "Comment - Discards"
     COMPETITORS = "Competitors"
     CREW = "Crew"
-    CREWS_TEAM = "Team Crews"
+    CREWS_TEAM = "Crews"
     ADDITIONAL_DISCARDS = "Additional Discards"  # Additional to HANDICAP_ESTABLISHMENT_RACES discards.
     EVENT_SUBTITLE = "Subtitle"
     EVENT_TITLE = "Event Title"
@@ -268,7 +271,7 @@ class Col(StrEnum):
     HANDICAP_BLENDING_BALANCE = "Handicap Blending Balance"
     HANDICAP_ESTABLISHMENT_RACES = "Handicap Establishment Races"
     HELM = "Helm"
-    HELMS_TEAM = "Team Helms"
+    HELMS_TEAM = "Helms"
     RACE_NAME = "Race Name"  # e.g. MT1. Usually an abbreviation.
     REGISTERED = "Registered"
     PARTICIPANT = "Participant"  # Unexpected competitors (not registered) and registered.

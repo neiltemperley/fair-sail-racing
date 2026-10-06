@@ -162,7 +162,7 @@ class CompetitorsSheet(Sheet):
                 Col.REGISTERED: False,
                 Col.PARTICIPANT: True,
                 Col.COMMENT: "New competitor added based on race participation!",
-                Col.EXCEL_ROW_NO: pd.NA,  # FIXME 2026-10-02
+                Col.EXCEL_ROW_NO: pd.NA,
             },
         )  # yapf: disable
 

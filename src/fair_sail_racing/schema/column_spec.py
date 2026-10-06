@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 from fair_sail_racing.utils import FleetType
 
-from .canonical import Col, ColumnKind, Grp
+from .canonical import Col, ColumnKind, Grp, UNKNOWN
 from .semantic import SEMANTIC_TO_CANONICAL_COL, SemanticCol
 
 # ##############################################################
@@ -40,8 +40,10 @@ def fmt_team_list(values: list[str]) -> str:
     if not values:
         logger.error("Can't have an empty list here!")
         return ""
-    # logger.debug("fmt_team_list: type=%s value=%r", type(values), values,) # yapf: disable
-    return "[" + ",<br>".join(values) + "]"
+    logger.debug("fmt_team_list: type=%s value=%r", type(values), values,) # yapf: disable
+    # return "[" + ",<br>".join(values) + "]"
+    return "[" + ",<br>".join(UNKNOWN if pd.isna(value) else str(value)
+                              for value in values) + "]"
 
 
 def fmt_timedelta(x):
@@ -91,9 +93,9 @@ class ColumnRequest:
     See also COLUMN_TRANSFORM_SPECS
     """
     col: Col
-    transform_key: TransformKey = "identity" # "identity" means no transform.
+    transform_key: TransformKey = "identity"  # "identity" means no transform.
     # Optional column description for table footnotes.
-    description: str = None     # None means use default in ColumnSpec if available. # type: ignore
+    description: str = None  # None means use default in ColumnSpec if available. # type: ignore
 
     @classmethod
     def requests(
@@ -146,7 +148,7 @@ class ColumnSpec:
     fmt: str | Callable | None = None  # for display in HTML
     css_class: str | None = None  # CSS class in table for HTML CSS column decoration
     is_visible: bool = True
-    description: str | None = None # description of this column.
+    description: str | None = None  # description of this column.
 
     def __post_init__(self):
         if isinstance(self.display_name, Col):

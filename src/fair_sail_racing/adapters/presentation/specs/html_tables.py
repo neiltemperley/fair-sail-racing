@@ -102,8 +102,10 @@ def html_provenance(package_name: str) -> str:
             meta_json + "\n</script>")
 
 
-def apply_column_kinds(df_display: pd.DataFrame, specs: dict[Col, ColumnSpec]):
-    """After a pivot a dataframe can lose track of dtypes.
+def apply_column_kinds_DEPRECATED(df_display: pd.DataFrame,
+                                  specs: dict[Col, ColumnSpec]):
+    """NOTE: THIS MAY BE USEFUL. DON'T DELETE YET!
+    After a pivot a dataframe can lose track of dtypes.
     This can be data dependent, e.g. missing data.
     We use this to coerce them back.
     :param df: 
@@ -154,39 +156,6 @@ TABLE_STYLES: list[dict] = [
     #     "props": [
     #         ("text-align", "left"),
     #         # ("white-space", "nowrap"),
-    #     ],
-    # },
-
-    # ----------------------------------
-    # Sign On or Off left-aligned text with 'more fixed' width
-    # {
-    #     "selector":
-    #     "td.sign-on-off",
-    #     "props": [
-    #         ("text-align", "left"),
-    #         ("width", "30mm"),
-    #         ("min-width", "20mm"),
-    #         ("max-width", "40mm"),
-    #         ("white-space", "normal"),
-    #     ],
-    # },
-
-    # ----------------------------------
-    # # Emphasised values
-    # {
-    #     "selector": "td.highlight",
-    #     "props": [
-    #         ("font-weight", "bold"),
-    #         ("color", "#003366"),
-    #     ],
-    # },
-    # {
-    #     "selector":
-    #     "td.highlight_low",
-    #     "props": [
-    #         # ("font-weight", "bold"),
-    #         ("font-style", "italic"),
-    #         ("color", "#003366"),
     #     ],
     # },
 ]
@@ -261,18 +230,6 @@ def colreq(col: Col,
 
     """
     return ColumnRequest(col, trnsfrm, description)  # type: ignore
-
-
-# def colreq(col: Col, description: str | None = None) -> ColumnRequest:
-#     """Helper to provide ColumnRequest with default transform and optional description.
-
-#     :param col:
-#     :param transform: transform the data on display. "identity" means do nothing.
-#     :param description: Column description for table notes.
-#        None means use default in ColumnSpec if available, else override.
-#     :returns: ColumnRequest
-#     """
-#     return ColumnRequest(col, transform="identity", description)  # type: ignore yapf: disable
 
 
 # ##############################################################
@@ -486,10 +443,10 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
     HtmlTableSpec(
         fleet=FleetType.SCRATCH,
         series_cols_lhs = [canonical(SemanticCol.RANK_SERIES_TEAM, fleet=FleetType.SCRATCH)],
-        competitor_cols=[Col.TEAM, Col.SAIL_NOS_TEAM, Col.CREWS_TEAM,], # Col.CLUBS_TEAM],
+        competitor_cols=[Col.TEAM, Col.SAIL_NOS_TEAM, Col.BOAT_NAMES_TEAM, Col.HELMS_TEAM, Col.CREWS_TEAM, Col.CLUBS_TEAM], # Col.CLUBS_TEAM],
         race_cols=[#
             # canonical(SemanticCol.DISCARD_RACE_TEAM, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
-            canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.SCRATCH),      # FIXME TEST 2026-09-22 19:30
+            canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.SCRATCH),
             Col.RACE_NAME, # MUST BE PRESENT!
             canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL_LIST, fleet=FleetType.SCRATCH),
             canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL, fleet=FleetType.SCRATCH),

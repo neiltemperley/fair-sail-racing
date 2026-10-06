@@ -2,9 +2,8 @@ import logging
 import sys
 from dataclasses import dataclass, field
 from enum import Enum
-# from pprint import pformat
 from typing import Self
-from pprint import pformat
+
 from .pipeline.race.code_specs import ALL_CODE_SPECS, Code
 
 # ##############################################################
@@ -19,7 +18,7 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 
 class NoteType(Enum):
-    """The number is the preferred display order in dot point list."""
+    """The number is the preferred display order in a notes dot point list."""
     INFO_LEVEL1 = 0
     INFO_LEVEL2 = 1  # below LEVEL1
     SCORE_CODE = 2  # last

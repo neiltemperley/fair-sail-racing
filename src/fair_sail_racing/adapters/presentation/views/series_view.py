@@ -26,7 +26,7 @@ formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
-# logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 # Race Nos 1, 2, 3... become R1, R2, R3...
@@ -262,7 +262,7 @@ class SeriesView:
         :param fleet: 
         :returns: MultiIndex series column index = [Col.ID, Col.RACE_NO]
         """
-        # FIXME: Mon 21 Sep 2026 16:49:35 AEST Maybe deprecate this whole concept
+        # TODO: Mon 21 Sep 2026 16:49:35 AEST Maybe deprecate this whole concept
         # and copy across desired columns instead?
 
         idx_cols = [Col.RACE_NO, Col.ID]
@@ -726,38 +726,23 @@ class SeriesDivisionView(SeriesView):
         """
         table_spec = self.table_spec
         # --------------------------------------------------------------
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_races \t= \n{df_races}') # yapf: disable
-
         df_competitors = self.series.competitor_data.df.copy()
         df_registered_competitors = df_competitors.set_index(Col.ID)
 
         df_races = self.df_races_scored.copy()
         df_races = self._add_compact_points_column(df_races, fleet=self.table_spec.fleet)
-        # df_races = self._add_her_annotation(df_races, fleet=self.table_spec.fleet)
-
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'Division reduce?? df_races \t= \n{df_races}') # yapf: disable
 
         competitor_col_requests = ColumnRequest.requests(table_spec.competitor_cols or [], df=df_registered_competitors)
         race_col_requests = ColumnRequest.requests(table_spec.race_cols or [])
         series_col_requests = ColumnRequest.requests((table_spec.series_cols_lhs or []) + (table_spec.series_cols_rhs or []))
         all_col_requests = ColumnRequest.requests(table_spec.all_mixed_cols)
 
-        # logger.debug('df_races  \t= \n%s', df_races .to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        # --------------------------------------------------------------
-        # Extend df_races from df_races development stages to match all column requests.
-        # Create indexes:
-        # df_races = df_races.set_index([Col.RACE_NO, Col.ID])
         #logger.debug('BEFORE: df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-
         df_races = (pd.concat( #
             [self._find_race_result_column(cr,
                                            df_races,
                                            table_spec.fleet) for cr in race_col_requests.values()], axis=1)#
                     .reset_index()) # type: ignore
-        #df_races = df_races.reset_index()
-        # --------------------------------------------------------------
         #logger.debug('AFTER: df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         scoring_codes = set()   # ensures unique contents.
@@ -783,18 +768,17 @@ class SeriesDivisionView(SeriesView):
                     # Transform:
                     df_races[col] = TRANSFORMS[req.transform_key](df_races[col])
 
-                    # Add column specific notes:
-                    display_name, col_spec, _ = resolve_column_spec(col, all_col_requests)
-                    if req.description is not None:
-                        desc = req.description
-                    elif col_spec is not None:
-                        desc = col_spec.description # may be None
-                    else:
-                        desc = None
-                    if desc is not None:
-                        desc = f'"{display_name}": {desc}'
-                        table_spec.table_notes.add(desc, note_type=NoteType.INFO_LEVEL2)
-
+                # Add column specific notes:
+                display_name, col_spec, _ = resolve_column_spec(col, all_col_requests)
+                if req.description is not None:
+                    desc = req.description
+                elif col_spec is not None:
+                    desc = col_spec.description # may be None
+                else:
+                    desc = None
+                if desc is not None:
+                    desc = f'"{display_name}": {desc}'
+                    table_spec.table_notes.add(desc, note_type=NoteType.INFO_LEVEL2)
 
         # --------------------------------------------------------------
         # Create a new Race NO combining number and RACE_NAME, e.g., R1<br>CC1
@@ -822,17 +806,6 @@ class SeriesDivisionView(SeriesView):
             dropna=False  # VITAL! preserve all columns
         )  # Now access by tuple (Field, RACE_NO)
 
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_race_wide \t= \n{df_race_wide}') # yapf: disable
-        # logger.debug(f'df_race_wide.types \t= \n{df_race_wide.dtypes}') # or df.dtypes["A"]
-
-
-        # WARNING: Some items may  be coerced to object by pivot?!! This may depend on column content!
-        # Fix the typing of all columns after pivot:
-        # logger.warning('FIXME: Not Needed? 2026-05-18 10:40')
-        ############# apply_column_kinds(df_race_wide, race_colspecs)
-
-
         # --------------------------------------------------------------
         # Create 3-level multi-index using canonical column names:
         df_race_3level = df_race_wide
@@ -844,15 +817,9 @@ class SeriesDivisionView(SeriesView):
             new_cols,
             names=[Lvl.GROUP, Lvl.RACE, Lvl.FIELD],
         )
-
         # Tidy for viewing:
         df_race_3level = df_race_3level.sort_index(axis=1, level=[Lvl.GROUP, Lvl.RACE])
 
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_race_3level \t= \n{df_race_3level}') # yapf: disable
-
-        # --------------------------------------------------------------
-        # df_competitor_data = df_registered_competitors.loc[:, list(competitor_col_requests)]
         df_competitor_3level = self._convert_to_three_level_dataframe(
             df_registered_competitors, competitor_col_requests)
 
@@ -1088,9 +1055,9 @@ class SeriesTeamView(SeriesView):
 
     def race_results(self) -> SeriesStyler:  # pd.DataFrame:
         """
-        Combines race-by-race and competitor info for display.
+        Combines race-by-race and team info for display.
         Adjust competitors to be multi-index and join with
-        pivoted race data so races appear side-by-side
+        pivoted race data so races appear side-by-side.
         Usage:
             for race_num in df_pivot.columns.levels[0]:
                col_tuples = [col for col in df_pivot.columns if col[0] == race_num]
@@ -1104,75 +1071,38 @@ class SeriesTeamView(SeriesView):
         df_teams = self.series.competitor_data.df_teams.copy()
         df_races = self.df_races_scored.copy()
         df_scores = self.df_scores.copy()
-        # logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=8, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-
-        # List of any points columns that appear as a list, e.g. [2.0, 3.0,...] matching team members:
-        # points_list_cols = [canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL, table_spec.fleet)]
-
-        # df_races = self._add_compact_points_column(df_races, fleet=self.table_spec.fleet)
-        # df_races = self._add_her_annotation(df_races, fleet=self.table_spec.fleet)
 
         # --------------------------------------------------------------
         competitor_col_requests = ColumnRequest.requests(table_spec.competitor_cols or [], df=None)
         race_col_requests = ColumnRequest.requests(table_spec.race_cols or [])
         series_col_requests = ColumnRequest.requests((table_spec.series_cols_lhs or []) + (table_spec.series_cols_rhs or []))
         all_col_requests = ColumnRequest.requests(table_spec.all_mixed_cols)
-        # --------------------------------------------------------------
-        # Convert points list to presentation string:
-        # for cr in race_col_requests.values():
-        #     if cr in points_list_cols:
-        #         df_races[cr] = df_races[cr].map(self._format_team_points)
 
         # logger.debug('df_races       \t= \n%s', df_races.map(repr).to_string(max_rows=100, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug("df_races[Col.BOAT_NAMES_TEAM]:\n%s", df_races[Col.BOAT_NAMES_TEAM].map(repr).to_string())
         # logger.debug('self.df_scores \t= \n%s', self.df_scores.to_string(max_rows=20, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         #logger.debug(f'table_spec.race_cols \t= \n{table_spec.race_cols}') # yapf: disable
 
-
         # --------------------------------------------------------------
-        logger.warning('FIXME: Tidy code.  Maybe delete.')
-        # Extend df_races from df_races development stages to match all column requests.
-        # logger.debug(f'race_col_requests.values() \t= \n%s', pformat(race_col_requests)) # yapf: disable
-        # logger.debug('BEFORE df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-
-        logger.warning('FIXME: INDEX REMOVAL _find_race_result_column')
-        # df_races = pd.concat([self._find_race_result_column(cr, df_races, table_spec.fleet) for cr in race_col_requests.values()], axis=1) # type: ignore
-
-
-        # df_races = (pd.concat( #
-        #     [self._find_race_result_column(cr,
-        #                                    df_races,
-        #                                    Col.TEAM,
-        #                                    table_spec.fleet) for cr in race_col_requests.values()], axis=1)#
-        #             .reset_index()) # type: ignore
-
-        # logger.debug('AFTER: df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        # logger.warning('FIXME: Remove breakpoint()!')
-        # breakpoint()  #### FIXME BREAKPOINT #### yapf: disable
-
-        # if request.col in self.series.race_results.scratch.df_base.columns:
-
-
-        # --------------------------------------------------------------
-        # # Add Col.RACE_NAME:
-        logger.warning('FIXME: Add Col.RACE_NAME!')
-        # s_race_name = (
-        #     self.series.race_results.scratch.df_base
-        #     .drop_duplicates(Col.RACE_NO)
-        #     .set_index(Col.RACE_NO)[Col.RACE_NAME]
-        # )
-        # df_races[Col.RACE_NAME] = (df_races[Col.RACE_NO].map(s_race_name)) # type: ignore
-        # df_races = df_races.reset_index()
-        # logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-
-        # --------------------------------------------------------------
-        # Transform but don't rename
+        # Transform and add column notes but don't rename
         for col, req in all_col_requests.items():
             if col in df_races.columns:
                 # transform_specs = COLUMN_TRANSFORM_SPECS.get(req.col)
                 if req.transform_key:
                     # Transform:
                     df_races[col] = TRANSFORMS[req.transform_key](df_races[col])
+
+                # Add column specific notes:
+                display_name, col_spec, _ = resolve_column_spec(col, all_col_requests)
+                if req.description is not None:
+                    desc = req.description
+                elif col_spec is not None:
+                    desc = col_spec.description # may be None
+                else:
+                    desc = None
+                if desc is not None:
+                    desc = f'"{display_name}": {desc}'
+                    table_spec.table_notes.add(desc, note_type=NoteType.INFO_LEVEL2)
 
         # --------------------------------------------------------------
         # Create a new Race NO combining number and RACE_NAME, e.g., R1<br>CC1
@@ -1191,10 +1121,6 @@ class SeriesTeamView(SeriesView):
         # races_cols = [c for c in races_cols if c and c.strip()]
         # --------------------------------------------------------------
         df_reset = df_races.reset_index()
-
-        logger.debug(f'race_col_requests \t= \n{pformat(race_col_requests)}') # yapf: disable
-        logger.debug('df_reset \t= \n%s', df_reset.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-
         # Index (Field, RACE_NO):
         df_race_wide = df_reset.pivot_table(
             index=Col.TEAM,
@@ -1207,13 +1133,6 @@ class SeriesTeamView(SeriesView):
         # logger.debug('df_race_wide \t= \n%s', df_race_wide.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug(f'df_race_wide.types \t= \n{df_race_wide.dtypes}') # or df.dtypes["A"]
 
-
-        # WARNING: Some items may  be coerced to object by pivot?!! This may depend on column content!
-        # Fix the typing of all columns after pivot:
-        # logger.warning('FIXME: Not Needed? 2026-05-18 10:40')
-        ############# apply_column_kinds(df_race_wide, race_colspecs)
-
-
         # --------------------------------------------------------------
         # Create 3-level multi-index using canonical column names:
         df_race_3level = df_race_wide
@@ -1225,24 +1144,9 @@ class SeriesTeamView(SeriesView):
             new_cols,
             names=[Lvl.GROUP, Lvl.RACE, Lvl.FIELD],
         )
-
         # Tidy for viewing:
         df_race_3level = df_race_3level.sort_index(axis=1, level=[Lvl.GROUP, Lvl.RACE])
 
-        # logger.debug('df_race_3level \t= \n%s', df_race_3level.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-
-        # ==============================================================
-        # Teams
-        # Convert all requested team columns to strings for display:
-        # cols_in_df = [c for c in competitor_col_requests.keys() if c in df_teams.columns]
-        # for col in cols_in_df:
-        #     df_teams[col] = df_teams[col].map(
-        #         lambda vals: "[" + ", ".join(
-        #             "-" if pd.isna(val) else str(val)
-        #             for val in vals) + "]"
-        #     )
-
-        # Note: in a team context all team competitors are registered.
         df_teams[Col.TEAM] = df_teams.index # our index is also an important column
         df_competitor_3level = self._convert_to_three_level_dataframe(
             df_teams, competitor_col_requests)
