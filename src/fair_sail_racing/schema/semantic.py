@@ -42,6 +42,7 @@ class SemanticCol(Enum):
 
 
 # Mapping dictionary:
+# Semantic is the generic concept - mapped to specific scratch or handicap versions.
 SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
     SemanticCol.DISCARD_RACE: {
         FleetType.SCRATCH: Col.DISCARD_SCRATCH,

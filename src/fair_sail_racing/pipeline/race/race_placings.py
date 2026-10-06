@@ -18,6 +18,7 @@ formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.ERROR)  # INFO DEBUG, WARNING, ERROR
+#logger.setLevel(logging.DEBUG)  # INFO DEBUG, WARNING, ERROR
 # ##############################################################
 
 
@@ -293,6 +294,7 @@ class RacePlacings:
         division_group_cols = [Col.RACE_NO, Col.DIVISION_TYPE, Col.DIVISION]
         team_group_cols = [Col.RACE_NO, Col.DIVISION_TYPE, Col.DIVISION, Col.TEAM]
 
+        logger.debug('df_races_placed \t= \n%s', df_races_placed.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         fleet_size = df_races_placed[Col.GROUP_SIZE]
         max_penalty_pts = fleet_size + 1
         her_points = fleet_size

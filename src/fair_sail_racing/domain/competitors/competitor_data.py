@@ -104,7 +104,8 @@ class CompetitorData:
 
         group_cols = cls._detect_division_columns(df_competitors)
         for col in group_cols:
-            df_competitors[col] = df_competitors[col].astype(str).str.strip()
+            # Make it a nullable string:
+            df_competitors[col] = df_competitors.loc[Col.REGISTERED][col].astype("string").str.strip()
             # logger.debug(f'{col}: df_competitors \t= \n%s', df_competitors.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         group_cols.append(Col.DIVISION_TYPE_FLEET)
@@ -114,13 +115,16 @@ class CompetitorData:
             # Will add a team column to df_group_counts if present:
             group_cols.append(Col.TEAM)
 
+        # --------------------------------------------------------------
         # Build long-format division and team counts
+        mask_registered = df_competitors[Col.REGISTERED]
+
         df_group_counts = (
-            df_competitors[group_cols]
+            df_competitors.loc[mask_registered, group_cols]
             .melt(var_name=Col.DIVISION_TYPE, value_name=Col.DIVISION)
             .dropna(subset=[Col.DIVISION])
             .assign(**{
-                Col.DIVISION: lambda d: d[Col.DIVISION].astype(str).str.strip(),
+                Col.DIVISION: lambda d: d[Col.DIVISION].astype("string").str.strip(),
                 Col.GROUP_META_TYPE: lambda d: d[Col.DIVISION_TYPE].map({
                     Col.TEAM: Col.TEAM,
                 }).fillna(Col.DIVISION),

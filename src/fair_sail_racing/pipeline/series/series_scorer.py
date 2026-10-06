@@ -23,6 +23,7 @@ formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.ERROR)  # INFO, DEBUG, WARNING, ERROR
+#logger.setLevel(logging.DEBUG)  # INFO, DEBUG, WARNING, ERROR
 # ##############################################################
 
 
@@ -689,6 +690,8 @@ class SeriesDivisionScorer(SeriesScorer):
 
         # Print final slice:
         # if n_races == n_total_races:
+        #     logger.debug(f'df_n_race_division_scores.types \t= \n{df_n_race_division_scores.dtypes}') # or df.dtypes["A"]
+
         #     logger.debug(f'n_races = {n_races}; df_n_race_team_scores \t= \n%s', df_n_race_team_scores.to_string(max_rows=20, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         pss = ProgressiveDivisionScoreStep(fleet, n_races, df_n_race_division_scores,

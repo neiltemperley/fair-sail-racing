@@ -19,6 +19,7 @@ formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.WARNING)  # DEBUG, INFO, WARNING, ERROR
+# logger.setLevel(logging.INFO)
 # ##############################################################
 
 
@@ -108,7 +109,7 @@ def format_ws_columns(ws,
                     f'Sheet: "{ws.title}": Col "{col}" not found in race_number_fmts!'
                 )
                 continue
-            logger.info(f'Sheet: "{ws.title}": \tCol "{col}": \t\t'
+            logger.info(f'Sheet: "{ws.title}": \tCol name "{col}": \t\t'
             f'Excel col = "{map_cols_to_excel[col]}", fmt = "{fmt}"') # yapf: disable
             for row in range(2, ws.max_row + 1):
                 cell = ws[f"{map_cols_to_excel[col]}{row}"]
@@ -145,7 +146,7 @@ class ExcelSanityExporter(Exporter):
         else:
             series_team_scratch_scores = self.series.team_results.scratch.final # type: ignore
             series_team_handicap_scores = self.series.team_results.handicap.final # type: ignore
-            df_races_scratch_team_scored = self.series.race_results.scratch.df_for_team_series_scoring.copy()
+            df_races_scratch_team_scored = self.series.race_results.scratch.df_for_team_series_scoring.copy() # type: ignore
             # logger.warning('df_races_scratch_team_scored \t= \n%s', df_races_scratch_team_scored.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # --------------------------------------------------------------
@@ -303,11 +304,11 @@ class ExcelSanityExporter(Exporter):
             race_wsheets = { # These get special colour banding by race no.
                 "rs": {"ws": writer.sheets[RACES_SCRATCH],
                        "df": df_races_basic,
-                       "offset": 2,
+                       "offset": 1, # column offset
                        },
                 "rh": {"ws": writer.sheets[RACES_HANDICAP],
                        "df": df_races_handicap_analysis,
-                       "offset": 2,
+                       "offset": 1,
                        },
             } # yapf: disable
             all_wsheets = { # These get data formatting:

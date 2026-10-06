@@ -3,37 +3,23 @@
 
 ## 🐞 Bugs
 
- - [ ] 2026-10-01 15:52: Scoring unregistered boats can crash.  Do we
-       give them max scores or ignore.  Some can get NA which crashes code.
- - [ ] 2026-09-29 08:14: Crash if Yardstick sheet not present.
- - [ ] 2026-09-29 08:21: Error if Team Settings sheet not present.
- - [ ] 2026-09-29 08:28: Note: Competitors requires a Class column.
- - [ ] 2026-10-01 18:47: Zero confidence requires a Pre-Series Handicap.
-
-
- - [x] 2026-10-05 08:37: Race data Error reported for missing times for boat
-       with no sail number entry 
-	   
- - [x] Unknown boat participates in all races. Has registered = None
+ - [x] 2026-09-29 08:21: Error if Team Settings sheet not present.
  
- - [x] 2026-10-01 18:23: Crash when unknown boat sails Race 2 but not
-       when it sails race 1.
-- [x] 2026-09-30 16:31: Races crash when too many elapsed times
-      without sails nunmbers
-- [x] 2026-09-30 16:32: Races: Empty sail numbers are detected as
-      duplicates.
-- [x] 2026-09-30 17:49: Races errors.  Not showing column data in errors.
-	  
+ - [x] 2026-09-29 08:28: Note: Competitors requires a Class column.
+ 
+ - [x] 2026-09-29 08:14: Crash if Yardstick sheet not present.
+ - [x] 2026-10-01 18:47: Zero confidence requires a Pre-Series Handicap.
+ - [x] 2026-10-01 15:52: Scoring unregistered boats can crash.  Do we give them max scores or ignore.  Some can get NA which crashes code.
+ - [x] 2026-10-05 08:37: Race data Error reported for missing times for boat with no sail number entry
+ - [x] 2026-10-01 18:23: Crash when unknown boat sails Race 2 but not when it sails race 1.
+ - [x] 2026-09-30 16:31: Races crash when too many elapsed times without sails nunmbers
+ - [x] 2026-09-30 16:32: Races: Empty sail numbers are detected as duplicates.
+ - [x] 2026-09-30 17:49: Races errors.  Not showing column data in errors.
  - [x] 2026-09-29 08:13: Crashes during scoring if Competitors sheet TEAM column not present.
- - [x] 2026-09-29 08:31: Crash if Competitors sheet TEAM column is
-       empty (or has N/As)?
- - [x] 2026-09-30 08:20: Competitors Sheet doesn't ignore extra rows
-       due to extra length of Col.COMMENTS.
- - [x] 2026-09-25 08:11: Reading... comments create extra rows
-       creates missing errors.
- - [x] 2026-09-22 18:57: pattern match on columns occurs twice on raw
-       name and canonical name.  So
-       pattern must match canonical name. Don't match
+ - [x] 2026-09-29 08:31: Crash if Competitors sheet TEAM column is empty (or has N/As)?
+ - [x] 2026-09-30 08:20: Competitors Sheet doesn't ignore extra rows due to extra length of Col.COMMENTS.
+ - [x] 2026-09-25 08:11: Reading... comments create extra rows creates missing errors.
+ - [x] 2026-09-22 18:57: pattern match on columns occurs twice on raw name and canonical name.  So pattern must match canonical name. Don't match
        canonical!!!!!!!!!!!
 	   
  - [ ] CHECK: TEAM size hardwired not read sheet.
@@ -41,7 +27,7 @@
 	   
  - [ ] Check fleet size for penalties make sense.
  - [ ] 2026-09-09 12:10: Check Usage: POINTS_RACE vs POINTS_RACE_ADUSTED
- - [ ] 2026-09-13 14:31: Internals.xlsx Scratch columns missing.
+ - [x] 2026-09-13 14:31: Internals.xlsx Scratch columns missing.
 
 	   
 	   
@@ -55,8 +41,7 @@ reprocess. If they are missing from a race with will automatically
 make them DNC. How's this sound?
 
 
-- [ ] 2026-09-30 08:12: TEST: Team Settings sheet required IF valid Col.TEAM
-      specified in competitors sheet.
+- [ ] 2026-09-30 08:12: TEST: Team Settings sheet required IF valid Col.TEAM specified in competitors sheet.
 - [ ] Table to show progressive results.
 - [ ] Since the terminal is a bit daunting for many; make a very simple GUI:
 	- [ ] To help user select the input Excel sheet.
@@ -156,3 +141,7 @@ RACE_NO	ID	Age_Placing	Age_Points	Performance_Placing	Performance_Points
 ```
 
 ## 📎 Links
+
+<!-- Local Variables: -->
+<!-- fill-column: 160 -->
+<!-- End: -->

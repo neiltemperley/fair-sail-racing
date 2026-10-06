@@ -25,6 +25,7 @@ formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
+# logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 # Race Nos 1, 2, 3... become R1, R2, R3...
@@ -883,24 +884,35 @@ def build_division_series_views(series: Series, table_spec: HtmlTableSpec) -> li
     :param table_spec: 
     :returns: 
     """
-    series_results = (
-        series.division_results.handicap
-        if table_spec.fleet is FleetType.HANDICAP
-        else series.division_results.scratch
-    )
+    if table_spec.fleet is FleetType.HANDICAP:
+        series_results = series.division_results.handicap
+        df_races = series_results.final.df_races_scored
+    else:
+        series_results = series.division_results.scratch
+        df_races = series_results.final.df_races_scored
+        # Colums we want in df_races:
+        analytics_cols = [Col.PERFORMANCE_RACE_SCRATCH, Col.HANDICAP_POST_SERIES]
+        # Even though indexes match this is safer:
+        df_races = df_races.merge(
+            series.race_results.handicap.df_for_analysis[[Col.RACE_NO, Col.ID, *analytics_cols]],
+            on=[Col.RACE_NO, Col.ID],
+            how="left",
+            validate="one_to_one",
+        )
 
-    df_races = series_results.final.df_races_scored
     df_scores = series_results.final.df_scores
 
     groups_races = df_races.groupby([Col.DIVISION_TYPE, Col.DIVISION])
     groups_scores = df_scores.groupby([Col.DIVISION_TYPE, Col.DIVISION])
 
-    # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #     logger.debug(f'pd.DataFrame(groups_races) \t= \n{pd.DataFrame(groups_races)}') # yapf: disable
-    #     logger.debug(f'pd.DataFrame(groups_scores) \t= \n{pd.DataFrame(groups_scores)}') # yapf: disable
+    # grouped_str = "\n\n".join(
+    #     f"{group_name}:\n{df_group.to_string(max_rows=14, float_format=lambda x: f'{x:.3f}')}"
+    #     for group_name, df_group in groups_races)
+    # logger.debug("groups_races =\n%s", grouped_str)
+    # logger.debug("groups_races group names = %s", list(groups_races.groups))
+    # --------------------------------------------------------------
 
     views = []
-
     # Note: key = (division_type, division)
     for key, df_r in groups_races:
         df_s = groups_scores.get_group(key) if key in groups_scores.groups else None

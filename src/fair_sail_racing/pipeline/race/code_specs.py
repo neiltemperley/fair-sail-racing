@@ -53,7 +53,7 @@ RRS_CODE_SPECS: dict[str, CodeSpec] = {
                     scoring_penalty_req=ScoringPenaltyRequirement.NONE_ALLOWED,
                     score_code_placer_fn=score_max_points,
                     is_points_adjustment=False,
-                    description="Did not start; did not come to the starting area."),
+                    description="Did not compete. Did not start; did not come to the starting area."),
     Code.DID_NOT_FINISH: CodeSpec(Code.DID_NOT_FINISH,
                     full_name="Did Not Finish",
                     times_req=ValidTimeRequirement.FORBIDDEN,

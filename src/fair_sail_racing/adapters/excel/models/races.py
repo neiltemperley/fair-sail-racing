@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 from fair_sail_racing.pipeline import (ALL_INPUT_CODE_SPECS,
                                        scoring_codes_selection)
+from fair_sail_racing.pipeline.race.code_specs import SCORING_PENALTY_CODES
 from fair_sail_racing.schema import YARDSTICK_REFERENCE, Code, Col, canonical
 from fair_sail_racing.utils import (SheetWarning, create_unique_id,
                                     issue_table, order_columns,
@@ -95,6 +96,7 @@ class RaceSheets:
             Col.RACE_NAME,
             Col.SAIL_NO,
             Col.BOAT_NAME,
+            Col.SCORING_CODE,
             Col.ISSUE,
             Col.SEVERITY,
         ]
@@ -817,6 +819,7 @@ class RaceSheet(Sheet):
                     Col.RACE_NO: df_race_validated.iloc[0][Col.RACE_NO],
                     Col.SHEET: self.sheet_name,
                     Col.RACE_NAME: df_race_validated.iloc[0][Col.RACE_NAME],
+                    Col.SCORING_CODE: Code.DID_NOT_COMPETE,
                     Col.ISSUE: "Missing from this race sheet!",
                     Col.SEVERITY: Severity.WARNING,
                 }))
@@ -867,150 +870,14 @@ class RaceSheet(Sheet):
         return df_race_validated
 
 
-    # def validate_race_competitors_OLD(self, df_race_validated: pd.DataFrame):
-    #     """Validates the race in terms of competitors.
-    #     Did we have unregistered visitors?
-    #     Note: self.df is multi-index[Col.RACE_NO, Col.ID] with one race number.
-    #     :returns: races df_validated
-
-    #     """
-    #     expected_ids = set(self.competitors.df_validated.loc[
-    #         self.competitors.df_validated[Col.PARTICIPANT], Col.ID])
-    #     all_known_ids = set(self.competitors.df_validated[Col.ID])
-    #     present_ids = set(df_race_validated[Col.ID])
-    #     missing_ids = expected_ids - present_ids  # should be counted but missing from race.
-    #     new_unknown_ids = present_ids - all_known_ids  # seen for the first time in this race.  Perhaps an error!
-    #     new_known_ids = present_ids - expected_ids  # These shouldn't be counted.
-
-    #     # ==============================================================
-    #     if missing_ids:
-    #         df_missing_registered_competitors = (
-    #             self.competitors.df_validated.loc[
-    #                 self.competitors.df_validated[Col.ID].isin(
-    #                     missing_ids)  # type: ignore
-    #             ].assign(Issue="Missing from this race sheet!"))
-    #         ERROR_COLS = [Col.SAIL_NO, Col.BOAT_NAME, Col.ISSUE]
-    #         table_str, _ = issue_table(
-    #             pd.DataFrame(
-    #                 df_missing_registered_competitors[ERROR_COLS].sort_values(by=Col.SAIL_NO)))
-    #         # logger.warning("Race %s: %d expected competitors missing:", self.race_no, len(df_missing_registered_competitors))
-    #         warnings.warn(
-    #             SheetWarning(
-    #                 f'Note: Entries for registered or previously participating competitors are missing from Race {self.race_no}.\n'
-    #                 f'  The {len(missing_ids)} missing competitor(s) are:\n{table_str}\n'
-    #                 f'  They will be awarded "{Code.DID_NOT_COMPETE}" for this race.\n'
-    #                 f'  Check the "{Col.SAIL_NO}s" entered in this race sheet are correct and match those of expected competitors.\n'
-    #                 f'  Have you missed someone?',
-    #                 workbook_name=self.workbook_name,
-    #                 sheet_name=self.sheet_name),
-    #             stacklevel=2,
-    #         )
-    #         # ==============================================================
-    #         # Create race entry from competitor data for registered competitors missing from this race!
-
-    #         mask_missing = self.competitors.df_validated[Col.ID].isin(
-    #             missing_ids)  # type: ignore
-    #         ids = self.competitors.df_validated.loc[
-    #             mask_missing,
-    #             Col.SAIL_NO.value].apply(sail_no_to_ID).to_numpy()
-    #         s_sail_nos = self.competitors.df_validated.loc[
-    #             mask_missing, Col.SAIL_NO.value].to_numpy()  # string list
-
-    #         # BEWARE!: WRONG TYPES HERE WILL CRASH THE CODE!
-    #         df_new_competitors_in_race = pd.DataFrame(
-    #             {
-    #                 Col.RACE_NO: self.race_no,
-    #                 Col.ID: ids,
-    #                 Col.SHEET: df_race_validated[Col.SHEET].iloc[0],
-    #                 Col.RACE_NAME: df_race_validated[Col.RACE_NAME].iloc[0],
-    #                 Col.START_DATE: df_race_validated[Col.START_DATE].iloc[0],
-    #                 Col.TIME_START_HMS: df_race_validated[Col.TIME_START_HMS].iloc[0],
-    #                 Col.SAIL_NO: s_sail_nos,
-    #                 # For NaT to be the right type do this trick:
-    #                 Col.TIME_ELAPSED_HMS: pd.Series([pd.NaT] * len(ids),
-    #                           dtype="timedelta64[ns]"),  # trick to get timedelta NaTs.
-    #                 Col.SCORING_CODE: Code.DID_NOT_COMPETE,
-    #                 Col.TIME_ELAPSED_RAW: np.nan,
-    #                 Col.COMMENT: "Missing race entry for this competitor added!",
-    #             },
-    #             ) # yapf: disable
-
-    #         # Needs no index, just matching columns:
-    #         df_race_validated = (pd.concat(
-    #             [df_race_validated, df_new_competitors_in_race],
-    #             ignore_index=True,
-    #         ).reset_index(drop=True))  # Tidy index.
-
-    #     # ==============================================================
-    #     # Extra boats or not included boats are in this race.
-    #     if new_unknown_ids:
-    #         mask_unknown_ids = df_race_validated[Col.ID].isin(
-    #             new_unknown_ids)  # type: ignore
-    #         df_extras = (df_race_validated.loc[mask_unknown_ids].assign(
-    #             Issue="Unknown boat in this race sheet!"))
-    #         ERROR_COLS = [Col.SAIL_NO, Col.ISSUE]
-    #         table_str, _ = issue_table(
-    #             pd.DataFrame(df_extras[ERROR_COLS].sort_values(
-    #                 by=Col.SAIL_NO)))  # pyright: ignore
-    #         # logger.warning(
-    #         #     "Race %s: %d unrecognised competitors present", self.race_no, len(new_unknown_ids))
-    #         warnings.warn(
-    #             SheetWarning(
-    #                 f'Note: Extra unrecognised competitors participated in Race {self.race_no}.\n'
-    #                 f'  The {len(new_unknown_ids)} extra competitor(s) are:\n{table_str}\n'
-    #                 f'  Since they are unregistered for this series they will be ignored for this race!'
-    #                 f'  These boats need proper entries in the "Competitors" sheet!',
-    #                 workbook_name=self.workbook_name,
-    #                 sheet_name=self.sheet_name),
-    #             stacklevel=2,
-    #         )
-    #         # --------------------------------------------------------------
-    #         # Create matching entry df_validated:
-    #         s_sail_nos = df_race_validated.loc[mask_unknown_ids,
-    #                                            [Col.ID, Col.SAIL_NO]]
-    #         # Extract the IDs explicitly
-    #         ids = s_sail_nos[Col.ID].to_numpy()
-    #         logger.warning('FIXME: Maybe nan for Col.HANDICAP_PRE_SERIES: ')
-    #         df_new_competitors = pd.DataFrame(
-    #             {
-    #                 Col.ID: ids,
-    #                 Col.CLASS: UNKNOWN_CLASS,
-    #                 Col.SAIL_NO: s_sail_nos[Col.SAIL_NO].values.astype(str),
-    #                 Col.BOAT_NAME: "[Unknown CHECK YOUR DATA!]",
-    #                 Col.HELM: "[Unknown CHECK YOUR DATA!]",
-    #                 Col.CREW: "[Unknown CHECK YOUR DATA!]",
-    #                 Col.CLUB: "[Unknown CHECK YOUR DATA!]",
-    #                 # Col.YARDSTICK: np.nan,
-    #                 # Col.HANDICAP_PRE_SERIES: pd.Series([np.nan] * len(ids), dtype=float), # FIXME
-    #                 Col.HANDICAP_PRE_SERIES: pd.Series([1.000] * len(ids), dtype=float), # FIXME
-    #                 Col.HANDICAP_CONFIDENCE_PRE_SERIES: "Zero",
-    #                 Col.REGISTERED: False,
-    #                 Col.PARTICIPANT: True,
-    #                 Col.COMMENT:
-    #                 f"Missing entry added from sheet {self.sheet_name}!",
-    #             }, ) # yapf: disable
-    #         self.competitors.add_competitors_OLD(df_new_competitors)
-
-    #     # ==============================================================
-    #     logger.debug(f'Race {self.race_no}: expected_ids  \t= {expected_ids}') # yapf: disable
-    #     logger.debug(f'Race {self.race_no}: all_known_ids \t= {all_known_ids}') # yapf: disable
-    #     logger.debug(f'Race {self.race_no}: missing_ids   \t= {missing_ids}') # yapf: disable
-    #     # logger.debug('self.competitors.df_validated \t= \n%s', self.competitors.df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-    #     # logger.debug('df_race_validated \t= \n%s', df_race_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-
-    #     return df_race_validated
-
     def process(self, df: pd.DataFrame) -> pd.DataFrame:
         """Final cleanup.
             """
         df = df.copy()
-
-
-
         # Set some types:
-        string_cols = [Col.RACE_NAME, Col.SHEET, Col.SAIL_NO, Col.COMMENT] # Col.ID?
+        string_cols = [Col.RACE_NAME, Col.SHEET, Col.SAIL_NO, Col.COMMENT, Col.ID]
         df[string_cols] = df[string_cols].astype("string")
 
         #logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-
+        # logger.debug(f'df.types \t= \n{df.dtypes}')
         return df

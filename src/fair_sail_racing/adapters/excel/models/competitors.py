@@ -2,15 +2,14 @@ from __future__ import annotations
 
 import logging
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date
 from typing import TYPE_CHECKING
 
-from numpy import mask_indices
 import pandas as pd
 from fair_sail_racing.schema import (UNKNOWN_CLASS, YARDSTICK_REFERENCE, Col,
                                      Confidence, canonical)
-from fair_sail_racing.utils import create_unique_id, order_columns
+from fair_sail_racing.utils import create_unique_id
 from openpyxl import load_workbook
 from openpyxl.comments import Comment
 from openpyxl.utils import get_column_letter
@@ -19,7 +18,7 @@ from ..normalisation import Normalisation
 from ..specs.competitors import COMPETITORS
 from ..validation.engine import run_validation
 from ..validation.rules import FixRule, ValidationRule
-from ..validation.type_classifier import CellType, df_classify_cell_types
+from ..validation.type_classifier import df_classify_cell_types
 from ..validation.validation import validate_ID_rules
 from ..validation.validation_issues import Severity, ValidationIssues
 from ..workbook import ExcelWorkbook
@@ -175,68 +174,6 @@ class CompetitorsSheet(Sheet):
         # logger.debug("New competitors added! df_new_competitors =\n%s", df_new_competitors.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}",),) # yapf: disable
         return df_competitors
 
-    # def add_competitors_JUNK(self,
-    #                     df_races: pd.DataFrame,
-    #                     unknown_ids: list[str]):
-    #     """Add a new unknown, unregistered competitor found in a race to the
-    #     competitors list.
-    #     Append a newly discovered competitor to ``self.df_validated``.
-    #     We do this if we find an Unknown boat in a race.
-    #     :param unknown_ids: set of unknown unexpected participants.
-    #     :returns: N/A
-    #     """
-    #     df_sail_nos = (
-    #         df_races.loc[
-    #             df_races[Col.ID].isin(unknown_ids), # type: ignore
-    #             [Col.ID, Col.SAIL_NO],
-    #         ]
-    #         .drop_duplicates()
-    #     )
-    #     # Ideally this should be one sail number per ID.
-    #     if df_sail_nos[Col.ID].duplicated().any():
-    #         raise ValueError("A newly discovered competitor has multiple sail numbers.")
-
-    #     s_sail_nos = df_sail_nos.set_index(Col.ID)[Col.SAIL_NO].reindex(unknown_ids)
-
-    #     ids = sorted(unknown_ids)
-    #     df_new_competitors = pd.DataFrame(
-    #         {
-    #             Col.ID: ids,
-    #             Col.CLASS: UNKNOWN_CLASS,
-    #             Col.SAIL_NO: s_sail_nos[ids].astype(str).values,
-    #             Col.BOAT_NAME: "[Unknown CHECK YOUR DATA!]",
-    #             Col.HELM: "[Unknown CHECK YOUR DATA!]",
-    #             Col.CREW: "[Unknown CHECK YOUR DATA!]",
-    #             Col.CLUB: "[Unknown CHECK YOUR DATA!]",
-    #             # Col.YARDSTICK: np.nan,
-    #             # Col.HANDICAP_PRE_SERIES: pd.Series([np.nan] * len(ids), dtype=float), # FIXME
-    #             Col.HANDICAP_PRE_SERIES: pd.Series([1.000] * len(ids), dtype=float), # FIXME
-    #             Col.HANDICAP_CONFIDENCE_PRE_SERIES: Confidence.ZERO,
-    #             Col.REGISTERED: False,
-    #             Col.PARTICIPANT: True,
-    #             Col.COMMENT: f"Missing entry added from race participation!",
-    #             Col.EXCEL_ROW_NO: pd.NA, # FIXME 2026-10-02 06:39
-    #         }, ) # yapf: disable
-
-    #     self.df_validated = (
-    #         pd.concat([self.df_validated,
-    #                    df_new_competitors]).drop_duplicates()  #
-    #         .reset_index(drop=True))  # tidy index.
-
-    #     logger.debug('New competitors added! df_new_competitors \t= \n%s', df_new_competitors.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-    #     return
-
-    # def add_competitors_OLD(self, df_new_competitors: pd.DataFrame) -> None:
-    #     """Append a newly discovered competitor to ``self.df_validated``.
-    #     We do this if we find an Unknown boat on a RaceSheet.
-    #     :returns: N/A
-    #     """
-
-    #     self.df_validated = (
-    #         pd.concat([self.df_validated,
-    #                    df_new_competitors]).drop_duplicates()  #
-    #         .reset_index(drop=True))  # tidy index.
-    #     return
 
     def validate_normalised_column_data(self,
                                         df: pd.DataFrame) -> pd.DataFrame:
@@ -295,7 +232,7 @@ class CompetitorsSheet(Sheet):
                 id=Col.HANDICAP_PRE_SERIES + " MISSING",
                 error_mask=lambda df: (
                     df[Col.HANDICAP_PRE_SERIES].isna() &
-                    df[Col.HANDICAP_CONFIDENCE_PRE_SERIES].notna()
+                    ~df[Col.HANDICAP_CONFIDENCE_PRE_SERIES].eq(Confidence.ZERO)
                 ),
                 issue=f'"{Col.HANDICAP_PRE_SERIES}" value missing.',
                 report_cols=[
@@ -343,10 +280,10 @@ class CompetitorsSheet(Sheet):
 
         logger.warning('FIXME: INDEX REMOVAL')
         #last_race_no = series.race_results.handicap.df_for_analysis.df_races.index.get_level_values(Col.RACE_NO).max()
-        last_race_no = series._race_results.handicap.df_for_analysis.df_races[
+        last_race_no = series.race_results.handicap.df_for_analysis.df_races[
             Col.RACE_NO].max()
 
-        post_race_handicaps = (series._race_results.handicap.df_for_analysis.xs(
+        post_race_handicaps = (series.race_results.handicap.df_for_analysis.xs(
             last_race_no, level=Col.RACE_NO)[col_post_race_handicap])
 
         post_series_handicap_with_date = f"{col_post_series_handicap} {date.today().isoformat()}"

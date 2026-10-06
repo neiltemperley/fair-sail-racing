@@ -1,8 +1,8 @@
 import logging
 import sys
+import warnings
 from functools import cached_property
 from pathlib import Path
-import warnings
 
 import numpy as np
 import pandas as pd
@@ -15,13 +15,14 @@ from fair_sail_racing.adapters.excel import (
 from fair_sail_racing.annotations import NoteType
 from fair_sail_racing.domain import (CompetitorData, HandicapModel,
                                      ProgressiveEMAHandicap)
-from fair_sail_racing.pipeline import (EventAnalysis, RacePlacings, RacesData,
-                                       RaceResults, SeriesDivisionResults,
+from fair_sail_racing.pipeline import (EventAnalysis, RacePlacings,
+                                       RaceResults, RacesData,
+                                       SeriesDivisionResults,
                                        SeriesDivisionScorer, SeriesTeamResults,
                                        SeriesTeamScorer)
 from fair_sail_racing.runcontext import RunContext
-from fair_sail_racing.schema import UNKNOWN_CLASS, YARDSTICK_REFERENCE, Code, Col, canonical
-from fair_sail_racing.utils import SheetWarning, issue_table, FleetType, sail_no_to_ID
+from fair_sail_racing.schema import Code, Col
+from fair_sail_racing.utils import FleetType, SheetWarning, issue_table
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -31,6 +32,7 @@ formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
+#logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -100,7 +102,7 @@ class Series:
         # logger.debug('df_races                      \t= \n%s', df_races.to_string(max_rows=40, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug('self.competitors.df_validated \t= \n%s', self.competitors.df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # --------------------------------------------------------------
-
+        # This contains all race data up until series scoring.
         # Initialise RaceResults pipeline:
         self._race_results = RaceResults.from_scratch_df_base(df_base=df_races)
 
@@ -286,12 +288,13 @@ class Series:
     ) -> pd.DataFrame:
         """
         Reduced view for handicapping, analysis and statistics.
-        :param df_races: FIXME: Levels (Col.RACE_NO, Col.ID) x (Pandas Default)
+        :param df_races: validated "raw". Long form default index (Pandas Default) x (Pandas Default)
         :param fleet: 
-        :returns: # FIXME: MultiIndex levels (Col.RACE_NO, Col.ID) x (Pandas Default)
+        :returns: df ready for analysis. Long form default index (Pandas Default) x (Pandas Default)
         """
         # These are copies across to the analysis pipeline frame:
         # Note: We want copies of relevant immutable data for later possible display.
+        # Data for Analysis columns:
         if fleet is FleetType.HANDICAP:
             keep = [
                 Col.ID,
@@ -321,7 +324,7 @@ class Series:
             ]
         return df_races[keep].copy()  # type: ignore
 
-    def _join_races(self) -> pd.DataFrame:
+    def _join_races_OLD(self) -> pd.DataFrame:
         dfs_races = [race.df_validated for race in self.races_raw.races]
         df_races = (
             pd.concat(dfs_races)  #

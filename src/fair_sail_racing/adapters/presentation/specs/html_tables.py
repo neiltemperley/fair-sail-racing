@@ -102,54 +102,6 @@ def html_provenance(package_name: str) -> str:
             meta_json + "\n</script>")
 
 
-# def html_provenance_OLD(package_name: str, *, include_git: bool = True) -> str:
-#     """
-#     Provenance to embedded in HTML table head.
-#     Usage:
-#     html_head_extra = html_provenance("sail-racing")
-#     Note: Don't try to acces git info.  This makes an exe git dependent!
-#     :param package_name:
-#     :param include_git:
-#     :returns:
-#     """
-
-#     try:
-#         meta = cast(Mapping[str, str], metadata(package_name))
-#     except PackageNotFoundError:
-#         meta = {}
-
-#     author_raw = meta.get("Author", "")
-#     author = author_raw.split("<")[0].strip() if author_raw else None
-
-#     data = {
-#         "name": meta.get("Name"),
-#         "version": meta.get("Version"),
-#         "author": author,
-#         "generated": datetime.now(timezone.utc).isoformat(),
-#     }
-
-#     # if include_git:
-#     #     try:
-#     #         data["git"] = subprocess.check_output(
-#     #             ["git", "rev-parse", "--short", "HEAD"],
-#     #             text=True,
-#     #         ).strip()
-#     #     except Exception:
-#     #         pass
-
-#     meta_tags = []
-#     if author:
-#         meta_tags.append(f'<meta name="author" content="{author}">')
-#     if data.get("name") and data.get("version"):
-#         meta_tags.append(
-#             f'<meta name="generator" content="{data["name"]} {data["version"]}">'
-#         )
-
-#     return ("\n".join(meta_tags) + "\n" +
-#             '<script type="application/json" id="report-metadata">\n' +
-#             json.dumps(data, indent=2) + "\n</script>")
-
-
 def apply_column_kinds(df_display: pd.DataFrame, specs: dict[Col, ColumnSpec]):
     """After a pivot a dataframe can lose track of dtypes.
     This can be data dependent, e.g. missing data.
@@ -195,23 +147,6 @@ def apply_column_kinds(df_display: pd.DataFrame, specs: dict[Col, ColumnSpec]):
 # OR put these styles in the template!
 TABLE_STYLES: list[dict] = [
     # ----------------------------------
-    # Discard styling
-    # {
-    #     "selector": "td.discard",  # css_class="discard"
-    #     "props": [
-    #         ("color", "#955"),
-    #         ("text-decoration", "line-through"),
-    #     ],
-    # },
-    # {
-    #     "selector": "td.discard::before",
-    #     "props": [("content", "'('")],
-    # },
-    # {
-    #     "selector": "td.discard::after",
-    #     "props": [("content", "')'")],
-    # },
-
     # ----------------------------------
     # Left-aligned text
     # {
@@ -396,9 +331,12 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
                       canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
                       Col.RACE_NAME, # MUST BE PRESENT!
                       canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=FleetType.SCRATCH),
+                      canonical(Col.PERFORMANCE_RACE_SCRATCH),
                       canonical(SemanticCol.RANK_RACE, fleet=FleetType.SCRATCH),
                   ],
-                  series_cols_rhs = [canonical(SemanticCol.POINTS_SERIES_NET, fleet=FleetType.SCRATCH)],
+                  series_cols_rhs = [canonical(SemanticCol.POINTS_SERIES_NET, fleet=FleetType.SCRATCH),
+                                     #canonical(Col.HANDICAP_POST_SERIES),
+                                     ],
                   filename_core="Scratch_Results-Min_Detail",
                   caption="Scratch Results",
     ),
