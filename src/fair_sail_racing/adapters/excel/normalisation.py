@@ -15,7 +15,7 @@ from fair_sail_racing.schema import Col, Confidence, HandicapBlendingBalance
 from fair_sail_racing.schema.group_spec import GroupType
 from fair_sail_racing.utils import SheetWarning
 
-from .specs.base import ColumnSpec, GroupColumnSpec
+from .specs.base import InputColumnSpec, GroupInputColumnSpec
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -67,7 +67,7 @@ class Normalisation:
     @staticmethod
     def to_canonical_group_names(
         df: pd.DataFrame,
-        group_col_specs: Sequence[GroupColumnSpec],
+        group_col_specs: Sequence[GroupInputColumnSpec],
         workbook_name: str = "<unknown workbook>",
         sheet_name: str = "<unknown sheet>",
     ) -> pd.DataFrame:
@@ -115,7 +115,7 @@ class Normalisation:
     @staticmethod
     def to_canonical_column_names(
         df: pd.DataFrame,
-        specs: dict[Col, ColumnSpec],
+        specs: dict[Col, InputColumnSpec],
         workbook_name: str = "<unknown workbook>",
         sheet_name: str = "<unknown sheet>",
     ) -> pd.DataFrame:

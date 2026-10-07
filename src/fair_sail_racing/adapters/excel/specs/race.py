@@ -9,7 +9,7 @@ from fair_sail_racing.schema import Code, Col
 
 from ..normalisation import Normalisation
 from ..validation.validation import Validator
-from .base import ColumnSpec, SheetSpec, sample_sheet_one_value_help
+from .base import InputColumnSpec, SheetSpec, sample_sheet_one_value_help
 
 td = Normalisation.excel_time_to_timedelta  # method alias
 edv = Normalisation.excel_date_value  # method alias
@@ -39,7 +39,7 @@ RACE = SheetSpec(
     n_sample_sheet_repeats=7,   # Create sheets "Race 1", "Race 2" etc. Must match len(examples) below.
     generate_samples_from_columns=True,
     columns={
-        Col.RACE_NAME: ColumnSpec(
+        Col.RACE_NAME: InputColumnSpec(
             name=Col.RACE_NAME,
             pattern=re.compile(r"^Race\s*(N|A).*", re.I),
             is_column_required=False,
@@ -60,7 +60,7 @@ RACE = SheetSpec(
                 ["Day 3/3", None, None, None, None, None, None, None,],
             ],
         ),
-        Col.START_DATE: ColumnSpec(
+        Col.START_DATE: InputColumnSpec(
             name=Col.START_DATE, # "Start Date",
             pattern=re.compile(r"^(Start\s+Date).*", re.I),
             normalise_data_fn=Normalisation.excel_date_value,
@@ -79,7 +79,7 @@ RACE = SheetSpec(
                 [edv("06/02/2027"), None, None, None, None, None, None, None,],
             ],
         ),
-        Col.TIME_START_HMS: ColumnSpec(
+        Col.TIME_START_HMS: InputColumnSpec(
             name=Col.TIME_START_HMS, # "Start Time",
             pattern=re.compile(r"^(Start\s+Time).*", re.I),
             normalise_data_fn=Normalisation.excel_time_value,
@@ -97,7 +97,7 @@ RACE = SheetSpec(
                 [td("12:05:00"), None, None, None, None, None, None, None,],
             ],
         ),
-        Col.SAIL_NO: ColumnSpec(
+        Col.SAIL_NO: InputColumnSpec(
             name=Col.SAIL_NO,
             pattern=re.compile(r"^(Sail\s*No|Sail\s*Number|Number).*", re.I),
             normalise_data_fn=Normalisation.sail_no,
@@ -113,10 +113,10 @@ RACE = SheetSpec(
                 ["5678", "AUS 98765", "IRL 1982", "UK 2000", "AUS 1885", "2872", "1234", "USA 1984",],
                       ],
         ),
-        Col.TIME_FINISH_HMS: ColumnSpec(
+        Col.TIME_FINISH_HMS: InputColumnSpec(
         name=Col.TIME_FINISH_HMS, # "Finish Time",
             pattern=re.compile(r"^(Fin|Finish)\s*(T|Time).*", re.I),
-            validate_data_fn=Validator.finish_or_elapsed_time_value,
+            #validate_data_fn=Validator.finish_or_elapsed_time_value, # FIXME: TEST REMOVAL 2026-10-07 10:46
             normalise_data_fn=Normalisation.finish_or_elapsed_time_value,
             is_column_required=False,
             cell_number_format="hh:mm:ss",
@@ -135,11 +135,11 @@ RACE = SheetSpec(
                 [td("13:40:23"), td("13:40:34"), td("13:42:18"), td("13:44:09"), td("13:44:21"), td("13:52:33"), td("13:54:23"), td("13:55:00"),],
             ],
         ),
-        Col.TIME_ELAPSED_HMS: ColumnSpec(
+        Col.TIME_ELAPSED_HMS: InputColumnSpec(
             name=Col.TIME_ELAPSED_HMS, # "Elapsed Time",
             pattern=re.compile(r"^(Elapsed).*", re.I),
             normalise_data_fn=Normalisation.finish_or_elapsed_time_value,
-            validate_data_fn=Validator.finish_or_elapsed_time_value,
+            # validate_data_fn=Validator.finish_or_elapsed_time_value, # FIXME: TEST REMOVAL 2026-10-07 10:46
             is_column_required=False,
             cell_number_format="hh:mm:ss",
             column_width=10,
@@ -157,7 +157,7 @@ RACE = SheetSpec(
                 [None, None, None, None, None, None, None, None,],
             ],
         ),
-        Col.SCORING_CODE: ColumnSpec(
+        Col.SCORING_CODE: InputColumnSpec(
             name=Col.SCORING_CODE,
             pattern=re.compile(r"^(Scoring|Fin|Finish)\s*(C).*", re.I),
             normalise_data_fn=Normalisation.scoring_code,
@@ -180,7 +180,7 @@ RACE = SheetSpec(
                 ["", "", "", "", "", "", "", "",],
             ],
         ),
-        Col.SCORING_PENALTY_OR_REDRESS: ColumnSpec(
+        Col.SCORING_PENALTY_OR_REDRESS: InputColumnSpec(
             name=Col.SCORING_PENALTY_OR_REDRESS,
             pattern=re.compile(r"^(Scoring)\s*(P).*", re.I),
             is_column_required=True,
@@ -204,7 +204,7 @@ RACE = SheetSpec(
                 [None, None, None, None, None, None, None, None,],
             ],
         ),
-        Col.COMMENT: ColumnSpec(
+        Col.COMMENT: InputColumnSpec(
             name=Col.COMMENT,
             pattern=re.compile(r"^(Comment|Note).*", re.I),
             column_width=70,

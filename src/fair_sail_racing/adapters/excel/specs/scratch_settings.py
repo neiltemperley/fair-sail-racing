@@ -3,7 +3,7 @@ import re
 
 from fair_sail_racing.schema import Col
 
-from .base import LEFT_ARROW, ColumnSpec, SheetSpec
+from .base import LEFT_ARROW, InputColumnSpec, SheetSpec
 
 # ##############################################################
 
@@ -14,7 +14,7 @@ SCRATCH_SETTINGS = SheetSpec(
     help_text="Contains settings and discard pattern for scratch races.",
     generate_samples_from_columns=True,
     columns={ #
-        Col.UP_TO_INCLUDING_RACE: ColumnSpec(
+        Col.UP_TO_INCLUDING_RACE: InputColumnSpec(
             name=Col.UP_TO_INCLUDING_RACE,
             pattern=re.compile(r"^(Up to and including).*", re.I),
             column_width=10,
@@ -22,14 +22,14 @@ SCRATCH_SETTINGS = SheetSpec(
             ,
             examples=[3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 99],
         ),
-        Col.DISCARDS: ColumnSpec(
+        Col.DISCARDS: InputColumnSpec(
             name=Col.DISCARDS,
             pattern=re.compile(r"^(Discard).*", re.I),
             column_width=10,
             help_text="Number of discards to apply." ,
             examples=[0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 4],
         ),
-        Col.COMMENT: ColumnSpec(
+        Col.COMMENT: InputColumnSpec(
             name=Col.COMMENT,
             pattern=re.compile(r"^(Comment|Note|Help)\s*.*", re.I),
             column_width=35,

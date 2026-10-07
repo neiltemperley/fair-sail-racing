@@ -1,7 +1,7 @@
 """Schema Only"""
 import re
 
-from .base import ColumnSpec, SheetSpec, sample_sheet_one_value_help
+from .base import InputColumnSpec, SheetSpec, sample_sheet_one_value_help
 from fair_sail_racing.schema import Col
 
 # ##############################################################
@@ -12,7 +12,7 @@ EVENT = SheetSpec(
     help_text="Event details.",
     generate_samples_from_columns=True,
     columns={
-        Col.EVENT_TITLE: ColumnSpec(
+        Col.EVENT_TITLE: InputColumnSpec(
             name=Col.EVENT_TITLE,
             pattern=re.compile(r"^(Event|Title).*", re.I),
             help_text=f"{sample_sheet_one_value_help}"
@@ -20,7 +20,7 @@ EVENT = SheetSpec(
             examples=["Legends Championships 2027"],
             column_width=40,
         ),
-        Col.EVENT_SUBTITLE: ColumnSpec(
+        Col.EVENT_SUBTITLE: InputColumnSpec(
             name=Col.EVENT_SUBTITLE,
             pattern=re.compile(r"^(Subtitle|Sub[- ]*Title).*", re.I),
             help_text=f"{sample_sheet_one_value_help}"
@@ -29,7 +29,7 @@ EVENT = SheetSpec(
             is_column_required=False,
             column_width=20,
         ),
-        Col.EVENT_VENUE: ColumnSpec(
+        Col.EVENT_VENUE: InputColumnSpec(
             name=Col.EVENT_VENUE,
             pattern=re.compile(r"^(Venue|Location|Host|Club).*", re.I),
             help_text=f"{sample_sheet_one_value_help}"
@@ -38,7 +38,7 @@ EVENT = SheetSpec(
             examples=["Stormy Waters Sailing Club"],
             column_width=28,
         ),
-        Col.COMMENT: ColumnSpec(
+        Col.COMMENT: InputColumnSpec(
             name=Col.COMMENT,
             pattern=re.compile(r"^(Comment|Note).*", re.I),
             column_width=40,

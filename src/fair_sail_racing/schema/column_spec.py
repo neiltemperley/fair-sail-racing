@@ -139,7 +139,7 @@ def col(col: Col, transform: TransformKey = "identity") -> ColumnRequest:
 
 @dataclass(slots=True)
 class ColumnSpec:
-    """Column names for DataFrame and HTML display.
+    """Column specifications for DataFrame and HTML display.
     Specifies display and formatting of a column.
     """
     group: Grp  # display group name
@@ -147,8 +147,8 @@ class ColumnSpec:
     kind: ColumnKind | None = None
     fmt: str | Callable | None = None  # for display in HTML
     css_class: str | None = None  # CSS class in table for HTML CSS column decoration
-    is_visible: bool = True
-    description: str | None = None  # description of this column.
+    is_visible: bool = True  # hide column if False.
+    description: str | None = None  # description of this column for table notes.
 
     def __post_init__(self):
         if isinstance(self.display_name, Col):
@@ -227,9 +227,9 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.SIGN_OFF:                       ColumnSpec(Grp.SIGNATURE, Col.SIGN_OFF,     kind="string", css_class="sign-on-off"),
     # --------------------------------------------------------------
     Col.POINTS_SERIES_SCRATCH_NET:  ColumnSpec(Grp.SERIES, "Points",               kind="float", fmt="{:.1f}", css_class="highlight"),
-    Col.POINTS_SERIES_HANDICAP_NET: ColumnSpec(Grp.SERIES, "Hcp Points",           kind="float", fmt="{:.1f}", css_class="highlight"), # FIXME
+    Col.POINTS_SERIES_HANDICAP_NET: ColumnSpec(Grp.SERIES, "Hcp Points",           kind="float", fmt="{:.1f}", css_class="highlight"),
     Col.POINTS_SERIES_TEAM_TOTAL_SCRATCH_NET:  ColumnSpec(Grp.SERIES, "Team Points",          kind="float", fmt="{:.1f}", css_class="highlight"),
-    Col.POINTS_SERIES_TEAM_TOTAL_HANDICAP_NET: ColumnSpec(Grp.SERIES, "Team Hcp Points",      kind="float", fmt="{:.1f}", css_class="highlight"), # FIXME
+    Col.POINTS_SERIES_TEAM_TOTAL_HANDICAP_NET: ColumnSpec(Grp.SERIES, "Team Hcp Points",      kind="float", fmt="{:.1f}", css_class="highlight"),
     Col.RANK_SERIES_SCRATCH:        ColumnSpec(Grp.SERIES, "Rank",                 kind="int",   fmt="{}", css_class="highlight"),
     Col.RANK_SERIES_HANDICAP:       ColumnSpec(Grp.SERIES, "Hcp Rank",             kind="int",   fmt="{}", css_class="highlight"),
     Col.RANK_SERIES_SCRATCH_TEAM:  ColumnSpec(Grp.SERIES, "Team Rank",                  kind="int",   fmt="{}", css_class="highlight"),

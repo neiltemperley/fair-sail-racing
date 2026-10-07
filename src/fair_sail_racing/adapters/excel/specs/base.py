@@ -72,7 +72,7 @@ EXAMPLE_COLUMN_PREFIX = "# "
 
 
 @dataclass  # (frozen=True)
-class ColumnSpec:
+class InputColumnSpec:
     """Specifies an Excel sheet input column.
     """
     name: str  # canonical name used by my code
@@ -95,7 +95,7 @@ class ColumnSpec:
 
 
 @dataclass  # (frozen=True)
-class GroupColumnSpec(ColumnSpec):
+class GroupInputColumnSpec(InputColumnSpec):
     """Special group column in Competitors sheet, i.e. a division or team."""
     group_type: Optional[GroupType] = None
     example_name: Optional[str] = None  # column name for an example.
@@ -107,10 +107,10 @@ class GroupColumnSpec(ColumnSpec):
 class SheetSpec:
     """Composition of an spreadsheet in a workbook."""
     name: str  # canonical sheet name
-    columns: dict[Col, ColumnSpec]
+    columns: dict[Col, InputColumnSpec]
     pattern: Pattern  # regexp matches sheet name
     normalise_fn: Callable[[str, str, str], str] | None = None
-    group_columns: Sequence[GroupColumnSpec] = ()  # dynamic group columns
+    group_columns: Sequence[GroupInputColumnSpec] = ()  # dynamic group columns
     freeze_panes_corner: str | None = None  # For Excel template.  Typical is ws.freeze_panes = "A2"
     help_text: Optional[str] = None
     #
@@ -122,7 +122,7 @@ class SheetSpec:
 
     def generate_sample_rows_from_columns(
             self,
-            columns: dict[Col, ColumnSpec],
+            columns: dict[Col, InputColumnSpec],
             race_no: int | None = None) -> list[list[object]]:
         """Use for creating examples.
         Fill SheetSpec.sample_rows with examples from ColumnSpecs

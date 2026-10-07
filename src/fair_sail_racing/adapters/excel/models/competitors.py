@@ -7,8 +7,9 @@ from datetime import date
 from typing import TYPE_CHECKING
 
 import pandas as pd
-from fair_sail_racing.schema import (UNKNOWN_CLASS, YARDSTICK_REFERENCE, Col,
-                                     Confidence, canonical)
+from fair_sail_racing.schema import (COMMENT_CHAR, UNKNOWN_CLASS,
+                                     YARDSTICK_REFERENCE, Col, Confidence,
+                                     canonical)
 from fair_sail_racing.utils import create_unique_id
 from openpyxl import load_workbook
 from openpyxl.comments import Comment
@@ -71,9 +72,6 @@ class CompetitorsSheet(Sheet):
         df = self.run_data_validatation_fns_DEPRECATED(df)
         df = self.validate_normalised_column_data(df)
 
-        logger.warning(
-            'FIXME: run_data_normalisation_fns() Should should be deprecated or should be removed!'
-        )
         # Blanks on normalisation of bool can create rows so do this
         # after self.df_data_rows(df):
         df = self.run_data_normalisation_fns_DEPRECATED(df)
@@ -146,6 +144,7 @@ class CompetitorsSheet(Sheet):
         # logger.debug('df_sail_nos \t= \n%s', df_sail_nos.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         s_sail_nos = (df_sail_nos.set_index(Col.ID)[Col.SAIL_NO].reindex(ids))
 
+        next_excel_row = df_competitors[Col.EXCEL_ROW_NO].max() + 1
         df_new_competitors = pd.DataFrame(
             {
                 Col.ID: ids,
@@ -163,7 +162,11 @@ class CompetitorsSheet(Sheet):
                 Col.REGISTERED: False,
                 Col.PARTICIPANT: True,
                 Col.COMMENT: "New competitor added based on race participation!",
-                Col.EXCEL_ROW_NO: pd.NA,
+                Col.EXCEL_ROW_NO: pd.NA, # indice not sourced from spreadsheet.
+                # Col.EXCEL_ROW_NO: range(
+                #     next_excel_row,
+                #     next_excel_row + len(ids),
+                # ),
             },
         )  # yapf: disable
 
@@ -274,22 +277,29 @@ class CompetitorsSheet(Sheet):
         """
         if not write_back or not series.competitors:
             return
-        col_post_race_handicap = canonical(Col.HANDICAP_POST_RACE)
+
+        df_competitors = series.competitor_data.df
+        df_races = series.race_results.handicap.df_for_analysis
         col_post_series_handicap = canonical(Col.HANDICAP_POST_SERIES)
 
-        df_competitors = series.competitors.df_validated.copy()
+        # --------------------------------------------------------------
+        last_date = df_races[Col.START_DATE].max().strftime("%Y-%m-%d")
+        last_race_no = df_races[Col.RACE_NO].max()
 
-        logger.warning('FIXME: INDEX REMOVAL')
-        #last_race_no = series.race_results.handicap.df_for_analysis.df_races.index.get_level_values(Col.RACE_NO).max()
-        last_race_no = series.race_results.handicap.df_for_analysis.df_races[
-            Col.RACE_NO].max()
+        col_post_series_handicap_with_date = f"{COMMENT_CHAR} {col_post_series_handicap} {last_date}"
+        # logger.debug(f'col_post_series_handicap_with_date \t= {col_post_series_handicap_with_date}') # yapf: disable
 
-        post_race_handicaps = (series.race_results.handicap.df_for_analysis.xs(
-            last_race_no, level=Col.RACE_NO)[col_post_race_handicap])
-
-        post_series_handicap_with_date = f"{col_post_series_handicap} {date.today().isoformat()}"
-        df_competitors[post_series_handicap_with_date] = (
-            post_race_handicaps.reindex(df_competitors.index))
+        # Map HANDICAP_POST_SERIES to competitors:
+        df_post_race = df_races.loc[
+            df_races[Col.RACE_NO] == last_race_no,
+            [Col.ID, col_post_series_handicap],
+        ]
+        df_competitors[col_post_series_handicap_with_date] = (
+            df_competitors[Col.ID]
+            .map(df_post_race.set_index(Col.ID)[col_post_series_handicap])
+        )
+        # logger.debug('df_races       \t= \n%s', df_races .to_string(max_rows=16, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_competitors \t= \n%s', df_competitors.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # ==============================================================
         wb = load_workbook(series.race_series_workbook)
@@ -297,28 +307,33 @@ class CompetitorsSheet(Sheet):
 
         # Decide where to append by counting headers:
         header_row = 1
-        excel_col_index = 1
+        excel_last_col_index = 1
         while ws.cell(row=header_row,
-                      column=excel_col_index).value not in (None, ""):
-            excel_col_index += 1
+                      column=excel_last_col_index).value not in (None, ""):
+            excel_last_col_index += 1
 
-        logger.debug(f'excel_col_index \t= {excel_col_index}')
-        col_letter = get_column_letter(excel_col_index)
+        excel_last_col_letter = get_column_letter(excel_last_col_index)
+        # logger.debug(f'excel_col_index = {excel_last_col_index}; col_letter = {excel_last_col_letter = }.')
 
         # Write headers
-        ws[f"{col_letter}1"].value = post_series_handicap_with_date
-        ws[f"{col_letter}1"].comment = Comment(
+        ws[f"{excel_last_col_letter}1"].value = col_post_series_handicap_with_date
+        ws[f"{excel_last_col_letter}1"].comment = Comment(
             f"Date: {date.today().isoformat()}\n"
-            "Calculated value at end of this series.\n"
-            "Use this as input for the next (future) series and consider setting "
-            f"each corresponding \"{Col.HANDICAP_CONFIDENCE_PRE_SERIES}\" = \"High\".",
+            "Calculated value at end of this series.\n\n"
+            "Use this as input for the next (future) series "
+            "and for those with valid handicaps, consider setting "
+            f"each corresponding \"{Col.HANDICAP_CONFIDENCE_PRE_SERIES}\" = \"{Confidence.HIGH}\".",
             "FairSailRacing")
 
         # Write values (row index alignment assumed)
         for _, row in df_competitors.iterrows():
-            excel_row = int(row[Col.EXCEL_ROW_NO])
-            value = row[col_post_series_handicap]
-            cell = ws[f"{col_letter}{excel_row}"]
+            excel_row = row[Col.EXCEL_ROW_NO]
+            if bool(pd.isna(excel_row)):
+                # Skip Unknown competitors with no entry in original sheet.
+                continue
+            # assert not bool(pd.isna(excel_row)), "Must have a valid row number for Excel!"
+            value = row[col_post_series_handicap_with_date]
+            cell = ws[f"{excel_last_col_letter}{excel_row}"]
             cell.value = value
             cell.number_format = "0.000"
 
@@ -340,7 +355,10 @@ class CompetitorsSheet(Sheet):
 
         # Save workbook to new file
         wb.save(new_file)
-        print(f"Saved temporary workbook as {new_file}")
+        logger.info(f"\n❗ Post Series Handicaps have been written back to the \"{COMPETITORS.name}\""
+        f"sheet of workbook \"{new_file}\".\n"
+        "These values can be used as Pre-Series Handicaps for your next event.\n"
+        f"❗ Reload \"{new_file}\" to see the changes!")
         return
 
     def validate_extra(self, df: pd.DataFrame) -> pd.DataFrame:

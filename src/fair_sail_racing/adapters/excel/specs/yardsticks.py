@@ -3,7 +3,7 @@ import re
 
 from fair_sail_racing.schema import Col
 
-from .base import ColumnSpec, SheetSpec
+from .base import InputColumnSpec, SheetSpec
 
 # ##############################################################
 
@@ -14,7 +14,7 @@ YARDSTICKS = SheetSpec(
     generate_samples_from_columns=True,
     is_required=False,
     columns={
-        Col.CLASS: ColumnSpec(
+        Col.CLASS: InputColumnSpec(
             # Note: We don't use 'None' or 'N/A' as suggested user values for 'Unknown' because
             # they are interpreted by the Excel reader.
             name=Col.CLASS,
@@ -27,7 +27,7 @@ YARDSTICKS = SheetSpec(
             is_column_required=True,
             column_width=8,
         ),
-        Col.YARDSTICK: ColumnSpec(
+        Col.YARDSTICK: InputColumnSpec(
             name=Col.YARDSTICK,
             pattern=re.compile(r"^(Yardstick|Rating).*", re.I),
             help_text="Yarkstick rating.",
@@ -35,7 +35,7 @@ YARDSTICKS = SheetSpec(
             is_column_required=True,
             column_width=9,
         ),
-        Col.COMMENT: ColumnSpec(
+        Col.COMMENT: InputColumnSpec(
             name=Col.COMMENT,
             pattern=re.compile(r"^(Comment|Note).*", re.I),
             column_width=60,

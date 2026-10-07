@@ -5,8 +5,8 @@ import pandas as pd
 from fair_sail_racing.schema import Col, GroupType, Confidence
 
 from ..normalisation import Normalisation
-from .base import ColumnSpec, EXAMPLE_COLUMN_PREFIX, BULLET  # , sample_sheet_one_value_help
-from .base import GroupColumnSpec, SheetSpec
+from .base import InputColumnSpec, EXAMPLE_COLUMN_PREFIX, BULLET  # , sample_sheet_one_value_help
+from .base import GroupInputColumnSpec, SheetSpec
 
 # ##############################################################
 confidence_values = (
@@ -23,7 +23,7 @@ COMPETITORS = SheetSpec(
     help_text="List of all competitors. May include boats not registered for competing in this event which can be useful.",
     generate_samples_from_columns=True,
     columns={
-        Col.CLASS: ColumnSpec(
+        Col.CLASS: InputColumnSpec(
             name=Col.CLASS,
             pattern=re.compile(r"^(Class)", re.I),
             help_text="Class of boat.\n"
@@ -31,7 +31,7 @@ COMPETITORS = SheetSpec(
             "Use \"Unknown\" if yardsticks aren't of interest.",
             examples=["Tasar", "Tasar", "Corsair", "Tasar", "49er", "Corsair"],
         ),
-        Col.SAIL_NO: ColumnSpec(
+        Col.SAIL_NO: InputColumnSpec(
             name=Col.SAIL_NO,
             pattern=re.compile(r"^(Sail\s*No|Sail\s*Number|Number|ID)", re.I),
             help_text="Sail numbers.  This identifies this boat here and in race sheets.\n"
@@ -42,7 +42,7 @@ COMPETITORS = SheetSpec(
             examples=["2872", "AUS 1885", "1234", "5678", "AUS 98765", "IRL 1982"],
             normalise_data_fn=Normalisation.sail_no,
         ),
-        Col.BOAT_NAME: ColumnSpec(
+        Col.BOAT_NAME: InputColumnSpec(
             name=Col.BOAT_NAME,
             pattern=re.compile(r"^(Boat|Name).*", re.I),
             help_text="Name of the boat.",
@@ -50,7 +50,7 @@ COMPETITORS = SheetSpec(
                 "Victory", "Mars", "Conquerer", "Slowly Doesit", "Downside Up", "You Too"
             ],
         ),
-        Col.HELM: ColumnSpec(
+        Col.HELM: InputColumnSpec(
             name=Col.HELM,
             pattern=re.compile(r"^(Helm|Skipper).*", re.I),
             help_text="Skipper or helm's full name.",
@@ -58,7 +58,7 @@ COMPETITORS = SheetSpec(
                 "Horatio Nelson", "George Duff", "Israel Pellew", "Hedy Lamar", "Yahoo Serious", "Bono"
             ],
         ),
-        Col.CREW: ColumnSpec(
+        Col.CREW: InputColumnSpec(
             name=Col.CREW,
             pattern=re.compile(r"^(Crew).*", re.I),
             is_column_required=False,
@@ -69,7 +69,7 @@ COMPETITORS = SheetSpec(
                 "Tom Hardy", "William Hennah", "John Tancock", "Frank Lamar", "Charles Chaplin", "Edge"
             ],
         ),
-        Col.CLUB: ColumnSpec(
+        Col.CLUB: InputColumnSpec(
             name=Col.CLUB,
             pattern=re.compile(r"^(Club).*", re.I),
             is_column_required=False,
@@ -80,7 +80,7 @@ COMPETITORS = SheetSpec(
                 "Stormy Bay SC", "Quiet Bay SC", "Dumpy Waves SC", "Stormy Bay SC", "Balmy Waters SC", "Rocky Roll SC"
             ],
         ),
-    Col.EXAMPLE_DIVISION_AGE: ColumnSpec(
+    Col.EXAMPLE_DIVISION_AGE: InputColumnSpec(
             name=Col.EXAMPLE_DIVISION_AGE,
             template_col_prefix=EXAMPLE_COLUMN_PREFIX,
             pattern=re.compile(r"^(Division).*", re.I),
@@ -111,7 +111,7 @@ COMPETITORS = SheetSpec(
                 "",
             ],
         ),
-    Col.TEAM: ColumnSpec(
+    Col.TEAM: InputColumnSpec(
             name=Col.TEAM,
             template_col_prefix=EXAMPLE_COLUMN_PREFIX,
             pattern=re.compile(r"^(Team).*", re.I),
@@ -139,7 +139,7 @@ COMPETITORS = SheetSpec(
                 "Blue",
             ],
         ),
-        Col.HANDICAP_PRE_SERIES: ColumnSpec(
+        Col.HANDICAP_PRE_SERIES: InputColumnSpec(
             name=Col.HANDICAP_PRE_SERIES,
             pattern=re.compile(r"^Pre-Series\s+Handicap", re.I),
             column_width=10,  # Excel template
@@ -149,7 +149,7 @@ COMPETITORS = SheetSpec(
             "Values typically range between 1.100 (world champ) to 0.950 (entry level).",
             examples=[1.060, 1.020, 1.00, 0.955, 1.00, 1.05],
         ),
-        Col.HANDICAP_CONFIDENCE_PRE_SERIES: ColumnSpec(
+        Col.HANDICAP_CONFIDENCE_PRE_SERIES: InputColumnSpec(
             name=Col.HANDICAP_CONFIDENCE_PRE_SERIES,
             pattern=re.compile(r"^(Pre-Series\s+Handicap\s+Confidence)", re.I),
             column_width=10,
@@ -178,7 +178,7 @@ COMPETITORS = SheetSpec(
             ],
             normalise_data_fn=Normalisation.handicap_confidence,
         ),
-        Col.REGISTERED: ColumnSpec(
+        Col.REGISTERED: InputColumnSpec(
             name=Col.REGISTERED,
             pattern=re.compile(r"^(Register|Include).*", re.I),
             column_width=10,
@@ -190,7 +190,7 @@ COMPETITORS = SheetSpec(
             examples=["Yes", "No", "Yes", "Yes", "Yes", "Yes"],
             normalise_data_fn=Normalisation.yes_no_value,
         ),
-        Col.COMMENT: ColumnSpec(
+        Col.COMMENT: InputColumnSpec(
             name=Col.COMMENT,
             pattern=re.compile(r"^(Comment).*", re.I),
             column_width=40,
@@ -235,7 +235,7 @@ COMPETITORS = SheetSpec(
         #         "GRSC"
         #     ],
         # ),
-        GroupColumnSpec(
+        GroupInputColumnSpec(
             # Will come from pattern match on column header.
             name=None,          # type: ignore 
             group_type=GroupType.DIVISION,

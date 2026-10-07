@@ -290,9 +290,9 @@ class Sheet:
 
     def run_data_normalisation_fns_DEPRECATED(self, df: pd.DataFrame) -> pd.DataFrame:
         """Normalise column data if a function is provided in the specification.
+        FIXME: 2026-09-23 11:19 This may be redundant!
         """
         df_normalised = df.copy()
-        logger.warning('FIXME: Is this method redundant!  Check caller.')
         # logger.debug('BEFORE: df_normalised \t= \n%s', df_normalised.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # # Normalise empty strings, "", " ", "\t", "\n" etc to pd.NA
@@ -304,13 +304,14 @@ class Sheet:
         for spec in self.sheet_spec.columns.values():
             if not spec.normalise_data_fn:
                 continue
+            logger.warning('FIXME: Is this method redundant!  Check caller.')
             try:
                 if spec.name in df_normalised.columns:
                     df_normalised[spec.name] = df_normalised[spec.name].map(
                         partial(
                             spec.normalise_data_fn,
-                            column_name=spec.name,                 # pyright: ignore 
-                            workbook_name=self.workbook_name,  # pyright: ignore 
+                            column_name=spec.name,                 # pyright: ignore
+                            workbook_name=self.workbook_name,  # pyright: ignore
                             sheet_name=self.sheet_name))  # pyright: ignore yapf: disable
             except Exception as exc:
                 raise SheetError(
@@ -324,11 +325,11 @@ class Sheet:
         """Run validation function on column data if provided.
         FIXME: 2026-09-23 11:19 This may be redundant!
         """
-        logger.warning('FIXME: FYI Obselete? Data validation function run!')
         df_validated = df.copy()
         for spec in self.sheet_spec.columns.values():
             if not spec.validate_data_fn:
                 continue
+            logger.warning('FIXME: FYI Obselete? Data validation function run!')
             try:
                 logger.debug(f'spec.name  \t= \n{spec.name}') # yapf: disable
                 if spec.name in df_validated.columns:

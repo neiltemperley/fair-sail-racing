@@ -7,11 +7,10 @@
  
  - [ ] 2026-09-09 12:10: Check Usage: POINTS_RACE vs POINTS_RACE_ADUSTED
  - [ ] 2026-10-07 07:41: Clean/check TODO and FIXME
- - [ ] 2026-10-07 07:48: CHECK: Handicap write-back.
  - [ ] 2026-10-07 07:48: CHECK: TEAM size hardwired not read sheet.
  - [ ] 2026-10-07 07:48: CHECK: Team discards read from settings sheet.
  - [ ] 2026-10-07 08:32: Team blue has no dummy extra members in lists. Is this OK?
- 
+ - [x] 2026-10-07 07:48: CHECK: Handicap write-back.
  - [x] 2026-10-07 08:51: Team Hcp Points  is int64 should be float64. Team Member Hcp Pts: Race is list and is correctly object
  - [x] 2026-10-07 08:59: A competitor with missing CREW etc, can be labelled like Fill In team member because of pd.NAs.
  - [x] 2026-09-13 14:31: Internals.xlsx Scratch columns missing.
@@ -50,7 +49,6 @@
 - [ ] Reindex tidy.
 ### TEAMS and Groups
 - [ ] Check column name validation
-- [ ] Drop TEAMS from group columns or treat differently.
 #### Settings
 - [ ] Check settings validation on Teams.
 - [ ] Scoring types, e.g. end of series.

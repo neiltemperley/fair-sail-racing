@@ -5,7 +5,7 @@ from fair_sail_racing.schema import Col, HandicapBlendingBalance
 
 from ..normalisation import Normalisation
 from ..validation.validation import Validator
-from .base import (LEFT_ARROW, ColumnSpec, SheetSpec,
+from .base import (LEFT_ARROW, InputColumnSpec, SheetSpec,
                    sample_sheet_one_value_help)
 
 # ##############################################################
@@ -16,14 +16,14 @@ HANDICAP_SETTINGS = SheetSpec(
     help_text="Contains settings and discard pattern for handicap races.",
     generate_samples_from_columns=True,
     columns={ #
-        Col.UP_TO_INCLUDING_RACE: ColumnSpec(
+        Col.UP_TO_INCLUDING_RACE: InputColumnSpec(
             name=Col.UP_TO_INCLUDING_RACE,
             pattern=re.compile(r"^(Up to and including).*", re.I),
             column_width=10,
             help_text="From previous Race Number up to and including this Race Number.",
             examples=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 99],
         ),
-        Col.HANDICAP_ESTABLISHMENT_RACES: ColumnSpec(
+        Col.HANDICAP_ESTABLISHMENT_RACES: InputColumnSpec(
             name=Col.HANDICAP_ESTABLISHMENT_RACES,
             pattern=re.compile(r"^Handicap\s*Establish.*", re.I),
             # validate_data_fn=Validator.integer_not_string,
@@ -32,7 +32,7 @@ HANDICAP_SETTINGS = SheetSpec(
             "No. of handicap races to discard or drop when establishing a valid handicap.  Usually 1-3.",
             examples=[0, 1, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4],
         ),
-        Col.ADDITIONAL_DISCARDS: ColumnSpec(
+        Col.ADDITIONAL_DISCARDS: InputColumnSpec(
             name=Col.ADDITIONAL_DISCARDS,
             pattern=re.compile(r"^(Additional Discard).*", re.I),
             column_width=12,
@@ -41,7 +41,7 @@ HANDICAP_SETTINGS = SheetSpec(
             # f"Should be GREATER THAN OR EQUAL TO the number of \"{Col.HANDICAP_ESTABLISHMENT_RACES}\" and LESS THAN the number of races in the series.",
         examples=[0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 2],
         ),
-        Col.COMMENT_DISCARDS: ColumnSpec(
+        Col.COMMENT_DISCARDS: InputColumnSpec(
             name=Col.COMMENT_DISCARDS,
             pattern=re.compile(r"^(Comment|Note|Help)\s*-\s*[D].*", re.I),
             column_width=55,
@@ -64,7 +64,7 @@ HANDICAP_SETTINGS = SheetSpec(
             ],
             is_column_required=False,
         ),
-        Col.HANDICAP_BLENDING_BALANCE: ColumnSpec(
+        Col.HANDICAP_BLENDING_BALANCE: InputColumnSpec(
             name=Col.HANDICAP_BLENDING_BALANCE,
             pattern=re.compile(r"^(Handicap\s+Blend).*", re.I),
             column_width=14,
@@ -83,7 +83,7 @@ HANDICAP_SETTINGS = SheetSpec(
             examples=[0],           # default. Index to value_range tuple.
             normalise_data_fn=Normalisation.handicap_blending,
         ),
-        Col.COMMENT: ColumnSpec(
+        Col.COMMENT: InputColumnSpec(
             name=Col.COMMENT,
             pattern=re.compile(r"^(Comment|Note)$", re.I),
             column_width=60,
