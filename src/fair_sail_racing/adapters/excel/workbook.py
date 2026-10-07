@@ -107,10 +107,11 @@ class ExcelWorkbook:
                  for i, name in enumerate(self.race_sheet_names)]
         return races
 
-    def resolve_sheets(self, sheets_specs: list[SheetSpec]) -> dict[str, str]:
+    def check_sheet_names(self,
+                          sheets_specs: list[SheetSpec]) -> dict[str, str]:
         """
         For each canonical name, find the first actual sheet in workbook that best matches it
-        returns: dict mapping spec names: actual names
+        :returns: dict mapping spec names: actual names
         """
         resolved = {}
         for sheet_spec in sheets_specs:
@@ -148,7 +149,7 @@ class ExcelWorkbook:
         logger.debug(f'self.resolved_sheets \t= \n{self.resolved_sheets}')
         return resolved
 
-    def resolve_race_sheets(self, race_spec: SheetSpec):
+    def resolve_race_sheet_names(self, race_spec: SheetSpec):
         """
         For each canonical name pattern, find the first actual sheet in workbook that best matches it
         """

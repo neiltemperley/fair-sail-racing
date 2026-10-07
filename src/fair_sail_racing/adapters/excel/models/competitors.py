@@ -355,7 +355,7 @@ class CompetitorsSheet(Sheet):
 
         # Save workbook to new file
         wb.save(new_file)
-        logger.info(f"\n❗ Post Series Handicaps have been written back to the \"{COMPETITORS.name}\""
+        logger.info(f"\n❗ Post Series Handicaps have been written back to the \"{COMPETITORS.name}\" "
         f"sheet of workbook \"{new_file}\".\n"
         "These values can be used as Pre-Series Handicaps for your next event.\n"
         f"❗ Reload \"{new_file}\" to see the changes!")

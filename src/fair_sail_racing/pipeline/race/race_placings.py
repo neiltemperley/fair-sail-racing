@@ -18,7 +18,7 @@ formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.ERROR)  # INFO DEBUG, WARNING, ERROR
-#logger.setLevel(logging.DEBUG)  # INFO DEBUG, WARNING, ERROR
+logger.setLevel(logging.DEBUG)  # INFO DEBUG, WARNING, ERROR
 # ##############################################################
 
 
@@ -28,7 +28,7 @@ class RacePlacings:
     @staticmethod
     def team_race_points(
         df_race_placed: pd.DataFrame,
-        n_min_team_size: int,
+        team_size: int,
         max_points: float,
         pts_for_scoring_col: Col,
         team_pts_list_col: Col | str,
@@ -53,16 +53,16 @@ class RacePlacings:
         """
         s_points_for_scoring: pd.Series = df_race_placed[
             pts_for_scoring_col]  # type: ignore
-        selected = set(s_points_for_scoring.nsmallest(n_min_team_size).index)
+        selected = set(s_points_for_scoring.nsmallest(team_size).index)
         ids = [
             boat_id for index, boat_id in df_race_placed[Col.ID].items()
             if index in selected
         ]
-        scores = [
+        scores: list[float] = [
             points for index, points in s_points_for_scoring.items()
             if index in selected
         ]
-        n_missing = n_min_team_size - len(scores)
+        n_missing = team_size - len(scores)
         ids += [pd.NA] * n_missing
         scores += [max_points] * n_missing
         result = {
@@ -258,6 +258,8 @@ class RacePlacings:
     def compute_race_placings_and_rank(
         df_races_for_placing: pd.DataFrame,
         has_teams: bool,
+        team_size: int,
+        teams_max_points: float,
         fleet: FleetType,
     ) -> tuple[pd.DataFrame, pd.DataFrame | None]:
         """
@@ -283,7 +285,10 @@ class RacePlacings:
             cols = group_cols = [Col.RACE_NO]  # for race scoring
             cols = series_group_cols = [Col.ID]
 
-        :param df_races_placings_core: long format (many rows) for all division types
+        :param df_races_placings_core: long format (many rows) for all division types.
+        :param team_size: A team has this many members. Teams with fewer have dummy fill-in team members added
+        who score team_max_points.
+        :param team_max_points: An Fill In dummy team member scores team_max_points.
         :return: tuple DataFrames: (Long DataFrame matching shape of df_races with placings and points, and
         Long DataFrame of team race results only.)
         
@@ -294,10 +299,12 @@ class RacePlacings:
         division_group_cols = [Col.RACE_NO, Col.DIVISION_TYPE, Col.DIVISION]
         team_group_cols = [Col.RACE_NO, Col.DIVISION_TYPE, Col.DIVISION, Col.TEAM]
 
-        logger.debug('df_races_placed \t= \n%s', df_races_placed.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        fleet_size = df_races_placed[Col.GROUP_SIZE]
-        max_penalty_pts = fleet_size + 1
-        her_points = fleet_size
+        # logger.debug(f'team_size      \t= {team_size}')
+        # logger.debug('df_races_placed \t= \n%s', df_races_placed.to_string(max_rows=50, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
+        s_fleet_size = df_races_placed[Col.GROUP_SIZE]
+        s_max_penalty_pts = s_fleet_size + 1
+        s_her_points = s_fleet_size
 
         # Column setup
         time_placing_col = canonical(SemanticCol.TIME_PLACING, fleet)
@@ -338,7 +345,7 @@ class RacePlacings:
                                                  index=df_races_placed.index,
                                                  dtype="Int64")
         # max_penalty_pts is a Series!
-        df_races_placed[pts_col] = max_penalty_pts.astype("Float64")
+        df_races_placed[pts_col] = s_max_penalty_pts.astype("Float64")
         df_races_placed[rank_col] = pd.Series(pd.NA,
                                               index=df_races_placed.index,
                                               dtype="Int64")
@@ -356,11 +363,11 @@ class RacePlacings:
                                             method="average").astype(float))
 
         if fleet is FleetType.HANDICAP:
-            df_races_placed.loc[(mask_valid & mask_her & mask_registered), pts_col] = her_points
+            df_races_placed.loc[(mask_valid & mask_her & mask_registered), pts_col] = s_her_points
 
         # Apply scoring corrections
         df_races_placed = RacePlacings._compute_race_points_adjustment(
-            df_races_placed, mask_scoring, fleet, max_penalty_pts)
+            df_races_placed, mask_scoring, fleet, s_max_penalty_pts)
 
         # --------------------------------------------------------------
 
@@ -387,14 +394,10 @@ class RacePlacings:
         # ==============================================================
         if has_teams:
             # SCORE TEAMS.
-            # A team less than the minimum size scores max_points for missing members.
+            # A team less than the minimum size scores team_max_points for missing members.
             # This gives a team result but sums all the matching Teams. Not just the top x.
 
-            n_min_team_size = 3
-            max_points = 4         # max points last place (not penalty).
-            logger.warning(f'####### FIXME: UNFINISHED. TIDY TEAMS n_min_team_size = {n_min_team_size} max_points = {max_points}!!!!!!')
-
-            # logger.debug('BEFORE: df_races_placed \t= \n%s', df_races_placed.to_string(max_rows=100, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+            logger.warning(f'####### FIXME: UNFINISHED. TIDY TEAMS team_size = {team_size} team max_points = {teams_max_points}!!!!!!')
 
             df_team_races_placed = (
                 df_races_placed
@@ -402,8 +405,8 @@ class RacePlacings:
                 .apply(
                     lambda df: RacePlacings.team_race_points(
                         df,
-                        n_min_team_size,
-                        max_points,
+                        team_size,
+                        teams_max_points,
                         pts_adjusted_col,
                         team_pts_list_col,
                         team_pts_total_col,

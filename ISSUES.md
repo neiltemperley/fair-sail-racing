@@ -1,10 +1,8 @@
 # Issues
 
 
-## 🐞 Bugs
+## 🐞 Bugs / Checks
 
-
- 
  - [ ] 2026-09-09 12:10: Check Usage: POINTS_RACE vs POINTS_RACE_ADUSTED
  - [ ] 2026-10-07 07:41: Clean/check TODO and FIXME
  - [ ] 2026-10-07 07:48: CHECK: TEAM size hardwired not read sheet.
@@ -47,7 +45,10 @@
 - [ ] Check windows version will work.
 - [ ] Gnuplot? graphs of performance, risk.  Maybe performance vs risk.
 - [ ] Reindex tidy.
-### TEAMS and Groups
+
+## TEAMS and Groups
+NOTE: Each race should only feature members from the relevant teams, e.g. Red vs Blue.  Green team members should be marked DNC.
+
 - [ ] Check column name validation
 #### Settings
 - [ ] Check settings validation on Teams.

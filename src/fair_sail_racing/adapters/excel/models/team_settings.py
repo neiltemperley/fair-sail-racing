@@ -114,6 +114,48 @@ class TeamSettingsSheet(Sheet):
             # --------------------------------------------------------------
             # Identify strings or floating point, real numbers:
             ValidationRule(
+                id=Col.N_TEAMS_PER_RACE + " MISSING",
+                # Test for one value in row 0.
+                error_mask=lambda df: (
+                    df[Col.N_TEAMS_PER_RACE].isna()
+                    # First row mask
+                    & (df.index == df.index[0])),
+                issue=f'Missing integer value for "{Col.N_TEAMS_PER_RACE}" in Row 2.',
+                report_cols=[
+                    Col.N_TEAMS_PER_RACE,
+                ],
+                severity=Severity.ERROR,
+            ),
+            ValidationRule(
+                id=Col.N_TEAMS_PER_RACE + " WHOLE NUMBER",
+                # Test for one value in row 0.
+                error_mask=lambda df: (
+                    pd.to_numeric(df[Col.N_TEAMS_PER_RACE], errors="coerce").mod(1).ne(0)  # type: ignore 
+                    # First row mask
+                    & (df.index == df.index[0])),
+                issue=f'"{Col.N_TEAMS_PER_RACE}" must be an integer.',
+                report_cols=[
+                    Col.N_TEAMS_PER_RACE,
+                ],
+                severity=Severity.ERROR,
+            ),
+            ValidationRule(
+                id=Col.N_TEAMS_PER_RACE + " EXTRA VALUES",
+                error_mask=lambda df: (
+                    # Test no values in row 1 onwards:
+                    df[Col.N_TEAMS_PER_RACE].notna()
+                    # Trick to force row0 = False
+                    & (df.index != df.index[0])),
+                issue=f'Extra or misplaced value in "{Col.N_TEAMS_PER_RACE}" column.\n'
+                'It only needs one value in Row 2.',
+                report_cols=[
+                    Col.N_TEAMS_PER_RACE,
+                ],
+                severity=Severity.ERROR,
+            ),
+            # --------------------------------------------------------------
+            # Identify strings or floating point, real numbers:
+            ValidationRule(
                 id=Col.UP_TO_INCLUDING_RACE + " WHOLE NUMBER",
                 error_mask=lambda df: (
                     self.mask_to_last_value(df[Col.UP_TO_INCLUDING_RACE]) &

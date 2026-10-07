@@ -68,16 +68,20 @@ class Series:
         # --------------------------------------------------------------
         wb = ExcelWorkbook(self.race_series_workbook)
         # Sheet list (excluding Races):
-        wb.resolve_sheets(sheets_specs=[
-            EVENT, SCRATCH_SETTINGS, HANDICAP_SETTINGS, TEAM_SETTINGS,
-            YARDSTICKS, COMPETITORS
+        # Check that these can be found:
+        wb.check_sheet_names(sheets_specs=[
+            EVENT,
+            SCRATCH_SETTINGS,
+            HANDICAP_SETTINGS,
+            TEAM_SETTINGS,
+            YARDSTICKS,
+            COMPETITORS,
         ])
-        wb.resolve_race_sheets(race_spec=RACE)
+        wb.resolve_race_sheet_names(race_spec=RACE)
 
         self.event = EventSheet.from_workbook(wb)
         self.scratch_settings = ScratchSettingsSheet.from_workbook(wb)
         self.handicap_settings = HandicapSettingsSheet.from_workbook(wb)
-        self.team_settings = TeamSettingsSheet.from_workbook(wb)
         self.yardsticks = YardsticksSheet.from_workbook(wb)
         self.competitors = CompetitorsSheet.from_workbook(
             wb, yardsticks=self.yardsticks)
@@ -98,6 +102,14 @@ class Series:
         self.competitor_data = CompetitorData.from_dataframe(df_competitors)
         # Update final value:
         self.competitors.df_validated = df_competitors
+        # --------------------------------------------------------------
+        # Read TeamSettingssheet if TEAMS are specified in
+        # COMPETITORS sheet.
+        if not self.competitor_data.df_teams.empty:
+            # Check and report if missing:
+            wb.check_sheet_names(sheets_specs=[TEAM_SETTINGS])
+            self.team_settings = TeamSettingsSheet.from_workbook(wb)
+        # --------------------------------------------------------------
 
         # logger.debug('df_races                      \t= \n%s', df_races.to_string(max_rows=40, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug('self.competitors.df_validated \t= \n%s', self.competitors.df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
@@ -382,11 +394,23 @@ class Series:
                 self._race_results.scratch.df_for_analysis,
                 fleet=FleetType.SCRATCH))
 
+        # Read the team size:
+        if self.competitor_data.df_teams.empty:
+            team_size = 0
+            teams_max_points = np.nan
+        else:
+            team_size = self.team_settings.df_validated.iloc[0][Col.TEAM_SIZE]
+            # Max points is the fleet size in this team race:
+            teams_max_points = float(team_size *
+                                self.team_settings.df_validated.iloc[0][Col.N_TEAMS_PER_RACE])
+
         # Scratch race scoring:
         self._race_results.scratch.set_for_scoring(
             RacePlacings.compute_race_placings_and_rank(
                 self._race_results.scratch.df_for_placing,
                 has_teams=(not self.competitor_data.df_teams.empty),
+                team_size=team_size,
+                teams_max_points=teams_max_points,
                 fleet=FleetType.SCRATCH))
 
         logger.debug('self._race_results.scratch.df_base         \t= \n%s', self._race_results.scratch.df_base.to_string(max_rows=40, float_format=lambda x: f"{x:.3f}")) # yapf: disable
@@ -427,6 +451,8 @@ class Series:
             RacePlacings.compute_race_placings_and_rank(
                 self._race_results.handicap.df_for_placing,
                 has_teams=(not self.competitor_data.df_teams.empty),
+                team_size=team_size,
+                teams_max_points=teams_max_points,
                 fleet=FleetType.HANDICAP))
         # ==============================================================
 

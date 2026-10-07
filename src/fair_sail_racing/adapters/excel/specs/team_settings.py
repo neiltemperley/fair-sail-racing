@@ -1,7 +1,7 @@
 """Schema."""
 import re
 
-from fair_sail_racing.schema import Col, TeamScoring
+from fair_sail_racing.schema import Col, TeamScoring, Code
 
 from .base import (BULLET, LEFT_ARROW, InputColumnSpec, SheetSpec,
                    sample_sheet_one_value_help)
@@ -39,7 +39,7 @@ TEAM_SETTINGS = SheetSpec(
         help_text="Optional comments can be added here.\n\n"
         "Permitted Values:\nAnything you like!",
         examples=[#
-            "NOTE: This is an example of a discard pattern for scratch races...",
+            "NOTE: This is an example of a discard pattern for team races...",
              LEFT_ARROW + " we can start discards around this number of races. One discard, 3 races scored.",
              LEFT_ARROW + " one discard, 4 races scored.",
              LEFT_ARROW + " one discard, 5 races scored.",
@@ -63,9 +63,19 @@ TEAM_SETTINGS = SheetSpec(
         ,
         examples=[4],
         is_column_required=True,
-        # normalise_data_fn=Normalise.handicap_blending, # FIXME
     ),
-   Col.TEAM_SCORING: InputColumnSpec(
+    Col.N_TEAMS_PER_RACE: InputColumnSpec(
+        name=Col.N_TEAMS_PER_RACE,
+        pattern=re.compile(r"^(Teams per|N teams).*", re.I),
+        column_width=8,
+        help_text=f"{sample_sheet_one_value_help}"
+        "Number of teams participating in each race.\n\n"
+        f"\"{Col.N_TEAMS_PER_RACE}\" times \"{Col.TEAM_SIZE}\" plus one, sets penalties, e.g. for \"{Code.DISQUALIFIED}\".\n"
+        ,
+        examples=[2],
+        is_column_required=True,
+    ),
+    Col.TEAM_SCORING: InputColumnSpec(
         name=Col.TEAM_SCORING,
         pattern=re.compile(r"(Scoring|Team Scoring).*", re.I),
         column_width=14,
@@ -77,7 +87,6 @@ TEAM_SETTINGS = SheetSpec(
         f"{TeamScoring.OTHER.value}\n\n",
         examples=[0],           # default. Index to value_range tuple.
         is_column_required=True,
-        # normalise_data_fn=Normalise.handicap_blending, # FIXME
     ),
     Col.COMMENT: InputColumnSpec(
         name=Col.COMMENT,
