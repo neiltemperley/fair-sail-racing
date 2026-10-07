@@ -13,8 +13,8 @@ from typing import Mapping, cast
 
 import pandas as pd
 from fair_sail_racing.annotations import NotesCollector
-from fair_sail_racing.schema import (Col, ColumnRequest, ColumnSpec,
-                                     SemanticCol, TransformKey, canonical)
+from fair_sail_racing.schema import (Col, ColumnRequest, SemanticCol,
+                                     TransformKey, canonical)
 from fair_sail_racing.utils import FleetType
 
 # ##############################################################
@@ -102,63 +102,62 @@ def html_provenance(package_name: str) -> str:
             meta_json + "\n</script>")
 
 
-def apply_column_kinds_DEPRECATED(df_display: pd.DataFrame,
-                                  specs: dict[Col, ColumnSpec]):
-    """NOTE: THIS MAY BE USEFUL. DON'T DELETE YET!
-    After a pivot a dataframe can lose track of dtypes.
-    This can be data dependent, e.g. missing data.
-    We use this to coerce them back.
-    :param df: 
-    :param specs: 
-    :returns: 
+# def apply_column_kinds_DEPRECATED(df_display: pd.DataFrame,
+#                                   specs: dict[Col, ColumnSpec]):
+#     """NOTE: THIS MAY BE USEFUL. DON'T DELETE YET!
+#     After a pivot a dataframe can lose track of dtypes.
+#     This can be data dependent, e.g. missing data.
+#     We use this to coerce them back.
+#     :param df:
+#     :param specs:
+#     :returns:
 
-    """
-    for col, spec in specs.items():
-        if spec.kind is None:
-            continue
+#     """
+#     for col, spec in specs.items():
+#         if spec.kind is None:
+#             continue
 
-        #cols = [c for c in df_display.columns if c[0] == spec.label]
-        cols = [c for c in df_display.columns if c[0] == col.value]
-        # logger.debug(f'cols \t= \n{cols}')
+#         #cols = [c for c in df_display.columns if c[0] == spec.label]
+#         cols = [c for c in df_display.columns if c[0] == col.value]
+#         # logger.debug(f'cols \t= \n{cols}')
 
-        if not cols:
-            continue
+#         if not cols:
+#             continue
 
-        if spec.kind == "timedelta":
-            df_display[cols] = df_display[cols].apply(pd.to_timedelta)
+#         if spec.kind == "timedelta":
+#             df_display[cols] = df_display[cols].apply(pd.to_timedelta)
 
-        elif spec.kind == "float":
-            df_display[cols] = df_display[cols].apply(pd.to_numeric,
-                                                      errors="coerce")
+#         elif spec.kind == "float":
+#             df_display[cols] = df_display[cols].apply(pd.to_numeric,
+#                                                       errors="coerce")
 
-        elif spec.kind == "int":
-            df_display[cols] = (df_display[cols].apply(
-                pd.to_numeric, errors="coerce").astype("Int64"))
+#         elif spec.kind == "int":
+#             df_display[cols] = (df_display[cols].apply(
+#                 pd.to_numeric, errors="coerce").astype("Int64"))
 
-        elif spec.kind == "datetime":
-            df_display[cols] = df_display[cols].apply(pd.to_datetime)
+#         elif spec.kind == "datetime":
+#             df_display[cols] = df_display[cols].apply(pd.to_datetime)
 
-        elif spec.kind == "bool":
-            df_display[cols] = df_display[cols].astype("boolean")
+#         elif spec.kind == "bool":
+#             df_display[cols] = df_display[cols].astype("boolean")
 
-        elif spec.kind == "string":
-            df_display[cols] = df_display[cols].astype("string")
-
+#         elif spec.kind == "string":
+#             df_display[cols] = df_display[cols].astype("string")
 
 # These define the permitted values of css_class in ColumnSpec() for table data (not columns)
 # OR put these styles in the template!
-TABLE_STYLES: list[dict] = [
-    # ----------------------------------
-    # ----------------------------------
-    # Left-aligned text
-    # {
-    #     "selector": "td.left-align",  # css_class="left-aligned"
-    #     "props": [
-    #         ("text-align", "left"),
-    #         # ("white-space", "nowrap"),
-    #     ],
-    # },
-]
+# TABLE_STYLES: list[dict] = [
+#     # ----------------------------------
+#     # ----------------------------------
+#     # Left-aligned text
+#     # {
+#     #     "selector": "td.left-align",  # css_class="left-aligned"
+#     #     "props": [
+#     #         ("text-align", "left"),
+#     #         # ("white-space", "nowrap"),
+#     #     ],
+#     # },
+# ]
 
 
 @dataclass

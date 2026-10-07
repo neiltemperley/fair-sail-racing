@@ -44,7 +44,7 @@
 - [ ] Implement PySide6
 - [ ] Check windows version will work.
 - [ ] Gnuplot? graphs of performance, risk.  Maybe performance vs risk.
-- [ ] Reindex tidy.
+- [x] Reindex tidy.
 
 ## TEAMS and Groups
 NOTE: Each race should only feature members from the relevant teams, e.g. Red vs Blue.  Green team members should be marked DNC.

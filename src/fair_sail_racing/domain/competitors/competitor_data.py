@@ -172,14 +172,10 @@ class CompetitorData:
         """
         Returns df_races reduced to data required for placings
         with all divisions added and fleet sizes and teams attached.
-        
-        competitor_data = CompetitorData.from_dataframe(df_competitors)
-        # df_races with multi-index [RACE_NO, ID]
-        df_races_long = competitor_data.races_placing_with_divisions(df_races)
 
         # Columns now include:
         # ['RACE_NO', 'ID', 'Team', 'division_type', 'division', 'fleet_size', ...]
-        :param df_races: multi-index, validated without division data.
+        :param df_races: 
         :returns: single index, all races with division data ready for placing calcs.
         """
         # Reset index to make RACE_NO and ID columns

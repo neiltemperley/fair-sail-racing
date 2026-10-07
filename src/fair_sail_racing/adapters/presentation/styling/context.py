@@ -9,7 +9,7 @@ import pandas as pd
 from fair_sail_racing.schema import ColumnSpec, Grp
 from pandas.io.formats.style import Styler
 
-from ..specs.html_tables import TABLE_STYLES, HtmlTableSpec
+from ..specs.html_tables import HtmlTableSpec
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -133,5 +133,5 @@ class StylerContext:
             self.styler.hide(axis="index")
         # It's probably best to set table styles in each template
         # instead of this!
-        self.styler.set_table_styles(TABLE_STYLES)  # type: ignore
+        # self.styler.set_table_styles(TABLE_STYLES)  # type: ignore
         return

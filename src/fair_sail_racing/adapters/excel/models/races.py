@@ -737,9 +737,7 @@ class RaceSheet(Sheet):
         # Initialise
         # df_validated[Col.VALID_PLACING_TIME] = False
         df_validated[Col.TIME_ELAPSED_RAW] = np.nan  # 0.0
-        # logger.debug(f'self.df.types \t= \n{self.df.dtypes}')
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'self.df \t= \n{self.df}')
+
         # --------------------------------------------------------------
         # If TIME_FINISH_HMS and TIME_ELAPSED_HMS, data TIME_ELAPSED_HMS takes precedence:
         mask_finish = (df_validated[Col.TIME_FINISH_HMS].notna()
