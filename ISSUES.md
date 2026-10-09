@@ -2,7 +2,8 @@
 
 
 ## 🐞 Bugs / Checks
-
+ - [ ] 2026-10-07 18:42: Divisions are broken.
+ 
  - [ ] 2026-09-09 12:10: Check Usage: POINTS_RACE vs POINTS_RACE_ADUSTED
  - [ ] 2026-10-07 07:41: Clean/check TODO and FIXME
  - [ ] 2026-10-07 07:48: CHECK: TEAM size hardwired not read sheet.
@@ -30,6 +31,9 @@
  - [x] Check fleet size for penalties make sense.
 	   
 	   
+## ✅ TODOs
+ - [x] 2026-10-09 07:51: Check/fix team discards.
+ - [ ] 2026-10-09 07:51: Maybe reverse calculation check.
 	   
 ## ✅ Features/TODOs
 

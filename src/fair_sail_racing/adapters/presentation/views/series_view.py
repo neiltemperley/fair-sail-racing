@@ -242,47 +242,101 @@ class SeriesView:
 
         return df, col_spec_map
 
-    def _find_race_result_column(self, request: ColumnRequest,
-                                 df: pd.DataFrame,
-                                fleet: FleetType):
-        """Get the column matching request by searching the pipeline of DataFrames.
-        The results dataframes contain mostly result data but not all inputs.
-        So search starting at raw dataframe and finish with the dataframe provided.
-        Result is MultiIndex ready for concat operation.
-        df_display = pd.concat(
-        [get_column(c) for c in requested_columns],
-        axis=1
-        )
-        NOTE:
-        This guarantees safe concatenation via pd.concat(axis=1) with no
-        index drift or accidental row expansion (e.g. other Divisions leakage).
-        
-        :param request: 
-        :param df: Default index race dataframe. Must have cols [Col.ID, Col.RACE_NO]
-        :param fleet: 
-        :returns: MultiIndex series column index = [Col.ID, Col.RACE_NO]
-        """
-        # TODO: Mon 21 Sep 2026 16:49:35 AEST Maybe deprecate this whole concept
-        # and copy across desired columns instead?
+    def _find_missing_requested_columns(
+        self,
+        col_requests: dict[Col, ColumnRequest],
+        df: pd.DataFrame,
+        df_alternatives: list[pd.DataFrame],
+        # fleet: FleetType,
+    ) -> pd.DataFrame:
+        """Reduces df to just the requested columsn.
+        If columns are missing from df, attempts to find them in the list
+        of provided dataframes.
+        :param col_requests: 
+        :param df: e.g. df_races
+        :param df_alternatives: e.g. df_analytics
+        # :param fleet: 
+        :returns: df with all requested columns only.
 
-        idx_cols = [Col.RACE_NO, Col.ID]
-        # logger.debug(f'request.col \t= {request.col}') # yapf: disable
-        if request.col in df:
-            # logger.debug('df.set_index(idx_cols) \t= \n%s', df.set_index(idx_cols).to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-            return (df.set_index(idx_cols)[request.col])
-        if request.col in self.series.race_results.scratch.df_base.columns:
-            #logger.debug('self.series.race_results.scratch \t= \n%s', self.series.race_results.scratch.df_base.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-            dfb = self.series.race_results.scratch.df_base.set_index(idx_cols)
-            return dfb[request.col]
-        if fleet is FleetType.HANDICAP:
-            if request.col in self.series.race_results.handicap.df_for_analysis.columns:
-                return (self.series.race_results.handicap.df_for_analysis #
-                        .set_index(idx_cols)[request.col])
-        else:
-            if request.col in self.series.race_results.scratch.df_for_analysis.columns:
-                return (self.series.race_results.scratch.df_for_analysis #
-                        .set_index(idx_cols)[request.col])
-        raise ValueError(f'Column "{request.col}" not found!')
+        """
+
+        requested_cols = [req.col for req in col_requests.values()]
+        missing_cols = [col for col in requested_cols if col not in df.columns]
+        join_cols = [Col.RACE_NO, Col.ID]
+        # if missing_cols:
+        #     logger.debug(f'missing_cols \t= \n{missing_cols}') # yapf: disable
+
+        for df_alternative in df_alternatives:
+            cols_to_add = [
+                col for col in missing_cols
+                if col in df_alternative.columns
+            ]
+
+            if cols_to_add:
+                df = df.merge(
+                    df_alternative[[*join_cols, *cols_to_add]],
+                    on=join_cols,
+                    how="left",
+                    validate="many_to_one",
+                )
+                missing_cols = [
+                    col for col in missing_cols
+                    if col not in cols_to_add
+                ]
+
+            if not missing_cols:
+                break
+
+        if missing_cols:
+            logger.error("Requested columns unavailable: %s", missing_cols)
+            raise ValueError(
+                f"Requested columns unavailable in the dataframe or alternatives: {missing_cols}"
+            )
+        df = df[list(dict.fromkeys([*join_cols, *requested_cols]))] # type: ignore prevent duplicates
+        return df
+
+
+    # def _find_race_result_column_DEPRECATED(self, request: ColumnRequest,
+    #                              df: pd.DataFrame,
+    #                             fleet: FleetType):
+    #     """Get the column matching request by searching the pipeline of DataFrames.
+    #     The results dataframes contain mostly result data but not all inputs.
+    #     So search starting at raw dataframe and finish with the dataframe provided.
+    #     Result is MultiIndex ready for concat operation.
+    #     df_display = pd.concat(
+    #     [get_column(c) for c in requested_columns],
+    #     axis=1
+    #     )
+    #     NOTE:
+    #     This guarantees safe concatenation via pd.concat(axis=1) with no
+    #     index drift or accidental row expansion (e.g. other Divisions leakage).
+
+    #     :param request:
+    #     :param df: Default index race dataframe. Must have cols [Col.ID, Col.RACE_NO]
+    #     :param fleet:
+    #     :returns: MultiIndex series column index = [Col.ID, Col.RACE_NO]
+    #     """
+    #     # TODO: Mon 21 Sep 2026 16:49:35 AEST Maybe deprecate this whole concept
+    #     # and copy across desired columns instead?
+
+    #     idx_cols = [Col.RACE_NO, Col.ID]
+    #     logger.debug(f'request.col \t= {request.col}') # yapf: disable
+    #     if request.col in df:
+    #         logger.debug('df.set_index(idx_cols) \t= \n%s', df.set_index(idx_cols).to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+    #         return (df.set_index(idx_cols)[request.col])
+    #     if request.col in self.series.race_results.scratch.df_base.columns:
+    #         logger.debug('self.series.race_results.scratch \t= \n%s', self.series.race_results.scratch.df_base.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+    #         dfb = self.series.race_results.scratch.df_base.set_index(idx_cols)
+    #         return dfb[request.col]
+    #     if fleet is FleetType.HANDICAP:
+    #         if request.col in self.series.race_results.handicap.df_for_analysis.columns:
+    #             return (self.series.race_results.handicap.df_for_analysis #
+    #                     .set_index(idx_cols)[request.col])
+    #     else:
+    #         if request.col in self.series.race_results.scratch.df_for_analysis.columns:
+    #             return (self.series.race_results.scratch.df_for_analysis #
+    #                     .set_index(idx_cols)[request.col])
+    #     raise ValueError(f'Column "{request.col}" not found!')
 
 
 
@@ -534,11 +588,11 @@ class SeriesView:
 
         race_col_requests: dict = ColumnRequest.requests(table_spec.race_cols) # type: ignore
         df_races: pd.DataFrame = self.series.race_results.scratch.df_for_analysis
-        # Get any missing columns:
-        df_races = (pd.concat([self._find_race_result_column(cr, df_races, table_spec.fleet)
-                               for cr in race_col_requests.values()], axis=1)#
-                    .reset_index()) # type: ignore
 
+        # Requested columns only plus any missing columns:
+        df_races = self._find_missing_requested_columns(race_col_requests, df_races,
+                                                     [self.series.race_results.handicap.df_for_analysis,
+                                                      self.series.race_results.scratch.df_base])
         df = pd.merge(
             df_registered,
             df_races,
@@ -737,13 +791,18 @@ class SeriesDivisionView(SeriesView):
         series_col_requests = ColumnRequest.requests((table_spec.series_cols_lhs or []) + (table_spec.series_cols_rhs or []))
         all_col_requests = ColumnRequest.requests(table_spec.all_mixed_cols)
 
-        #logger.debug('BEFORE: df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        df_races = (pd.concat( #
-            [self._find_race_result_column(cr,
-                                           df_races,
-                                           table_spec.fleet) for cr in race_col_requests.values()], axis=1)#
-                    .reset_index()) # type: ignore
-        #logger.debug('AFTER: df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        df_races = self._find_missing_requested_columns(race_col_requests, df_races,
+                                     [self.series.race_results.handicap.df_for_analysis])
+        # logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
+
+        # if False:
+        #     df_races = (pd.concat( #
+        #         [self._find_race_result_column(cr,
+        #                                        df_races,
+        #                                        table_spec.fleet) for cr in race_col_requests.values()], axis=1)#
+        #                 .reset_index()) # type: ignore
+        # logger.debug('AFTER: df_races \t= \n%s', df_races.to_string(max_rows=30, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         scoring_codes = set()   # ensures unique contents.
         if Col.SCORING_CODE in self.df_races_scored.columns:
@@ -780,6 +839,7 @@ class SeriesDivisionView(SeriesView):
                     desc = f'"{display_name}": {desc}'
                     table_spec.table_notes.add(desc, note_type=NoteType.INFO_LEVEL2)
 
+        #logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=60, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # --------------------------------------------------------------
         # Create a new Race NO combining number and RACE_NAME, e.g., R1<br>CC1
         # No dangling <br> if Col.RACE_NAME is empty.
@@ -790,7 +850,7 @@ class SeriesDivisionView(SeriesView):
             .where(df_races[Col.RACE_NAME].notna(), "")
             .radd(RACE_DISPLAY_HEADER_SEPARATOR) # usually "<br>"
         )
-        # logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=20, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # --------------------------------------------------------------
         # Safety.  An empty value creates an empty column label after pivot.
@@ -806,6 +866,7 @@ class SeriesDivisionView(SeriesView):
             dropna=False  # VITAL! preserve all columns
         )  # Now access by tuple (Field, RACE_NO)
 
+        #logger.debug('df_race_wide \t= \n%s', df_race_wide.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # --------------------------------------------------------------
         # Create 3-level multi-index using canonical column names:
         df_race_3level = df_race_wide
@@ -831,6 +892,9 @@ class SeriesDivisionView(SeriesView):
         df_series_3level = self._convert_to_three_level_dataframe(
             df_scores, series_col_requests)
 
+        # logger.debug('df_race_3level \t= \n%s', df_race_3level.to_string(max_rows=20, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_competitor_3level \t= \n%s', df_competitor_3level.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_series_3level \t= \n%s', df_series_3level.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # --------------------------------------------------------------
         # Join (Use join because df_scores has more boats):
         df_display = df_race_3level.join(df_competitor_3level, how="left")
@@ -849,8 +913,7 @@ class SeriesDivisionView(SeriesView):
         # Safety not to get empty columns that confuses styler.
         df_display.columns = df_display.columns.remove_unused_levels() # pyright: ignore
 
-        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'df_display       \t= \n{df_display}')
+        # logger.debug('df_display \t= \n%s', df_display.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug(f'df_display.types \t= \n{df_display.dtypes}')
         # logger.debug(f'df_display.columns \t= \n{df_display.columns}') # yapf: disable
 
@@ -871,15 +934,21 @@ def build_division_series_views(series: Series, table_spec: HtmlTableSpec) -> li
     else:
         series_results = series.division_results.scratch
         df_races = series_results.final.df_races_scored
-        # Colums we want in df_races:
-        analytics_cols = [Col.PERFORMANCE_RACE_SCRATCH, Col.HANDICAP_POST_SERIES]
-        # Even though indexes match this is safer:
-        df_races = df_races.merge(
-            series.race_results.handicap.df_for_analysis[[Col.RACE_NO, Col.ID, *analytics_cols]],
-            on=[Col.RACE_NO, Col.ID],
-            how="left",
-            validate="one_to_one",
-        )
+
+        # logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=40, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('series.race_results.handicap.df_for_analysis \t= \n%s', series.race_results.handicap.df_for_analysis.to_string(max_rows=40, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
+        # --------------------------------------------------------------
+        # Columns we may want in df_races:
+        # logger.warning('FIXME: WIP')
+        # analytics_cols = [Col.PERFORMANCE_RACE_SCRATCH, Col.HANDICAP_POST_SERIES, Col.TIME_ELAPSED_HMS, Col.TIME_ELAPSED_RAW,]
+        # # Even though indexes match this is safer:
+        # df_races = df_races.merge(
+        #     series.race_results.handicap.df_for_analysis[[Col.RACE_NO, Col.ID, *analytics_cols]],
+        #     on=[Col.RACE_NO, Col.ID],
+        #     how="left",
+        #     validate="many_to_one", # many repeats of Col.RACE_NO, Col.ID in df_races due to Divisions.
+        # )
 
     df_scores = series_results.final.df_scores
 
