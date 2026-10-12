@@ -2,11 +2,11 @@
 
 
 ## 🐞 Bugs / Checks
- - [ ] 2026-10-07 18:42: Divisions are broken.
+ - [x] 2026-10-07 18:42: Divisions are broken.
  
  - [ ] 2026-09-09 12:10: Check Usage: POINTS_RACE vs POINTS_RACE_ADUSTED
  - [ ] 2026-10-07 07:41: Clean/check TODO and FIXME
- - [ ] 2026-10-07 07:48: CHECK: TEAM size hardwired not read sheet.
+ - [x] 2026-10-07 07:48: CHECK: TEAM size hardwired not read sheet.
  - [ ] 2026-10-07 07:48: CHECK: Team discards read from settings sheet.
  - [ ] 2026-10-07 08:32: Team blue has no dummy extra members in lists. Is this OK?
  - [x] 2026-10-07 07:48: CHECK: Handicap write-back.
@@ -33,11 +33,11 @@
 	   
 ## ✅ TODOs
  - [x] 2026-10-09 07:51: Check/fix team discards.
- - [ ] 2026-10-09 07:51: Maybe reverse calculation check.
+ - [ ] 2026-10-09 07:51: Maybe reverse cross calculation check.
 	   
 ## ✅ Features/TODOs
 
- - [ ] 2026-10-07 09:07: TEAMS: Do we create dummy competitors to fill small teams! With names like fill in.
+ - [ ] 2026-10-07 09:07: TEAMS: Do we create dummy competitors to fill small teams! With names like fill in or Make Up.???
  - [ ] 2026-10-07 07:57: TODO: Clean up series team view.
 
 - [ ] 2026-09-30 08:12: TEST: Team Settings sheet required IF valid Col.TEAM specified in competitors sheet.
