@@ -64,7 +64,7 @@ race_cols_order = [
 
 def order_columns(df: pd.DataFrame, ordered_column_names: list[str]):
     """Reorder columns of a DataFrame.
-    Ignore columns that don't match.
+    Columns that don't match are moved to the end.
     :param df: 
     :param ordered_column_names: 
     :returns: 

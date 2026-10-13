@@ -13,6 +13,9 @@ class RunContext:
     # Numeric / functional overrides
     special_blend_factor: Optional[float] = None  # None means use default
 
+    # Calc validation check:
+    is_calc_cross_check: bool = False
+
     @property
     def is_override_active(self) -> bool:
         return any([

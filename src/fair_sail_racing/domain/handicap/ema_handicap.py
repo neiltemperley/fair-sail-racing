@@ -9,6 +9,8 @@ from fair_sail_racing.schema import (BlendFactorConfidenceKey, Col,
                                      HandicapBlendingBalance)
 from scipy.stats import hmean
 
+from fair_sail_racing.schema.canonical import YARDSTICK_REFERENCE
+
 from .base_handicap import HandicapModel
 
 # ##############################################################
@@ -257,8 +259,8 @@ class ProgressiveEMAHandicap(HandicapModel):
 
         # --------------------------------------------------------------
         # Map Col.HANDICAP_PRE_SERIES to all Col.IDs in Race 1, with NAs if no match:
-        race_numbers = df_races[Col.RACE_NO]               # not unique list here!
-        mask_race1 = (race_numbers == race_numbers.min())
+        s_race_numbers = df_races[Col.RACE_NO]               # not unique list here!
+        mask_race1 = (s_race_numbers == s_race_numbers.min())
         df_races[Col.HANDICAP_PRE_SERIES] = (
             df_races[Col.ID] #
             .map(df_competitors[Col.HANDICAP_PRE_SERIES]) # type: ignore 
@@ -268,7 +270,7 @@ class ProgressiveEMAHandicap(HandicapModel):
 
         # --------------------------------------------------------------
         # Make sure the races are in numeric order
-        race_numbers_unique = sorted(race_numbers.unique())
+        race_numbers_unique = sorted(s_race_numbers.unique())
         # We have to analyse race by race due to Pre/Post Race Handicap dependence!
         # Note: Results are written back to df_races.
         for i, race_n in enumerate(sorted(race_numbers_unique)):
@@ -282,58 +284,58 @@ class ProgressiveEMAHandicap(HandicapModel):
 
             mask_valid = df_race[Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS].notna()
             mask_invalid = ~mask_valid
-            # Pre-extract columns:
+            # Pre-extract columns (series):
             # Has redress time correction:
-            time_yardstick_elapsed_redress = df_race[Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS]
-            pre_race_handicap = df_race[Col.HANDICAP_PRE_RACE]
+            s_time_yardstick_elapsed_redress = df_race[Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS]
+            s_pre_race_handicap = df_race[Col.HANDICAP_PRE_RACE]
 
             # Corrected elapsed time:
-            time_handicap = (time_yardstick_elapsed_redress * pre_race_handicap).where(mask_valid)
+            s_time_handicap = (s_time_yardstick_elapsed_redress * s_pre_race_handicap).where(mask_valid)
 
             # Harmonic mean
             # Note:dropna() not needed because valid covers it....
-            time_handicap_valid = time_handicap[mask_valid].dropna()
+            s_time_handicap_valid = s_time_handicap[mask_valid].dropna()
             #logger.debug(f'corrected_valid \t= \n{corrected_valid}')
-            time_harmonic_mean = (hmean(time_handicap_valid) if not time_handicap_valid.empty else np.nan)
-            time_harmonic_mean_series = pd.Series(time_harmonic_mean, index=df_race.index)
+            time_harmonic_mean = (hmean(s_time_handicap_valid) if not s_time_handicap_valid.empty else np.nan)
+            s_time_harmonic_mean = pd.Series(time_harmonic_mean, index=df_race.index)
 
-            race_performance = (time_harmonic_mean / time_yardstick_elapsed_redress).where(mask_valid)
-            handicap_performance = (time_harmonic_mean / time_handicap).where(mask_valid)
+            s_race_performance = (time_harmonic_mean / s_time_yardstick_elapsed_redress).where(mask_valid)
+            s_handicap_performance = (time_harmonic_mean / s_time_handicap).where(mask_valid)
 
             # Blend
-            nominal_blend_factor = df_race[Col.NOMINAL_BLEND_FACTOR]
-            averaging = df_race[Col.AVERAGING]
+            s_nominal_blend_factor = df_race[Col.NOMINAL_BLEND_FACTOR]
+            s_averaging = df_race[Col.AVERAGING]
 
             blend_adjustment = self._blend_adjustment_factor_vector(
-                race_performance[mask_valid],
-                pre_race_handicap[mask_valid],
-                averaging[mask_valid]
+                s_race_performance[mask_valid],
+                s_pre_race_handicap[mask_valid],
+                s_averaging[mask_valid]
             )
 
-            blend_factor = pd.Series(np.nan, index=df_race.index) # initialise
-            blend_factor.loc[mask_valid] = nominal_blend_factor[mask_valid] * blend_adjustment
+            s_blend_factor = pd.Series(np.nan, index=df_race.index) # initialise
+            s_blend_factor.loc[mask_valid] = s_nominal_blend_factor[mask_valid] * blend_adjustment
 
-            post_race_handicap = pd.Series(index=df_race.index, dtype=float)
-            post_race_handicap.loc[mask_valid] = (
-                pre_race_handicap[mask_valid] * (1 - blend_factor.loc[mask_valid]) +
-                race_performance[mask_valid] * blend_factor.loc[mask_valid]
+            s_post_race_handicap = pd.Series(index=df_race.index, dtype=float)
+            s_post_race_handicap.loc[mask_valid] = (
+                s_pre_race_handicap[mask_valid] * (1 - s_blend_factor.loc[mask_valid]) +
+                s_race_performance[mask_valid] * s_blend_factor.loc[mask_valid]
             )
 
             # Invalid so copy through:
-            post_race_handicap.loc[mask_invalid] = pre_race_handicap[mask_invalid]
+            s_post_race_handicap.loc[mask_invalid] = s_pre_race_handicap[mask_invalid]
 
-            # Performance increase
-            perf_increase = (post_race_handicap - pre_race_handicap).where(mask_valid)
+            # Post to Pre handicap/performance increase.
+            s_perf_increase = (s_post_race_handicap - s_pre_race_handicap).where(mask_valid)
 
             # --------------------------------------------------------------
             # Assign back (single write per column)
-            df_races.loc[mask_race, Col.TIME_PLACING_HANDICAP] = time_handicap.values
-            df_races.loc[mask_race, Col.TIME_HANDICAP_HARMONIC_MEAN] = time_harmonic_mean_series.values
-            df_races.loc[mask_race, Col.PERFORMANCE_RACE_SCRATCH] = race_performance.values
-            df_races.loc[mask_race, Col.PERFORMANCE_RACE_HANDICAP] = handicap_performance.values
-            df_races.loc[mask_race, Col.BLEND_FACTOR] = blend_factor.values
-            df_races.loc[mask_race, Col.HANDICAP_POST_RACE] = post_race_handicap.values
-            df_races.loc[mask_race, Col.PERFORMANCE_INCREASE] = perf_increase.values
+            df_races.loc[mask_race, Col.TIME_PLACING_HANDICAP] = s_time_handicap.values
+            df_races.loc[mask_race, Col.TIME_HANDICAP_HARMONIC_MEAN] = s_time_harmonic_mean.values
+            df_races.loc[mask_race, Col.PERFORMANCE_RACE_SCRATCH] = s_race_performance.values
+            df_races.loc[mask_race, Col.PERFORMANCE_RACE_HANDICAP] = s_handicap_performance.values
+            df_races.loc[mask_race, Col.BLEND_FACTOR] = s_blend_factor.values
+            df_races.loc[mask_race, Col.HANDICAP_POST_RACE] = s_post_race_handicap.values
+            df_races.loc[mask_race, Col.PERFORMANCE_INCREASE] = s_perf_increase.values
             # --------------------------------------------------------------
             # Carry forward (sequential dependency)
             if i < len(race_numbers_unique) - 1:
@@ -359,3 +361,165 @@ class ProgressiveEMAHandicap(HandicapModel):
         # logger.debug('AFTER: df_races \t= \n%s', df_races.to_string(max_rows=60, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         return df_races
+
+
+    @staticmethod
+    def validate_calculations(df_races: pd.DataFrame) -> None:
+
+        """Cross-check handicap calculations using reverse calculations.
+        Note:
+        Doesn't check redress adjusted finish times.
+        Doesn't check Blend Factor selection.
+        Doesn't check yardstick corrections.
+        
+        :param df_races: Long-form with all handicap performances but not placings.
+        :returns: N/A
+        
+        """
+        # This form is more useful for diagnostics:
+        df_races = df_races.sort_values([Col.ID, Col.RACE_NO]).copy()
+        # logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
+        # --------------------------------------------------------------
+        # Reference values for checking:
+        # Time used for handicapping:
+        s_time_yardstick_elapsed_redress_ref = df_races[Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS]
+        s_time_elapsed_raw_ref = df_races[Col.TIME_ELAPSED_RAW]
+        s_time_placing_scratch_ref = df_races[Col.TIME_PLACING_SCRATCH]
+        s_time_placing_handicap_ref = df_races[Col.TIME_PLACING_HANDICAP]
+        s_race_performance_ref = df_races[Col.PERFORMANCE_RACE_SCRATCH]
+        s_handicap_performance_ref = df_races[Col.PERFORMANCE_RACE_HANDICAP]
+        s_blend_factor_ref = df_races[Col.BLEND_FACTOR]
+        s_pre_race_handicap_ref = df_races[Col.HANDICAP_PRE_RACE]
+        s_post_race_handicap_ref = df_races[Col.HANDICAP_POST_RACE]
+        s_perf_increase_ref = df_races[Col.PERFORMANCE_INCREASE]
+        s_time_handicap_harmonic_mean_ref = df_races[Col.TIME_HANDICAP_HARMONIC_MEAN]
+        s_yardstick = df_races[Col.YARDSTICK]
+
+        # --------------------------------------------------------------
+        # Recover blend factor:
+        s_diff_race_perf_pre_race_hcp = (s_race_performance_ref - s_pre_race_handicap_ref)
+        mask_blend_recoverable = (
+            # s_diff_race_perf_pre_race_hcp.notna() &
+            s_diff_race_perf_pre_race_hcp.ne(0)
+        )
+        s_blend_factor_recovered = (
+            (s_post_race_handicap_ref - s_pre_race_handicap_ref)
+            .where(mask_blend_recoverable)
+            / s_diff_race_perf_pre_race_hcp.where(mask_blend_recoverable)
+        )
+
+        # --------------------------------------------------------------
+        # Recover scratch performance:
+        mask_performance_recoverable = (
+            # s_blend_factor_ref.notna() &
+            s_blend_factor_ref.ne(0)
+        )
+        s_race_performance_recovered = (
+            (s_post_race_handicap_ref
+             - (s_pre_race_handicap_ref * (1 - s_blend_factor_ref))
+             ).where(mask_performance_recoverable) / #
+            s_blend_factor_ref.where(mask_performance_recoverable))
+
+        # s_time_elapsed_raw_recovered = (
+        #     (s_yardstick / YARDSTICK_REFERENCE) *
+        #     (s_time_handicap_harmonic_mean_ref / s_race_performance_recovered))
+
+        # Corrected time:
+        s_time_handicap_recovered = s_time_handicap_harmonic_mean_ref / s_handicap_performance_ref
+
+        s_pre_race_handicap_recovered = (
+            s_time_handicap_recovered / s_time_yardstick_elapsed_redress_ref)
+
+
+        s_time_harmonic_mean_recovered = (
+            s_time_handicap_recovered.groupby(df_races[Col.RACE_NO])
+            .transform(lambda s: s.count() / (1 / s).sum())
+            .astype("Float64")
+        )
+
+        # --------------------------------------------------------------
+        # Check pre to post race handicaps copied across correctly:
+        s_post_race_prev = (
+            df_races.groupby(Col.ID)[Col.HANDICAP_POST_RACE]
+            .shift(1)
+        )
+
+        # ==============================================================
+        # Write errors back to df_races:
+        df_races[Col.TIME_HANDICAP_HARMONIC_MEAN_ERROR] = (
+            (s_time_harmonic_mean_recovered - s_time_handicap_harmonic_mean_ref)
+        .astype("Float64"))
+        df_races[Col.HANDICAP_PRE_RACE_ERROR] = (
+            (s_pre_race_handicap_recovered - s_pre_race_handicap_ref)
+            .astype("Float64"))
+        df_races[Col.BLEND_FACTOR_ERROR] = (
+            (s_blend_factor_recovered - s_blend_factor_ref)
+            .where(mask_blend_recoverable, pd.NA)
+            .astype("Float64"))
+        df_races[Col.PERFORMANCE_RACE_SCRATCH_ERROR] = (
+            (s_race_performance_recovered - s_race_performance_ref)
+            .where(mask_performance_recoverable, pd.NA)
+            .astype("Float64"))
+        df_races[Col.HANDICAP_PRE_RACE_ERROR] = (
+            (df_races[Col.HANDICAP_PRE_RACE] - s_post_race_prev)
+            .astype("Float64"))
+
+        # logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=50, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
+
+        # ==============================================================
+        # Report Large Errors:
+
+        error_cols: list[Col] = [
+            Col.BLEND_FACTOR_ERROR,
+            Col.PERFORMANCE_RACE_SCRATCH_ERROR,
+            Col.TIME_HANDICAP_HARMONIC_MEAN_ERROR,
+            Col.HANDICAP_PRE_RACE_ERROR,
+        ]
+
+        # Absolute tolerances for each error column.
+        tolerances: dict[Col, float] = {
+            Col.BLEND_FACTOR_ERROR: 1e-6,
+            Col.PERFORMANCE_RACE_SCRATCH_ERROR: 1e-6,
+            Col.TIME_HANDICAP_HARMONIC_MEAN_ERROR: 1e-6,
+            Col.HANDICAP_PRE_RACE_ERROR: 1e-9,
+        }
+
+        # Find rows with at least one error exceeding its tolerance.
+        mask_large_error = pd.Series(False, index=df_races.index)
+
+        for col in error_cols:
+            mask_large_error |= df_races[col].abs().gt(tolerances[col]).fillna(False)
+
+        df_large_errors = df_races.loc[
+            mask_large_error,
+            [Col.RACE_NO, Col.ID, *error_cols],
+        ]
+
+        if not df_large_errors.empty:
+            logger.error(f"Found {len(df_large_errors)} rows with large calculation errors:")
+            logger.error('df \t= \n%s', df_large_errors.to_string(max_rows=14, float_format=lambda x: f"{x:.4e}")) # yapf: disable
+        # else:
+        #     print("No large calculation errors found.")
+
+
+        # ==============================================================
+        debug_cols = [
+            Col.RACE_NO,
+            Col.ID,
+            Col.HANDICAP_PRE_RACE,
+            Col.PERFORMANCE_RACE_SCRATCH,
+            Col.AVERAGING,
+            Col.NOMINAL_BLEND_FACTOR,
+            Col.BLEND_FACTOR,
+            Col.HANDICAP_POST_RACE,
+            *error_cols,
+        ]
+        with pd.ExcelWriter("zHandicapCalc-CrossCheck.xlsx", engine="openpyxl") as writer:
+            df_races[debug_cols].to_excel(
+                writer,
+                sheet_name="Handicap Check",
+                index=False,
+            )
+        return

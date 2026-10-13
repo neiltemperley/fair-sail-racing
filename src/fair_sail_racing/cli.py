@@ -104,6 +104,7 @@ def calc_series(
         # allow_invalid_columns=allow_invalid_columns,
         # special_blend_factor=special_blend_factor,
         # dump_intermediate=os.getenv("MYAPP_DUMP_INTERMEDIATE") == "1",
+        is_calc_cross_check=True
     )
     if run_context.is_override_active:
         logger.warning("Running with superuser overrides: %s", run_context)

@@ -110,6 +110,7 @@ class Col(StrEnum):
     EXCEL_ROW_NO = "Row No"  # Used to write back to competitors sheet and report errors.
     # --------------------------------------------------------------
     BLEND_FACTOR = "Blend Factor"
+    BLEND_FACTOR_ERROR = "Blend Factor Error"
     UNSIGNED = "Unsigned"  # True if missing sign on or off
     ID = "ID"
     IDS_TEAM = "Team IDs"
@@ -158,6 +159,7 @@ class Col(StrEnum):
     HANDICAP_POST_SERIES_MEAN = "Post-Series Handicap Mean"
     HANDICAP_POST_SERIES_STD_DEVN = "Post-Series Handicap Std Devn"
     HANDICAP_PRE_RACE = "Pre-Race Handicap"
+    HANDICAP_PRE_RACE_ERROR = "Pre-Race Hcp Copy Error"
     HANDICAP_PRE_RACE_MEAN = "Pre-Race Handicap Mean"
     HANDICAP_PRE_RACE_STD_DEV = "Pre-Race Handicap Std Devn"
     HANDICAP_PRE_SERIES = "Pre-Series Handicap"
@@ -170,6 +172,7 @@ class Col(StrEnum):
     PERFORMANCE_RACE_HANDICAP_MEAN = "Hcp Perf. Mean"
     PERFORMANCE_RACE_HANDICAP_STD_DEV = "Hcp Perf. Std Devn"
     PERFORMANCE_RACE_SCRATCH = "Race Perf."
+    PERFORMANCE_RACE_SCRATCH_ERROR = "Race Perf. Error"
     PERFORMANCE_RACE_SCRATCH_LOG = "Log Race Perf."
     PERFORMANCE_RACE_SCRATCH_MEAN = "Race Perf. Mean"
     PERFORMANCE_RACE_SCRATCH_MEAN_ABS_DEVN = "Race Perf. Mean Abs Devn"
@@ -222,6 +225,7 @@ class Col(StrEnum):
     TIME_PLACING_HANDICAP = "Hcp Placing Elapsed"  # [s] after yardstick, redress and handicap corrections (handicap only)
     #
     TIME_HANDICAP_HARMONIC_MEAN = "Adjusted Elapsed Harmonic Mean"
+    TIME_HANDICAP_HARMONIC_MEAN_ERROR = "Adjusted Elapsed Harmonic Mean Error"
     # --------------------------------------------------------------
     STATUS = "Status"
     SHEET = "Sheet"

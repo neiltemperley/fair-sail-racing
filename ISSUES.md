@@ -86,6 +86,16 @@ automatically.
 Demonstrate tie-breaking; effect of redress on handicap results.
 
 
+# Text
+(setq markdown-command "markdown_py -x tables")
+
+High
+| Races | Algorithm | Pre Series Hcp | R1  | R2  | R3  |
+| 1     | EMA       | 70%            | 30% | -   |     |
+| 2     | EMA       | 49%            | 21% | 30% | -   |
+| 3     | EMA       | 34%            | 15% | 21% | 30% |
+
+
 ## 🚀 Goals
 
 

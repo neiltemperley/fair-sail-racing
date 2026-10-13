@@ -19,7 +19,7 @@ from fair_sail_racing.pipeline import (EventAnalysis, RacePlacings,
                                        RaceResults, RacesData,
                                        SeriesDivisionResults,
                                        SeriesDivisionScorer, SeriesTeamResults,
-                                       SeriesTeamScorer)
+                                       SeriesTeamScorer, analysis)
 from fair_sail_racing.runcontext import RunContext
 from fair_sail_racing.schema import Code, Col
 from fair_sail_racing.utils import FleetType, SheetWarning, issue_table
@@ -446,6 +446,12 @@ class Series:
             self.competitor_data.races_for_placing_with_divisions(
                 self._race_results.handicap.df_for_analysis,
                 fleet=FleetType.HANDICAP))
+
+        if self.run_context.is_calc_cross_check:
+            ProgressiveEMAHandicap.validate_calculations(
+                df_races=self._race_results.handicap.df_for_analysis,
+                # df_analysis=self._race_results.handicap.df_for_analysis,
+            )
 
         self._race_results.handicap.set_for_scoring(
             RacePlacings.compute_race_placings_and_rank(
