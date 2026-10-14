@@ -73,7 +73,7 @@ class HTMLTeamRaceResultsExporter(Exporter):
         )
         series_styler: SeriesStyler = series_view.race_results()
         styler = series_styler.race_results(
-            table_attributes='class="fleet-metrics-by-race"')
+            table_attributes='class="series-race-results"')
         html_table = styler.to_html(caption=table_spec.caption)
 
         # ==============================================================

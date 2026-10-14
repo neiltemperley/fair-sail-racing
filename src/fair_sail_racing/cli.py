@@ -88,6 +88,7 @@ SUPERUSER = os.getenv("SAILRACING_SUPERUSER"
 def calc_series(
     input: str,
     write_back: bool = False,
+    cross_check: bool = False
 ):
     # NOTE: Carefully formatted for cyclopts help:..
 
@@ -95,6 +96,7 @@ def calc_series(
     
     :param input: Excel input file of Race Series.  Use option "create-template" to make an example to copy and edit.
     :param write_back: Set True to write final handicap results back to Competitors sheet.
+    :param cross_check: Set True to cross check and validate handicap calculations.
     
     """
     #     :param members_only: True if we only include member in results.
@@ -104,7 +106,7 @@ def calc_series(
         # allow_invalid_columns=allow_invalid_columns,
         # special_blend_factor=special_blend_factor,
         # dump_intermediate=os.getenv("MYAPP_DUMP_INTERMEDIATE") == "1",
-        is_calc_cross_check=True
+        is_calc_cross_check=cross_check
     )
     if run_context.is_override_active:
         logger.warning("Running with superuser overrides: %s", run_context)
@@ -136,16 +138,16 @@ def calc_series(
             filename_core="Internals_Check", filename_ext=".xlsx")
     # ##############################################################
     # TEST:
-    get_exporter(ExporterKind.HTML_TEAM_RACE_RESULTS,
-                 series=series,
-                 filename_stem=workbook_stem).export(table_key=Tbl.TEAM_HANDICAP_MIN_DETAIL)
+    # get_exporter(ExporterKind.HTML_TEAM_RACE_RESULTS,
+    #              series=series,
+    #              filename_stem=workbook_stem).export(table_key=Tbl.TEAM_HANDICAP_MIN_DETAIL)
     get_exporter(ExporterKind.HTML_TEAM_RACE_RESULTS,
                  series=series,
                  filename_stem=workbook_stem).export(table_key=Tbl.TEAM_SCRATCH_MIN_DETAIL)
     # get_exporter(ExporterKind.HTML_RACE_RESULTS,
     #              series=series,
     #              filename_stem=workbook_stem).export(table_key=Tbl.SCRATCH_MAX_DETAIL)
-    # exit()
+    exit()
 
     # ==============================================================
     # SCRATCH:

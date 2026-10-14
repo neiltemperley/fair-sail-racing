@@ -144,11 +144,12 @@ class Col(StrEnum):
     TIME_LAG_RACE_YARDSTICK = "Yardstick Time Lag"  # HH:MM:SS after winner
     PERFORMANCE_LAG_RACE_HANDICAP_PCT = "Hcp Performance Lag %"  # % performance behind winner
     # --------------------------------------------------------------
-    DISCARD_HANDICAP = "Total Handicap Discards"
-    DISCARD_SCRATCH = "Scratch Discards"
-    DISCARD_TEAM_HANDICAP = "Team Handicap Discard"
-    DISCARD_TEAM_SCRATCH = "Team Discard"
+    DISCARD_HANDICAP = "Hcp Discard"
+    DISCARD_SCRATCH = "Scr Discard"
+    DISCARD_TEAM_HANDICAP = "Team Hcp Discard"
+    DISCARD_TEAM_SCRATCH = "Team Scr Discard"
     DISCARDS = "Discards"
+    DISCARD_ORDER = "Discard Order"  # Order of discard for a competitor in a series.
     # --------------------------------------------------------------
 
     HANDICAP_CONFIDENCE_PRE_SERIES = "Pre-Series Handicap Confidence"
@@ -191,18 +192,29 @@ class Col(StrEnum):
     POINTS_SERIES_HANDICAP_NET = "Hcp Net Pts"  # Note: Handicap names in series scoring are identical with Scratch.
     POINTS_SERIES_SCRATCH_GROSS = "Gross Pts"
     POINTS_SERIES_SCRATCH_NET = "Net Pts"
-    # --------------------------------------------------------------
-    POINTS_RACE_TEAM_HANDICAP = "Team Hcp Points"  # Team's point score NOT total of member  points
+    # ==============================================================
+    # Member lists:
     POINTS_RACE_TEAM_HANDICAP_LIST = "Team Member Hcp Pts: Race"
-    POINTS_RACE_TEAM_SCRATCH = "Team Scr Points"  # Team's point score NOT total of member  points
     POINTS_RACE_TEAM_SCRATCH_LIST = "Team Member Pts: Race"  # Note: For team placing we use points not times.
+    # --------------------------------------------------------------
+    # Points based on total team points per race:
     POINTS_RACE_TEAM_TOTAL_HANDICAP = "Race Hcp Team Total Pts"  # total of member point scores.
     POINTS_RACE_TEAM_TOTAL_SCRATCH = "Race Scr Team Total Pts"  # total of member point scores.
+    #
     POINTS_SERIES_TEAM_TOTAL_HANDICAP_GROSS = "Team Total Hcp Gross Pts"
     POINTS_SERIES_TEAM_TOTAL_HANDICAP_NET = "Team Total Hcp Net Pts"
     POINTS_SERIES_TEAM_TOTAL_SCRATCH_GROSS = "Team Total Gross Pts"
     POINTS_SERIES_TEAM_TOTAL_SCRATCH_NET = "Team Total Net Pts"
     # --------------------------------------------------------------
+    # Points based on team finishing positions: 1.0, 2.0 etc:
+    POINTS_RACE_TEAM_HANDICAP = "Race Team Hcp Points"  # Team's point score NOT total of member  points
+    POINTS_RACE_TEAM_SCRATCH = "Race Team Scr Points"  # Team's point score NOT total of member  points
+    #
+    POINTS_SERIES_TEAM_HANDICAP_GROSS = "Team Hcp Gross Pts"
+    POINTS_SERIES_TEAM_HANDICAP_NET = "Team Hcp Net Pts"
+    POINTS_SERIES_TEAM_SCRATCH_GROSS = "Team Gross Pts"
+    POINTS_SERIES_TEAM_SCRATCH_NET = "Team Net Pts"
+    # ==============================================================
     RANK_POST_SERIES_HANDICAP = "Post-Series Handicap Rank"
     RANK_RACE_HANDICAP = "Hcp Rank"
     RANK_RACE_TEAM_HANDICAP = "Team Hcp Rank"

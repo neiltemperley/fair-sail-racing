@@ -41,8 +41,12 @@ class Tbl(Enum):
     HANDICAP_MED_DETAIL = auto()
     HANDICAP_MIN_DETAIL_CLUB = auto()
     HANDICAP_MIN_DETAIL = auto()
-    TEAM_HANDICAP_MIN_DETAIL = auto()
+    # Scoring based on team positions per race:
     TEAM_SCRATCH_MIN_DETAIL = auto()
+    TEAM_HANDICAP_MIN_DETAIL = auto()
+    # Scoring based on team totals per race:
+    TEAM_TOTAL_HANDICAP_MIN_DETAIL = auto()
+    TEAM_TOTAL_SCRATCH_MIN_DETAIL = auto()
     #
     PERFORMANCE_MED_DETAIL = auto()
     RACE_ANALYTICS_MED_DETAIL = auto()
@@ -444,8 +448,24 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
         series_cols_lhs = [canonical(SemanticCol.RANK_SERIES_TEAM, fleet=FleetType.SCRATCH)],
         competitor_cols=[Col.TEAM, Col.SAIL_NOS_TEAM, Col.BOAT_NAMES_TEAM, Col.HELMS_TEAM, Col.CREWS_TEAM, Col.CLUBS_TEAM], # Col.CLUBS_TEAM],
         race_cols=[#
-            # canonical(SemanticCol.DISCARD_RACE_TEAM, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
-            canonical(SemanticCol.DISCARD_RACE, fleet=FleetType.SCRATCH),
+            canonical(SemanticCol.DISCARD_RACE_TEAM, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
+            Col.RACE_NAME, # MUST BE PRESENT!
+            canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL_LIST, fleet=FleetType.SCRATCH),
+            canonical(SemanticCol.RANK_RACE_TEAM, fleet=FleetType.SCRATCH),
+            canonical(SemanticCol.POINTS_RACE_TEAM, fleet=FleetType.SCRATCH),
+        ],
+        series_cols_rhs = [canonical(SemanticCol.POINTS_SERIES_TEAM_NET, fleet=FleetType.SCRATCH)],
+        filename_core="Team-Scratch_Results-Min_Detail",
+        caption="Team: Scratch Results",
+    ),
+    # --------------------------------------------------------------
+    Tbl.TEAM_TOTAL_SCRATCH_MIN_DETAIL:
+    HtmlTableSpec(
+        fleet=FleetType.SCRATCH,
+        series_cols_lhs = [canonical(SemanticCol.RANK_SERIES_TEAM, fleet=FleetType.SCRATCH)],
+        competitor_cols=[Col.TEAM, Col.SAIL_NOS_TEAM, Col.BOAT_NAMES_TEAM, Col.HELMS_TEAM, Col.CREWS_TEAM, Col.CLUBS_TEAM], # Col.CLUBS_TEAM],
+        race_cols=[#
+            canonical(SemanticCol.DISCARD_RACE_TEAM, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
             Col.RACE_NAME, # MUST BE PRESENT!
             canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL_LIST, fleet=FleetType.SCRATCH),
             canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL, fleet=FleetType.SCRATCH),
@@ -456,13 +476,13 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
         filename_core="Team-Scratch_Results-Min_Detail",
         caption="Team: Scratch Results",
     ),
-    Tbl.TEAM_HANDICAP_MIN_DETAIL:
+    Tbl.TEAM_TOTAL_HANDICAP_MIN_DETAIL:
     HtmlTableSpec(
         fleet=FleetType.HANDICAP,
         series_cols_lhs = [canonical(SemanticCol.RANK_SERIES_TEAM, fleet=FleetType.HANDICAP)],
         competitor_cols=[Col.TEAM, Col.SAIL_NOS_TEAM, Col.CLUBS_TEAM],
         race_cols=[#
-            # canonical(SemanticCol.DISCARD_RACE_TEAM, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
+            canonical(SemanticCol.DISCARD_RACE_TEAM, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
             Col.RACE_NAME, # MUST BE PRESENT!
             canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL_LIST, fleet=FleetType.HANDICAP),
             canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL, fleet=FleetType.HANDICAP),

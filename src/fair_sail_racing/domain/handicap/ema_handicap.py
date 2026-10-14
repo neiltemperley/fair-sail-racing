@@ -9,7 +9,7 @@ from fair_sail_racing.schema import (BlendFactorConfidenceKey, Col,
                                      HandicapBlendingBalance)
 from scipy.stats import hmean
 
-from fair_sail_racing.schema.canonical import YARDSTICK_REFERENCE
+# from fair_sail_racing.schema.canonical import YARDSTICK_REFERENCE
 
 from .base_handicap import HandicapModel
 

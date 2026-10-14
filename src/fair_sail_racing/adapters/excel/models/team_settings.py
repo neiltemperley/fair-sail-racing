@@ -23,6 +23,7 @@ formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
+# logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -260,7 +261,7 @@ class TeamSettingsSheet(Sheet):
                 sheet_name=self.sheet_name,
             )
         discard = df_sorted.loc[mask, Col.DISCARD_TEAM_SCRATCH].iloc[0]  # first on list
-        #logger.debug(f'is_handicap {is_handicap}, race_count = {race_count}, discards = {discard}.')
+        logger.debug(f'race_count = {race_count}, discards = {discard}.')
         return discard
 
     def print_discards(self):

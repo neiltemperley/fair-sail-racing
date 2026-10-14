@@ -128,6 +128,14 @@ SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
         FleetType.HANDICAP: Col.POINTS_PROGRESSIVE_HANDICAP_NET,
     },
     # --------------------------------------------------------------
+    SemanticCol.POINTS_SERIES_TEAM_NET: {
+        FleetType.SCRATCH: Col.POINTS_SERIES_TEAM_SCRATCH_NET,
+        FleetType.HANDICAP: Col.POINTS_SERIES_TEAM_HANDICAP_NET,
+    },
+    SemanticCol.POINTS_SERIES_TEAM_GROSS: {
+        FleetType.SCRATCH: Col.POINTS_SERIES_TEAM_SCRATCH_GROSS,
+        FleetType.HANDICAP: Col.POINTS_SERIES_TEAM_HANDICAP_GROSS,
+    },
     SemanticCol.POINTS_SERIES_TEAM_TOTAL_NET: {
         FleetType.SCRATCH: Col.POINTS_SERIES_TEAM_TOTAL_SCRATCH_NET,
         FleetType.HANDICAP: Col.POINTS_SERIES_TEAM_TOTAL_HANDICAP_NET,
