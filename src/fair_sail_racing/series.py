@@ -356,9 +356,8 @@ class Series:
         # Start with base data:
         df_races_handicapping = self._race_results.handicap.df_base
 
-        n_races = int(df_races_handicapping[Col.RACE_NO].nunique())
         _, n_her_required = self.handicap_settings.get_discards_allowed(
-            race_count=n_races)
+            race_count=self._race_results.n_races_gross)
         df_races_handicapping = handicap_model.assign_blend_factors(
             df_races_handicapping, n_her_required)
         df_races_analysis = (handicap_model.calc_handicap_data(
@@ -368,16 +367,15 @@ class Series:
 
     @cached_property
     def race_results(self) -> RaceResults:
-        """Compute placings using cacheing.
+        """Compute race placings using cacheing.
         Results in df_for_scoring are ready for series scoring.
         """
 
-        n_races = int(
-            self._race_results.scratch.df_base[Col.RACE_NO].nunique())
+        n_races_gross = self._race_results.n_races_gross
         n_scratch_discards = self.scratch_settings.get_discards_allowed(
-            race_count=n_races)
+            race_count=n_races_gross)
         n_total_handicap_discards, n_her_required = self.handicap_settings.get_discards_allowed(
-            race_count=n_races)
+            race_count=n_races_gross)
 
 
         # --------------------------------------------------------------
@@ -401,10 +399,9 @@ class Series:
             team_size = 0
             teams_max_points = np.nan
         else:
-            team_size = self.team_settings.df_validated.iloc[0][Col.TEAM_SIZE]
+            team_size = self.team_settings.team_size
             # Max points is the fleet size in this team race:
-            teams_max_points = float(team_size *
-                                self.team_settings.df_validated.iloc[0][Col.N_TEAMS_PER_RACE])
+            teams_max_points = float(team_size * self.team_settings.n_teams_per_race)
 
         # Scratch race scoring:
         self._race_results.scratch.set_for_scoring(
@@ -465,11 +462,11 @@ class Series:
         # ==============================================================
         # Make notes:
         self._race_results.scratch.notes.add(
-            f"Number of races = {n_races}."
+            f"Number of races = {n_races_gross}."
             f"  Number of discards = {n_scratch_discards}.",
             note_type=NoteType.INFO_LEVEL1)
         self._race_results.handicap.notes.add(
-            f"Number of races = {n_races}."
+            f"Number of races = {n_races_gross}."
             f"  Number of Handicap Establishment Races (HERs) required = {n_her_required}."
             f"  Total number of discards = {n_total_handicap_discards}.",
             note_type=NoteType.INFO_LEVEL1)
@@ -477,14 +474,14 @@ class Series:
         # Team notes:
         if not self.competitor_data.df_teams.empty:
             n_team_scratch_discards = self.team_settings.get_scratch_discards_allowed(
-                race_count=n_races)
+                race_count=n_races_gross)
             self._race_results.scratch.team_notes.add(
-                f"Number of races = {n_races}."
+                f"Number of races = {n_races_gross}."
                 f"  Number of discards = {n_team_scratch_discards}.",
                 note_type=NoteType.INFO_LEVEL1)
             # Not needed?
             self._race_results.handicap.team_notes.add(
-                f"Number of races = {n_races}."
+                f"Number of races = {n_races_gross}."
                 f"  Number of discards = {n_team_scratch_discards}.",
                 note_type=NoteType.INFO_LEVEL1)
 
@@ -493,7 +490,7 @@ class Series:
         return self._race_results  # scoring ready
 
     @cached_property
-    def division_results(self) -> SeriesDivisionResults:
+    def division_series_results(self) -> SeriesDivisionResults:
         """Calculate series results using cacheing.
         :returns: Complete scoring results.
         """
@@ -516,7 +513,7 @@ class Series:
         analysis_results = ea.calc_performance_data(
             self.race_results.handicap.df_for_analysis)
 
-        # logger.debug(f'DIVISION: ss_scratch \t= \n{ss_scratch}') # yapf: disable
+        logger.debug(f'DIVISION: ss_scratch \t= \n{ss_scratch}') # yapf: disable
 
         series_results = SeriesDivisionResults(
             ss_scratch,
@@ -527,28 +524,63 @@ class Series:
         return series_results
 
     @cached_property
-    def team_results(self) -> SeriesTeamResults:
+    def team_series_results(self) -> SeriesTeamResults:
         """Calculate series results using cacheing.
         :returns: Complete scoring results.
         """
         # Test for no teams:
         if self.competitor_data.df_teams.empty:
             return None         # type: ignore
-        ss = SeriesTeamScorer()
+        sts = SeriesTeamScorer()
+
+        n_races_gross = self._race_results.n_races_gross
+        n_scratch_discards = self.scratch_settings.get_discards_allowed(
+            race_count=n_races_gross)
+        n_total_handicap_discards, _ = (
+            self.handicap_settings.get_discards_allowed(
+            race_count=n_races_gross))
+
+        # logger.info('self._race_results.scratch.df_for_placing \t= \n%s', self._race_results.scratch.df_for_placing.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.warning('FIXME: Remove breakpoint()!')
+        # breakpoint()  #### FIXME BREAKPOINT #### yapf: disable
+
+        # --------------------------------------------------------------
+        # End-of-series scoring for team members combined.
+        logger.warning('FIXME: 2026-10-15 13:12 TEST!!!')
+        df_scratch_eos = sts.compute_end_of_series_scores(
+            self,
+            self.division_series_results.scratch.final.df_series_scores,
+            n_races_net=(n_races_gross - n_scratch_discards), # after discards
+            max_points=self._race_results.fleet_size,
+            team_size=self.team_settings.team_size,
+            fleet=FleetType.SCRATCH,
+        )
+        df_handicap_eos = sts.compute_end_of_series_scores(
+            self,
+            self.division_series_results.handicap.final.df_series_scores,
+            n_races_net=(n_races_gross - n_total_handicap_discards), # after discards
+            max_points=self._race_results.fleet_size,
+            team_size=self.team_settings.team_size,
+            fleet=FleetType.HANDICAP,
+        )
+        # --------------------------------------------------------------
 
         # Note: Reference to self.race_results triggers the placing calc.
-        ss_scratch = ss.compute_series_scores(
+        ss_scratch = sts.compute_series_scores(
             self,
             self.race_results.scratch.df_for_team_series_scoring, # type: ignore 
             fleet=FleetType.SCRATCH)
 
-        ss_handicap = ss.compute_series_scores(
+        ss_handicap = sts.compute_series_scores(
             self,
             self.race_results.handicap.df_for_team_series_scoring, # type: ignore 
             fleet=FleetType.HANDICAP)
 
-        # logger.debug(f'TEAM: ss_scratch \t= \n{ss_scratch}') # yapf: disable
-        logger.debug(f'TEAM: ss_handicap \t= \n{ss_handicap}') # yapf: disable
 
-        series_results = SeriesTeamResults(ss_scratch, ss_handicap)
+
+        # logger.debug(f'TEAM: ss_scratch \t= \n{ss_scratch}') # yapf: disable
+        # logger.debug(f'TEAM: ss_handicap \t= \n{ss_handicap}') # yapf: disable
+
+        series_results = SeriesTeamResults(ss_scratch, ss_handicap,
+                                           df_scratch_eos, df_handicap_eos)
         return series_results

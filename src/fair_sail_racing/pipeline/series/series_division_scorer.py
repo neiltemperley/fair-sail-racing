@@ -164,17 +164,19 @@ class SeriesDivisionScorer(SeriesScorer):
             df_races_scored.loc[mask_discard_candidates,
                                 Col.DISCARD_ORDER] <= n_discards)
 
-        # Visual debugging only:
+        # # Visual debugging only:
         # df_races_scored_sorted = df_races_scored.sort_values(
-        #     division_group_cols + [points_col],
-        #     ascending=[True] * len(division_group_cols) + [False],
+        #      division_group_cols + [points_col],
+        #      ascending=[True] * len(division_group_cols) + [False],
         # )
         # logger.info('df_races_scored_sorted \t= \n%s', df_races_scored_sorted.to_string(max_rows=30, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
         # ==============================================================
         (ids, scores_all_gross, scores_all_net, a81_tie_break, a82_tie_break,
          points_total, points_net, total_points_idx) = self._create_tie_break_lists(df_races_scored, Col.ID,
                                                                 discard_col, points_col, division_group_cols)
 
+        # --------------------------------------------------------------
         # So we can copy across some key values:
         fleet_by_group = (
             df_races_scored.groupby(division_group_cols)[Col.FLEET]  #
@@ -182,18 +184,24 @@ class SeriesDivisionScorer(SeriesScorer):
         registered_by_group = (
             df_races_scored.groupby(division_group_cols)[Col.REGISTERED]  #
             .first())
+        team_by_group = (
+            df_races_scored.groupby(division_group_cols)[Col.TEAM_NAME]  #
+            .first())
         # ==============================================================
         # logger.debug(f'n_races    \t= \n{n_races}')
         # logger.debug(f'n_discards \t= \n{n_discards}')
         # logger.debug(f'total_points  \t= \n{total_points }')
         # logger.debug(f'net_points    \t= \n{net_points}')
 
+        # One row per competitor:
         df_n_race_division_scores = pd.DataFrame({
             Col.ID: total_points_idx.get_level_values(Col.ID), # ids,
             Col.REGISTERED: registered_by_group.reindex(total_points_idx).values,
             Col.DIVISION_TYPE: total_points_idx.get_level_values(Col.DIVISION_TYPE),
             Col.DIVISION: total_points_idx.get_level_values(Col.DIVISION),
             Col.FLEET: fleet_by_group.reindex(total_points_idx).values,
+            # Need team for end-of-series scoring:
+            Col.TEAM_NAME: team_by_group.reindex(total_points_idx).values,
             scores_all_gross_col: scores_all_gross,
             points_total_col: points_total,
             scores_all_net_col: scores_all_net,
@@ -203,6 +211,8 @@ class SeriesDivisionScorer(SeriesScorer):
             # canonical(SemanticCol.A81_SAILBOARD_TIE_BREAK, fleet=fleet):
             #  [tuple(discarded_scores_best_to_worst.get(i, [])) for i in total_points.index],  # type: ignore
         }) # yapf: disable
+
+        # logger.info('df_n_race_division_scores \t= \n%s', df_n_race_division_scores.to_string(max_rows=50, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         rank_group_cols = [Col.DIVISION_TYPE, Col.DIVISION]
         rank_sort_ascending = [True] * len(rank_group_cols)

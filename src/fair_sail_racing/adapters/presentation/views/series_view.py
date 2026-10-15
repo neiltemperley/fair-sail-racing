@@ -353,7 +353,7 @@ class SeriesView:
         # --------------------------------------------------------------
         # Note: Metrics use Col.ID as the index:
         df_competitors = self.series.competitor_data.df.copy().set_index(Col.ID)
-        df_competitor_metrics = self.series.division_results.analysis.df_event_metrics_by_competitor.copy()
+        df_competitor_metrics = self.series.division_series_results.analysis.df_event_metrics_by_competitor.copy()
         all_col_requests = ColumnRequest.requests(table_spec.all_mixed_cols)
 
         # logger.debug('df_competitor_metrics \t= \n%s', df_competitor_metrics.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
@@ -413,8 +413,8 @@ class SeriesView:
         # Shape is level index (Col.RACE_NO) x (Pandas Default)
         # logger.debug('self.series.division_results.analysis.df_fleet_metrics_by_race \t= \n%s', self.series.division_results.analysis.df_fleet_metrics_by_race.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug('self.series.division_results.df_fleet_stats_by_race \t= \n%s', self.series.division_results.df_fleet_stats_by_race.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        df = self.series.division_results.analysis.df_fleet_metrics_by_race.join(
-            self.series.division_results.df_fleet_stats_by_race)
+        df = self.series.division_series_results.analysis.df_fleet_metrics_by_race.join(
+            self.series.division_series_results.df_fleet_stats_by_race)
         all_col_requests = ColumnRequest.requests(table_spec.all_mixed_cols)
 
         # --------------------------------------------------------------
@@ -475,7 +475,7 @@ class SeriesView:
         """
         # Trigger scoring or read cache:
         # Shape is level index (Col.RACE_NO) x (Pandas Default)
-        df = self.series.division_results.analysis.df_fleet_metrics_event #.join(self.series.results.df_fleet_stats_by_race)
+        df = self.series.division_series_results.analysis.df_fleet_metrics_event #.join(self.series.results.df_fleet_stats_by_race)
         df = df.T
         all_col_requests = ColumnRequest.requests(table_spec.all_mixed_cols)
 
@@ -929,10 +929,10 @@ def build_division_series_views(series: Series, table_spec: HtmlTableSpec) -> li
     :returns: 
     """
     if table_spec.fleet is FleetType.HANDICAP:
-        series_results = series.division_results.handicap
+        series_results = series.division_series_results.handicap
         df_races = series_results.final.df_races_scored
     else:
-        series_results = series.division_results.scratch
+        series_results = series.division_series_results.scratch
         df_races = series_results.final.df_races_scored
 
         # logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=40, float_format=lambda x: f"{x:.3f}")) # yapf: disable
@@ -950,7 +950,7 @@ def build_division_series_views(series: Series, table_spec: HtmlTableSpec) -> li
         #     validate="many_to_one", # many repeats of Col.RACE_NO, Col.ID in df_races due to Divisions.
         # )
 
-    df_scores = series_results.final.df_scores
+    df_scores = series_results.final.df_series_scores
 
     groups_races = df_races.groupby([Col.DIVISION_TYPE, Col.DIVISION])
     groups_scores = df_scores.groupby([Col.DIVISION_TYPE, Col.DIVISION])

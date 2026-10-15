@@ -196,6 +196,9 @@ class Col(StrEnum):
     # Member lists:
     POINTS_RACE_TEAM_HANDICAP_LIST = "Team Member Hcp Pts: Race"
     POINTS_RACE_TEAM_SCRATCH_LIST = "Team Member Pts: Race"  # Note: For team placing we use points not times.
+    # List of final net scores:
+    POINTS_SERIES_TEAM_HANDICAP_LIST = "Team Member Hcp Pts: Series"
+    POINTS_SERIES_TEAM_SCRATCH_LIST = "Team Member Pts: Series"
     # --------------------------------------------------------------
     # Points based on total team points per race:
     POINTS_RACE_TEAM_TOTAL_HANDICAP = "Race Hcp Team Total Pts"  # total of member point scores.

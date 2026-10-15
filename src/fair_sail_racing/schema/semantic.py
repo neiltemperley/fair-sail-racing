@@ -89,13 +89,13 @@ SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
         FleetType.HANDICAP: Col.PLACE_RACE_HANDICAP,
     },
     # --------------------------------------------------------------
-    SemanticCol.POINTS_RACE_TEAM_TOTAL: {
-        FleetType.SCRATCH: Col.POINTS_RACE_TEAM_TOTAL_SCRATCH,
-        FleetType.HANDICAP: Col.POINTS_RACE_TEAM_TOTAL_HANDICAP,
-    },
     SemanticCol.POINTS_RACE_TEAM: {
         FleetType.SCRATCH: Col.POINTS_RACE_TEAM_SCRATCH,
         FleetType.HANDICAP: Col.POINTS_RACE_TEAM_HANDICAP,
+    },
+    SemanticCol.POINTS_RACE_TEAM_TOTAL: {
+        FleetType.SCRATCH: Col.POINTS_RACE_TEAM_TOTAL_SCRATCH,
+        FleetType.HANDICAP: Col.POINTS_RACE_TEAM_TOTAL_HANDICAP,
     },
     SemanticCol.POINTS_RACE_TEAM_TOTAL_LIST: {
         FleetType.SCRATCH: Col.POINTS_RACE_TEAM_SCRATCH_LIST,
@@ -165,6 +165,7 @@ SEMANTIC_TO_CANONICAL_COL: dict[SemanticCol, dict[FleetType, Col]] = {
         FleetType.SCRATCH: Col.SCORES_SCRATCH_ALL_NET,
         FleetType.HANDICAP: Col.SCORES_HANDICAP_ALL_NET,
     },
+    # --------------------------------------------------------------
 }
 
 

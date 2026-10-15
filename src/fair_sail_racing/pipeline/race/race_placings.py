@@ -397,8 +397,6 @@ class RacePlacings:
             # A team less than the minimum size scores team_max_points for missing members.
             # This gives a team result but sums all the matching Teams. Not just the top x.
 
-            logger.warning(f'####### FIXME: UNFINISHED. TIDY TEAMS team_size = {team_size} team max_points = {teams_max_points}!!!!!!')
-
             df_team_races_placed = (
                 df_races_placed
                 .groupby(team_group_cols, sort=False, dropna=True)
@@ -427,7 +425,7 @@ class RacePlacings:
 
             df_team_races_placed[team_rank_col] = (
                 df_team_races_placed
-                .groupby(team_group_cols[:-1], sort=False)[team_pts_total_col] # drop last member = Col.TEAM
+                .groupby(team_group_cols[:-1], sort=False)[team_pts_total_col] # drop slowest member(s) = Col.TEAM
                 .rank(method="min")
                 .astype(int)
             )

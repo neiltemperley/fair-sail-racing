@@ -137,15 +137,15 @@ class ExcelSanityExporter(Exporter):
         # --------------------------------------------------------------
         # Trigger calculations:
         # These property assignments trigger calculations:
-        series_division_scratch_scores = self.series.division_results.scratch.final
-        series_division_handicap_scores = self.series.division_results.handicap.final
+        series_division_scratch_scores = self.series.division_series_results.scratch.final
+        series_division_handicap_scores = self.series.division_series_results.handicap.final
         if self.series.competitor_data.df_teams.empty:
             series_team_scratch_scores = None
             series_team_handicap_scores = None
             df_races_scratch_team_scored = None
         else:
-            series_team_scratch_scores = self.series.team_results.scratch.final # type: ignore
-            series_team_handicap_scores = self.series.team_results.handicap.final # type: ignore
+            series_team_scratch_scores = self.series.team_series_results.scratch.final # type: ignore
+            series_team_handicap_scores = self.series.team_series_results.handicap.final # type: ignore
             df_races_scratch_team_scored = self.series.race_results.scratch.df_for_team_series_scoring.copy() # type: ignore
             # logger.warning('df_races_scratch_team_scored \t= \n%s', df_races_scratch_team_scored.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
@@ -218,15 +218,15 @@ class ExcelSanityExporter(Exporter):
                                                            sheet_name=RACES_HANDICAP_SCORED,
                                                            index=False)
             # Series scores:
-            series_division_scratch_scores.df_scores.reset_index().to_excel(
+            series_division_scratch_scores.df_series_scores.reset_index().to_excel(
                 writer, sheet_name=SERIES_DIVISION_SCRATCH_SCORES, index=False)
-            series_division_handicap_scores.df_scores.reset_index().to_excel(
+            series_division_handicap_scores.df_series_scores.reset_index().to_excel(
                 writer, sheet_name=SERIES_DIVISION_HANDICAP_SCORES, index=False)
 
             if not self.series.competitor_data.df_teams.empty:
-                series_team_scratch_scores.df_scores.reset_index().to_excel( # type: ignore 
+                series_team_scratch_scores.df_series_scores.reset_index().to_excel( # type: ignore 
                     writer, sheet_name=SERIES_TEAM_SCRATCH_SCORES, index=False)
-                series_team_handicap_scores.df_scores.reset_index().to_excel( # type: ignore 
+                series_team_handicap_scores.df_series_scores.reset_index().to_excel( # type: ignore 
                     writer, sheet_name=SERIES_TEAM_HANDICAP_SCORES, index=False)
                 # ==============================================================
             # competitor_fmts: dict = {
@@ -326,22 +326,22 @@ class ExcelSanityExporter(Exporter):
                         "offset": 1,
                         },
                "sdss": {"ws": writer.sheets[SERIES_DIVISION_SCRATCH_SCORES],
-                        "df": series_division_scratch_scores.df_scores,
+                        "df": series_division_scratch_scores.df_series_scores,
                         "offset": 1,
                         },
                "sdhs": {"ws": writer.sheets[SERIES_DIVISION_HANDICAP_SCORES],
-                       "df": series_division_handicap_scores.df_scores,
+                       "df": series_division_handicap_scores.df_series_scores,
                         "offset": 1,
                        },
             } # yapf: disable
             if not self.series.competitor_data.df_teams.empty:
                 all_wsheets.update({
                     "stss": {"ws": writer.sheets[SERIES_TEAM_SCRATCH_SCORES],
-                             "df": series_team_scratch_scores.df_scores, # type: ignore 
+                             "df": series_team_scratch_scores.df_series_scores, # type: ignore 
                              "offset": 1,
                              },
                     "sths": {"ws": writer.sheets[SERIES_TEAM_HANDICAP_SCORES],
-                             "df": series_team_handicap_scores.df_scores, # type: ignore 
+                             "df": series_team_handicap_scores.df_series_scores, # type: ignore 
                              "offset": 1,
                              },
                 }) # yapf: disable

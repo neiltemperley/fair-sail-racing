@@ -27,9 +27,10 @@ class ProgressiveScoreStep:
     """
     fleet: FleetType  # indicates scratch or handicap data
     n_races: int  # no. of races scored
-    # Points and ranks (gross and net) with tie-break data:
-    df_scores: pd.DataFrame  # progressive aggregated for n_races
-    # df_races with discard annotations added for n_races:
+
+    # Series points and ranks (gross and net) with tie-break data:
+    df_series_scores: pd.DataFrame  # progressive aggregated for n_races
+
     # FIXME: 2026-09-06 09:13 The team version may be deceptive.  That is team column data only relevant to the fleet divisions!!!...
     # FIXME: 2026-09-06 09:13 Maybe put NAs in data???
     df_races_scored: pd.DataFrame
@@ -38,7 +39,7 @@ class ProgressiveScoreStep:
         s = f"Class: {self.__class__.__name__} >>>>\n"
         s += f"fleet     \t= {self.fleet}\n"
         s += f"n_races   \t= {self.n_races}\n"
-        s += ("df_scores \t=\n" +       self.df_scores.to_string(max_rows=8,  max_colwidth=None, float_format=lambda x: f"{x:.3f}") + "\n") # yapf: disable
+        s += ("df_scores \t=\n" +       self.df_series_scores.to_string(max_rows=8,  max_colwidth=None, float_format=lambda x: f"{x:.3f}") + "\n") # yapf: disable
         s += ("df_races_scored \t=\n" + self.df_races_scored.to_string(max_rows=50, max_colwidth=None, float_format=lambda x: f"{x:.3f}") + "\n") # yapf: disable
         # s += ("df_team_races_scored \t=\n" + self.df_team_races_scored.to_string(max_rows=8, float_format=lambda x: f"{x:.3f}") + "\n") # yapf: disable
         return s
@@ -86,7 +87,7 @@ class ScoreResults:
                 "Progressive scores have not been computed yet!")
 
         df_all_progress_scores = pd.concat([
-            pss.df_scores.assign(race_count=k)
+            pss.df_series_scores.assign(race_count=k)
             for k, pss in self._steps.items()
         ], ignore_index=True)
         df_all_progress_scores = (df_all_progress_scores.rename(
@@ -151,7 +152,9 @@ class SeriesTeamResults(SeriesResults):
     """
     Contains all series results including progressive scores for teams.
     """
-
+    # End-of-series team result:
+    df_scratch_eos: pd.DataFrame
+    df_handicap_eos: pd.DataFrame
 
     # ##############################################################
     # KEEP. UNCOMMENT FOR DEBUGGING!

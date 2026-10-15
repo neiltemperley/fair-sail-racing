@@ -61,14 +61,14 @@ class HTMLTeamRaceResultsExporter(Exporter):
         table_spec = HTML_TABLES[table_key]
         filename = self.build_filename(self.filename_stem,
                                        table_spec.filename_core, ".html")
-        series_results = (self.series.team_results.handicap
+        series_results = (self.series.team_series_results.handicap
                           if table_spec.fleet is FleetType.HANDICAP else
-                          self.series.team_results.scratch)
+                          self.series.team_series_results.scratch)
         # --------------------------------------------------------------
         series_view = SeriesTeamView(
             series=self.series,
             df_races_scored=series_results.final.df_races_scored,
-            df_scores=series_results.final.df_scores,
+            df_scores=series_results.final.df_series_scores,
             table_spec=table_spec,
         )
         series_styler: SeriesStyler = series_view.race_results()

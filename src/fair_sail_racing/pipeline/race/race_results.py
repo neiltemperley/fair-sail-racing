@@ -146,6 +146,25 @@ class RaceResults:
     def from_scratch_df_base(cls, df_base: pd.DataFrame) -> "RaceResults":
         return cls(scratch=RacesData(df_base=df_base), )
 
+    @property
+    def fleet_size(self):
+        """Size of registered fleet.
+        e.g. DNC penalty is fleet_size + 1
+        :returns: fleet_size
+        """
+        fleet_size = (
+            self.scratch.df_for_placing  #
+            .groupby([Col.DIVISION_TYPE, Col.DIVISION
+                      ])[Col.GROUP_SIZE].first().loc[(Col.DIVISION_TYPE_FLEET,
+                                                      Col.DIVISION_VALUE_ALL)])
+        return fleet_size
+
+    @property
+    def n_races_gross(self) -> int:
+        """Total number of races without discards.
+        """
+        return int(self.scratch.df_base[Col.RACE_NO].nunique())
+
     # def __setattr__(self, name, value):
     #     """
     #     Prints whenever a value is set!

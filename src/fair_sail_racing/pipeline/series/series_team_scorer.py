@@ -30,12 +30,119 @@ logger.setLevel(logging.DEBUG)  # INFO, DEBUG, WARNING, ERROR
 
 @dataclass
 class SeriesTeamScorer(SeriesScorer):
-    """Does scoring for n races of the series.
+    """Does team scoring for n races of the series.
+    Treats each team like a single boat, with discards etc.
+    
     NOT NECESSARILY ALL RACES! This enables calculation of progressive scores;
     Score up to race n including discards.
     Create an instance for each type of fleet, e.g. FleetType.HANDICAP
     Stateless: does scoring calcs but doesn't store results.
     """
+
+    def team_end_of_series_points(
+        self,
+        df_series_scored: pd.DataFrame,
+        team_size: int,
+        max_points: float,
+        n_races: int,
+        pts_for_scoring_col: Col,
+        team_pts_list_col: Col | str,
+        team_pts_total_col: Col,
+    ) -> pd.Series:
+        """Return the scoring member IDs and race scores for a team for a given race.
+
+        If a team has more valid finishes than n_min_team_size, the
+        best n_min_team_size scores are selected.
+
+        If a team has fewer than n_min_team_size valid members, max_points
+        is added for each missing member.
+
+        :param s_adjusted_points: Series of participating team members'
+            adjusted race points, in member order.
+        :param team_size:  Number of team members contributing
+            to the team score.
+        :param max_points: Points allocated to missing team members.
+        :param n_races: No of races in series after discards. 
+        :param pts_for_scoring_col: member race result
+        :returns: Series as basis of new team_races_placed dataframe
+
+        """
+        s_points_for_scoring: pd.Series = df_series_scored[
+            pts_for_scoring_col]  # type: ignore
+        selected = set(s_points_for_scoring.nsmallest(team_size).index)
+        ids = [
+            boat_id for index, boat_id in df_series_scored[Col.ID].items()
+            if index in selected
+        ]
+        scores: list[float] = [
+            points for index, points in s_points_for_scoring.items()
+            if index in selected
+        ]
+        n_missing = team_size - len(scores)
+        ids += [pd.NA] * n_missing
+        scores += [max_points * n_races] * n_missing
+        result = {
+            Col.IDS_TEAM: ids,
+            team_pts_list_col: scores,
+            team_pts_total_col: sum(scores),
+        }
+        return pd.Series(result)
+
+    def compute_end_of_series_scores(
+        self,
+        series: Series,
+        df_series_scored: pd.DataFrame,
+        n_races_net: int,
+        max_points: float,
+        team_size: int,
+        fleet: FleetType,
+    ) -> pd.DataFrame:
+        """Calculates team result based on-end-of-series results for each
+        member of the team, for the best N team members.
+        If the team has less than N members, score for fill in members is
+        minimum number_of_members times number of races.
+
+        :param series: 
+        :param df_races_for_team_scoring: 
+        :param fleet: 
+        :returns: 
+        """
+        df_series_scored = df_series_scored.copy()
+        team_group_cols = [Col.TEAM_NAME]
+        team_rank_col = canonical(SemanticCol.RANK_SERIES, fleet)
+        pts_col = canonical(SemanticCol.POINTS_SERIES_NET, fleet)
+        team_pts_list_col = canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL_LIST,
+                                      fleet)
+        logger.warning('FIXME: Not correct naming I think.')
+        team_pts_total_col = canonical(SemanticCol.POINTS_SERIES_TEAM_NET,
+                                       fleet)
+
+        # logger.debug('df_series_scored \t= \n%s', df_series_scored.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
+        df_team_series_placed = (
+            df_series_scored  #
+            .groupby(team_group_cols, sort=False, dropna=True)  #
+            .apply(
+                lambda df: self.team_end_of_series_points(
+                    df,
+                    team_size,
+                    max_points,
+                    n_races_net,
+                    pts_col,
+                    team_pts_list_col,
+                    team_pts_total_col,
+                ),
+                include_groups=False,
+            ).reset_index())
+
+        df_team_series_placed[team_rank_col] = (
+            df_team_series_placed[team_pts_total_col].rank(
+                method="min").astype(int))
+
+        logger.debug('df_team_series_placed \t= \n%s', df_team_series_placed.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
+        logger.warning('FIXME: RETURN DATA!!')
+        return df_team_series_placed
 
     def compute_series_scores(
         self,

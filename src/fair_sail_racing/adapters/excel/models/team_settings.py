@@ -54,6 +54,16 @@ class TeamSettingsSheet(Sheet):
                    sheet_name=TEAM_SETTINGS.name,
                    sheet_spec=TEAM_SETTINGS)
 
+    @property
+    def team_size(self) -> int:
+        team_size = self.df_validated.iloc[0][Col.TEAM_SIZE]
+        return team_size
+
+    @property
+    def n_teams_per_race(self) -> int:
+        n_teams_per_race = self.df_validated.iloc[0][Col.N_TEAMS_PER_RACE]
+        return n_teams_per_race
+
     def validate_normalised_column_data(self,
                                         df: pd.DataFrame) -> pd.DataFrame:
         """Validate column data.
