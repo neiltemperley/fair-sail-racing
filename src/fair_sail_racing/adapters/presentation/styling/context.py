@@ -44,11 +44,11 @@ class StylerContext:
     _styler: Styler = field(init=False, repr=False)
 
     # FIXME: This may be redundant?
-    map_label_to_grp_display: dict[tuple[str, str],
-                                   tuple[Grp, str]] = field(init=False)
+    # map_label_to_grp_display: dict[tuple[str, str],
+    #                                tuple[Grp, str]] = field(init=False)
 
     def __post_init__(self):
-        self.map_label_to_grp_display = self._map_label_to_grp_display()
+        # self.map_label_to_grp_display = self._map_label_to_grp_display()
         self.df_td_classes = pd.DataFrame("",
                                           index=self.df.index,
                                           columns=self.df.columns)
@@ -86,9 +86,10 @@ class StylerContext:
             Lvl.GROUP).unique().tolist()
         return race_group_names, discard_col_name
 
-    def _map_label_to_grp_display(
+    def _map_label_to_grp_display_REDUNDANT(
             self) -> dict[tuple[str, str], tuple[Grp, str]]:
-        """Map the display column name tuple back to
+        """2026-10-15 11:37: REDUNDANT OR FIX FOR GENERIC TABLES.
+        Map the display column name tuple back to
             a tuple key to map_grp_display_to_canonical.
             Key looks like (Grp, display_name)
             Part of mapping back to ColumnSpec for each column.
