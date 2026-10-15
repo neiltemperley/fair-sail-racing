@@ -13,8 +13,10 @@ from typing import Mapping, cast
 
 import pandas as pd
 from fair_sail_racing.annotations import NotesCollector
-from fair_sail_racing.schema import (Col, ColumnRequest, SemanticCol,
-                                     TransformKey, canonical)
+from fair_sail_racing.schema import (Col, ColumnRequest, Lvl, Grp, SemanticCol,
+                                     TransformKey, canonical,
+                                     resolve_column_spec)
+from fair_sail_racing.schema.column_spec import COLUMN_SPECS, COLUMN_TRANSFORM_SPECS
 from fair_sail_racing.utils import FleetType
 
 # ##############################################################
@@ -184,6 +186,23 @@ class HtmlTableSpec:
     caption: str | None = None
     is_no_display_cols: bool = False
     table_notes: NotesCollector = field(default_factory=NotesCollector)
+
+    # All requested columns intermediate reverse lookup (group, display) to Col
+    # Part of reverse lookup from HTML display label tuples to ColumnSpec
+    # map_grp_display_to_canonical: dict[tuple[Grp, str],
+    #                                    Col] = field(default_factory=dict)
+
+    # def __post_init__(self):
+    # Canonical names of requested columns:
+    # all_crs = self.all_col_requests()
+    # from pprint import pformat
+    # logger.debug(f'all_crs \t= \n{pformat(all_crs, width=140, sort_dicts=False)}') # yapf: disable
+    # for cr in all_crs.values():
+    #     colspec = COLUMN_SPECS.get(cr.col, None)
+    #     if colspec is None:
+    #         colspec = COLUMN_TRANSFORM_SPECS.get(cr.col)
+    #     self.map_grp_display_to_canonical[(colspec.group,
+    #                                        colspec.display_name)] = cr.col
 
     def all_col_requests(self) -> dict[Col, ColumnRequest]:
         """Provide all columns in spec in nominal order.
@@ -446,7 +465,7 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
     HtmlTableSpec(
         fleet=FleetType.SCRATCH,
         series_cols_lhs = [canonical(SemanticCol.RANK_SERIES_TEAM, fleet=FleetType.SCRATCH)],
-        competitor_cols=[Col.TEAM, Col.SAIL_NOS_TEAM, Col.BOAT_NAMES_TEAM, Col.HELMS_TEAM, Col.CREWS_TEAM, Col.CLUBS_TEAM], # Col.CLUBS_TEAM],
+        competitor_cols=[Col.TEAM_NAME, Col.SAIL_NOS_TEAM, Col.BOAT_NAMES_TEAM, Col.HELMS_TEAM, Col.CREWS_TEAM, Col.CLUBS_TEAM], # Col.CLUBS_TEAM],
         race_cols=[#
             canonical(SemanticCol.DISCARD_RACE_TEAM, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
             Col.RACE_NAME, # MUST BE PRESENT!
@@ -463,7 +482,7 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
     HtmlTableSpec(
         fleet=FleetType.SCRATCH,
         series_cols_lhs = [canonical(SemanticCol.RANK_SERIES_TEAM, fleet=FleetType.SCRATCH)],
-        competitor_cols=[Col.TEAM, Col.SAIL_NOS_TEAM, Col.BOAT_NAMES_TEAM, Col.HELMS_TEAM, Col.CREWS_TEAM, Col.CLUBS_TEAM], # Col.CLUBS_TEAM],
+        competitor_cols=[Col.TEAM_NAME, Col.SAIL_NOS_TEAM, Col.BOAT_NAMES_TEAM, Col.HELMS_TEAM, Col.CREWS_TEAM, Col.CLUBS_TEAM], # Col.CLUBS_TEAM],
         race_cols=[#
             canonical(SemanticCol.DISCARD_RACE_TEAM, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
             Col.RACE_NAME, # MUST BE PRESENT!
@@ -480,7 +499,7 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
     HtmlTableSpec(
         fleet=FleetType.HANDICAP,
         series_cols_lhs = [canonical(SemanticCol.RANK_SERIES_TEAM, fleet=FleetType.HANDICAP)],
-        competitor_cols=[Col.TEAM, Col.SAIL_NOS_TEAM, Col.CLUBS_TEAM],
+        competitor_cols=[Col.TEAM_NAME, Col.SAIL_NOS_TEAM, Col.CLUBS_TEAM],
         race_cols=[#
             canonical(SemanticCol.DISCARD_RACE_TEAM, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
             Col.RACE_NAME, # MUST BE PRESENT!

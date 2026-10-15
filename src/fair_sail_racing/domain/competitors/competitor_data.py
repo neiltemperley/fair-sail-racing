@@ -78,14 +78,14 @@ class CompetitorData:
 
         # Create df_teams:
         # Ensure teams column exists
-        if Col.TEAM not in df_competitors.columns:
+        if Col.TEAM_NAME not in df_competitors.columns:
             df_teams: pd.DataFrame = pd.DataFrame()  # None  # type: ignore
             logger.warning('FIXME: FYI No Team!')
         else:
             # Index is Col.IDS_TEAM:
             df_teams = (
-                df_competitors.dropna(subset=[Col.TEAM])  #
-                .groupby(Col.TEAM)[Col.ID]  #
+                df_competitors.dropna(subset=[Col.TEAM_NAME])  #
+                .groupby(Col.TEAM_NAME)[Col.ID]  #
                 .agg(list)  #
                 .to_frame(Col.IDS_TEAM))
             make_team_columns(df_competitors, {
@@ -113,9 +113,9 @@ class CompetitorData:
         group_cols.append(Col.DIVISION_TYPE_FLEET)
         df_competitors[Col.DIVISION_TYPE_FLEET] = Col.DIVISION_VALUE_ALL
 
-        if Col.TEAM in df_competitors:
+        if Col.TEAM_NAME in df_competitors:
             # Will add a team column to df_group_counts if present:
-            group_cols.append(Col.TEAM)
+            group_cols.append(Col.TEAM_NAME)
 
         # --------------------------------------------------------------
         # Build long-format division and team counts
@@ -126,7 +126,7 @@ class CompetitorData:
             .assign(**{
                 Col.DIVISION: lambda d: d[Col.DIVISION].astype("string").str.strip(),
                 Col.GROUP_META_TYPE: lambda d: d[Col.DIVISION_TYPE].map({
-                    Col.TEAM: Col.TEAM,
+                    Col.TEAM_NAME: Col.TEAM_NAME,
                 }).fillna(Col.DIVISION),
             })
             .groupby([Col.GROUP_META_TYPE, Col.DIVISION_TYPE, Col.DIVISION], as_index=False)
@@ -184,7 +184,7 @@ class CompetitorData:
         # logger.debug('df_races_reset \t= \n%s', df_races_reset.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # Join team and division columns from competitors
-        merge_columns = [column for column in [Col.TEAM, *self.division_columns] if column in self.df.columns]
+        merge_columns = [column for column in [Col.TEAM_NAME, *self.division_columns] if column in self.df.columns]
 
         df_races_merged = (
             df_races_reset
@@ -224,7 +224,7 @@ class CompetitorData:
                 Col.SCORING_PENALTY_OR_REDRESS,
             ]
         if not self.df_teams.empty:
-            df_races_for_placing_cols.append(Col.TEAM)
+            df_races_for_placing_cols.append(Col.TEAM_NAME)
         # --------------------------------------------------------------
         # Melt self.division_columns into long format rows
         df_races_for_placing_core = (

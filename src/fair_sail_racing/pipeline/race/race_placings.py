@@ -297,7 +297,7 @@ class RacePlacings:
         df_races_placed = df_races_for_placing.copy()
         df_races_placed[Col.FLEET] = fleet  # for diagnostic safety
         division_group_cols = [Col.RACE_NO, Col.DIVISION_TYPE, Col.DIVISION]
-        team_group_cols = [Col.RACE_NO, Col.DIVISION_TYPE, Col.DIVISION, Col.TEAM]
+        team_group_cols = [Col.RACE_NO, Col.DIVISION_TYPE, Col.DIVISION, Col.TEAM_NAME]
 
         # logger.debug(f'team_size      \t= {team_size}')
         # logger.debug('df_races_placed \t= \n%s', df_races_placed.to_string(max_rows=50, float_format=lambda x: f"{x:.3f}")) # yapf: disable

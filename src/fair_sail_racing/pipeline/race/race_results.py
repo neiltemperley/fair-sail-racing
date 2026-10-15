@@ -49,6 +49,7 @@ class RacesData:
     _frozen: bool = field(default=False, init=False, repr=False)
 
     notes: NotesCollector = field(init=False)
+    team_notes: NotesCollector = field(default_factory=NotesCollector)
 
     def __repr__(self):
         max_rows = 20

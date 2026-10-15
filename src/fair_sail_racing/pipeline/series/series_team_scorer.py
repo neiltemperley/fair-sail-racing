@@ -123,7 +123,7 @@ class SeriesTeamScorer(SeriesScorer):
         """
         # We add temporary data to this copy:
         df_team_races_scored = df_n_races.copy()
-        team_group_cols = [Col.TEAM]
+        team_group_cols = [Col.TEAM_NAME]
         # --------------------------------------------------------------
         # Canonical column names
         discard_col = canonical(SemanticCol.DISCARD_RACE_TEAM, fleet=fleet)
@@ -180,7 +180,7 @@ class SeriesTeamScorer(SeriesScorer):
 
         # Rank scores worst to best per team:
         df_team_races_scored[Col.DISCARD_ORDER] = (
-            df_team_races_scored.groupby([Col.TEAM])[points_col]  #
+            df_team_races_scored.groupby([Col.TEAM_NAME])[points_col]  #
             .rank(method="first", ascending=False))
 
         # Mark for discarding: Col.DISCARD_ORDER <= n_discards
@@ -201,13 +201,13 @@ class SeriesTeamScorer(SeriesScorer):
         (ids, scores_all_gross, scores_all_net, a81_tie_break, a82_tie_break,
          points_total, points_net,
          total_points_idx) = self._create_tie_break_lists(
-             df_team_races_scored, Col.TEAM, discard_col, points_col,
+             df_team_races_scored, Col.TEAM_NAME, discard_col, points_col,
              team_group_cols)
 
 
 
         df_n_race_team_scores = pd.DataFrame({
-            Col.TEAM: ids,
+            Col.TEAM_NAME: ids,
             scores_all_gross_col: scores_all_gross,
             points_gross_col: points_total,
             scores_all_net_col: scores_all_net,

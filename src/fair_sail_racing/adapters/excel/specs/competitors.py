@@ -111,15 +111,15 @@ COMPETITORS = SheetSpec(
                 "",
             ],
         ),
-    Col.TEAM: InputColumnSpec(
-            name=Col.TEAM,
+    Col.TEAM_NAME: InputColumnSpec(
+            name=Col.TEAM_NAME,
             template_col_prefix=EXAMPLE_COLUMN_PREFIX,
             pattern=re.compile(r"^(Team).*", re.I),
             is_column_required=False,
             column_width=9,
             # Empty team column if teams not present.
             create_missing_col_fn=lambda df: df.assign(
-                **{Col.TEAM: pd.Series(pd.NA, index=df.index, dtype="string",)}),
+                **{Col.TEAM_NAME: pd.Series(pd.NA, index=df.index, dtype="string",)}),
             help_text="[Note: Any # in front of a column name, e.g. \"# Team\" means it will be ignored.  Remove it to make an example active.]\n\n"
             "Optional column to specify Team memberships.\n"
             "If present additional scoring is done by Team vs Team.\n"

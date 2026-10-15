@@ -378,6 +378,8 @@ class Series:
             race_count=n_races)
         n_total_handicap_discards, n_her_required = self.handicap_settings.get_discards_allowed(
             race_count=n_races)
+
+
         # --------------------------------------------------------------
         # ==============================================================
         # Scratch calc from validated to scoring ready.
@@ -461,7 +463,6 @@ class Series:
                 teams_max_points=teams_max_points,
                 fleet=FleetType.HANDICAP))
         # ==============================================================
-
         # Make notes:
         self._race_results.scratch.notes.add(
             f"Number of races = {n_races}."
@@ -472,6 +473,20 @@ class Series:
             f"  Number of Handicap Establishment Races (HERs) required = {n_her_required}."
             f"  Total number of discards = {n_total_handicap_discards}.",
             note_type=NoteType.INFO_LEVEL1)
+        # --------------------------------------------------------------
+        # Team notes:
+        if not self.competitor_data.df_teams.empty:
+            n_team_scratch_discards = self.team_settings.get_scratch_discards_allowed(
+                race_count=n_races)
+            self._race_results.scratch.team_notes.add(
+                f"Number of races = {n_races}."
+                f"  Number of discards = {n_team_scratch_discards}.",
+                note_type=NoteType.INFO_LEVEL1)
+            # Not needed?
+            self._race_results.handicap.team_notes.add(
+                f"Number of races = {n_races}."
+                f"  Number of discards = {n_team_scratch_discards}.",
+                note_type=NoteType.INFO_LEVEL1)
 
         logger.debug(f'self._race_results \t= \n{self._race_results}') # yapf: disable
 

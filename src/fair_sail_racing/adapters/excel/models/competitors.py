@@ -515,7 +515,7 @@ class CompetitorsSheet(Sheet):
         string_cols = [
             Col.ID, Col.SAIL_NO, Col.BOAT_NAME,
             Col.CLASS, Col.HELM, Col.CREW, Col.CLUB,
-            Col.TEAM,
+            Col.TEAM_NAME,
             Col.HANDICAP_CONFIDENCE_PRE_SERIES,
             Col.COMMENT,
         ] # yapf: disable

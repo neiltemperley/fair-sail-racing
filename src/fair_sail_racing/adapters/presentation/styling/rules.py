@@ -7,8 +7,9 @@ from typing import Callable, Hashable, Optional
 
 import numpy as np
 import pandas as pd
-from fair_sail_racing.schema import (ColumnSpec, Lvl, SemanticCol, canonical,
-                                     resolve_column_spec, resolve_semantic_col)
+from fair_sail_racing.schema import (ColumnSpec, Lvl, Grp, SemanticCol,
+                                     canonical, resolve_column_spec,
+                                     resolve_semantic_col, get_discard_cols)
 
 from .context import StylerContext
 
@@ -24,37 +25,36 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 
 # ##############################################################
 
-RowSelector = Callable[[StylerContext, Hashable, object], Optional[pd.Series]]
+# RowSelector = Callable[[StylerContext, Hashable, object], Optional[pd.Series]]
 #RACE_AND_SERIES_PATTERN = r"^(?:(?:R|Race)\s*\d+|Series)"
 RACE_AND_SERIES_PATTERN = r"^(?:(?:R|Race)\s*\d+)"
 RACE_AND_SERIES_PATTERN = r"^(?:(?:R|Race)\s*\d+).*"
 
+# def select_rank_OLD(ctx: StylerContext, race_col_group: str,
+#                     placing) -> pd.Series:
+#     """
+#     Mask rank data matching placing.
+#     :param ctx:
+#     :param race: race group display name, e.g. 'R1<br>1/2'
+#     :returns:
 
-def select_rank_OLD(ctx: StylerContext, race_col_group: str,
-                    placing) -> pd.Series:
-    """
-    Mask rank data matching placing.
-    :param ctx: 
-    :param race: race group display name, e.g. 'R1<br>1/2'
-    :returns: 
+#     """
 
-    """
+#     rank_col = resolve_semantic_col(SemanticCol.RANK_RACE,
+#                                     fleet=ctx.table_spec.fleet)
+#     rank_col_name, _, _ = resolve_column_spec(rank_col)
 
-    rank_col = resolve_semantic_col(SemanticCol.RANK_RACE,
-                                    fleet=ctx.table_spec.fleet)
-    rank_col_name, _, _ = resolve_column_spec(rank_col)
-
-    key = (race_col_group, rank_col_name)
-    # logger.debug(f'key  \t= {key}')
-    # logger.debug(f'race \t= {race}')
-    # logger.debug(f'ctx.df.columns \t= \n{ctx.df.columns}')
-    s_col = ctx.df.get(key)
-    if s_col is None:
-        return pd.Series(False, index=ctx.df.index)
-    # safely converts to numbers, NA → NaN
-    numeric = pd.to_numeric(s_col, errors="coerce")
-    mask = (numeric == placing)  # NaN compared to anything is False
-    return mask
+#     key = (race_col_group, rank_col_name)
+#     # logger.debug(f'key  \t= {key}')
+#     # logger.debug(f'race \t= {race}')
+#     # logger.debug(f'ctx.df.columns \t= \n{ctx.df.columns}')
+#     s_col = ctx.df.get(key)
+#     if s_col is None:
+#         return pd.Series(False, index=ctx.df.index)
+#     # safely converts to numbers, NA → NaN
+#     numeric = pd.to_numeric(s_col, errors="coerce")
+#     mask = (numeric == placing)  # NaN compared to anything is False
+#     return mask
 
 
 def select_rank(ctx: StylerContext, key: tuple[str, str],
@@ -84,79 +84,98 @@ def select_rank(ctx: StylerContext, key: tuple[str, str],
     return mask
 
 
-def fn_select_discard(ctx: StylerContext, race_col_group: str, _criteria=None):
-    """Select a discard column at its base level."""
-    # Check if these exist, SemanticCol.DISCARD_RACE takes precedence:
-    # logger.warning('FIXME: Remove breakpoint()!')
-    # breakpoint()  #### FIXME BREAKPOINT #### yapf: disable
+# def fn_select_discard(ctx: StylerContext, race_col_group: str, _criteria=None):
+#     """Select a discard column at its base level."""
+#     # Check if these exist, SemanticCol.DISCARD_RACE takes precedence:
+#     # logger.warning('FIXME: Remove breakpoint()!')
+#     # breakpoint()  #### FIXME BREAKPOINT #### yapf: disable
 
-    # s_col: pd.Series | None = None
-    # for semantic_col in (
-    #         SemanticCol.DISCARD_RACE,
-    #         SemanticCol.DISCARD_RACE_TEAM,
-    # ):
-    #     discard_col = resolve_semantic_col(
-    #         semantic_col,
-    #         fleet=ctx.table_spec.fleet,
-    #     )
-    #     discard_col_name, _, _ = resolve_column_spec(discard_col)
-    #     key = (race_col_group, discard_col_name)
-    #     # logger.debug(f'key \t= {key}') # yapf: disable
-    #     # from pprint import pformat
-    #     # logger.debug(f'ctx.df.columns \t= \n{pformat(ctx.df.columns, width=140, sort_dicts=False)}') # yapf: disable
-    #     # if key in ctx.df.columns:
-    #     #     logger.debug('ctx.df \t= \n%s', ctx.df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-    #     #     logger.debug(f'ctx.df[key] \t= \n{ctx.df[key]}') # yapf: disable
-    #     #     return ctx.df[key]
-    #     s_col = ctx.df.get(key)
-    #     if s_col is None:
-    #         return pd.Series(False, index=ctx.df.index)
-    key = (race_col_group, discard_col_name)
-    # Read discard Boolean for each competitor:
-    mask_discard_row = ctx.df.get(key) # == True
-    # if mask_discard_row is None:
-    #     continue
-    return mask_discard_row
+#     # s_col: pd.Series | None = None
+#     # for semantic_col in (
+#     #         SemanticCol.DISCARD_RACE,
+#     #         SemanticCol.DISCARD_RACE_TEAM,
+#     # ):
+#     #     discard_col = resolve_semantic_col(
+#     #         semantic_col,
+#     #         fleet=ctx.table_spec.fleet,
+#     #     )
+#     #     discard_col_name, _, _ = resolve_column_spec(discard_col)
+#     #     key = (race_col_group, discard_col_name)
+#     #     # logger.debug(f'key \t= {key}') # yapf: disable
+#     #     # from pprint import pformat
+#     #     # logger.debug(f'ctx.df.columns \t= \n{pformat(ctx.df.columns, width=140, sort_dicts=False)}') # yapf: disable
+#     #     # if key in ctx.df.columns:
+#     #     #     logger.debug('ctx.df \t= \n%s', ctx.df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+#     #     #     logger.debug(f'ctx.df[key] \t= \n{ctx.df[key]}') # yapf: disable
+#     #     #     return ctx.df[key]
+#     #     s_col = ctx.df.get(key)
+#     #     if s_col is None:
+#     #         return pd.Series(False, index=ctx.df.index)
+#     key = (race_col_group, discard_col_name)
+#     # Read discard Boolean for each competitor:
+#     mask_discard_row = ctx.df.get(key) # == True
+#     # if mask_discard_row is None:
+#     #     continue
+#     return mask_discard_row
 
 
-def fn_select_discard_OLD(ctx: StylerContext, race: str, _criteria=None):
-    """Select a column that has discard at its base level.
+# def fn_select_discard_OLD(ctx: StylerContext, race: str, _criteria=None):
+#     """Select a column that has discard at its base level.
 
-    :param ctx: context 
-    :param race: 
-    :returns: 
+#     :param ctx: context
+#     :param race:
+#     :returns:
 
-    """
-    discard_col = resolve_semantic_col(SemanticCol.DISCARD_RACE,
-                                       fleet=ctx.table_spec.fleet)
-    discard_col_name, _, _ = resolve_column_spec(discard_col)
-    key = (race, discard_col_name)
-    if key not in ctx.df.columns:
-        return None
-    return ctx.df[key]
+#     """
+#     discard_col = resolve_semantic_col(SemanticCol.DISCARD_RACE,
+#                                        fleet=ctx.table_spec.fleet)
+#     discard_col_name, _, _ = resolve_column_spec(discard_col)
+#     key = (race, discard_col_name)
+#     if key not in ctx.df.columns:
+#         return None
+#     return ctx.df[key]
 
-def get_race_group_names(ctx: StylerContext):
-    # Find the discard_col_name that can be used to identify race column groups.
-    #  e.g. ('R1<br>CC1', discard_col_name)
-    semantic_cols = [SemanticCol.DISCARD_RACE,
-                     SemanticCol.DISCARD_RACE_TEAM]
-    discard_col_name: str | None = None
-    for semantic_col in semantic_cols:
-        # All names:
-        all_col_fields = ctx.df.columns.get_level_values(Lvl.FIELD)
-        discard_col = resolve_semantic_col(
-            semantic_col,
-            fleet=ctx.table_spec.fleet,
-        )
-        discard_col_name, _, _ = resolve_column_spec(discard_col)
-        if discard_col_name in all_col_fields:
-            break
-    else:                   # executes if no break
-        raise ValueError(f'Discard column names not found {semantic_cols!r}.\n Add one to the table specification!')
+# def get_race_group_names(ctx: StylerContext):
+#     # Find the discard_col_name that can be used to identify race column groups.
+#     #  e.g. ('R1<br>CC1', discard_col_name)
+#     semantic_cols = [SemanticCol.DISCARD_RACE,
+#                      SemanticCol.DISCARD_RACE_TEAM]
+#     discard_col_name: str | None = None
+#     for semantic_col in semantic_cols:
+#         # All names:
+#         all_col_fields = ctx.df.columns.get_level_values(Lvl.FIELD)
+#         discard_col = resolve_semantic_col(
+#             semantic_col,
+#             fleet=ctx.table_spec.fleet,
+#         )
+#         discard_col_name, _, _ = resolve_column_spec(discard_col)
+#         if discard_col_name in all_col_fields:
+#             break
+#     else:                   # executes if no break
+#         raise ValueError(f'Discard column names not found {semantic_cols!r}.\n Add one to the table specification!')
 
-    mask_discard_cols = ctx.df.columns.get_level_values(Lvl.FIELD) == discard_col_name
-    race_group_names = ctx.df.columns[mask_discard_cols].get_level_values(Lvl.GROUP).unique().tolist()
-    return race_group_names, discard_col_name
+#     mask_discard_cols = ctx.df.columns.get_level_values(Lvl.FIELD) == discard_col_name
+#     race_group_names = ctx.df.columns[mask_discard_cols].get_level_values(Lvl.GROUP).unique().tolist()
+#     return race_group_names, discard_col_name
+
+# def map_label_to_grp_display(ctx: StylerContext) -> dict[tuple[str,str], tuple[Grp,str]]:
+#     """Map the display column name tuple back to
+#         a tuple key to map_grp_display_to_canonical.
+#         Key looks like (Grp, display_name)
+#         Part of mapping back to ColumnSpec for each column.
+#         :param df:
+#         :returns:
+
+#         """
+#     map: dict = {}
+#     for column in df.columns:
+#         (grp, display_name) = column
+#         # e.g. ['R1<br>CC1', ...]
+#         race_group_names, _ = get_race_group_names(ctx)
+#         if grp in race_group_names:
+#             grp = Grp.RACE
+#         map[column] = (grp, display_name)
+#     return map
 
 def discard_race_cell_mask(ctx: StylerContext) -> pd.DataFrame:
     """
@@ -174,7 +193,7 @@ def discard_race_cell_mask(ctx: StylerContext) -> pd.DataFrame:
     """
 
     # Get race group names from ctx.df:
-    race_col_group_names, discard_col_name = get_race_group_names(ctx)
+    race_col_group_names, discard_col_name = ctx.get_race_group_names()
 
     # Initialise:
     df_cell_mask = pd.DataFrame(False,
@@ -210,16 +229,10 @@ def discard_race_cell_mask(ctx: StylerContext) -> pd.DataFrame:
 def rank_race_cell_mask(ctx: StylerContext,
                         placing: int = 0) -> pd.DataFrame:
     """
-    Mask all cells of columns that match race groupings.
-    That is, Lvl.GROUP = Competitor or Series are ignored.
-
-    We can AND this with a mask that targets specific columns within each race, e.g. COMPACT_POINTS
-    to get a complete cell level T/F mask for styling.
-
+    Mask all cells of races that have discard set to True.
     Used to select cells to give discard styling.
 
     :param ctx: shared StylerContext data, including DataFrame with MultiIndex columns (GROUP, FIELD)
-    :param row_selector: function (df, race) -> boolean Series indexed like df.index
     :return: Boolean DataFrame mask
     """
 
@@ -228,7 +241,7 @@ def rank_race_cell_mask(ctx: StylerContext,
     rank_col_name, _, _ = resolve_column_spec(rank_col)
 
     # Get race group names from ctx.df:
-    race_col_group_names, _ = get_race_group_names(ctx)
+    race_col_group_names, _ = ctx.get_race_group_names()
 
     # Initialise:
     df_cell_mask = pd.DataFrame(False,
@@ -349,8 +362,10 @@ def apply_column_formatters(ctx: StylerContext) -> None:
         col_spec = ctx.label_meta.get(col)
         if not col_spec:
             continue
-        if col_spec.fmt:
-            ctx.formatters[col] = col_spec.fmt # type: ignore
+        # Override format for discards because they are strings now:
+        fmt = "{}" if col_spec.is_discard_fmt else col_spec.fmt
+        if fmt:
+            ctx.formatters[col] = fmt # type: ignore
         if getattr(col_spec, "css_class", None):
             ctx.df_td_classes[col] = col_spec.css_class
         if not col_spec.is_visible:
@@ -364,55 +379,23 @@ def apply_column_formatters(ctx: StylerContext) -> None:
 
 
 def apply_discards(ctx: StylerContext) -> None:
-    """Apply styling to values in a dicarded race.
+    """Apply styling to specific cells in discarded races.
     :param ctx: context variables.
     :returns: N/A
     """
     if ctx.axis == "columns":
-        # If present these columns get discard styling:
-        # discard_label_specs: list[ColumnSpec] = [
-        #     # HTML_COLUMN_SPECS[canonical(SemanticCol.RACE_POINTS,
-        #     #                             fleet=table_spec.fleet)],
-        #     # HTML_COLUMN_SPECS[canonical(SemanticCol.CORRECTED_RACE_POINTS,
-        #     #                             fleet=table_spec.fleet)],
-        #     COLUMN_SPECS[canonical(SemanticCol.POINTS_RACE_COMPACT,
-        #                            fleet=ctx.table_spec.fleet)],
-        #     # COLUMN_SPECS[canonical(Col.ELAPSED_TIME)],
-        # ]
-
-        # If present these columns get discard styling:
-        cols: list = [
-            # DONT INLCUDE THESE!!!!! 2026-05-25 20:15
-            # THEY CAUSE TYPE PROBLEMS...
-            # canonical(SemanticCol.POINTS_RACE, fleet=ctx.table_spec.fleet),
-            # canonical(SemanticCol.POINTS_RACE_ADJUSTED, fleet=ctx.table_spec.fleet),
-            # canonical(Col.TIME_ELAPSED),
-
-            canonical(SemanticCol.POINTS_RACE_TEAM, fleet=ctx.table_spec.fleet), # FIXME: 2026-10-13 18:24
-            canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=ctx.table_spec.fleet),
-        ]
-
         # --------------------------------------------------------------
-        # Discard mask for all columns in each race.
-        df_mask_cols_discard_candidates_per_race = discard_race_cell_mask(ctx)
-        # logger.debug('df_mask_cols_discard_candidates_per_race \t= \n%s', df_mask_cols_discard_candidates_per_race.to_string(max_rows=20, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        # --------------------------------------------------------------
-        # Unique list of column tuple names from discard styling:
-        discard_label_cols = set()
-        for col in cols:
-            display_name, col_spec, _ = resolve_column_spec(col)
-            discard_label_cols.add((col_spec.group, display_name)) # type: ignore
-
-        # Note: We know column tuple label names in ctx.label_meta match DataFrame ctx.df.columns
+        # Race cells that may need discard styling:
+        df_cell_mask_discard_candidates = discard_race_cell_mask(ctx)
+        # Specific columns to mask:
         cols_to_mask = [
-            label
-            for label, spec in ctx.label_meta.items()
-            if (spec.group, spec.display_name) in discard_label_cols
+            display_label
+            for display_label, spec in ctx.label_meta.items()
+            if spec.is_discard_fmt
         ]
-
         # --------------------------------------------------------------
         df_mask_final = (
-            df_mask_cols_discard_candidates_per_race &
+            df_cell_mask_discard_candidates &
             ctx.df.columns.isin(cols_to_mask)[None, :]
         )
         # logger.debug('df_mask_final \t= \n%s', df_mask_final.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable

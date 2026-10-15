@@ -315,7 +315,7 @@ class Col(StrEnum):
     DIVISION_TYPE = "Div. Type"  # e.g. "Division: Age"
     GROUP_SIZE = "Grp Size"
     #
-    TEAM = "Team"
+    TEAM_NAME = "Team Name"
     TEAM_PREFIX = "Team: "  # canonical prefix
     TEAM_SCORING = "Team Scoring System"
     TEAM_SIZE = "Team Size"

@@ -1192,7 +1192,7 @@ class SeriesTeamView(SeriesView):
         df_reset = df_races.reset_index()
         # Index (Field, RACE_NO):
         df_race_wide = df_reset.pivot_table(
-            index=Col.TEAM,
+            index=Col.TEAM_NAME,
             columns=Col.RACE_NO,
             values=race_col_requests.keys(),
             aggfunc="first",
@@ -1216,14 +1216,14 @@ class SeriesTeamView(SeriesView):
         # Tidy for viewing:
         df_race_3level = df_race_3level.sort_index(axis=1, level=[Lvl.GROUP, Lvl.RACE])
 
-        df_teams[Col.TEAM] = df_teams.index # our index is also an important column
+        df_teams[Col.TEAM_NAME] = df_teams.index # our index is also an important column
         df_competitor_3level = self._convert_to_three_level_dataframe(
             df_teams, competitor_col_requests)
 
         # ==============================================================
         # Scores
-        assert df_scores[Col.TEAM].is_unique, 'Values in "Col.TEAM" aren\'t unique!'
-        df_scores = df_scores.set_index(Col.TEAM, drop=False).sort_index()
+        assert df_scores[Col.TEAM_NAME].is_unique, 'Values in "Col.TEAM" aren\'t unique!'
+        df_scores = df_scores.set_index(Col.TEAM_NAME, drop=False).sort_index()
         df_series_3level = self._convert_to_three_level_dataframe(
             df_scores, series_col_requests)
 

@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 import pandas as pd
-from fair_sail_racing.schema import ColumnSpec, Grp
+from fair_sail_racing.schema import ColumnSpec, Grp, SemanticCol, Grp, Lvl, resolve_semantic_col, resolve_column_spec
 from pandas.io.formats.style import Styler
 
 from ..specs.html_tables import HtmlTableSpec
@@ -31,7 +31,7 @@ class StylerContext:
     """
     df: pd.DataFrame
     table_spec: "HtmlTableSpec"
-    # Column label map to col_spec
+    # Reverse lookup: display Column label map to col_spec
     label_meta: dict[str | tuple[Grp, ...], ColumnSpec]
     axis: Literal["columns", "rows"]
     is_discard_brackets: bool = True
@@ -43,12 +43,70 @@ class StylerContext:
 
     _styler: Styler = field(init=False, repr=False)
 
+    # FIXME: This may be redundant?
+    map_label_to_grp_display: dict[tuple[str, str],
+                                   tuple[Grp, str]] = field(init=False)
+
     def __post_init__(self):
+        self.map_label_to_grp_display = self._map_label_to_grp_display()
         self.df_td_classes = pd.DataFrame("",
                                           index=self.df.index,
                                           columns=self.df.columns)
         # This assignment creates a new styler SO ONLY DO IT ONCE!
         self._styler = self.df.style
+
+    def get_race_group_names(self):
+        """Get Group level names that match races, e.g. ['R1<br>CC1', ...]
+        Uses the discard column name to distinguish a race column from others.
+        :returns: race group names, discard column name
+        """
+        # Find the discard_col_name that can be used to identify race column groups.
+        #  e.g. ('R1<br>CC1', discard_col_name)
+        semantic_cols = [
+            SemanticCol.DISCARD_RACE, SemanticCol.DISCARD_RACE_TEAM
+        ]
+        discard_col_name: str | None = None
+        for semantic_col in semantic_cols:
+            # All names:
+            all_col_fields = self.df.columns.get_level_values(Lvl.FIELD)
+            discard_col = resolve_semantic_col(
+                semantic_col,
+                fleet=self.table_spec.fleet,
+            )
+            discard_col_name, _, _ = resolve_column_spec(discard_col)
+            if discard_col_name in all_col_fields:
+                break
+        else:  # executes if no break
+            raise ValueError(
+                f'Discard column names not found {semantic_cols!r}.\n Add one to the table specification!'
+            )
+        mask_discard_cols = self.df.columns.get_level_values(
+            Lvl.FIELD) == discard_col_name
+        race_group_names = self.df.columns[mask_discard_cols].get_level_values(
+            Lvl.GROUP).unique().tolist()
+        return race_group_names, discard_col_name
+
+    def _map_label_to_grp_display(
+            self) -> dict[tuple[str, str], tuple[Grp, str]]:
+        """Map the display column name tuple back to
+            a tuple key to map_grp_display_to_canonical.
+            Key looks like (Grp, display_name)
+            Part of mapping back to ColumnSpec for each column.
+            :param df: 
+            :returns: 
+
+            """
+        map: dict = {}
+        for column in self.df.columns:
+            (grp, display_name) = column
+            # e.g. ['R1<br>CC1', ...]
+            race_group_names, _ = self.get_race_group_names()
+            if grp in race_group_names:
+                grp = Grp.RACE
+            map[column] = (grp, display_name)
+        # from pprint import pformat
+        # logger.debug(f'map \t= \n{pformat(map, width=140, sort_dicts=False)}') # yapf: disable
+        return map
 
     @property
     def styler(self) -> Styler:
@@ -92,7 +150,7 @@ class StylerContext:
                    is_discard_brackets=is_discard_brackets)
 
     def safe_formatter(self, fmt):
-
+        # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
         def f(x):
             """If we try to format a string with
             a float ".f" or int we fail and return no change.
@@ -104,6 +162,7 @@ class StylerContext:
             except Exception:
                 return x
 
+        # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
         return f
 
     def finalise(self):
