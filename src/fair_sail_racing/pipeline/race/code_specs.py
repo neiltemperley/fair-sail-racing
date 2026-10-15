@@ -101,7 +101,7 @@ RRS_CODE_SPECS: dict[str, CodeSpec] = {
                     times_req=ValidTimeRequirement.REQUIRED,
                     scoring_penalty_req=ScoringPenaltyRequirement.NEGATIVE_REQUIRED,
                     is_points_adjustment=True,
-                    description="Redress given. Value shown was added to placing."),
+                    description="Redress given. Placing was improved by adding the negative value shown."),
     Code.RETIRED: CodeSpec(Code.RETIRED,
                     full_name="Retired",
                     times_req=ValidTimeRequirement.FORBIDDEN,

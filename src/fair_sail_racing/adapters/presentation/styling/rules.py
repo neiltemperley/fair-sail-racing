@@ -310,14 +310,14 @@ def apply_single_level_row_formatters(ctx: StylerContext) -> None:
     ctx.hidden_labels = []
 
     for row in ctx.df.index:
-        column_spec = ctx.label_meta.get(row)
-        if not column_spec:
+        col_spec = ctx.label_meta.get(row)
+        if not col_spec:
             continue
-        if column_spec.fmt:
-            ctx.formatters[row] = column_spec.fmt # type: ignore
-        if getattr(column_spec, "css_class", None):
-            ctx.df_td_classes.loc[row, :] = column_spec.css_class
-        if not column_spec.is_visible:
+        if col_spec.fmt:
+            ctx.formatters[row] = ctx.safe_formatter(col_spec.fmt) # type: ignore
+        if getattr(col_spec, "css_class", None):
+            ctx.df_td_classes.loc[row, :] = col_spec.css_class
+        if not col_spec.is_visible:
             ctx.hidden_labels.extend(row)
 
     # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
@@ -341,7 +341,7 @@ def apply_competitor_metric_formatters(ctx: StylerContext) -> None:
         if not col_spec:
             continue
         if col_spec.fmt:
-            ctx.formatters[col] = col_spec.fmt # type: ignore
+            ctx.formatters[col] = ctx.safe_formatter(col_spec.fmt) # type: ignore
         if getattr(col_spec, "css_class", None):
             ctx.df_td_classes[col] = col_spec.css_class
         if not col_spec.is_visible:
@@ -365,7 +365,7 @@ def apply_column_formatters(ctx: StylerContext) -> None:
         # Override format for discards because they are strings now:
         fmt = "{}" if col_spec.is_discard_fmt else col_spec.fmt
         if fmt:
-            ctx.formatters[col] = fmt # type: ignore
+            ctx.formatters[col] = ctx.safe_formatter(fmt) # type: ignore
         if getattr(col_spec, "css_class", None):
             ctx.df_td_classes[col] = col_spec.css_class
         if not col_spec.is_visible:
