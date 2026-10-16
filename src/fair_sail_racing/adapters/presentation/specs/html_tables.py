@@ -278,7 +278,6 @@ def colreq(col: Col,
     :param description: Column description for table notes.
        None means use default in ColumnSpec if available, else override.
     :returns: ColumnRequest
-    :raises: ValueError: If the column or transform configuration is missing.
     """
     return ColumnRequest(col,
                          transform_key=trnsfrm_key,

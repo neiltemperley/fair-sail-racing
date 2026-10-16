@@ -424,11 +424,11 @@ class SeriesView:
             if cr.column_spec is None:
                 continue
             if cr.col not in df_source.columns:
-                logger.error(f'Requested column "{cr.col!r}" not in source DataFrame!!\n'
-                             f'df_source.columns \t= \n{df_source.columns!r}') # yapf: disable
+                logger.warning(f'Column {cr.col!r} not found.  Skipping...') # yapf: disable
                 continue
             s_values = df_source[cr.col]
             if cr.fn_transform:
+                logger.debug(f'Transform applied!') # yapf: disable
                 s_values = cr.fn_transform(s_values)
             col_key = cr.column_spec.display_name # want a unique key
             if col_key in out:
@@ -487,6 +487,9 @@ class SeriesView:
         for cr in all_col_requests.values():
             if cr.column_spec is None:
                 continue
+            if cr.col not in df_source.columns:
+                logger.warning(f'Column {cr.col!r} not found.  Skipping...') # yapf: disable
+                continue
             s_values = df_source[cr.col]
             if cr.fn_transform:
                 s_values = cr.fn_transform(s_values)
@@ -539,16 +542,19 @@ class SeriesView:
         df_registered[Col.SIGN_OFF] = ""
         # --------------------------------------------------------------
         # Rename
-        df = df_registered
+        df_source = df_registered
         out: dict[tuple[Grp, str], Any] = {}
         col_meta: dict[tuple[Grp, str], ColumnSpec | None] = {}
         for cr in all_col_requests.values():
             if cr.column_spec is None:
                 continue
+            if cr.col not in df_source.columns:
+                logger.warning(f'Column {cr.col!r} not found.  Skipping...') # yapf: disable
+                continue
             group = cr.column_spec.group
             col_key = (group, cr.column_spec.display_name)
             # Rename:
-            out[col_key] = df[cr.col]
+            out[col_key] = df_source[cr.col]
             # Data for the styler:
             col_meta[col_key] = cr.column_spec
 
@@ -805,7 +811,7 @@ class SeriesDivisionView(SeriesView):
         # logger.debug(f'competitor_col_requests \t= \n{competitor_col_requests}') # yapf: disable
         # --------------------------------------------------------------
         # Transform and add column notes but don't rename
-        for cr in all_col_requests.values():
+        for cr in race_col_requests.values():
             if cr.column_spec is None:
                 continue
             if cr.col in df_races.columns:
@@ -824,6 +830,8 @@ class SeriesDivisionView(SeriesView):
                 if desc is not None:
                     desc = f'"{cr.column_spec.display_name}": {desc}'
                     table_spec.table_notes.add(desc, note_type=NoteType.INFO_LEVEL2)
+            else:
+                logger.warning(f'Column {cr.col!r} not found.  Skipping...') # yapf: disable
 
         #logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=60, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # --------------------------------------------------------------

@@ -1,5 +1,28 @@
 # Issues
 
+## Team Notes
+### Team Race Types
+  * Team Totals = Race by Race team total scores with Team Level Discards.  Team Level discards treat each team like a boat.
+	* Team placing by members total score in a race (not times).
+	* DSC, DSQ, RDG etc apply a single team member level before calculating Team Total.
+	* Note: HERs affect individual competitors but affect all teams equally. 
+	* Example Names: 
+	```
+		POINTS_RACE_TEAM_TOTAL_HANDICAP   # Total member race score.
+		POINTS_RACE_TEAM_PLACING_HANDICAP # Race score based on RANK_RACE_TEAM_TOTAL_HANDICAP
+		RANK_RACE_TEAM_TOTAL_HANDICAP     # Race rank from POINTS_RACE_TEAM_TOTAL_HANDICAP
+		POINTS_SERIES_TEAM_TOTAL_HANDICAP # Sum of each POINTS_RACE_TEAM_TOTAL_HANDICAP with Discards
+		POINTS_SERIES_TEAM_PLACING_HANDICAP # Sum of POINTS_RACE_TEAM_PLACING_HANDICAP with Discards
+		POINTS_SERIES_TEAM_TOTAL_HANDICAP_NET_LIST   # List of team totals AFTER discards (used for series scoring).
+		POINTS_SERIES_TEAM_TOTAL_HANDICAP_GROSS_LIST # List of team totals BEFORE discards (used for series scoring).
+		POINTS_SERIES_TEAM_EOS_HANDICAP     # Sum of End-of-Series member scores.
+		RANK_SERIES_TEAM_TOTAL_HANDICAP   # Series rank from POINTS_SERIES...
+		RANK_SERIES_TEAM_PLACING_HANDICAP 
+		RANK_SERIES_TEAM_EOS_HANDICAP 
+	```
+  * Team End-of_Series = Combined result of best team members.
+  * Note: A team can have LESS members but not more than the prescribed number.
+	If we had more we'd have to decide who to drop per race which is complex.
 
 ## 🐞 Bugs / Checks
  - [x] 2026-10-07 18:42: Divisions are broken.
@@ -7,8 +30,8 @@
  - [ ] 2026-09-09 12:10: Check Usage: POINTS_RACE vs POINTS_RACE_ADUSTED
  - [ ] 2026-10-07 07:41: Clean/check TODO and FIXME
  - [x] 2026-10-07 07:48: CHECK: TEAM size hardwired not read sheet.
- - [ ] 2026-10-07 07:48: CHECK: Team discards read from settings sheet.
- - [ ] 2026-10-07 08:32: Team blue has no dummy extra members in lists. Is this OK?
+ - [x] 2026-10-07 07:48: CHECK: Team discards read from settings sheet.
+ - [x] 2026-10-07 08:32: Team blue has no dummy extra members in lists. Is this OK?
  - [x] 2026-10-07 07:48: CHECK: Handicap write-back.
  - [x] 2026-10-07 08:51: Team Hcp Points  is int64 should be float64. Team Member Hcp Pts: Race is list and is correctly object
  - [x] 2026-10-07 08:59: A competitor with missing CREW etc, can be labelled like Fill In team member because of pd.NAs.
@@ -33,9 +56,12 @@
 	   
 ## ✅ TODOs
  - [x] 2026-10-09 07:51: Check/fix team discards.
- - [ ] 2026-10-09 07:51: Maybe reverse cross calculation check.
+ - [x] 2026-10-09 07:51: Maybe reverse cross calculation check.
 	   
 ## ✅ Features/TODOs
+
+- [ ] 2026-10-17 07:30: TEAMS: Add notes.
+- [ ] 2026-10-17 07:30: TEAMS: Turn on handicapping with Team Totals
 
  - [ ] 2026-10-07 09:07: TEAMS: Do we create dummy competitors to fill small teams! With names like fill in or Make Up.???
  - [ ] 2026-10-07 07:57: TODO: Clean up series team view.

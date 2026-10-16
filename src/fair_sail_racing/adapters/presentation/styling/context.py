@@ -6,7 +6,8 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 import pandas as pd
-from fair_sail_racing.schema import ColumnSpec, Grp, SemanticCol, Grp, Lvl, resolve_semantic_col, resolve_column_spec
+from fair_sail_racing.schema import (ColumnSpec, Grp, Lvl, SemanticCol,
+                                     resolve_column_spec, resolve_semantic_col)
 from pandas.io.formats.style import Styler
 
 from ..specs.html_tables import HtmlTableSpec
@@ -33,6 +34,7 @@ class StylerContext:
     table_spec: "HtmlTableSpec"
     # Reverse lookup: display Column label map to col_spec
     label_meta: dict[str | tuple[Grp, ...], ColumnSpec]
+    # Data presentation as columns e.g. race data or rows e.g. series summary:
     axis: Literal["columns", "rows"]
     is_discard_brackets: bool = True
     df_td_classes: pd.DataFrame = field(init=False)
@@ -150,37 +152,35 @@ class StylerContext:
                    axis,
                    is_discard_brackets=is_discard_brackets)
 
-    def safe_formatter(self, fmt):
-        # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-        def f(x):
-            """If we try to format a string with
-            a float ".f" or int we fail and return no change.
-            :param x: 
-            :returns: 
-            """
-            try:
-                return fmt.format(x)
-            except Exception:
-                return x
+    # def safe_formatter(self, fmt):
+    #     # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    #     def f(x):
+    #         """If we try to format a string with
+    #         a float ".f" or int we fail and return no change.
+    #         :param x:
+    #         :returns:
+    #         """
+    #         try:
+    #             return fmt.format(x)
+    #         except Exception:
+    #             return x
 
-        # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-        return f
+    #     # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    #     return f
 
     def finalise(self):
         """Activate styler formatters and hiding.
         This is the final step in producing a valid styler.
-
-        :returns: 
-
         """
         if self.axis == "columns":
             self.styler.format(self.formatters, na_rep="")  # type: ignore
         else:  # rows:
             idx = pd.IndexSlice
+            # The first column in the row is the row heading so skip it for formatting:
+            cols = self.styler.data.columns[1:]
             for label, fmt in self.formatters.items():
-                self.styler.format(self.safe_formatter(fmt),
-                                   subset=idx[label, :],
-                                   na_rep="")
+                self.styler.format(
+                    fmt, subset=idx[label, cols], na_rep="")
 
         # Apply classes:
         self.styler.set_td_classes(self.df_td_classes)
@@ -191,7 +191,8 @@ class StylerContext:
         # Hide the index column in rendered output
         if self.axis == "columns":
             self.styler.hide(axis="index")
+
         # It's probably best to set table styles in each template
-        # instead of this!
+        # instead of this alternative...
         # self.styler.set_table_styles(TABLE_STYLES)  # type: ignore
         return
