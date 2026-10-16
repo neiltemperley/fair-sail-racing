@@ -3,7 +3,6 @@ import sys
 from dataclasses import dataclass, field
 from typing import Callable, Self
 
-import numpy as np
 import pandas as pd
 
 from .canonical import Col
@@ -38,6 +37,7 @@ class ColumnRequest:
     def __post_init__(self) -> None:
         """Resolve colum_spec and transform for requested column.
         """
+        self.fn_transform = None
         transform_spec = COLUMN_TRANSFORM_SPECS.get(self.col)
         if transform_spec is None:
             self.column_spec = COLUMN_SPECS.get(self.col)
