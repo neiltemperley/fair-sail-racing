@@ -33,22 +33,6 @@ class SeriesStyler:
     series_view: "SeriesView"
     label_meta: dict[str | tuple[Grp, ...], ColumnSpec]
 
-    # Default styling method set by instantiator:
-    # e.g. SeriesStyler(df_display, self, table_styler=SeriesStyler.race_results)
-    # table_styler: Callable[[], Styler]
-    # style_key: str
-
-    # @staticmethod
-    # def _registry():
-    #     return {
-    #         "race_results": SeriesStyler.race_results,
-    #         # "summary": SeriesStyler.summary,
-    #     }
-
-    # def table_styler(self):
-    #     func = self._registry()[self.style_key]
-    #     return func(self.df, self.view)
-
     def competitor_metrics_event(
         self,
         table_attributes: str | None = None,

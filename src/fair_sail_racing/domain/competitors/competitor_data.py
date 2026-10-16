@@ -82,12 +82,13 @@ class CompetitorData:
             df_teams: pd.DataFrame = pd.DataFrame()  # None  # type: ignore
             logger.warning('FIXME: FYI No Team!')
         else:
-            # Index is Col.IDS_TEAM:
+            # Index is default, Col.TEAM_NAME is a column;:
             df_teams = (
                 df_competitors.dropna(subset=[Col.TEAM_NAME])  #
                 .groupby(Col.TEAM_NAME)[Col.ID]  #
                 .agg(list)  #
-                .to_frame(Col.IDS_TEAM))
+                .to_frame(Col.IDS_TEAM)
+                .reset_index())
             make_team_columns(df_competitors, {
                 Col.SAIL_NO: Col.SAIL_NOS_TEAM,
                 Col.BOAT_NAME: Col.BOAT_NAMES_TEAM,
@@ -96,7 +97,10 @@ class CompetitorData:
                 Col.CLUB: Col.CLUBS_TEAM,
             }) # yapf: disable
         # logger.debug("df_teams[Col.BOAT_NAMES_TEAM]:\n%s", df_teams[Col.BOAT_NAMES_TEAM].map(repr).to_string())
-        # logger.debug('Created: df_teams \t= \n%s', df_teams.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.debug('Created: df_teams \t= \n%s', df_teams.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.warning('FIXME: Remove breakpoint()!')
+        breakpoint()  #### FIXME BREAKPOINT #### yapf: disable
+
 
         # ==============================================================
         # Identify group (division and team) columns

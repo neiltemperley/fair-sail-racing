@@ -23,32 +23,34 @@ logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
 class RacesData:
     """These are various stages in Race Data for all races
     up to scoring ready data.
+    Note:
+    * There are separate scratch and handicap versions of this class.
+    * All DataFrames are Single RangeIndex (Pandas Default) x (Pandas Default) long format
+    * Most frames share an index with the spreadsheet raw DataFrame
+    * DataFrames are created by a pipeline ready for next stage.
+    * Set DataFrames using the "set_for..." methods!
     """
-    # 1. Validated Note: normally access via RaceResults:
-    # Single RangeIndex (Pandas Default) x (Pandas Default) long format, in spreadsheet input order.
+    # 1. Validated basic data.
+    # Note: handicap version has some extra columns:
     df_base: pd.DataFrame = None  # type: ignore
 
     # 2. Minimal time data, READY FOR analysis or to add divisions:
-    # Single RangeIndex (Pandas Default) x (Pandas Default) long format
     # Note: Doesn't hold HANDICAP_POST_SERIES.
     df_for_analysis: pd.DataFrame = None  # type: ignore
 
     # 3. Divisions added, READY FOR placing (i.e. race scoring and rank)
-    # Single RangeIndex (Pandas Default) x (Pandas Default) long format
     df_for_placing: pd.DataFrame = None  # type: ignore
 
     # 4. Placing done, READY FOR series scoring (i.e. series scoring with discards and rank). Has discard column.
-    # Single Index (Pandas Default) x (Pandas Default) long format
     df_for_series_scoring: pd.DataFrame = None  # type: ignore
-
     # If teams exist the team races data is here:
-    # Single Index (Pandas Default) x (Pandas Default)
     df_for_team_series_scoring: pd.DataFrame | None = None
 
     # Safety. When True DataFrame is read-only.
     _frozen: bool = field(default=False, init=False, repr=False)
 
-    notes: NotesCollector = field(init=False)
+    # Keep track race-related notes specific to scratch or handicap.
+    notes: NotesCollector = field(default_factory=NotesCollector)
     team_notes: NotesCollector = field(default_factory=NotesCollector)
 
     def __repr__(self):
@@ -62,8 +64,8 @@ class RacesData:
             s += (">> df_for_team_series_scoring  \t=\n" + self.df_for_team_series_scoring.to_string( max_rows=max_rows, float_format=lambda x: f"{x:.3f}") + "\n") # yapf: disable
         return s
 
-    def __post_init__(self):
-        self.notes = NotesCollector()
+    # def __post_init__(self):
+    #     self.notes = NotesCollector()
 
     def set_for_analysis(self, df: pd.DataFrame,
                          fleet: FleetType) -> "RacesData":
@@ -139,7 +141,8 @@ class RaceResults:
     scratch: RacesData
     # Computed later from scratch results.
     handicap: RacesData = None  # type: ignore
-    # Shared notes.
+
+    # Shared notes common to scratch and handicap:
     notes: NotesCollector = field(default_factory=NotesCollector)
 
     @classmethod

@@ -472,6 +472,7 @@ class Series:
             note_type=NoteType.INFO_LEVEL1)
         # --------------------------------------------------------------
         # Team notes:
+        logger.warning('FIXME: Depends on scoring method...')
         if not self.competitor_data.df_teams.empty:
             n_team_scratch_discards = self.team_settings.get_scratch_discards_allowed(
                 race_count=n_races_gross)

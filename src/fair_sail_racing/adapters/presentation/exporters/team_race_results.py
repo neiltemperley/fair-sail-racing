@@ -68,7 +68,7 @@ class HTMLTeamRaceResultsExporter(Exporter):
         series_view = SeriesTeamView(
             series=self.series,
             df_races_scored=series_results.final.df_races_scored,
-            df_scores=series_results.final.df_series_scores,
+            df_series_scores=series_results.final.df_series_scores,
             table_spec=table_spec,
         )
         series_styler: SeriesStyler = series_view.race_results()

@@ -83,7 +83,7 @@ class SeriesView:
     Note: Styling cannot rename or reshape DataFrames... so all that is done here."""
     series: Series
     df_races_scored: pd.DataFrame
-    df_scores: pd.DataFrame
+    df_series_scores: pd.DataFrame
     table_spec: HtmlTableSpec
 
     def _convert_to_three_level_dataframe(
@@ -340,10 +340,7 @@ class SeriesView:
 
 
 
-    def competitors_metrics_event(
-            self,
-            table_spec: HtmlTableSpec,
-    ) -> SeriesStyler:
+    def competitors_metrics_event(self) -> SeriesStyler:
         """
         Create a display frame from competitor event metrics with columns determined
         by table_spec.
@@ -354,7 +351,7 @@ class SeriesView:
         # Note: Metrics use Col.ID as the index:
         df_competitors = self.series.competitor_data.df.copy().set_index(Col.ID)
         df_competitor_metrics = self.series.division_series_results.analysis.df_event_metrics_by_competitor.copy()
-        all_col_requests = ColumnRequest.requests(table_spec.all_mixed_cols)
+        all_col_requests = ColumnRequest.requests(self.table_spec.all_mixed_cols)
 
         # logger.debug('df_competitor_metrics \t= \n%s', df_competitor_metrics.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
@@ -886,7 +883,7 @@ class SeriesDivisionView(SeriesView):
 
         # --------------------------------------------------------------
         # Scores
-        df_scores = self.df_scores.copy()
+        df_scores = self.df_series_scores.copy()
         assert df_scores[Col.ID].is_unique, 'Values in "Col.ID" aren\'t unique!'
         df_scores = df_scores.set_index(Col.ID, drop=False).sort_index()
         df_series_3level = self._convert_to_three_level_dataframe(
@@ -971,7 +968,7 @@ def build_division_series_views(series: Series, table_spec: HtmlTableSpec) -> li
             SeriesDivisionView(
                 series=series,
                 df_races_scored=df_r,
-                df_scores=df_s, #  type: ignore
+                df_series_scores=df_s, #  type: ignore
                 table_spec=table_spec,
                 division_info=DivisionInfo(type_raw=str(key[0]), name_raw=str(key[1])), # type: ignore
             )
@@ -1139,7 +1136,7 @@ class SeriesTeamView(SeriesView):
         # --------------------------------------------------------------
         df_teams = self.series.competitor_data.df_teams.copy()
         df_races = self.df_races_scored.copy()
-        df_scores = self.df_scores.copy()
+        df_scores = self.df_series_scores.copy()
 
         # --------------------------------------------------------------
         competitor_col_requests = ColumnRequest.requests(table_spec.competitor_cols or [], df=None)
@@ -1255,3 +1252,65 @@ class SeriesTeamView(SeriesView):
         # logger.debug(f'df_display.columns \t= \n{df_display.columns}') # yapf: disable
 
         return SeriesStyler(df_display, self, label_meta=col_spec_map) # type: ignore
+
+    def end_of_series_results_event(self) -> SeriesStyler:
+        """
+        Create a display frame from end of series team results with columns determined
+        by table_spec.
+        :param table_spec: determines columns/rows to show.
+        :returns: Rows = IDs, Columns = Metrics, Values. Ready for styling by column.
+        """
+        # --------------------------------------------------------------
+        # Note: Metrics use Col.ID as the index:
+        logger.debug('self.series.competitor_data.df \t= \n%s', self.series.competitor_data.df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.debug('self.series.competitor_data.df_teams \t= \n%s', self.series.competitor_data.df_teams.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.warning('FIXME: Remove breakpoint()!')
+        breakpoint()  #### FIXME BREAKPOINT #### yapf: disable
+
+        df_teams = self.series.competitor_data.df_teams.copy().set_index(Col.TEAM_NAME, drop=False)
+        df_series_scores = self.df_series_scores.copy().set_index(Col.TEAM_NAME)
+        all_col_requests = ColumnRequest.requests(self.table_spec.all_mixed_cols)
+
+        # logger.debug('df_competitor_metrics \t= \n%s', df_competitor_metrics.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
+        # --------------------------------------------------------------
+        # Transform and rename
+        out = {}
+        col_meta = {}
+        for col, cr in all_col_requests.items():
+            _, col_spec, _ = resolve_column_spec(col, all_col_requests)
+            if col in df_series_scores.columns:
+                df_source = df_series_scores
+                group = col_spec.group
+            elif col in df_teams.columns:
+                df_source = df_teams
+                group = Grp.COMPETITOR
+                logger.debug(f'group \t= {group}') # yapf: disable
+            else:
+                continue
+
+            display_name, column_spec, fn_transform = resolve_column_spec(
+                col, col_requests=all_col_requests)
+            s_values = df_source[col]
+            if fn_transform:
+                s_values = fn_transform(s_values)
+            col_key = (group, display_name) # want a unique key
+            if col_key in out:
+                raise ValueError(f"Duplicate column key: {col_key}.")
+
+            #  Rename:
+            out[col_key] = s_values
+            # Data for the styler:
+            col_meta[col_key] = column_spec
+        from pprint import pformat
+        logger.debug(f'out \t= \n{pformat(out, width=140, sort_dicts=False)}') # yapf: disable
+
+        # --------------------------------------------------------------
+        df_display = pd.DataFrame(out)
+        df_display.columns = pd.MultiIndex.from_tuples(
+            df_display.columns,
+            names=[Lvl.GROUP, Lvl.FIELD]
+        )
+        # logger.debug('df_display \t= \n%s', df_display.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug(f'df_display.columns \t= \n{df_display.columns}')
+        return SeriesStyler(df_display, self, label_meta=col_meta) # type: ignore

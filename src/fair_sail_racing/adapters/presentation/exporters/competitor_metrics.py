@@ -56,9 +56,7 @@ class HTMLCompetitorMetricsEventExporter(Exporter):
         filename = self.build_filename(self.filename_stem,
                                        table_spec.filename_core, ".html")
         series_view = SeriesView(self.series, None, None, table_spec=table_spec) # type: ignore # yapf: disable
-
-        series_styler: "SeriesStyler" = series_view.competitors_metrics_event(
-            table_spec=table_spec)
+        series_styler: SeriesStyler = series_view.competitors_metrics_event()
         styler = series_styler.competitor_metrics_event(
             table_attributes='class="competitor-metrics-event"')
         html_table = styler.to_html(caption=table_spec.caption)
@@ -67,12 +65,6 @@ class HTMLCompetitorMetricsEventExporter(Exporter):
             df_display = series_styler.df
             path_temp: Path = self._path(f"{filename}")
             tmp_path = path_temp.with_name(f"z{path_temp.stem}-tmp.xlsx")
-            # # df_display = df_display.astype(object).fillna("")
-            # df_display = df_display.fillna("")
-            # # Tidy ALL times prior to display:
-            # df_display = df_display.map(format_time)
-            # series_styler.df = df_display
-            # styler = series_styler.competitor_metrics_event()
             df_display.to_excel(tmp_path, engine="openpyxl")
             logger.debug(f'"{tmp_path}" created!')
         # ==============================================================

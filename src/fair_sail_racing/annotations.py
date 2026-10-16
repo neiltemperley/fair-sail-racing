@@ -44,7 +44,15 @@ class NotesCollector:
             *,
             note_type: NoteType = NoteType.INFO_LEVEL1,
             score_code: Code = None,  # type: ignore
-    ):
+    ) -> None:
+        """Add a note to the NotesCollector
+        :param text: 
+        :param note_type: 
+        :param score_code: special case for score code descriptions.
+        :returns: 
+
+        """
+
         key = (text, note_type, score_code)
         # Fast check using sets:
         if key in self._seen:
@@ -53,7 +61,11 @@ class NotesCollector:
         self._notes.append(TableNote(text, note_type, score_code))
         return
 
-    def extend(self, nc: Self):
+    def extend(self, nc: Self) -> None:
+        """Combine a NotesCollector with this one.
+        :param nc: 
+        :returns: N/A
+        """
         for tn in nc._notes:
             self.add(tn.text, note_type=tn.note_type,
                      score_code=tn.score_code)  # type: ignore
@@ -97,7 +109,6 @@ class NotesCollector:
         No styling here!
         :param fmt: 
         :returns: HTML footnote string with bullets.
-
         """
         # logger.debug(f'self._notes \t= \n{pformat(self._notes)}') # yapf: disable
         if not self._notes:
