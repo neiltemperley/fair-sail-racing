@@ -1028,68 +1028,6 @@ class SeriesTeamView(SeriesView):
         df_races_annotated[compact_points_col] = df_races_annotated[
             points_race_team_col].astype(str)
 
-        # if fleet is FleetType.HANDICAP:
-        #     # Masks:
-        #     # Note: HER already factors in that this is not a fatal code like DSQ.
-        #     mask_her = df_races_annotated[her_col]   # .fillna(False) # & mask_spcs
-
-        # --------------------------------------------------------------
-        # Four mutally exclusive cases/states:
-        # Note: Must be carefull these are mutally exclusive.
-        # mask_fatal = mask_code & ~mask_spcs # e.g. DSQ
-        # mask_nopen_her = mask_her # no penalties (includes redress)
-        # mask_redress_her = mask_spcs & mask_her    # Redress and HER
-        # mask_pen_noher = mask_spcs & ~mask_her     # Penalty not HER
-
-
-        # ==============================================================
-        # Build text for each case/state:
-        # df_extra_text has extra columns for diagnostics/debugging:
-
-        # df_extra_text.loc[mask_fatal, "EXTRA_TEXT"] = code.loc[mask_fatal]
-        # df_extra_text.loc[mask_fatal, "MASK"] = mask_fatal
-
-        # df_extra_text["mask_fatal_text1"] = code.loc[mask_fatal]
-        # df_extra_text["mask_fatal"] = mask_fatal
-
-        # # --------------------------------------------------------------
-        # df_extra_text.loc[mask_nopen_her, "EXTRA_TEXT"] = Code.HANDICAP_ESTABLISHMENT_RACE
-        # df_extra_text.loc[mask_nopen_her, "MASK"] = mask_nopen_her
-        # df_extra_text["mask_nopen_her_text2"] = np.where(mask_nopen_her, Code.HANDICAP_ESTABLISHMENT_RACE, "")
-        # df_extra_text["mask_nopen_her"] = mask_nopen_her
-
-        # --------------------------------------------------------------
-        # df_extra_text.loc[mask_redress_her, "EXTRA_TEXT"] = (
-        #     Code.HANDICAP_ESTABLISHMENT_RACE + "<br>" +
-        #     "[" + code.loc[mask_redress_her] + "<br>= " + pen.loc[mask_redress_her].astype(str) + "]")
-        # df_extra_text.loc[mask_redress_her, "MASK"] = mask_redress_her
-
-        # df_extra_text["mask_redress_her_text3"] = (
-        #     Code.HANDICAP_ESTABLISHMENT_RACE + "<br>" +
-        #     "[" + code.loc[mask_redress_her] + "<br>= " + pen.loc[mask_redress_her].astype(str) + "]"
-        # )
-        # df_extra_text["mask_redress_her"] = mask_redress_her
-
-        # --------------------------------------------------------------
-        # df_extra_text.loc[mask_pen_noher, "EXTRA_TEXT"] = (
-        #     "[" + code.loc[mask_pen_noher] + "<br>= " + pen.loc[mask_pen_noher].astype(str) + "]")
-        # df_extra_text.loc[mask_pen_noher, "MASK"] = mask_pen_noher
-
-        # df_extra_text["mask_pen_noher_text4"] = (
-        #     "[" + code.loc[mask_pen_noher] + "<br>= " + pen.loc[mask_pen_noher].astype(str) + "]"
-        # )
-        # df_extra_text["mask_pen_noher"] = mask_pen_noher
-
-        # --------------------------------------------------------------
-        # Append Code.DID_NOT_REGISTER where applicable:
-        # Note: Different/opposite args to np.where()!
-        # df_extra_text.loc[mask_not_registered, "EXTRA_TEXT"] = (
-        #     df_extra_text.loc[mask_not_registered, "EXTRA_TEXT"].where(
-        #         df_extra_text.loc[mask_not_registered, "EXTRA_TEXT"].eq(""),
-        #         df_extra_text.loc[mask_not_registered, "EXTRA_TEXT"] + "<br>"
-        #     )
-        #     + Code.DID_NOT_REGISTER
-        # )
 
         # --------------------------------------------------------------
         df_extra_text["EXTRA_TEXT"] = np.where(
@@ -1230,7 +1168,7 @@ class SeriesTeamView(SeriesView):
         df_display = df_race_3level.join(df_competitor_3level, how="left")
         df_display = df_display.join(df_series_3level, how="left")
         # Sort on rank:
-        rank_scores_col = canonical(SemanticCol.RANK_SERIES_TEAM, fleet=self.table_spec.fleet)
+        rank_scores_col = canonical(SemanticCol.RANK_SERIES_TEAM_PLACING, fleet=self.table_spec.fleet)
         rank_col = (COLUMN_SPECS[rank_scores_col].group, np.nan, rank_scores_col)
         if rank_col in df_display.columns:
             df_display = df_display.sort_values(rank_col)
@@ -1259,15 +1197,36 @@ class SeriesTeamView(SeriesView):
         """
         # --------------------------------------------------------------
         # Note: Metrics use Col.ID as the index:
-        logger.debug('self.series.competitor_data.df \t= \n%s', self.series.competitor_data.df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        logger.debug('self.series.competitor_data.df_teams \t= \n%s', self.series.competitor_data.df_teams.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('self.series.competitor_data.df \t= \n%s', self.series.competitor_data.df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('self.series.competitor_data.df_teams \t= \n%s', self.series.competitor_data.df_teams.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         df_teams = self.series.competitor_data.df_teams.copy().set_index(Col.TEAM_NAME, drop=False)
         df_series_scores = self.df_series_scores.copy().set_index(Col.TEAM_NAME)
+        pts_team_list_col = canonical(
+            SemanticCol.POINTS_SERIES_TEAM_EOS_NET_LIST, self.table_spec.fleet)
+
         all_col_requests = ColumnRequest.requests(self.table_spec.all_mixed_cols)
 
-        # logger.debug('df_competitor_metrics \t= \n%s', df_competitor_metrics.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_teams \t= \n%s', df_teams.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_series_scores \t= \n%s', df_series_scores.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
+        # --------------------------------------------------------------
+        # Reorder IDs and points list to match IDS_TEAM in df_teams for display:
+        for _, row in df_teams.iterrows():
+            team_name = row[Col.TEAM_NAME]
+            team_ids = row[Col.IDS_TEAM]
+            ids = df_series_scores.at[team_name, Col.IDS_TEAM]
+            points = df_series_scores.at[team_name, pts_team_list_col]
+            points_by_id = {
+                boat_id: score
+                for boat_id, score in zip(ids, points) if not pd.isna(boat_id)}
+            ordered_points = [
+                points_by_id[boat_id]
+                for boat_id in team_ids if not pd.isna(boat_id)]
+            # Retain existing missing-ID scores.
+            ordered_points += [score for boat_id, score in zip(ids, points) if pd.isna(boat_id)]
+            df_series_scores.at[team_name, Col.IDS_TEAM] = team_ids
+            df_series_scores.at[team_name, pts_team_list_col] = ordered_points
         # --------------------------------------------------------------
         # Transform and rename
         out: dict[tuple[Grp, str], Any] = {}
@@ -1296,8 +1255,6 @@ class SeriesTeamView(SeriesView):
             out[col_key] = s_values
             # Data for the styler:
             col_meta[col_key] = cr.column_spec
-        from pprint import pformat
-        logger.debug(f'out \t= \n{pformat(out, width=140, sort_dicts=False)}') # yapf: disable
 
         # --------------------------------------------------------------
         df_display = pd.DataFrame(out)

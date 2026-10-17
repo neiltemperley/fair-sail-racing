@@ -42,12 +42,12 @@ class ColumnRequest:
         if transform_spec is None:
             self.column_spec = COLUMN_SPECS.get(self.col)
             if self.column_spec is None:
-                raise ValueError(f"No ColumnSpec for column {col!r}.")
+                raise ValueError(f"No ColumnSpec for column {self.col!r}.")
             return
         self.column_spec = transform_spec.get(self.transform_key)
         if self.column_spec is None:
             raise ValueError(
-                f"No ColumnSpec for column {col!r} and transform {self.transform_key!r}."
+                f"No ColumnSpec for column {self.col!r} and transform {self.transform_key!r}."
             )
         self.fn_transform = TRANSFORMS.get(self.transform_key)
         if self.fn_transform is None:

@@ -42,7 +42,6 @@ def fmt_team_list(values: list[str]) -> str:
         logger.error("Can't have an empty list here!")
         return ""
     logger.debug("fmt_team_list: type=%s value=%r", type(values), values,) # yapf: disable
-    # return "[" + ",<br>".join(values) + "]"
     return "[" + ",<br>".join(UNKNOWN if pd.isna(value) else str(value)
                               for value in values) + "]"
 
@@ -143,14 +142,7 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
 
     # Col.POINTS_RACE_TEAM_HANDICAP:      ColumnSpec(Grp.RACE, "Hcp Team Points",    kind="float",  fmt="{:.1f}", css_class="highlight"),
     # Col.POINTS_RACE_TEAM_SCRATCH:       ColumnSpec(Grp.RACE, "Team Points",        kind="float",  fmt="{:.1f}", css_class="highlight"),
-    Col.POINTS_RACE_TEAM_HANDICAP:      ColumnSpec(Grp.RACE, "Hcp Team Points",    kind="float",  fmt="{:.1f}", css_class="highlight", is_discard_fmt=True), # FIXME Check Discard fmt = string
-    Col.POINTS_RACE_TEAM_SCRATCH:       ColumnSpec(Grp.RACE, "Team Points",        kind="float",  fmt="{:.1f}", css_class="highlight", is_discard_fmt=True), # FIXME Check Discard fmt = string
-
-    Col.POINTS_RACE_TEAM_HANDICAP_LIST: ColumnSpec(Grp.RACE, "Hcp Team Points List", kind="string",  fmt=fmt_team_points, css_class="left-align"),
-    Col.POINTS_RACE_TEAM_SCRATCH_LIST:  ColumnSpec(Grp.RACE, "Team Points List",     kind="string",  fmt=fmt_team_points, css_class="left-align"),
     Col.RANK_RACE_HANDICAP:             ColumnSpec(Grp.RACE, "Hcp Rank",           kind="int",    fmt="{}", is_visible=True),
-    Col.RANK_RACE_TEAM_HANDICAP:        ColumnSpec(Grp.RACE, "Hcp Rank",           kind="int",    fmt="{}", is_visible=True),
-    Col.RANK_RACE_TEAM_SCRATCH:         ColumnSpec(Grp.RACE, "Race Rank",          kind="int",    fmt="{}", is_visible=True),
     Col.RANK_RACE_SCRATCH:              ColumnSpec(Grp.RACE, "Race Rank",          kind="int",    fmt="{}", is_visible=False),
     Col.RACE_NAME:                      ColumnSpec(Grp.RACE, Col.RACE_NAME,        kind="string", fmt="{}", is_visible=False), # it appears in header instead.
     Col.START_DATE:                     ColumnSpec(Grp.RACE, Col.START_DATE,       kind="string", fmt="{}"),
@@ -162,8 +154,39 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.TIME_ELAPSED_HMS:               ColumnSpec(Grp.RACE, "Elapsed [HMS]",      kind="timedelta", fmt=fmt_timedelta),
     Col.TIME_PLACING_HANDICAP:          ColumnSpec(Grp.RACE, "Hcp Corrected Elapsed [s]",       kind="float", fmt="{:.1f}"),
     Col.TIME_YARDSTICK_SCRATCH:         ColumnSpec(Grp.RACE, "Yardstick Corrected Elapsed [s]", kind="float", fmt="{:.1f}"),
-   # --------------------------------------------------------------
-   # Competitors and Teams:
+    # ==============================================================
+    # Team End-Of-Series Scoring. Team series placing based on member final series scores.
+    Col.POINTS_SERIES_TEAM_EOS_SCRATCH_NET:  ColumnSpec(Grp.SERIES, "Total",     kind="float", fmt="{:.1f}", css_class="highlight"),
+    Col.POINTS_SERIES_TEAM_EOS_HANDICAP_NET: ColumnSpec(Grp.SERIES, "Total",     kind="float", fmt="{:.1f}", css_class="highlight"),
+    Col.POINTS_SERIES_TEAM_EOS_HANDICAP_NET_LIST: ColumnSpec(Grp.SERIES, "Member Scores", kind="string",  fmt=fmt_team_points),
+    Col.POINTS_SERIES_TEAM_EOS_SCRATCH_NET_LIST:  ColumnSpec(Grp.SERIES, "Member Scores", kind="string",  fmt=fmt_team_points),
+    Col.RANK_SERIES_TEAM_EOS_HANDICAP:     ColumnSpec(Grp.SERIES, "Rank",        kind="int",    fmt="{}", is_visible=True),
+    Col.RANK_SERIES_TEAM_EOS_SCRATCH:      ColumnSpec(Grp.SERIES, "Rank",        kind="int",    fmt="{}", is_visible=True),
+
+    # Team Placing Scoring. Team race placing based on member totals.
+    Col.POINTS_RACE_TEAM_PLACING_HANDICAP: ColumnSpec(Grp.RACE, "Hcp Team Points",      kind="float",  fmt="{:.1f}", css_class="highlight", is_discard_fmt=True), # FIXME Check Discard fmt = string
+    Col.POINTS_RACE_TEAM_PLACING_SCRATCH:  ColumnSpec(Grp.RACE, "Team Points",          kind="float",  fmt="{:.1f}", css_class="highlight", is_discard_fmt=True), # FIXME Check Discard fmt = string
+    Col.POINTS_RACE_TEAM_HANDICAP_LIST:    ColumnSpec(Grp.RACE, "Hcp Team Points List", kind="string", fmt=fmt_team_points, css_class="left-align"),
+    Col.POINTS_RACE_TEAM_SCRATCH_LIST:     ColumnSpec(Grp.RACE, "Team Points List",     kind="string", fmt=fmt_team_points, css_class="left-align"),
+    Col.RANK_RACE_TEAM_PLACING_HANDICAP:   ColumnSpec(Grp.RACE, "Hcp Rank",             kind="int",    fmt="{}", is_visible=True),
+    Col.RANK_RACE_TEAM_PLACING_SCRATCH:    ColumnSpec(Grp.RACE, "Race Rank",            kind="int",    fmt="{}", is_visible=True),
+
+    # Points based on team placings per race:
+    Col.POINTS_SERIES_TEAM_PLACING_SCRATCH_NET:  ColumnSpec(Grp.SERIES, "Team Points",     kind="float", fmt="{:.1f}", css_class="highlight"),
+    Col.POINTS_SERIES_TEAM_PLACING_HANDICAP_NET: ColumnSpec(Grp.SERIES, "Team Hcp Points", kind="float", fmt="{:.1f}", css_class="highlight"),
+    Col.RANK_SERIES_TEAM_PLACING_HANDICAP:  ColumnSpec(Grp.SERIES, "Hcp Rank",           kind="int",    fmt="{}", is_visible=True),
+    Col.RANK_SERIES_TEAM_PLACING_SCRATCH:   ColumnSpec(Grp.SERIES, "Scr Rank",           kind="int",    fmt="{}", is_visible=True),
+
+
+    # Points based on team totals per race:
+    Col.POINTS_SERIES_TEAM_TOTAL_SCRATCH_NET:  ColumnSpec(Grp.SERIES, "Team Points",     kind="float", fmt="{:.1f}", css_class="highlight"),
+    Col.POINTS_SERIES_TEAM_TOTAL_HANDICAP_NET: ColumnSpec(Grp.SERIES, "Team Hcp Points", kind="float", fmt="{:.1f}", css_class="highlight"),
+    Col.RANK_SERIES_TEAM_TOTAL_HANDICAP:  ColumnSpec(Grp.SERIES, "Hcp Rank",           kind="int",    fmt="{}", is_visible=True),
+    Col.RANK_SERIES_TEAM_TOTAL_SCRATCH:   ColumnSpec(Grp.SERIES, "Scr Rank",           kind="int",    fmt="{}", is_visible=True),
+
+
+    # --------------------------------------------------------------
+    # Competitors and Teams:
     Col.BOAT_NAME:                      ColumnSpec(Grp.COMPETITOR, Col.BOAT_NAME,   kind="string", css_class="left-align"),
     Col.BOAT_NAMES_TEAM:                ColumnSpec(Grp.TEAM,       "Boat Names",    kind="string", fmt=fmt_team_list, css_class="left-align"),
     Col.CLUB:                           ColumnSpec(Grp.COMPETITOR, Col.CLUB,        kind="string", css_class="left-align"),
@@ -188,17 +211,11 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.POINTS_SERIES_HANDICAP_GROSS: ColumnSpec(Grp.SERIES, "Gross Hcp Points",           kind="float", fmt="{:.1f}", css_class="highlight"),
     Col.POINTS_SERIES_SCRATCH_NET:    ColumnSpec(Grp.SERIES, "Points",               kind="float", fmt="{:.1f}", css_class="highlight"),
     Col.POINTS_SERIES_HANDICAP_NET:   ColumnSpec(Grp.SERIES, "Hcp Points",           kind="float", fmt="{:.1f}", css_class="highlight"),
-    # Points based on team placings per race:
-    Col.POINTS_SERIES_TEAM_SCRATCH_NET:        ColumnSpec(Grp.SERIES, "Team Points",     kind="float", fmt="{:.1f}", css_class="highlight"),
-    Col.POINTS_SERIES_TEAM_HANDICAP_NET:       ColumnSpec(Grp.SERIES, "Team Hcp Points", kind="float", fmt="{:.1f}", css_class="highlight"),
-    # Points based on team totals per race:
-    Col.POINTS_SERIES_TEAM_TOTAL_SCRATCH_NET:  ColumnSpec(Grp.SERIES, "Team Points",     kind="float", fmt="{:.1f}", css_class="highlight"),
-    Col.POINTS_SERIES_TEAM_TOTAL_HANDICAP_NET: ColumnSpec(Grp.SERIES, "Team Hcp Points", kind="float", fmt="{:.1f}", css_class="highlight"),
     #
     Col.RANK_SERIES_SCRATCH:        ColumnSpec(Grp.SERIES, "Rank",                 kind="int",   fmt="{}", css_class="highlight"),
     Col.RANK_SERIES_HANDICAP:       ColumnSpec(Grp.SERIES, "Hcp Rank",             kind="int",   fmt="{}", css_class="highlight"),
-    Col.RANK_SERIES_SCRATCH_TEAM:   ColumnSpec(Grp.SERIES, "Team Rank",                kind="int",   fmt="{}", css_class="highlight"),
-    Col.RANK_SERIES_HANDICAP_TEAM:  ColumnSpec(Grp.SERIES, "Team Hcp Rank",            kind="int",   fmt="{}", css_class="highlight"),
+    # Col.RANK_SERIES_SCRATCH_TEAM:   ColumnSpec(Grp.SERIES, "Team Rank",                kind="int",   fmt="{}", css_class="highlight"),
+    # Col.RANK_SERIES_HANDICAP_TEAM:  ColumnSpec(Grp.SERIES, "Team Hcp Rank",            kind="int",   fmt="{}", css_class="highlight"),
     Col.RACE_CHAOS:                 ColumnSpec(Grp.SERIES, Col.RACE_CHAOS,             kind="float", fmt="{:.3f}", css_class="highlight_low"),
     Col.PERFORMANCE_FLEET_RACE:     ColumnSpec(Grp.SERIES, Col.PERFORMANCE_FLEET_RACE, kind="float", fmt="{:.2f}", css_class="highlight_low"),
     Col.HANDICAP_POST_SERIES:       ColumnSpec(Grp.SERIES, "Post-Series Hcp",      kind="float",  fmt="{:.3f}", css_class="highlight_low"),

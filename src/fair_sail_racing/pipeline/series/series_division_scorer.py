@@ -9,9 +9,7 @@ import pandas as pd
 from fair_sail_racing.schema import Code, Col, SemanticCol, canonical
 from fair_sail_racing.utils import FleetType
 
-from ..series.series_results import (ProgressiveDivisionScoreStep,
-                                     ProgressiveTeamScoreStep, ScoreResults)
-
+from ..series.series_results import ProgressiveDivisionScoreStep, ScoreResults
 from .series_scorer import SeriesScorer
 
 if TYPE_CHECKING:

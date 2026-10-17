@@ -336,12 +336,6 @@ class Series:
             ]
         return df_races[keep].copy()  # type: ignore
 
-    def _join_races_OLD(self) -> pd.DataFrame:
-        dfs_races = [race.df_validated for race in self.races_raw.races]
-        df_races = (
-            pd.concat(dfs_races)  #
-            .reset_index(drop=True))  # default index must be reset
-        return df_races
 
     def _calc_races_with_handicap(
         self,
@@ -472,19 +466,23 @@ class Series:
             note_type=NoteType.INFO_LEVEL1)
         # --------------------------------------------------------------
         # Team notes:
-        logger.warning('FIXME: Depends on scoring method...')
+        # Notes common to all team scoring methods:
         if not self.competitor_data.df_teams.empty:
+            team_number_note = (f"Number of team members = {self.team_settings.team_size}. "
+            "Note: Undersized teams score maximum points (last place) per missing member.")
             n_team_scratch_discards = self.team_settings.get_scratch_discards_allowed(
                 race_count=n_races_gross)
             self._race_results.scratch.team_notes.add(
                 f"Number of races = {n_races_gross}."
                 f"  Number of discards = {n_team_scratch_discards}.",
                 note_type=NoteType.INFO_LEVEL1)
+            self._race_results.scratch.team_notes.add(team_number_note, note_type=NoteType.INFO_LEVEL1)
             # Not needed?
             self._race_results.handicap.team_notes.add(
                 f"Number of races = {n_races_gross}."
                 f"  Number of discards = {n_team_scratch_discards}.",
                 note_type=NoteType.INFO_LEVEL1)
+            self._race_results.handicap.team_notes.add(team_number_note, note_type=NoteType.INFO_LEVEL1)
 
         logger.debug(f'self._race_results \t= \n{self._race_results}') # yapf: disable
 

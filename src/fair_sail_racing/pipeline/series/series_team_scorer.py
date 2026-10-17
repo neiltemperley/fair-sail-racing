@@ -6,11 +6,10 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import pandas as pd
-from fair_sail_racing.schema import Code, Col, SemanticCol, canonical
+from fair_sail_racing.schema import Col, SemanticCol, canonical
 from fair_sail_racing.utils import FleetType
 
-from ..series.series_results import (ProgressiveDivisionScoreStep,
-                                     ProgressiveTeamScoreStep, ScoreResults)
+from ..series.series_results import ProgressiveTeamScoreStep, ScoreResults
 from .series_scorer import SeriesScorer
 
 if TYPE_CHECKING:
@@ -46,46 +45,47 @@ class SeriesTeamScorer(SeriesScorer):
         max_points: float,
         n_races: int,
         pts_for_scoring_col: Col,
-        team_pts_list_col: Col | str,
-        team_pts_total_col: Col,
+        pts_team_list_col: Col | str,
+        pts_team_eos_col: Col,
     ) -> pd.Series:
-        """Return the scoring member IDs and race scores for a team for a given race.
+        """Calculates end of series point scores for each team.
 
-        If a team has more valid finishes than n_min_team_size, the
-        best n_min_team_size scores are selected.
+        If a team has more members than n_min_team_size, the
+        best n_min_team_size final, end of series scores are selected.
 
         If a team has fewer than n_min_team_size valid members, max_points
-        is added for each missing member.
+        per race is added for each missing member.
 
-        :param s_adjusted_points: Series of participating team members'
-            adjusted race points, in member order.
         :param team_size:  Number of team members contributing
             to the team score.
         :param max_points: Points allocated to missing team members.
         :param n_races: No of races in series after discards. 
         :param pts_for_scoring_col: member race result
+        :param pts_team_list_col: Result.  List of final scores.
+        :param pts_team_eos_col: Result.  Final team result for ranking.
         :returns: Series as basis of new team_races_placed dataframe
 
         """
         s_points_for_scoring: pd.Series = df_series_scored[
             pts_for_scoring_col]  # type: ignore
-        selected = set(s_points_for_scoring.nsmallest(team_size).index)
-        ids = [
-            boat_id for index, boat_id in df_series_scored[Col.ID].items()
-            if index in selected
-        ]
-        scores: list[float] = [
-            points for index, points in s_points_for_scoring.items()
-            if index in selected
-        ]
+
+        selected = s_points_for_scoring.nsmallest(team_size).index
+
+        df_selected = df_series_scored.loc[selected]
+
+        ids: list[object] = df_selected[Col.ID].tolist()
+        scores: list[float] = df_selected[pts_for_scoring_col].tolist()
+
         n_missing = team_size - len(scores)
         ids += [pd.NA] * n_missing
         scores += [max_points * n_races] * n_missing
+
         result = {
             Col.IDS_TEAM: ids,
-            team_pts_list_col: scores,
-            team_pts_total_col: sum(scores),
+            pts_team_list_col: scores,
+            pts_team_eos_col: sum(scores),
         }
+        # logger.debug('pd.DataFrame(result) \t= \n%s', pd.DataFrame(result).to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         return pd.Series(result)
 
     def compute_end_of_series_scores(
@@ -109,13 +109,11 @@ class SeriesTeamScorer(SeriesScorer):
         """
         df_series_scored = df_series_scored.copy()
         team_group_cols = [Col.TEAM_NAME]
-        team_rank_col = canonical(SemanticCol.RANK_SERIES, fleet)
+        team_rank_col = canonical(SemanticCol.RANK_SERIES_TEAM_EOS, fleet)
         pts_col = canonical(SemanticCol.POINTS_SERIES_NET, fleet)
-        team_pts_list_col = canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL_LIST,
-                                      fleet)
-        logger.warning('FIXME: Not correct naming I think.')
-        team_pts_total_col = canonical(SemanticCol.POINTS_SERIES_TEAM_NET,
-                                       fleet)
+        pts_team_list_col = canonical(
+            SemanticCol.POINTS_SERIES_TEAM_EOS_NET_LIST, fleet)
+        pts_team_eos_col = canonical(SemanticCol.POINTS_SERIES_TEAM_EOS, fleet)
 
         # logger.debug('df_series_scored \t= \n%s', df_series_scored.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
@@ -129,19 +127,17 @@ class SeriesTeamScorer(SeriesScorer):
                     max_points,
                     n_races_net,
                     pts_col,
-                    team_pts_list_col,
-                    team_pts_total_col,
+                    pts_team_list_col,
+                    pts_team_eos_col,
                 ),
                 include_groups=False,
             ).reset_index())
 
         df_team_series_placed[team_rank_col] = (
-            df_team_series_placed[team_pts_total_col].rank(
+            df_team_series_placed[pts_team_eos_col].rank(
                 method="min").astype(int))
 
-        logger.debug('df_team_series_placed \t= \n%s', df_team_series_placed.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-
-        logger.warning('FIXME: RETURN DATA!!')
+        # logger.debug('df_team_series_placed \t= \n%s', df_team_series_placed.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         return df_team_series_placed
 
     def compute_series_scores(
@@ -179,15 +175,14 @@ class SeriesTeamScorer(SeriesScorer):
             # Compute progressive scores for this slice
             score_result = self.compute_progressive_scores(
                 n_races,
-                self._n_team_discards(series, n_races, fleet),
+                self._n_team_discards(series, n_races),
                 df_n_races,
                 len(race_nos),
                 fleet=fleet)
             score_results.add(score_result)
         return score_results
 
-    def _n_team_discards(self, series: Series, n_races: int,
-                         fleet: FleetType) -> int:
+    def _n_team_discards(self, series: Series, n_races: int) -> int:
         """Calc total number of discards.
         Note: when ``fleet is FleetType.HANDICAP`` discards includes
         Handicap Establishment Races.
@@ -197,14 +192,20 @@ class SeriesTeamScorer(SeriesScorer):
         :returns: total number of discards
 
         """
-        if fleet is FleetType.HANDICAP:
-            # logger.debug(f'n_races \t= {n_races}') # yapf: disable
-            n_discards = series.team_settings.get_scratch_discards_allowed(
-                race_count=n_races)
-        else:
-            logger.warning('FIXME: WARNING: NO HANDICAPPING FOR RACE LEVEL TEAMS.')
-            n_discards = series.team_settings.get_scratch_discards_allowed(
-                race_count=n_races)
+        n_discards = series.team_settings.get_scratch_discards_allowed(
+            race_count=n_races)
+        # Note: This is meaningless for teams!...
+        # n_discards = series.team_settings.get_handicap_discards_allowed(race_count=n_races)
+
+        # if fleet is FleetType.HANDICAP:
+        #     # logger.debug(f'n_races \t= {n_races}') # yapf: disable
+        #     n_discards = series.team_settings.get_scratch_discards_allowed(
+        #         race_count=n_races)
+        # else:
+        #     logger.warning('FIXME: WARNING: NO HANDICAPPING FOR RACE LEVEL TEAMS.')
+        #     n_discards = series.team_settings.get_handicap_discards_allowed(
+        #         race_count=n_races)
+
         return n_discards
 
     def compute_progressive_scores(
@@ -246,14 +247,16 @@ class SeriesTeamScorer(SeriesScorer):
             # After discards:
             points_net_col = canonical(
                 SemanticCol.POINTS_SERIES_TEAM_TOTAL_NET, fleet=fleet)
+            rank_col = canonical(SemanticCol.RANK_SERIES_TEAM_TOTAL, fleet=fleet)
         # --------------------------------------------------------------
         else:
             # Points based on team race placing NOT total team points in a race:
-            points_col = canonical(SemanticCol.POINTS_RACE_TEAM, fleet=fleet)
-            points_gross_col = canonical(SemanticCol.POINTS_SERIES_TEAM_GROSS,
+            points_col = canonical(SemanticCol.POINTS_RACE_TEAM_PLACING, fleet=fleet)
+            points_gross_col = canonical(SemanticCol.POINTS_SERIES_TEAM_PLACING_GROSS,
                                          fleet=fleet)
-            points_net_col = canonical(SemanticCol.POINTS_SERIES_TEAM_NET,
+            points_net_col = canonical(SemanticCol.POINTS_SERIES_TEAM_PLACING_NET,
                                        fleet=fleet)
+            rank_col = canonical(SemanticCol.RANK_SERIES_TEAM_PLACING, fleet=fleet)
 
         # # Points based on team totals in a race:
         # points_team_total_col = canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL,
@@ -278,7 +281,6 @@ class SeriesTeamScorer(SeriesScorer):
         scores_all_gross_col = canonical(SemanticCol.SCORES_ALL_GROSS,
                                          fleet=fleet)
         scores_all_net_col = canonical(SemanticCol.SCORES_ALL_NET, fleet=fleet)
-        rank_col = canonical(SemanticCol.RANK_SERIES_TEAM, fleet=fleet)
 
         # --------------------------------------------------------------
         # For a team discard candidates are everyone!

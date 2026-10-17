@@ -44,7 +44,7 @@ class Tbl(Enum):
     HANDICAP_MIN_DETAIL_CLUB = auto()
     HANDICAP_MIN_DETAIL = auto()
     # Scoring based on team positions per race:
-    TEAM_SCRATCH_MIN_DETAIL = auto()
+    TEAM_PLACING_SCRATCH_MIN_DETAIL = auto()
     TEAM_HANDICAP_MIN_DETAIL = auto()
     # Scoring based on team totals per race:
     TEAM_TOTAL_HANDICAP_MIN_DETAIL = auto()
@@ -109,64 +109,6 @@ def html_provenance(package_name: str) -> str:
     return ("\n".join(meta_tags) + "\n" +
             '<script type="application/json" id="report-metadata">\n' +
             meta_json + "\n</script>")
-
-
-# def apply_column_kinds_DEPRECATED(df_display: pd.DataFrame,
-#                                   specs: dict[Col, ColumnSpec]):
-#     """NOTE: THIS MAY BE USEFUL. DON'T DELETE YET!
-#     After a pivot a dataframe can lose track of dtypes.
-#     This can be data dependent, e.g. missing data.
-#     We use this to coerce them back.
-#     :param df:
-#     :param specs:
-#     :returns:
-
-#     """
-#     for col, spec in specs.items():
-#         if spec.kind is None:
-#             continue
-
-#         #cols = [c for c in df_display.columns if c[0] == spec.label]
-#         cols = [c for c in df_display.columns if c[0] == col.value]
-#         # logger.debug(f'cols \t= \n{cols}')
-
-#         if not cols:
-#             continue
-
-#         if spec.kind == "timedelta":
-#             df_display[cols] = df_display[cols].apply(pd.to_timedelta)
-
-#         elif spec.kind == "float":
-#             df_display[cols] = df_display[cols].apply(pd.to_numeric,
-#                                                       errors="coerce")
-
-#         elif spec.kind == "int":
-#             df_display[cols] = (df_display[cols].apply(
-#                 pd.to_numeric, errors="coerce").astype("Int64"))
-
-#         elif spec.kind == "datetime":
-#             df_display[cols] = df_display[cols].apply(pd.to_datetime)
-
-#         elif spec.kind == "bool":
-#             df_display[cols] = df_display[cols].astype("boolean")
-
-#         elif spec.kind == "string":
-#             df_display[cols] = df_display[cols].astype("string")
-
-# These define the permitted values of css_class in ColumnSpec() for table data (not columns)
-# OR put these styles in the template!
-# TABLE_STYLES: list[dict] = [
-#     # ----------------------------------
-#     # ----------------------------------
-#     # Left-aligned text
-#     # {
-#     #     "selector": "td.left-align",  # css_class="left-aligned"
-#     #     "props": [
-#     #         ("text-align", "left"),
-#     #         # ("white-space", "nowrap"),
-#     #     ],
-#     # },
-# ]
 
 
 @dataclass
@@ -491,72 +433,70 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
         caption="Handicap Results",
     ),
     # ==============================================================
-    Tbl.TEAM_SCRATCH_MIN_DETAIL:
+    Tbl.TEAM_PLACING_SCRATCH_MIN_DETAIL:
     HtmlTableSpec(
         fleet=FleetType.SCRATCH,
-        series_cols_lhs = [canonical(SemanticCol.RANK_SERIES_TEAM, fleet=FleetType.SCRATCH)],
+        series_cols_lhs = [canonical(SemanticCol.RANK_SERIES_TEAM_PLACING, fleet=FleetType.SCRATCH)],
         competitor_cols=[Col.TEAM_NAME, Col.SAIL_NOS_TEAM, Col.BOAT_NAMES_TEAM, Col.HELMS_TEAM, Col.CREWS_TEAM, Col.CLUBS_TEAM], # Col.CLUBS_TEAM],
         race_cols=[#
             canonical(SemanticCol.DISCARD_RACE_TEAM, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
             Col.RACE_NAME, # MUST BE PRESENT!
-            canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL_LIST, fleet=FleetType.SCRATCH),
-            canonical(SemanticCol.RANK_RACE_TEAM, fleet=FleetType.SCRATCH),
-            canonical(SemanticCol.POINTS_RACE_TEAM, fleet=FleetType.SCRATCH),
+            canonical(SemanticCol.POINTS_RACE_TEAM_LIST, fleet=FleetType.SCRATCH),
+            canonical(SemanticCol.POINTS_RACE_TEAM_PLACING, fleet=FleetType.SCRATCH),
+            # canonical(SemanticCol.RANK_RACE_TEAM_PLACING, fleet=FleetType.SCRATCH),
         ],
-        series_cols_rhs = [canonical(SemanticCol.POINTS_SERIES_TEAM_NET, fleet=FleetType.SCRATCH)],
-        filename_core="Team-Scratch_Results-Min_Detail",
-        caption="Team: Scratch Results",
+        series_cols_rhs = [canonical(SemanticCol.POINTS_SERIES_TEAM_PLACING_NET, fleet=FleetType.SCRATCH)],
+        filename_core="Team Placing-Scratch_Results-Min_Detail",
+        caption="Team Placing: Scratch Results",
     ),
     # --------------------------------------------------------------
     Tbl.TEAM_TOTAL_SCRATCH_MIN_DETAIL:
     HtmlTableSpec(
         fleet=FleetType.SCRATCH,
-        series_cols_lhs = [canonical(SemanticCol.RANK_SERIES_TEAM, fleet=FleetType.SCRATCH)],
+        series_cols_lhs = [canonical(SemanticCol.RANK_SERIES_TEAM_TOTAL, fleet=FleetType.SCRATCH)],
         competitor_cols=[Col.TEAM_NAME, Col.SAIL_NOS_TEAM, Col.BOAT_NAMES_TEAM, Col.HELMS_TEAM, Col.CREWS_TEAM, Col.CLUBS_TEAM], # Col.CLUBS_TEAM],
         race_cols=[#
             canonical(SemanticCol.DISCARD_RACE_TEAM, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
             Col.RACE_NAME, # MUST BE PRESENT!
-            canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL_LIST, fleet=FleetType.SCRATCH),
+            canonical(SemanticCol.POINTS_RACE_TEAM_LIST, fleet=FleetType.SCRATCH),
             canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL, fleet=FleetType.SCRATCH),
-            canonical(SemanticCol.RANK_RACE_TEAM, fleet=FleetType.SCRATCH),
-            canonical(SemanticCol.POINTS_RACE_TEAM, fleet=FleetType.SCRATCH),
         ],
         series_cols_rhs = [canonical(SemanticCol.POINTS_SERIES_TEAM_TOTAL_NET, fleet=FleetType.SCRATCH)],
-        filename_core="Team-Scratch_Results-Min_Detail",
-        caption="Team: Scratch Results",
+        filename_core="Team Total-Scratch_Results-Min_Detail",
+        caption="Team Total: Scratch Results",
     ),
-    Tbl.TEAM_TOTAL_HANDICAP_MIN_DETAIL:
-    HtmlTableSpec(
-        fleet=FleetType.HANDICAP,
-        series_cols_lhs = [canonical(SemanticCol.RANK_SERIES_TEAM, fleet=FleetType.HANDICAP)],
-        competitor_cols=[Col.TEAM_NAME, Col.SAIL_NOS_TEAM, Col.CLUBS_TEAM],
-        race_cols=[#
-            canonical(SemanticCol.DISCARD_RACE_TEAM, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
-            Col.RACE_NAME, # MUST BE PRESENT!
-            canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL_LIST, fleet=FleetType.HANDICAP),
-            canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL, fleet=FleetType.HANDICAP),
-            canonical(SemanticCol.RANK_RACE_TEAM, fleet=FleetType.HANDICAP),
-            canonical(SemanticCol.POINTS_RACE_TEAM, fleet=FleetType.HANDICAP),
-        ],
-        series_cols_rhs = [canonical(SemanticCol.POINTS_SERIES_TEAM_TOTAL_NET, fleet=FleetType.HANDICAP)],
-        filename_core="Team-Handicap_Results-Min_Detail",
-        caption="Team: Handicap Results",
-    ),
+    # Tbl.TEAM_TOTAL_HANDICAP_MIN_DETAIL:
+    # HtmlTableSpec(
+    #     fleet=FleetType.HANDICAP,
+    #     series_cols_lhs = [canonical(SemanticCol.RANK_SERIES_TEAM_PLACING, fleet=FleetType.HANDICAP)],
+    #     competitor_cols=[Col.TEAM_NAME, Col.SAIL_NOS_TEAM, Col.CLUBS_TEAM],
+    #     race_cols=[#
+    #         canonical(SemanticCol.DISCARD_RACE_TEAM, fleet=FleetType.HANDICAP), # MUST BE PRESENT!
+    #         Col.RACE_NAME, # MUST BE PRESENT!
+    #         canonical(SemanticCol.POINTS_RACE_TEAM_LIST, fleet=FleetType.HANDICAP),
+    #         canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL, fleet=FleetType.HANDICAP),
+    #         canonical(SemanticCol.RANK_RACE_TEAM_PLACING, fleet=FleetType.HANDICAP),
+    #         canonical(SemanticCol.POINTS_RACE_TEAM_PLACING, fleet=FleetType.HANDICAP),
+    #     ],
+    #     series_cols_rhs = [canonical(SemanticCol.POINTS_SERIES_TEAM_TOTAL_NET, fleet=FleetType.HANDICAP)],
+    #     filename_core="Team-Handicap_Results-Min_Detail",
+    #     caption="Team: Handicap Results",
+    # ),
     # --------------------------------------------------------------
     Tbl.TEAM_EOS_SCRATCH_MIN_DETAIL:
     HtmlTableSpec(
         fleet=FleetType.SCRATCH,
-        series_cols_lhs = [canonical(SemanticCol.RANK_SERIES_TEAM, fleet=FleetType.SCRATCH)],
+        series_cols_lhs = [canonical(SemanticCol.RANK_SERIES_TEAM_EOS, fleet=FleetType.SCRATCH)],
         competitor_cols=[Col.TEAM_NAME, Col.SAIL_NOS_TEAM, Col.BOAT_NAMES_TEAM, Col.HELMS_TEAM, Col.CREWS_TEAM, Col.CLUBS_TEAM], # Col.CLUBS_TEAM],
         race_cols=[#
             # canonical(SemanticCol.DISCARD_RACE_TEAM, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
-            Col.RACE_NAME, # MUST BE PRESENT!
-            canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL_LIST, fleet=FleetType.SCRATCH),
-            canonical(SemanticCol.POINTS_RACE_TEAM, fleet=FleetType.SCRATCH),
-            canonical(SemanticCol.RANK_RACE, fleet=FleetType.SCRATCH),
-            canonical(SemanticCol.POINTS_RACE, fleet=FleetType.SCRATCH),
+            # Col.RACE_NAME, # MUST BE PRESENT!
+            canonical(SemanticCol.POINTS_SERIES_TEAM_EOS_NET_LIST, fleet=FleetType.SCRATCH),
+            # canonical(SemanticCol.POINTS_RACE_TEAM_PLACING, fleet=FleetType.SCRATCH),
+            # canonical(SemanticCol.RANK_RACE, fleet=FleetType.SCRATCH),
+            # canonical(SemanticCol.POINTS_RACE, fleet=FleetType.SCRATCH),
         ],
-        series_cols_rhs = [canonical(SemanticCol.POINTS_SERIES_TEAM_NET, fleet=FleetType.SCRATCH)],
+        series_cols_rhs = [canonical(SemanticCol.POINTS_SERIES_TEAM_EOS, fleet=FleetType.SCRATCH)],
         filename_core="Team-EndOfSeries-Scratch_Results-Min_Detail",
         caption="Team: End-of-Series Scratch Results",
     ),

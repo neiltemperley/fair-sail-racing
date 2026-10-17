@@ -192,41 +192,13 @@ class Col(StrEnum):
     POINTS_SERIES_HANDICAP_NET = "Hcp Net Pts"  # Note: Handicap names in series scoring are identical with Scratch.
     POINTS_SERIES_SCRATCH_GROSS = "Gross Pts"
     POINTS_SERIES_SCRATCH_NET = "Net Pts"
-    # ==============================================================
-    # Member lists:
-    POINTS_RACE_TEAM_HANDICAP_LIST = "Team Member Hcp Pts: Race"
-    POINTS_RACE_TEAM_SCRATCH_LIST = "Team Member Pts: Race"  # Note: For team placing we use points not times.
-    # List of final net scores:
-    POINTS_SERIES_TEAM_HANDICAP_LIST = "Team Member Hcp Pts: Series"
-    POINTS_SERIES_TEAM_SCRATCH_LIST = "Team Member Pts: Series"
-    # --------------------------------------------------------------
-    # Points based on total team points per race:
-    POINTS_RACE_TEAM_TOTAL_HANDICAP = "Race Hcp Team Total Pts"  # total of member point scores.
-    POINTS_RACE_TEAM_TOTAL_SCRATCH = "Race Scr Team Total Pts"  # total of member point scores.
-    #
-    POINTS_SERIES_TEAM_TOTAL_HANDICAP_GROSS = "Team Total Hcp Gross Pts"
-    POINTS_SERIES_TEAM_TOTAL_HANDICAP_NET = "Team Total Hcp Net Pts"
-    POINTS_SERIES_TEAM_TOTAL_SCRATCH_GROSS = "Team Total Gross Pts"
-    POINTS_SERIES_TEAM_TOTAL_SCRATCH_NET = "Team Total Net Pts"
-    # --------------------------------------------------------------
-    # Points based on team finishing positions: 1.0, 2.0 etc:
-    POINTS_RACE_TEAM_HANDICAP = "Race Team Hcp Points"  # Team's point score NOT total of member  points
-    POINTS_RACE_TEAM_SCRATCH = "Race Team Scr Points"  # Team's point score NOT total of member  points
-    #
-    POINTS_SERIES_TEAM_HANDICAP_GROSS = "Team Hcp Gross Pts"
-    POINTS_SERIES_TEAM_HANDICAP_NET = "Team Hcp Net Pts"
-    POINTS_SERIES_TEAM_SCRATCH_GROSS = "Team Gross Pts"
-    POINTS_SERIES_TEAM_SCRATCH_NET = "Team Net Pts"
+
     # ==============================================================
     RANK_POST_SERIES_HANDICAP = "Post-Series Handicap Rank"
     RANK_RACE_HANDICAP = "Hcp Rank"
-    RANK_RACE_TEAM_HANDICAP = "Team Hcp Rank"
     RANK_RACE_SCRATCH = "Scr Rank"
-    RANK_RACE_TEAM_SCRATCH = "Team Scr Rank"
     RANK_SERIES_HANDICAP = "SeriesHcpRank"
-    RANK_SERIES_HANDICAP_TEAM = "TeamSeriesHcpRank"
     RANK_SERIES_SCRATCH = "SeriesScrRank"
-    RANK_SERIES_SCRATCH_TEAM = "TeamSeriesScrRank"
     # --------------------------------------------------------------
     # RACE Time values:
     # In rare cases may get DSQ AND a TIME_ELAPSED_RAW.
@@ -259,6 +231,8 @@ class Col(StrEnum):
     #   used for performance, handicapping and placing.
     # VALID_PLACING_TIME = "Valid Placing Time"  # True if placing can use time.
     #
+    # ==============================================================
+    # Tie Break data:
     A81_TIE_BREAK = "A8.1 Tie Break Key: Net Scores Best to Worst"  # tuples for sorting
     A81_SAILBOARD_TIE_BREAK = "Sailboard A8.1 Tie Break Key: Discarded Scores Best to Worst"  # tuples for sorting
     A82_TIE_BREAK = "A8.2 Tie Break Key: Gross Scores Last to First"  # tuples for sorting
@@ -323,6 +297,91 @@ class Col(StrEnum):
     TEAM_SCORING = "Team Scoring System"
     TEAM_SIZE = "Team Size"
     N_TEAMS_PER_RACE = "No. Teams per Race"
+
+    # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    # Team Scoring
+    # --------------------------------------------------------------
+    # Member scoring points within a race. For display purposes.
+    # List of POINTS_RACE_xxxx for each team member.
+    POINTS_RACE_TEAM_HANDICAP_LIST = "Team Member Hcp Pts: Race"
+    POINTS_RACE_TEAM_SCRATCH_LIST = "Team Member Scr Pts: Race"
+
+    # ==============================================================
+    # Team Total Scoring.
+    # Team race placing based on member totals.
+    # Team series placing based on sum of race totals.
+    # TODO Uncomment as implemented.
+    # --------------------------------------------------------------
+    # Race scores based on total team points per race:
+    # Note: Member contributions shown in POINTS_RACE_TEAM_PLACING_xxxx_LIST
+    # Sum of POINTS_RACE_TEAM_xxxx_LIST:
+    POINTS_RACE_TEAM_TOTAL_HANDICAP = "Team Total Hcp Pts"  # Total member race score.
+    POINTS_RACE_TEAM_TOTAL_SCRATCH = "Team Total Scr Pts"  # Total member race score.
+
+    # Final sums of POINTS_RACE_TEAM_TOTAL_xxxx. GROSS = before discards, NET = after discards:
+    POINTS_SERIES_TEAM_TOTAL_HANDICAP_GROSS = "Team Total Hcp Gross Pts"
+    POINTS_SERIES_TEAM_TOTAL_HANDICAP_NET = "Team Total Hcp Net Pts"
+    POINTS_SERIES_TEAM_TOTAL_SCRATCH_GROSS = "Team Total Gross Pts"
+    POINTS_SERIES_TEAM_TOTAL_SCRATCH_NET = "Team Total Net Pts"
+
+    # Tie-break and display lists of POINTS_RACE_TEAM_TOTAL_xxxx. GROSS = before discards, NET = after discards:
+    # POINTS_SERIES_TEAM_TOTAL_HANDICAP_GROSS_LIST = "Team Place Hcp Gross Pts: Series"
+    # POINTS_SERIES_TEAM_TOTAL_HANDICAP_NET_LIST = "Team Place Hcp Net Pts: Series"
+    # POINTS_SERIES_TEAM_TOTAL_SCRATCH_GROSS_LIST = "Team Place Scr Gross Pts: Series"
+    # POINTS_SERIES_TEAM_TOTAL_SCRATCH_NET_LIST = "Team Place Scr Net Pts: Series"
+
+    # Final series ranking based on POINTS_SERIES_TEAM_TOTAL_xxxx
+    RANK_SERIES_TEAM_TOTAL_HANDICAP = "Series Rank Team Total Hcp"
+    RANK_SERIES_TEAM_TOTAL_SCRATCH = "Series Rank Team Total Scr"
+
+    # ==============================================================
+    # Team Placing Scoring. Team race placing based on member totals.
+    # --------------------------------------------------------------
+    # Race score based on RANK_RACE_TEAM_TOTAL_xxxx (not based on times).
+    # Points based on team finishing positions: 1.0, 2.0 etc:
+    POINTS_RACE_TEAM_PLACING_HANDICAP = "Team Place Hcp Points"
+    POINTS_RACE_TEAM_PLACING_SCRATCH = "Team Place Scr Points"
+
+    # Race ranking based on POINTS_RACE_TEAM_TOTAL_xxxx
+    RANK_RACE_TEAM_PLACING_HANDICAP = "Team Hcp Rank"
+    RANK_RACE_TEAM_PLACING_SCRATCH = "Team Scr Rank"
+    # RANK_SERIES_SCRATCH_TEAM = "TeamSeriesScrRank"
+    # --------------------------------------------------------------
+    # Series:
+    # Final sums of POINTS_RACE_TEAM_PLACING_xxxx. GROSS = before discards, NET = after discards:
+    POINTS_SERIES_TEAM_PLACING_HANDICAP_GROSS = "Series Team Place Hcp Gross Pts"
+    POINTS_SERIES_TEAM_PLACING_HANDICAP_NET = "Series Team Place Hcp Net Pts"
+    POINTS_SERIES_TEAM_PLACING_SCRATCH_GROSS = "Series Team Place Scr Gross Pts"
+    POINTS_SERIES_TEAM_PLACING_SCRATCH_NET = "Series Team Place Scr Net Pts"
+
+    # Tie-break and display lists of POINTS_RACE_TEAM_PLACING_xxxx. GROSS = before discards, NET = after discards:
+    # POINTS_SERIES_TEAM_PLACING_HANDICAP_GROSS_LIST = "Team Place Hcp Gross Pts: Series"
+    POINTS_SERIES_TEAM_PLACING_HANDICAP_NET_LIST = "Team Place Hcp Net Pts: Series"
+    # POINTS_SERIES_TEAM_PLACING_SCRATCH_GROSS_LIST = "Team Place Scr Gross Pts: Series"
+    POINTS_SERIES_TEAM_PLACING_SCRATCH_NET_LIST = "Team Place Scr Net Pts: Series"
+
+    # Final series ranking based on POINTS_SERIES_TEAM_PLACING_xxxx
+    RANK_SERIES_TEAM_PLACING_HANDICAP = "Series Rank Team Place Hcp"
+    RANK_SERIES_TEAM_PLACING_SCRATCH = "Series Rank Team Place Scr"
+
+    # ==============================================================
+    # Team End-Of-Series Scoring. Team series placing based on member final series scores.
+    # FIXME: Use these new names!
+    # --------------------------------------------------------------
+    # Sum of member end-of-series final POINTS_SERIES_xxx scores:
+    # FIXME: Gross not required??
+    #POINTS_SERIES_TEAM_EOS_HANDICAP_GROSS = "Team End-of-Series Hcp Gross Pts"
+    POINTS_SERIES_TEAM_EOS_HANDICAP_NET = "Team End-of-Series Hcp Net Pts"
+    #POINTS_SERIES_TEAM_EOS_SCRATCH_GROSS = "Team End-of-Series Scr Gross Pts"
+    POINTS_SERIES_TEAM_EOS_SCRATCH_NET = "Team End-of-Series Scr Net Pts"
+
+    # Display list of member POINTS_SERIES_xxx scores:
+    POINTS_SERIES_TEAM_EOS_HANDICAP_NET_LIST = "Team Hcp Net Pts: End of Series"
+    POINTS_SERIES_TEAM_EOS_SCRATCH_NET_LIST = "Team Scr Net Pts: End of Series"
+
+    # Ranking based on POINTS_SERIES_TEAM_EOS_xxxx:
+    RANK_SERIES_TEAM_EOS_HANDICAP = "Rank Team End-of-Series Hcp"
+    RANK_SERIES_TEAM_EOS_SCRATCH = "Rank Team End-of-Series Scr"
 
 
 # Type alias:

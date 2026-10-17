@@ -3,17 +3,9 @@ from __future__ import annotations
 import logging
 import sys
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
 
 import pandas as pd
-from fair_sail_racing.schema import Code, Col, SemanticCol, canonical
-from fair_sail_racing.utils import FleetType
-
-from ..series.series_results import (ProgressiveDivisionScoreStep,
-                                     ProgressiveTeamScoreStep, ScoreResults)
-
-if TYPE_CHECKING:
-    from fair_sail_racing.series import Series
+from fair_sail_racing.schema import Col
 
 # ##############################################################
 logger = logging.getLogger(__name__)

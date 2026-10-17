@@ -311,11 +311,11 @@ class RacePlacings:
         placing_col = canonical(SemanticCol.PLACE_RACE, fleet)
         pts_col = canonical(SemanticCol.POINTS_RACE, fleet)
         pts_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED, fleet)
-        team_pts_list_col = canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL_LIST, fleet)
-        team_pts_total_col = canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL, fleet)
-        team_pts_col = canonical(SemanticCol.POINTS_RACE_TEAM, fleet)
+        pts_team_list_col = canonical(SemanticCol.POINTS_RACE_TEAM_LIST, fleet)
+        pts_team_total_col = canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL, fleet)
+        pts_team_placing_col = canonical(SemanticCol.POINTS_RACE_TEAM_PLACING, fleet)
         rank_col = canonical(SemanticCol.RANK_RACE, fleet)
-        team_rank_col = canonical(SemanticCol.RANK_RACE_TEAM, fleet)
+        team_rank_col = canonical(SemanticCol.RANK_RACE_TEAM_PLACING, fleet)
 
         # --------------------------------------------------------------
         # --- Flag NA issues ---
@@ -406,8 +406,8 @@ class RacePlacings:
                         team_size,
                         teams_max_points,
                         pts_adjusted_col,
-                        team_pts_list_col,
-                        team_pts_total_col,
+                        pts_team_list_col,
+                        pts_team_total_col,
                     ),
                     include_groups=False,
                 )
@@ -425,12 +425,12 @@ class RacePlacings:
 
             df_team_races_placed[team_rank_col] = (
                 df_team_races_placed
-                .groupby(team_group_cols[:-1], sort=False)[team_pts_total_col] # drop slowest member(s) = Col.TEAM
+                .groupby(team_group_cols[:-1], sort=False)[pts_team_total_col] # drop slowest member(s) = Col.TEAM
                 .rank(method="min")
                 .astype(int)
             )
             # Points equals ranking for a Team (no adjustments required)
-            df_team_races_placed[team_pts_col] = df_team_races_placed[team_rank_col].astype("float64")
+            df_team_races_placed[pts_team_placing_col] = df_team_races_placed[team_rank_col].astype("float64")
             df_team_races_placed[Col.FLEET] = fleet # for safer diagnostics
 
             # logger.debug('df_team_races_placed \t= \n%s', df_team_races_placed.to_string(max_rows=999, float_format=lambda x: f"{x:.3f}")) # yapf: disable
