@@ -182,9 +182,12 @@ class SeriesDivisionScorer(SeriesScorer):
         registered_by_group = (
             df_races_scored.groupby(division_group_cols)[Col.REGISTERED]  #
             .first())
-        team_by_group = (
-            df_races_scored.groupby(division_group_cols)[Col.TEAM_NAME]  #
-            .first())
+        if Col.TEAM_NAME in df_races_scored.columns:
+            team_by_group = (
+                df_races_scored.groupby(division_group_cols)[Col.TEAM_NAME]  #
+                .first())
+        else:
+            team_by_group = None
         # ==============================================================
         # logger.debug(f'n_races    \t= \n{n_races}')
         # logger.debug(f'n_discards \t= \n{n_discards}')
@@ -199,7 +202,7 @@ class SeriesDivisionScorer(SeriesScorer):
             Col.DIVISION: total_points_idx.get_level_values(Col.DIVISION),
             Col.FLEET: fleet_by_group.reindex(total_points_idx).values,
             # Need team for end-of-series scoring:
-            Col.TEAM_NAME: team_by_group.reindex(total_points_idx).values,
+            #Col.TEAM_NAME: team_by_group.reindex(total_points_idx).values,
             scores_all_gross_col: scores_all_gross,
             points_total_col: points_total,
             scores_all_net_col: scores_all_net,
@@ -209,6 +212,9 @@ class SeriesDivisionScorer(SeriesScorer):
             # canonical(SemanticCol.A81_SAILBOARD_TIE_BREAK, fleet=fleet):
             #  [tuple(discarded_scores_best_to_worst.get(i, [])) for i in total_points.index],  # type: ignore
         }) # yapf: disable
+        if team_by_group is not None:
+            # We have teams, so provide team data for end-of-series scoring:
+            df_n_race_division_scores[Col.TEAM_NAME] = team_by_group.reindex(total_points_idx).values
 
         # logger.info('df_n_race_division_scores \t= \n%s', df_n_race_division_scores.to_string(max_rows=50, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 

@@ -30,6 +30,42 @@
 	If we had more we'd have to decide who to drop per race which is complex.
 
 ## 🐞 Bugs / Checks
+  * [ ] 2026-10-20 18:01: In html_tables.py Need canonical(SemanticCol.RANK_RACE, fleet=FleetType.HANDICAP), for colouring.  Add colreq() is_visible option!
+  * [ ] 2026-10-20 18:16: ⚠️ Extra column(s) found that are ignored are: "Division: Other", "2025-26 States Registered", "Division: Helm".
+  See sheet 'Competitors' in workbook '20261003 TT1-JBSC-v02.xlsx'.
+  ...INCORRECT REPORTING HERE... THESE ARE NOT EXTRA COLUMNS BUT VALID.
+  * [ ] 2026-10-18 18:39: Races Scratch internals has data repeated.
+  * [ ] 2026-10-18 15:55: Missing column in handicap setting doesn't report sheet name.
+  * [ ] 2026-10-18 15:58: Crash if Skipper column instead of Helm.
+  * [x] 2026-10-18 16:00: Help on Team Name column refers to Team.
+  * [ ] 2026-10-18 16:13: This.  Maybe comment missing in Races??
+   ```
+   df = self.validate_normalised_column_data(df)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/neil/Documents/Neils_Creations/Python/FairSailRacing/src/fair_sail_racing/adapters/excel/models/races.py", line 235, in validate_normalised_column_data
+    df_types = df_classify_cell_types(df, self.sheet_spec)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/neil/Documents/Neils_Creations/Python/FairSailRacing/src/fair_sail_racing/adapters/excel/validation/type_classifier.py", line 156, in df_classify_cell_types
+    raise ValueError(f"Columns not found in DataFrame: {missing_columns}")
+ValueError: Columns not found in DataFrame: [<Col.COMMENT: 'Comment'>]
+```
+  
+    * [ ] 2026-10-18 16:16: This
+	```
+	                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/neil/Documents/Neils_Creations/Python/FairSailRacing/src/fair_sail_racing/pipeline/series/series_division_scorer.py", line 186, in compute_progressive_scores
+    df_races_scored.groupby(division_group_cols)[Col.TEAM_NAME]  #
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/home/neil/.cache/pypoetry/virtualenvs/fair-sail-racing-nBrqJp-v-py3.11/lib/python3.11/site-packages/pandas/core/groupby/generic.py", line 1951, in __getitem__
+    return super().__getitem__(key)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/neil/.cache/pypoetry/virtualenvs/fair-sail-racing-nBrqJp-v-py3.11/lib/python3.11/site-packages/pandas/core/base.py", line 245, in __getitem__
+    raise KeyError(f"Column not found: {key}")
+KeyError: 'Column not found: Team Name'
+```
+
+
+  
  - [x] 2026-10-07 18:42: Divisions are broken.
  
  - [ ] 2026-09-09 12:10: Check Usage: POINTS_RACE vs POINTS_RACE_ADUSTED
@@ -64,6 +100,21 @@
  - [x] 2026-10-09 07:51: Maybe reverse cross calculation check.
 	   
 ## ✅ Features/TODOs
+
+### Confidence Interval t factor
+* See Latex notes
+```
+from scipy.stats import t
+
+confidence: float = 0.95
+n_eff: float = 9
+
+t_critical: float = t.ppf(
+    (1 + confidence) / 2,
+    df=n_eff - 1,
+)
+```
+
 
 - [ ] 2026-10-17 07:30: TEAMS: Add notes.
 - [ ] 2026-10-17 07:30: TEAMS: Turn on handicapping with Team Totals

@@ -176,10 +176,13 @@ class SeriesView:
 
         # --------------------------------------------------------------
         # Create ordered dict of tuples for race blocks:
+        # logger.warning('FIXME: This kind of sort fails at R10 vs R9')
+        # logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         cols = df.columns
         mask_races = (cols.get_level_values(Lvl.GROUP) == Grp.RACE)
         race_vals = cols[mask_races].get_level_values(Lvl.RACE).unique()
-        ordered_races = sorted(r for r in race_vals if pd.notna(r))
+        # ordered_races = sorted(r for r in race_vals if pd.notna(r))
+        ordered_races = [r for r in race_vals if pd.notna(r)]
         race_blocks_cols: dict = {}
         for r in ordered_races:
             for col in race_col_requests.keys():
@@ -810,7 +813,7 @@ class SeriesDivisionView(SeriesView):
         # logger.debug(f'table_spec.competitor_cols \t= \n{table_spec.competitor_cols}') # yapf: disable
         # logger.debug(f'competitor_col_requests \t= \n{competitor_col_requests}') # yapf: disable
         # --------------------------------------------------------------
-        # Transform and add column notes but don't rename
+        # Transform column data and add column notes but don't rename
         for cr in race_col_requests.values():
             if cr.column_spec is None:
                 continue
@@ -820,7 +823,6 @@ class SeriesDivisionView(SeriesView):
                     df_races[cr.col] = cr.fn_transform(df_races[cr.col])
 
                 # Add column specific notes:
-                # display_name, cr.column_spec, _ = resolve_column_spec(cr.col, all_col_requests)
                 if cr.description is not None:
                     desc = cr.description
                 elif cr.column_spec is not None:
@@ -830,6 +832,7 @@ class SeriesDivisionView(SeriesView):
                 if desc is not None:
                     desc = f'"{cr.column_spec.display_name}": {desc}'
                     table_spec.table_notes.add(desc, note_type=NoteType.INFO_LEVEL2)
+                    # logger.debug(f'Added desc\t= \n{desc}') # yapf: disable
             else:
                 logger.warning(f'Column {cr.col!r} not found.  Skipping...') # yapf: disable
 
@@ -837,28 +840,35 @@ class SeriesDivisionView(SeriesView):
         # --------------------------------------------------------------
         # Create a new Race NO combining number and RACE_NAME, e.g., R1<br>CC1
         # No dangling <br> if Col.RACE_NAME is empty.
-        df_races[Col.RACE_NO] = (
+        df_races[Col.RACE_DISPLAY_NAME] = (
             RACE_DISPLAY_HEADER_PREFIX +       # usually "R"
             df_races[Col.RACE_NO].astype("string")
             + df_races[Col.RACE_NAME].astype("string") #
             .where(df_races[Col.RACE_NAME].notna(), "")
             .radd(RACE_DISPLAY_HEADER_SEPARATOR) # usually "<br>"
         )
-        # logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=20, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        map_race_no_to_text: dict[int, str] = dict(
+            zip(df_races[Col.RACE_NO], df_races[Col.RACE_DISPLAY_NAME]))
 
         # --------------------------------------------------------------
-        # Safety.  An empty value creates an empty column label after pivot.
-        # races_cols = [c for c in races_cols if c and c.strip()]
-        # --------------------------------------------------------------
-        df_reset = df_races.reset_index()
+        # Convert to wide format with only the columns we want to display:
         # Index (Field, RACE_NO):
+        df_reset = df_races.reset_index()
+        # Note: This sorts on Col.RACE_NO
         df_race_wide = df_reset.pivot_table(
             index=Col.ID,
             columns=Col.RACE_NO,
             values=race_col_requests.keys(),
             aggfunc="first",
-            dropna=False  # VITAL! preserve all columns
+            dropna=False,  # VITAL! preserve all columns
+            # sort=False,    # default is sort on Col.RACE_NO
         )  # Now access by tuple (Field, RACE_NO)
+
+        # Convert Col.RACE_NO to a text description, e.g. "R1<br>CC1"
+        df_race_wide = df_race_wide.rename(
+            columns=map_race_no_to_text,
+             level=Col.RACE_NO,
+        )
 
         #logger.debug('df_race_wide \t= \n%s', df_race_wide.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # --------------------------------------------------------------
@@ -872,8 +882,10 @@ class SeriesDivisionView(SeriesView):
             new_cols,
             names=[Lvl.GROUP, Lvl.RACE, Lvl.FIELD],
         )
+
+
         # Tidy for viewing:
-        df_race_3level = df_race_3level.sort_index(axis=1, level=[Lvl.GROUP, Lvl.RACE])
+        # df_race_3level = df_race_3level.sort_index(axis=1, level=[Lvl.GROUP, Lvl.RACE])
 
         df_competitor_3level = self._convert_to_three_level_dataframe(
             df_registered_competitors, competitor_col_requests)
@@ -889,6 +901,7 @@ class SeriesDivisionView(SeriesView):
         # logger.debug('df_race_3level \t= \n%s', df_race_3level.to_string(max_rows=20, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug('df_competitor_3level \t= \n%s', df_competitor_3level.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug('df_series_3level \t= \n%s', df_series_3level.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
         # --------------------------------------------------------------
         # Join (Use join because df_scores has more boats):
         df_display = df_race_3level.join(df_competitor_3level, how="left")
@@ -1086,17 +1099,17 @@ class SeriesTeamView(SeriesView):
 
         # --------------------------------------------------------------
         # Transform and add column notes but don't rename
-        for col, req in all_col_requests.items():
+        for col, cr in all_col_requests.items():
             if col in df_races.columns:
                 # transform_specs = COLUMN_TRANSFORM_SPECS.get(req.col)
-                if req.transform_key:
+                if cr.transform_key:
                     # Transform:
-                    df_races[col] = TRANSFORMS[req.transform_key](df_races[col])
+                    df_races[col] = TRANSFORMS[cr.transform_key](df_races[col])
 
                 # Add column specific notes:
                 display_name, col_spec, _ = resolve_column_spec(col, all_col_requests)
-                if req.description is not None:
-                    desc = req.description
+                if cr.description is not None:
+                    desc = cr.description
                 elif col_spec is not None:
                     desc = col_spec.description # may be None
                 else:
@@ -1104,7 +1117,9 @@ class SeriesTeamView(SeriesView):
                 if desc is not None:
                     desc = f'"{display_name}": {desc}'
                     table_spec.table_notes.add(desc, note_type=NoteType.INFO_LEVEL2)
-
+                    logger.debug(f'Added desc\t= \n{desc}') # yapf: disable
+            else:
+                logger.warning(f'Column {cr.col!r} not found.  Skipping...') # yapf: disable
         # --------------------------------------------------------------
         # Create a new Race NO combining number and RACE_NAME, e.g., R1<br>CC1
         # No dangling <br> if Col.RACE_NAME is empty.
@@ -1212,6 +1227,7 @@ class SeriesTeamView(SeriesView):
 
         # --------------------------------------------------------------
         # Reorder IDs and points list to match IDS_TEAM in df_teams for display:
+        logger.warning('FIXME: 2026-10-18 16:25 ids = df_series_scores.at[team_name, Col.IDS_TEAM] can throw a Col.IDS_TEAM key error!')
         for _, row in df_teams.iterrows():
             team_name = row[Col.TEAM_NAME]
             team_ids = row[Col.IDS_TEAM]

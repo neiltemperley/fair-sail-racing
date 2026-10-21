@@ -114,6 +114,7 @@ class Col(StrEnum):
     UNSIGNED = "Unsigned"  # True if missing sign on or off
     ID = "ID"
     IDS_TEAM = "Team IDs"
+    RACE_DISPLAY_NAME = "Race Display Name"
     RACE_NO = "Race No"
     RACE_COUNT = "Race Count"
     FLEET = "Fleet"  # FleetType

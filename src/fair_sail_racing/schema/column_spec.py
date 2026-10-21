@@ -96,6 +96,8 @@ class ColumnSpec:
     fmt: str | Callable | None = None  # for display in HTML
     css_class: str | None = None  # CSS class in table for HTML CSS column decoration
     is_visible: bool = True  # hide column if False.
+    # Note: If a description is available it is added to table notes.
+    # Override description with an empty string "".
     description: str | None = None  # description of this column for table notes.
     is_discard_fmt: bool = False  # If True gets brackets and discard formatting.
 
@@ -122,10 +124,10 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.HANDICAP_POST_RACE:             ColumnSpec(Grp.RACE, "Post-Race Hcp",      kind="float",  fmt="{:.3f}", css_class="highlight_low"),
     Col.HANDICAP_PRE_RACE:              ColumnSpec(Grp.RACE, "Pre-Race Hcp",       kind="float",  fmt="{:.3f}", css_class="highlight_low"),
     Col.PERFORMANCE_RACE_HANDICAP:      ColumnSpec(Grp.RACE, "Hcp Performance",    kind="float",  fmt="{:.3f}"),
-    Col.PERFORMANCE_RACE_SCRATCH:       ColumnSpec(Grp.RACE, "USR Performance",    kind="float",  fmt="{:.3f}",
-                                                   description="This is an experimental estimate of a \"Universal Sailor Rating\" applicable across fleets and classes. "
+    Col.PERFORMANCE_RACE_SCRATCH:       ColumnSpec(Grp.RACE, "USR Perf.",    kind="float",  fmt="{:.3f}",
+                                                   description="This is an experimental estimate of a \"Universal Sailor Rating\". This is a performance value applicable across fleets and classes. "
                                                    "Ratings are most valid when confidence in pre-series handicaps is high, and influenced by competitors with international, multi-class exposure. "
-                                                   "Typically the average experienced \"mid-fleet\" racing sailor has a USR = 1.00 while a top sailor has a USR = 1.10. "
+                                                   "Typically the average experienced \"mid-fleet\" racing sailor has a USR = 1.00 while a top sailor has a USR near 1.10. "
                                                    "For boats with a crew the USR is a team rating."),
     Col.PLACE_RACE_HANDICAP:            ColumnSpec(Grp.RACE, "Hcp Place",          kind="string", fmt="{}"),
     Col.PLACE_RACE_SCRATCH:             ColumnSpec(Grp.RACE, "Place",              kind="string", fmt="{}"), # place is a string e.g. DNF
@@ -142,7 +144,7 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
 
     # Col.POINTS_RACE_TEAM_HANDICAP:      ColumnSpec(Grp.RACE, "Hcp Team Points",    kind="float",  fmt="{:.1f}", css_class="highlight"),
     # Col.POINTS_RACE_TEAM_SCRATCH:       ColumnSpec(Grp.RACE, "Team Points",        kind="float",  fmt="{:.1f}", css_class="highlight"),
-    Col.RANK_RACE_HANDICAP:             ColumnSpec(Grp.RACE, "Hcp Rank",           kind="int",    fmt="{}", is_visible=True),
+    Col.RANK_RACE_HANDICAP:             ColumnSpec(Grp.RACE, "Hcp Rank",           kind="int",    fmt="{}", is_visible=False),
     Col.RANK_RACE_SCRATCH:              ColumnSpec(Grp.RACE, "Race Rank",          kind="int",    fmt="{}", is_visible=False),
     Col.RACE_NAME:                      ColumnSpec(Grp.RACE, Col.RACE_NAME,        kind="string", fmt="{}", is_visible=False), # it appears in header instead.
     Col.START_DATE:                     ColumnSpec(Grp.RACE, Col.START_DATE,       kind="string", fmt="{}"),

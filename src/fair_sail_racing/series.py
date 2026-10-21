@@ -277,7 +277,9 @@ class Series:
         ]
         table_str, _ = issue_table(
             pd.DataFrame(
-                df_missing_info[ERROR_COLS].sort_values(by=Col.SAIL_NO)))
+                df_missing_info[ERROR_COLS].sort_values(
+                    by=[Col.SAIL_NO, Col.RACE_NO]))
+        )
         logger.debug("Unexpected participants missing from some races.")
         warnings.warn(
             SheetWarning(

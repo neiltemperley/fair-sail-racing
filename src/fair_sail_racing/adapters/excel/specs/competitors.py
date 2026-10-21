@@ -120,7 +120,7 @@ COMPETITORS = SheetSpec(
             # Empty team column if teams not present.
             create_missing_col_fn=lambda df: df.assign(
                 **{Col.TEAM_NAME: pd.Series(pd.NA, index=df.index, dtype="string",)}),
-            help_text="[Note: Any # in front of a column name, e.g. \"# Team\" means it will be ignored.  Remove it to make an example active.]\n\n"
+            help_text=f"[Note: Any # in front of a column name, e.g. \"# {Col.TEAM_NAME}\" means it will be ignored.  Remove it to make an example active.]\n\n"
             "Optional column to specify Team memberships.\n"
             "If present additional scoring is done by Team vs Team.\n"
             "A Team column contains unique team names that you choose, e.g.\n"

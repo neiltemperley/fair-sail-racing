@@ -23,7 +23,7 @@ YARDSTICKS = SheetSpec(
             "Must have one entry for each class name in the \"Competitors\" sheet!\n"
             f"Use \"{Col.CLASS}\" = Unknown and \"{Col.YARDSTICK}\" = 1000\n"
             "when all competing boats are the same class.",
-            examples=["Unknown", "29er", "49er", "Corsair", "ILCA 7", "Tasar", ],
+            examples=["Unknown", "29er", "49er", "Corsair", "ILCA 7", "MG", "Tasar", ],
             is_column_required=True,
             column_width=8,
         ),
@@ -31,7 +31,7 @@ YARDSTICKS = SheetSpec(
             name=Col.YARDSTICK,
             pattern=re.compile(r"^(Yardstick|Rating).*", re.I),
             help_text="Yarkstick rating.",
-            examples=[1000, 840, 740, 1135, 1100, 1020],
+            examples=[1000, 965, 773, 1195, 1140, 1060, 1080],
             is_column_required=True,
             column_width=9,
         ),
@@ -43,6 +43,8 @@ YARDSTICKS = SheetSpec(
             help_text="Optional comments can be added here.\n\n"
             "Permitted Values:\nAnything you like!",
             examples=["Unknown: Use this when all competing boats are the same class and yardsticks aren't really required.", "", "",
-                      "De Havilland 16' Corsair.","","",],
+                      "De Havilland 16' Corsair.",
+                      "","",
+                      "Note: These are example (Australian) yardsticks. Check before using!!",],
         ),
     }) # yapf: disable
