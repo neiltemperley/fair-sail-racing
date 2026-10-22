@@ -290,7 +290,6 @@ class CompetitorsSheet(Sheet):
         # --------------------------------------------------------------
         last_date = df_races[Col.START_DATE].max().strftime("%Y-%m-%d")
         last_race_no = df_races[Col.RACE_NO].max()
-
         # ==============================================================
         WRITE_BACK_COLSPECS: dict[Col, ColumnSpec] = {
             Col.HANDICAP_PRE_SERIES:
@@ -298,41 +297,41 @@ class CompetitorsSheet(Sheet):
                        f"{COMMENT_CHAR} {Col.HANDICAP_PRE_SERIES} {last_date}",
                        kind="float",
                        fmt="0.000",
-                       description=Comment(f"Date: {date.today().isoformat()}\n"
-                                           "Value used at the beginning of this series.\n\n"
-                                           "This can form a useful historical reference when selecting handicaps for the next series.",
-                                           "FairSailRacing")), # type: ignore
+                       description=(f"Date: {date.today().isoformat()}\n"
+                                    "Value used at the beginning of this series.\n\n"
+                                    "This can form a useful historical reference when selecting handicaps for the next series.\n\n"
+                                    f"{series.event.description}")),
             Col.HANDICAP_CONFIDENCE_PRE_SERIES:
             ColumnSpec(Grp.COMPETITOR,
                        f"{COMMENT_CHAR} {Col.HANDICAP_CONFIDENCE_PRE_SERIES} {last_date}",
                        kind="string",
                        fmt="@", # Excel string.
-                       description=Comment(f"Date: {date.today().isoformat()}\n"
-                                           "Values used at the beginning of this series.\n\n"
-                                           "This can form a useful historical reference when selecting handicaps for the next series.",
-                                           "FairSailRacing")), # type: ignore 
+                       description=(f"Date: {date.today().isoformat()}\n"
+                                    "Values used at the beginning of this series.\n\n"
+                                    "This can form a useful historical reference when selecting handicaps for the next series.\n\n"
+                                    f"{series.event.description}")),
             Col.HANDICAP_POST_SERIES:
             ColumnSpec(Grp.COMPETITOR,
                        f"{COMMENT_CHAR} {Col.HANDICAP_POST_SERIES} {last_date}",
                        kind="float",
                        fmt="0.000",
-                       description=Comment(f"Date: {date.today().isoformat()}\n"
-                                       "Calculated value at end of this series.\n\n"
-                                       f"Use these values as input \"{Col.HANDICAP_PRE_SERIES}\" for the next (future) series. "
-                                       "Also, for those with valid handicaps, consider setting "
-                                       f"each corresponding \"{Col.HANDICAP_CONFIDENCE_PRE_SERIES}\" = \"{Confidence.HIGH}\".",
-                                       "FairSailRacing")), # type: ignore 
-           Col.VALID_COUNT:
-           ColumnSpec(Grp.COMPETITOR, f"{COMMENT_CHAR} Valid Race Count {last_date}",
+                       description=(f"Date: {date.today().isoformat()}\n"
+                                    "Calculated value at end of this series.\n\n"
+                                    f"Use these values as input \"{Col.HANDICAP_PRE_SERIES}\" for the next (future) series. "
+                                    "Also, for those with valid handicaps, consider setting "
+                                    f"each corresponding \"{Col.HANDICAP_CONFIDENCE_PRE_SERIES}\" = \"{Confidence.HIGH}\".\n\n"
+                                    f"{series.event.description}")),
+            Col.VALID_COUNT:
+            ColumnSpec(Grp.COMPETITOR, f"{COMMENT_CHAR} Valid Race Count {last_date}",
                        kind="int",
                        fmt="0",
-                       description=Comment(f"Date: {date.today().isoformat()}\n"
-                                       f"Number of races with valid finishing times that contributed to the \"{Col.HANDICAP_POST_SERIES}\".\n\n"
-                                       "A higher number warrants a higer confidence in the result when applying it to the next series.\n\n"
-                                       f"This is an indicator of the \"pedigree\" and \"quality\" of the \"{Col.HANDICAP_POST_SERIES}\"."
-                                       "For high quality handicaps consider setting setting "
-                                       f"each corresponding \"{Col.HANDICAP_CONFIDENCE_PRE_SERIES}\" = \"{Confidence.HIGH}\" for the next series.",
-                                       "FairSailRacing")), # type: ignore 
+                       description=(f"Date: {date.today().isoformat()}\n"
+                                    f"Number of races with valid finishing times that contributed to the \"{Col.HANDICAP_POST_SERIES}\".\n\n"
+                                    "A higher number warrants a higer confidence in the result when applying it to the next series.\n\n"
+                                    f"This is an indicator of the pedigree and quality of the \"{Col.HANDICAP_POST_SERIES}\"."
+                                    "For high quality handicaps consider setting setting "
+                                    f"each corresponding \"{Col.HANDICAP_CONFIDENCE_PRE_SERIES}\" = \"{Confidence.HIGH}\" for the next series.\n\n"
+                                    f"{series.event.description}")),
         } # yapf: disable
 
         # ==============================================================
@@ -357,26 +356,20 @@ class CompetitorsSheet(Sheet):
         # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
         def write_excel_column_header(excel_col_index: int, heading: str, comment: str):
             """Helper to write an Excel column with description.
-            :param col_index: 
-            :param value: 
+            :param excel_col_index: 
+            :param heading: 
             :param comment: 
-            :returns: 
-
             """
             excel_col_letter = get_column_letter(excel_col_index)
             cell = ws[f"{excel_col_letter}1"]
             cell.value = heading
-            cell.comment = comment
+            cell.comment = Comment(comment, author="FairSailRacing")
             cell.alignment = cell.alignment.copy(wrap_text=True)
             return
 
         def write_excel_column_data(row, column: str, excel_col_index: int, excel_fmt: str = ""):
             """Helper to write an Excel column with description.
-            :param col_index: 
-            :param value: 
-            :param comment: 
-            :returns: 
-
+            :param excel_col_index: 
             """
             excel_row = row[Col.EXCEL_ROW_NO]
             excel_col_letter = get_column_letter(excel_col_index)
