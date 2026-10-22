@@ -6,6 +6,7 @@ from enum import StrEnum
 from typing import Any
 
 import pandas as pd
+from fair_sail_racing.adapters.excel.specs.base import SheetSpec
 from fair_sail_racing.pipeline.race.code_specs import scoring_codes
 
 # ##############################################################
@@ -130,7 +131,7 @@ def classify_cell(value: Any) -> CellType | object:
     return CellType.UNKNOWN
 
 
-def df_classify_cell_types(df: pd.DataFrame, sheet_spec) -> pd.DataFrame:
+def df_classify_cell_types(df: pd.DataFrame, sheet_spec: SheetSpec) -> pd.DataFrame:
     """Classify an input DataFrame in terms of types of interest.
     Use on Race sheets to as precursor to
     Detecting bad or misplaced data.
@@ -142,26 +143,20 @@ def df_classify_cell_types(df: pd.DataFrame, sheet_spec) -> pd.DataFrame:
     """
     columns_to_classify = [
         col for col, col_spec in sheet_spec.columns.items()
-        if col_spec.validate if col_spec.validate
+        if col_spec.validate and col in df.columns # and col_spec.is_column_required
     ]
-    # logger.debug(f'columns_to_classify \t= \n{columns_to_classify}') # yapf: disable
-    # if columns_to_classify not in df.columns:
-    #     logger.error(f'Columns missing in input dataframe \t= \n{columns_to_classify}') # yapf: disable
 
+    # Check for discrepancies.  [Probably not fatal!]
     missing_columns = [
         col for col in columns_to_classify
         if col not in df.columns
     ]
     if missing_columns:
-        raise ValueError(f"Columns not found in DataFrame: {missing_columns}")
+        logger.warning(f"{sheet_spec.name}: Expected columns not found in DataFrame: {missing_columns}") # yapf: disable
 
 
     df_types = pd.DataFrame(df[columns_to_classify].map(classify_cell))
 
-    # columns_to_classify = {
-    #     col
-    #     for col, col_spec in sheet_spec.columns.items() if col_spec.validate
-    # }
     # df_types = pd.DataFrame(df[list(columns_to_classify)].map(classify_cell))
     # logger.debug('df_types \t= \n%s', df_types.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
     return df_types

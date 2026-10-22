@@ -147,10 +147,9 @@ class CompetitorData:
 
     @staticmethod
     def _detect_division_columns(df: pd.DataFrame) -> list[str]:
-        """
-        Returns a list of columns that start with 'Division:'.
-        """
-        return [c for c in df.columns if c.startswith("Division:")]
+        """Returns columns whose names start with 'Division' (case-insensitive)."""
+        return [c for c in df.columns
+                if str(c).strip().casefold().startswith("division")]
 
     @property
     def division_columns(self) -> list[str]:

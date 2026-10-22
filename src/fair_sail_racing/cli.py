@@ -91,7 +91,6 @@ def calc_series(
     cross_check: bool = False
 ):
     # NOTE: Carefully formatted for cyclopts help:..
-
     """Calculate series results (use with --help for options).
     
     :param input: Excel input file of Race Series.  Use option "create-template" to make an example to copy and edit.

@@ -30,6 +30,8 @@
 	If we had more we'd have to decide who to drop per race which is complex.
 
 ## 🐞 Bugs / Checks
+
+  * [ ] 2026-10-23 09:33: is_column_required should be deprecated or fixed to work. See RACES.
   * [ ] 2026-10-22 12:55: Check Teams.  Getting warning messages.
   
   * [ ] 2026-10-20 18:01: In html_tables.py Need canonical(SemanticCol.RANK_RACE, fleet=FleetType.HANDICAP), for colouring.  Add colreq() is_visible option!
@@ -237,6 +239,59 @@ RACE_NO	ID	Age_Placing	Age_Points	Performance_Placing	Performance_Points
 
 ## 📎 Links
 
+
+
+# Developer Notes #
+
+### Bash: ###
+
+``` bash
+\# cd FairSailRacing/
+poetry env activate
+python -m fair_sail_racing.cli --help
+
+```
+
+# Code Structure
+* Updated: 2026-09-09 12:41
+``` bash
+tree -d -L 5 -I '__pycache__|.git'
+```
+```text
+.
+└── fair_sail_racing
+    ├── adapters             # Interface to human input/output.
+    │   ├── excel
+    │   │   ├── models       # Sheet specific code.
+    │   │   ├── specs        # Sheet and Column specifications.
+    │   │   ├── validation   # Validation of Column data from input Excel file.
+    │   │   └── writers      # Writing excel files for diagnostics and input to other programs.
+    │   └── presentation     # User-friendly nice output.
+    │       ├── exporters
+    │       ├── html_templates # Templates used by export code.
+    │       ├── specs          # Specitications of output tables.
+    │       ├── styling        # Styling of data columns/cells.
+    │       └── views          # Create pandas views that become display tables.
+    ├── domain                 # Keys areas requiring special attention.
+    │   ├── competitors
+    │   ├── handicap
+    │   └── races
+    ├── pipeline         # The pipleline of sequential processing.
+    │   ├── analysis     # Competitor and Fleet analytics.
+    │   ├── placing      # Race placings.
+    │   ├── scoring      # Series scoring and tie breaks.
+    │   └── scratch
+    └── schema            # Column names used in Excel and pandas.
+```
+
+
+### General ###
+* Makes extensive use of pandas dataframes.
+
+
+
 <!-- Local Variables: -->
 <!-- fill-column: 160 -->
 <!-- End: -->
+
+

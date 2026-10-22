@@ -72,7 +72,7 @@ class CompetitorInfoExporter(Exporter):
             # df_display = df_display.fillna("")
             # df_display = df_display.map(format_time)
             df_display.to_excel(tmp_path, engine="openpyxl")
-            logger.debug(f'"{tmp_path}" created!')
+            # logger.debug(f'"{tmp_path}" created!')
         # ==============================================================
         html: str = template.render(
             event_title=self.series.event.title,

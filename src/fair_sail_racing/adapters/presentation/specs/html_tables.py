@@ -588,7 +588,7 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
                       # Col.PERFORMANCE_FIT_INITIAL_CAPABILITY_LOG,
                       colreq(Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG, trnsfrm_key="log2pct"),
                       # col(Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG, transform="log2exp"),
-                      colreq(Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG_STD_DEV, trnsfrm_key="log2pct"),
+                      # colreq(Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG_STD_DEV, trnsfrm_key="log2pct"),
                       colreq(Col.PERFORMANCE_FIT_RESIDUAL_LOG_RSE, trnsfrm_key="log2pct"),
                       colreq(Col.PERFORMANCE_FIT_RESIDUAL_LOG_VARIANCE, trnsfrm_key="log2pct"),
                       colreq(Col.RISK_APPETITE, trnsfrm_key="pct"),

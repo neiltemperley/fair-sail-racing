@@ -47,9 +47,10 @@ class HTMLTeamEndOfSeriesExporter(Exporter):
         :param is_copy_to_excel: True then save diagnostic copy of html table.
         :returns: path to output file
         """
-        logger.debug(f'######### Exporter: table_key \t= {table_key}') # yapf: disable
+        # logger.debug(f'######### Exporter: table_key \t= {table_key}') # yapf: disable
         if self.series.competitor_data.df_teams.empty:
-            logger.debug(f'NO TEAMS to display!!!!') # yapf: disable
+            logger.debug(f'{table_key}: NO TEAMS to display!!!!') # yapf: disable
+            # logger.debug(f'NO TEAMS to display!!!!') # yapf: disable
             return None
         # --------------------------------------------------------------
 
@@ -58,7 +59,6 @@ class HTMLTeamEndOfSeriesExporter(Exporter):
             "competitor_metrics_event-template.html")
         datetime_signature = datetime.now().astimezone()
         html_head_extra = html_provenance(__distribution_name__)
-        logger.debug(f'######### Exporter: table_key \t= {table_key}') # yapf: disable
         # --------------------------------------------------------------
         table_spec = HTML_TABLES[table_key]
         filename = self.build_filename(self.filename_stem,

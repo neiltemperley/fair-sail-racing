@@ -47,9 +47,9 @@ class HTMLTeamRaceResultsExporter(Exporter):
         :param is_copy_to_excel: True then save diagnostic copy of html table.
         :returns: path to output file
         """
-        logger.debug(f'######### Exporter: table_key \t= {table_key}') # yapf: disable
+        # logger.debug(f'######### Exporter: table_key \t= {table_key}') # yapf: disable
         if self.series.competitor_data.df_teams.empty:
-            logger.debug(f'NO TEAMS to display!!!!') # yapf: disable
+            logger.debug(f'{table_key}: NO TEAMS to display!!!!') # yapf: disable
             return None
 
         # (find-file "../html_templates/series_race_results-template.html")

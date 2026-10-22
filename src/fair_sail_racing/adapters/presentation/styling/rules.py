@@ -3,13 +3,10 @@ from __future__ import annotations
 
 import logging
 import sys
-from typing import Callable, Hashable, Optional
 
-import numpy as np
 import pandas as pd
-from fair_sail_racing.schema import (ColumnSpec, Lvl, Grp, SemanticCol,
-                                     canonical, resolve_column_spec,
-                                     resolve_semantic_col, get_discard_cols)
+from fair_sail_racing.schema import (ColumnSpec, Lvl, SemanticCol,
+                                     resolve_column_spec, resolve_semantic_col)
 
 from .context import StylerContext
 

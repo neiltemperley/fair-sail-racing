@@ -873,7 +873,8 @@ class RaceSheet(Sheet):
             """
         df = df.copy()
         # Set some types:
-        string_cols = [Col.RACE_NAME, Col.SHEET, Col.SAIL_NO, Col.COMMENT, Col.ID]
+        string_cols = [col for col in [Col.RACE_NAME, Col.SHEET, Col.SAIL_NO, Col.COMMENT, Col.ID]
+                       if col in df.columns]
         df[string_cols] = df[string_cols].astype("string")
 
         #logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable

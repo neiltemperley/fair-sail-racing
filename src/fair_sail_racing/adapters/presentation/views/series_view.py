@@ -26,7 +26,7 @@ formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+# logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 # Race Nos 1, 2, 3... become R1, R2, R3...

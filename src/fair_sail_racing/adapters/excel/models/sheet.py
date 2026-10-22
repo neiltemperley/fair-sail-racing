@@ -4,10 +4,9 @@ import sys
 import warnings
 from dataclasses import dataclass, field
 from functools import partial
-from pprint import pformat
 
 import pandas as pd
-from fair_sail_racing.schema import Col, COMMENT_CHAR
+from fair_sail_racing.schema import COMMENT_CHAR, Col
 from fair_sail_racing.utils import SheetError, SheetWarning
 
 from ..specs.base import SheetSpec
@@ -21,6 +20,7 @@ formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.INFO)  #ERROR)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.ERROR)  #ERROR)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 help_str: str = "Note: Running the program with the option --help will show how to create a working template with correct sheet and column names."

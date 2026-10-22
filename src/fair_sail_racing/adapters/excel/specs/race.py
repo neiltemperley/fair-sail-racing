@@ -25,7 +25,7 @@ def sailing_codes_short_help_str():
     s1 = "\n".join(scoring_codes_short_help(USER_CODE_SPECS))
     s2 = "\n".join(scoring_codes_short_help(RRS_CODE_SPECS))
     # s = f'\n{"-"*20}\nExtras:\n{s1}\n{"-"*20}\nStandard RRS:\n{s2}'
-    s = f'\n{"-"*20}\nStandard RRS:\n{s2}'
+    s = f'\n{"-"*20}\nStandard Racing Rules of Sailing codes:\n{s2}'
     return s
 
 
@@ -188,11 +188,11 @@ RACE = SheetSpec(
             help_text=
             (
             f"Optional Scoring Penalties or Redress ADDED to a competitor's score when \"{Col.SCORING_CODE.value}\" is one of {SCORING_PENALTY_CODES}.\n"
-            f"e.g. {Code.Z_FLAG_PENALTY.value} = Z Flag Penalty of 20% of DNF score (RRS 44.3c).\n"
+            f"e.g. {Code.Z_FLAG_PENALTY.value} is a Z Flag Penalty usually equal to 20% of DNF score (RRS 44.3c).\n"
             f"e.g. {Code.SCORING_PENALTY.value} for failing to Sign On or Off according to Sailing Instructions.\n"
             f"e.g. {Code.REDRESS.value}. For redress, set an appropriate NEGATIVE correction here (e.g. -4.5 to achieve average points).\n"
             "\nPermitted Values:\n"
-            "Leave Blank for no Scoring Penalty\n OR an appropriate penalty value (e.g. 5.2)\n OR an appropriate negative Redress value (e.g. -3.5).\n"
+            "Leave Blank for no Scoring Penalty or Redress\n OR an appropriate positive Penalty value, e.g. 5.2\n OR an appropriate negative Redress value, e.g. -3.5\n"
              ),
             examples=[
                 [None, None, None, None, None, -1.5, None, None,],

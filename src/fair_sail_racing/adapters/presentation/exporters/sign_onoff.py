@@ -51,7 +51,7 @@ class SignOnOffSheetExporter(Exporter):
             "sign_on_off_sheet-template.html")
         datetime_signature = datetime.now().astimezone()
         html_head_extra = html_provenance(__distribution_name__)
-        logger.debug(f'######### Exporter: table_key \t= {table_key}') # yapf: disable
+        # logger.debug(f'######### Exporter: table_key \t= {table_key}') # yapf: disable
         # --------------------------------------------------------------
         table_spec = HTML_TABLES[table_key]
         filename = self.build_filename(self.filename_stem,
@@ -69,15 +69,8 @@ class SignOnOffSheetExporter(Exporter):
             df_display = series_styler.df
             path_temp: Path = self._path(f"{filename}")
             tmp_path = path_temp.with_name(f"z{path_temp.stem}-tmp.xlsx")
-            # df_display = df_display.fillna("")
-            # # Tidy ALL times prior to display:
-            # df_display = df_display.map(format_time)
-            # series_styler.df = df_display
-            # styler = series_styler.sign_on_off_event(
-            #     table_attributes='class="sign-on-off-sheet"')
-            # styler.to_excel(tmp_path, engine="openpyxl")
             df_display.to_excel(tmp_path, engine="openpyxl")
-            logger.debug(f'"{tmp_path}" created!')
+            # logger.debug(f'"{tmp_path}" created!')
         # ==============================================================
         # Change any empty event values to None which will render as empty.
         event_row0 = self.series.event.df_raw.iloc[0]

@@ -80,9 +80,10 @@ class WorkbookTemplateWriter:
             ws.column_dimensions[ws.cell(
                 row=1, column=wb_col_idx
             ).column_letter].width = width  # pyright: ignore
-            if col.is_column_required:
-                # ws.cell(row=1, column=wb_col_idx).font = Font(bold=True,
-                cell.font = Font(name="Arial", size=11, bold=True, italic=True)
+            # This is too subtle!
+            # if col.is_column_required:
+            #     # ws.cell(row=1, column=wb_col_idx).font = Font(bold=True,
+            #     cell.font = Font(name="Arial", size=11, bold=True, italic=True)
 
         # Freeze header on some sheets.
         if sheet_spec.freeze_panes_corner:

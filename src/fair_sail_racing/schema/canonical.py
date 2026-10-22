@@ -147,8 +147,8 @@ class Col(StrEnum):
     # --------------------------------------------------------------
     DISCARD_HANDICAP = "Hcp Discard"
     DISCARD_SCRATCH = "Scr Discard"
-    DISCARD_TEAM_HANDICAP = "Team Hcp Discard"
-    DISCARD_TEAM_SCRATCH = "Team Scr Discard"
+    DISCARD_TEAM_HANDICAP = "Team Hcp Discard"  # Not needed?
+    DISCARD_TEAM_SCRATCH = "Team Discard"  # input column name
     DISCARDS = "Discards"
     DISCARD_ORDER = "Discard Order"  # Order of discard for a competitor in a series.
     # --------------------------------------------------------------
