@@ -8,11 +8,12 @@ from typing import TYPE_CHECKING
 
 import pandas as pd
 from fair_sail_racing.schema import (COMMENT_CHAR, UNKNOWN_CLASS,
-                                     YARDSTICK_REFERENCE, Col, Confidence,
-                                     canonical)
+                                     YARDSTICK_REFERENCE, Col, ColumnSpec,
+                                     Confidence, Grp, canonical)
 from fair_sail_racing.utils import create_unique_id
 from openpyxl import load_workbook
 from openpyxl.comments import Comment
+# from openpyxl.styles import Alignment
 from openpyxl.utils import get_column_letter
 
 from ..normalisation import Normalisation
@@ -262,6 +263,11 @@ class CompetitorsSheet(Sheet):
         ] # yapf: disable
         return run_validation(self, df, rules)
 
+
+
+
+
+
     @staticmethod
     def update_workbook(
         series: "Series",
@@ -277,65 +283,134 @@ class CompetitorsSheet(Sheet):
         """
         if not write_back or not series.competitors:
             return
-
+        # ==============================================================
         df_competitors = series.competitor_data.df
+        excel_last_col_index = len(series.competitors.df_raw.columns) + 1
         df_races = series.race_results.handicap.df_for_analysis
-        col_post_series_handicap = canonical(Col.HANDICAP_POST_SERIES)
-
         # --------------------------------------------------------------
         last_date = df_races[Col.START_DATE].max().strftime("%Y-%m-%d")
         last_race_no = df_races[Col.RACE_NO].max()
 
-        col_post_series_handicap_with_date = f"{COMMENT_CHAR} {col_post_series_handicap} {last_date}"
-        # logger.debug(f'col_post_series_handicap_with_date \t= {col_post_series_handicap_with_date}') # yapf: disable
+        # ==============================================================
+        WRITE_BACK_COLSPECS: dict[Col, ColumnSpec] = {
+            Col.HANDICAP_PRE_SERIES:
+            ColumnSpec(Grp.COMPETITOR,
+                       f"{COMMENT_CHAR} {Col.HANDICAP_PRE_SERIES} {last_date}",
+                       kind="float",
+                       fmt="0.000",
+                       description=Comment(f"Date: {date.today().isoformat()}\n"
+                                           "Value used at the beginning of this series.\n\n"
+                                           "This can form a useful historical reference when selecting handicaps for the next series.",
+                                           "FairSailRacing")), # type: ignore
+            Col.HANDICAP_CONFIDENCE_PRE_SERIES:
+            ColumnSpec(Grp.COMPETITOR,
+                       f"{COMMENT_CHAR} {Col.HANDICAP_CONFIDENCE_PRE_SERIES} {last_date}",
+                       kind="string",
+                       fmt="@", # Excel string.
+                       description=Comment(f"Date: {date.today().isoformat()}\n"
+                                           "Values used at the beginning of this series.\n\n"
+                                           "This can form a useful historical reference when selecting handicaps for the next series.",
+                                           "FairSailRacing")), # type: ignore 
+            Col.HANDICAP_POST_SERIES:
+            ColumnSpec(Grp.COMPETITOR,
+                       f"{COMMENT_CHAR} {Col.HANDICAP_POST_SERIES} {last_date}",
+                       kind="float",
+                       fmt="0.000",
+                       description=Comment(f"Date: {date.today().isoformat()}\n"
+                                       "Calculated value at end of this series.\n\n"
+                                       f"Use these values as input \"{Col.HANDICAP_PRE_SERIES}\" for the next (future) series. "
+                                       "Also, for those with valid handicaps, consider setting "
+                                       f"each corresponding \"{Col.HANDICAP_CONFIDENCE_PRE_SERIES}\" = \"{Confidence.HIGH}\".",
+                                       "FairSailRacing")), # type: ignore 
+           Col.VALID_COUNT:
+           ColumnSpec(Grp.COMPETITOR, f"{COMMENT_CHAR} Valid Race Count {last_date}",
+                       kind="int",
+                       fmt="0",
+                       description=Comment(f"Date: {date.today().isoformat()}\n"
+                                       f"Number of races with valid finishing times that contributed to the \"{Col.HANDICAP_POST_SERIES}\".\n\n"
+                                       "A higher number warrants a higer confidence in the result when applying it to the next series.\n\n"
+                                       f"This is an indicator of the \"pedigree\" and \"quality\" of the \"{Col.HANDICAP_POST_SERIES}\"."
+                                       "For high quality handicaps consider setting setting "
+                                       f"each corresponding \"{Col.HANDICAP_CONFIDENCE_PRE_SERIES}\" = \"{Confidence.HIGH}\" for the next series.",
+                                       "FairSailRacing")), # type: ignore 
+        } # yapf: disable
 
-        # Map HANDICAP_POST_SERIES to competitors:
-        df_post_race = df_races.loc[
+        # ==============================================================
+        # Make a df with post series competitor data of interest:
+        df_post_series = df_races.loc[
             df_races[Col.RACE_NO] == last_race_no,
-            [Col.ID, col_post_series_handicap],
+            [Col.ID, Col.HANDICAP_POST_SERIES, Col.VALID_COUNT],
         ]
-        df_competitors[col_post_series_handicap_with_date] = (
-            df_competitors[Col.ID]
-            .map(df_post_race.set_index(Col.ID)[col_post_series_handicap])
+        #logger.debug('df_post_series \t= \n%s', df_post_series.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
+        # Extend df_competitors with extra data we want to add to the spreadsheet.
+        df_competitors = df_competitors.merge(
+            df_post_series[[Col.ID, Col.HANDICAP_POST_SERIES, Col.VALID_COUNT]],
+            on=Col.ID,
+            how="left",
+            validate="one_to_one",
         )
+
         # logger.debug('df_races       \t= \n%s', df_races .to_string(max_rows=16, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug('df_competitors \t= \n%s', df_competitors.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
+        # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+        def write_excel_column_header(excel_col_index: int, heading: str, comment: str):
+            """Helper to write an Excel column with description.
+            :param col_index: 
+            :param value: 
+            :param comment: 
+            :returns: 
+
+            """
+            excel_col_letter = get_column_letter(excel_col_index)
+            cell = ws[f"{excel_col_letter}1"]
+            cell.value = heading
+            cell.comment = comment
+            cell.alignment = cell.alignment.copy(wrap_text=True)
+            return
+
+        def write_excel_column_data(row, column: str, excel_col_index: int, excel_fmt: str = ""):
+            """Helper to write an Excel column with description.
+            :param col_index: 
+            :param value: 
+            :param comment: 
+            :returns: 
+
+            """
+            excel_row = row[Col.EXCEL_ROW_NO]
+            excel_col_letter = get_column_letter(excel_col_index)
+            if bool(pd.isna(excel_row)):
+                # Skip Unknown competitors with no entry in original sheet.
+                return
+            assert not bool(pd.isna(excel_row)), "Must have a valid row number for Excel!"
+            value = row[column]
+            cell = ws[f"{excel_col_letter}{excel_row}"]
+            cell.value = value
+            cell.number_format = excel_fmt # e.g. "0.000"
+            return
+
+        def write_excel_column(df: pd.DataFrame, column: str, excel_col_index: int, heading: str, comment: str, excel_fmt: str = ""):
+            write_excel_column_header(excel_col_index, heading, comment)
+            for _, row in df.iterrows():
+                write_excel_column_data(row, column, excel_col_index, excel_fmt=excel_fmt)
+        # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
         # ==============================================================
         wb = load_workbook(series.race_series_workbook)
         ws = wb[COMPETITORS.name]
-
-        # Decide where to append by counting headers:
-        header_row = 1
-        excel_last_col_index = 1
-        while ws.cell(row=header_row,
-                      column=excel_last_col_index).value not in (None, ""):
-            excel_last_col_index += 1
-
-        excel_last_col_letter = get_column_letter(excel_last_col_index)
-        # logger.debug(f'excel_col_index = {excel_last_col_index}; col_letter = {excel_last_col_letter = }.')
-
-        # Write headers
-        ws[f"{excel_last_col_letter}1"].value = col_post_series_handicap_with_date
-        ws[f"{excel_last_col_letter}1"].comment = Comment(
-            f"Date: {date.today().isoformat()}\n"
-            "Calculated value at end of this series.\n\n"
-            "Use this as input for the next (future) series "
-            "and for those with valid handicaps, consider setting "
-            f"each corresponding \"{Col.HANDICAP_CONFIDENCE_PRE_SERIES}\" = \"{Confidence.HIGH}\".",
-            "FairSailRacing")
-
-        # Write values (row index alignment assumed)
-        for _, row in df_competitors.iterrows():
-            excel_row = row[Col.EXCEL_ROW_NO]
-            if bool(pd.isna(excel_row)):
-                # Skip Unknown competitors with no entry in original sheet.
-                continue
-            # assert not bool(pd.isna(excel_row)), "Must have a valid row number for Excel!"
-            value = row[col_post_series_handicap_with_date]
-            cell = ws[f"{excel_last_col_letter}{excel_row}"]
-            cell.value = value
-            cell.number_format = "0.000"
+        #  Start appending columns from list:
+        columns: list[Col]   = [Col.HANDICAP_PRE_SERIES, Col.HANDICAP_CONFIDENCE_PRE_SERIES,
+                                Col.HANDICAP_POST_SERIES, Col.VALID_COUNT]
+        for col in columns:
+            if col in WRITE_BACK_COLSPECS.keys():
+                write_excel_column(df_competitors, col, excel_last_col_index,
+                                   WRITE_BACK_COLSPECS[col].display_name,
+                                   WRITE_BACK_COLSPECS[col].description, # type: ignore 
+                                   WRITE_BACK_COLSPECS[col].fmt)         # type: ignore
+                excel_last_col_index += 1
+            else:
+                raise ValueError(f'Missing ColumSpec for column  = {col!r}')
 
         # ==============================================================
         original_file = series.race_series_workbook

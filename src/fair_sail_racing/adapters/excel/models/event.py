@@ -42,6 +42,35 @@ class EventSheet(Sheet):
             df = pd.DataFrame()
         return cls(df, wb.name, sheet_name=EVENT.name, sheet_spec=EVENT)
 
+    @property
+    def title(self):
+        value = self.df_validated.iloc[0][Col.EVENT_TITLE]
+        return value if value.notna() else None
+
+    @property
+    def sub_title(self):
+        value = self.df_validated.iloc[0][Col.EVENT_SUBTITLE]
+        return value if value.notna() else None
+
+    @property
+    def venue(self):
+        value = self.df_validated.iloc[0][Col.EVENT_VENUE]
+        return value if value.notna() else None
+
+    def description(self):
+        """Create an event description.
+        Used in write-back column help.
+        :returns: description string.
+        """
+        event_text = "\n".join(
+            filter(None, (
+                "From event: "
+                f"{self.title}" if self.title else None,
+                self.sub_title,
+                f"{self.venue}" if self.venue else None,
+            )))
+        return event_text + "\n"
+
     def validate_normalised_column_data(self,
                                         df: pd.DataFrame) -> pd.DataFrame:
         """Validate the sheet BEFORE normalisation.

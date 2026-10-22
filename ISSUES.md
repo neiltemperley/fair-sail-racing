@@ -30,6 +30,8 @@
 	If we had more we'd have to decide who to drop per race which is complex.
 
 ## 🐞 Bugs / Checks
+  * [ ] 2026-10-22 12:55: Check Teams.  Getting warning messages.
+  
   * [ ] 2026-10-20 18:01: In html_tables.py Need canonical(SemanticCol.RANK_RACE, fleet=FleetType.HANDICAP), for colouring.  Add colreq() is_visible option!
   * [ ] 2026-10-20 18:16: ⚠️ Extra column(s) found that are ignored are: "Division: Other", "2025-26 States Registered", "Division: Helm".
   See sheet 'Competitors' in workbook '20261003 TT1-JBSC-v02.xlsx'.
