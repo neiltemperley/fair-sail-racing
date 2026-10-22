@@ -19,6 +19,7 @@ formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.WARNING)  # DEBUG, INFO, WARNING, ERROR
+# logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -33,17 +34,43 @@ def fmt_team_points(values: list[float]) -> str:
     return "[" + ",<br>".join(f"{value:.1f}" for value in values) + "]"
 
 
-def fmt_team_list(values: list[str]) -> str:
+def fmt_team_list(values) -> str:
+    """Format a list of team values for HTML display."""
+    if not isinstance(values, (list, tuple)):
+        return UNKNOWN if pd.isna(values) else str(values)
+    if not values or all(pd.isna(value) for value in values):
+        logger.error("Can't have an empty list here!?")
+        return UNKNOWN
+    return "[" + ",<br>".join(UNKNOWN if pd.isna(value) else str(value)
+                              for value in values) + "]"
+
+
+def fmt_team_list_OLD(values: list[str]) -> str:
     """Convert a list of strings, e.g. Sail Nos, into a string for HTML display.
     :param values: List of strings.
     :returns: Display string.
     """
+    if pd.isna(values).all():
+        logger.debug(f'No list!') # yapf: disable
+        return ""
     if not values:
         logger.error("Can't have an empty list here!")
         return ""
     logger.debug("fmt_team_list: type=%s value=%r", type(values), values,) # yapf: disable
     return "[" + ",<br>".join(UNKNOWN if pd.isna(value) else str(value)
                               for value in values) + "]"
+
+
+def fmt_handicap_pre_series(value) -> str:
+    """Convert a float or pd.NA into display string.
+    pd.NA indicates a value with Confidence.ZERO.
+    :param values: List of strings.
+    :returns: Display string.
+    """
+    # logger.debug(f'value \t= {value!r}') # yapf: disable
+    if pd.isna(value):
+        return "Unknown"
+    return f"{value:.3f}"
 
 
 def fmt_timedelta(x):
@@ -126,8 +153,9 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.PERFORMANCE_RACE_HANDICAP:      ColumnSpec(Grp.RACE, "Hcp Performance",    kind="float",  fmt="{:.3f}"),
     Col.PERFORMANCE_RACE_SCRATCH:       ColumnSpec(Grp.RACE, "USR Perf.",    kind="float",  fmt="{:.3f}",
                                                    description="This is an experimental estimate of a \"Universal Sailor Rating\". This is a performance value applicable across fleets and classes. "
-                                                   "Ratings are most valid when confidence in pre-series handicaps is high, and influenced by competitors with international, multi-class exposure. "
-                                                   "Typically the average experienced \"mid-fleet\" racing sailor has a USR = 1.00 while a top sailor has a USR near 1.10. "
+                                                   "\n&nbsp;&nbsp;Ratings have the greatest validity when confidence in pre-series performance handicaps are high and are anchored by, or influenced by, sailors with international, multi-class experience."
+                                                   # "Ratings are most valid when confidence in pre-series handicaps is high, and influenced by competitors with international, multi-class exposure. "
+                                                   "\n&nbsp;&nbsp;Typically the average experienced \"mid-fleet\" racing sailor has a USR = 1.00 while a top sailor has a USR near 1.10. "
                                                    "For boats with a crew the USR is a team rating."),
     Col.PLACE_RACE_HANDICAP:            ColumnSpec(Grp.RACE, "Hcp Place",          kind="string", fmt="{}"),
     Col.PLACE_RACE_SCRATCH:             ColumnSpec(Grp.RACE, "Place",              kind="string", fmt="{}"), # place is a string e.g. DNF
@@ -200,8 +228,11 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.SAIL_NO:                        ColumnSpec(Grp.COMPETITOR, Col.SAIL_NO,     kind="string"),
     Col.SAIL_NOS_TEAM:                  ColumnSpec(Grp.TEAM,       "Sail Numbers", kind="string", fmt=fmt_team_list, css_class="left-align"), # Note: the raw data is list[str] not a single string.
 
-    Col.HANDICAP_PRE_SERIES:            ColumnSpec(Grp.COMPETITOR, "Pre-Series Hcp", kind="float",  fmt="{:.3f}", css_class="highlight_low"),
-    Col.HANDICAP_CONFIDENCE_PRE_SERIES: ColumnSpec(Grp.COMPETITOR, "Pre-Series Hcp Confidence",  kind="string", fmt="{}"),
+    Col.HANDICAP_PRE_SERIES:            ColumnSpec(Grp.COMPETITOR, "Pre-Series Hcp", kind="float",  fmt=fmt_handicap_pre_series, css_class="highlight_low", description="Performance handicap before the series begins."),
+    Col.HANDICAP_CONFIDENCE_PRE_SERIES: ColumnSpec(Grp.COMPETITOR, "Pre-Series Hcp Confidence",  kind="string", fmt="{}",
+                                                   description=("The level of confidence in the Pre-Series Handicap value. "
+                                                                "The level alters the weighting (contribution) of the Pre-Series Handicap during handicap establishment races at the beginning of the series."
+                                                                "\n&nbsp;&nbsp;\"Zero\" means the Pre-Series Handicap is ignored.  \"High\" means the handicap is considered fully valid.")),
     Col.CLASS:                          ColumnSpec(Grp.COMPETITOR, Col.CLASS,      kind="string", fmt="{}"),
     Col.YARDSTICK:                      ColumnSpec(Grp.COMPETITOR, Col.YARDSTICK,  kind="float",  fmt="{:.0f}"),
     Col.TEAM_NAME:                           ColumnSpec(Grp.TEAM,       Col.TEAM_NAME,       kind="string", css_class="left-align"),

@@ -173,14 +173,22 @@ class StylerContext:
         This is the final step in producing a valid styler.
         """
         if self.axis == "columns":
-            self.styler.format(self.formatters, na_rep="")  # type: ignore
+            for label, fmt in self.formatters.items():
+                kwargs = {} if callable(fmt) else {"na_rep": ""}
+                self.styler.format(fmt,
+                                   subset=pd.IndexSlice[:, label],
+                                   **kwargs,) # type: ignore
+            # self.styler.format(self.formatters, na_rep="")  # type: ignore
         else:  # rows:
             idx = pd.IndexSlice
             # The first column in the row is the row heading so skip it for formatting:
             cols = self.styler.data.columns[1:]
             for label, fmt in self.formatters.items():
-                self.styler.format(
-                    fmt, subset=idx[label, cols], na_rep="")
+                # Callables handle NAs, otherwise NAs are empty cells.
+                kwargs = {} if callable(fmt) else {"na_rep": ""}
+                self.styler.format(fmt, subset=idx[label, cols], **kwargs) # type: ignore
+                # na_rep="",
+                #)
 
         # Apply classes:
         self.styler.set_td_classes(self.df_td_classes)

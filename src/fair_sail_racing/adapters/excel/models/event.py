@@ -22,7 +22,7 @@ formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+# logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -45,6 +45,10 @@ class EventSheet(Sheet):
 
     @property
     def title(self):
+        """Get title as string for rendering.
+        Note: None will render as an empty string.
+        :returns: string or None
+        """
         value = self.df_validated.iloc[0][Col.EVENT_TITLE]
         return str(value) if pd.notna(value) else None
 

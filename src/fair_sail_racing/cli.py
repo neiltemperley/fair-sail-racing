@@ -220,6 +220,9 @@ def calc_series(
     get_exporter(ExporterKind.SIGN_ON_OFF,
         series=series,
         filename_stem=workbook_stem).export(table_key=Tbl.SIGN_ON_OFF_SHEET, is_copy_to_excel=True)
+    get_exporter(ExporterKind.COMPETITOR_INFO,
+        series=series,
+        filename_stem=workbook_stem).export(table_key=Tbl.COMPETITOR_INFO, is_copy_to_excel=True)
 
     get_exporter(ExporterKind.SAILWAVE,
                  series=series,

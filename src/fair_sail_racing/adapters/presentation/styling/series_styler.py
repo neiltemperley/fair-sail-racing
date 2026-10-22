@@ -127,6 +127,13 @@ class SeriesStyler:
             ctx.styler.set_table_attributes(table_attributes)
         return ctx.styler
 
+    def competitor_info_event(
+        self,
+        table_attributes: str | None = None,
+    ) -> Styler:
+        # Basic column styling:
+        return self.sign_on_off_event(table_attributes)
+
     def sign_on_off_event(
         self,
         table_attributes: str | None = None,

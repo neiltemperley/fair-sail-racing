@@ -9,6 +9,7 @@ from .team_race_results import HTMLTeamRaceResultsExporter
 from .team_eos_results import HTMLTeamEndOfSeriesExporter
 from .sailwave_import import SailWaveImportExporter
 from .sign_onoff import SignOnOffSheetExporter
+from .competitor_info import CompetitorInfoExporter
 
 
 class ExporterKind(Enum):
@@ -20,6 +21,7 @@ class ExporterKind(Enum):
     HTML_COMPETITOR_METRICS_EVENT = auto()
     HTML_FLEET_METRICS_BY_RACE = auto()
     HTML_FLEET_METRICS_EVENT = auto()
+    COMPETITOR_INFO = auto()
     SIGN_ON_OFF = auto()
     SAILWAVE = auto()
 
@@ -41,6 +43,7 @@ def get_exporter(kind: ExporterKind, **kwargs):
         ExporterKind.HTML_FLEET_METRICS_EVENT: HTMLFleetMetricsEventExporter,
         #
         ExporterKind.SANITY: ExcelSanityExporter,
+        ExporterKind.COMPETITOR_INFO: CompetitorInfoExporter,
         ExporterKind.SIGN_ON_OFF: SignOnOffSheetExporter,
         ExporterKind.SAILWAVE: SailWaveImportExporter,
     } # yapf: disable

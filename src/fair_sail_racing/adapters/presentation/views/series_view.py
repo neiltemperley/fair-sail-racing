@@ -11,7 +11,7 @@ from fair_sail_racing.pipeline import SCORING_PENALTY_CODES
 from fair_sail_racing.schema import (COLUMN_SPECS, TRANSFORMS, Code, Col,
                                      ColumnRequest, ColumnSpec, Grp, Lvl,
                                      SemanticCol, canonical,
-                                     resolve_column_spec)
+                                     resolve_column_spec, Confidence)
 from fair_sail_racing.series import Series
 from fair_sail_racing.utils import FleetType, format_time
 
@@ -574,6 +574,78 @@ class SeriesView:
         return SeriesStyler(df_display, self, label_meta=col_meta) # type: ignore
 
 
+    def competitor_info_event(
+            self,
+            series: Series,
+            table_spec: HtmlTableSpec,
+    ) -> SeriesStyler:
+        """
+        Create a display frame for basic Pre-Series Competitor information
+        including Pre-Series Handicaps.
+        TODO Maybe add divisions and teams.
+        :param table_spec: determines columns/rows to show.
+        :returns: 
+
+        """
+        df_competitors = series.competitor_data.df.copy()
+
+        # Mark Zero confidence handicaps with empty cells.
+        # The formatter may convert these to "Unknown" for readability.
+        mask_zero_confidence = (
+            df_competitors[Col.HANDICAP_CONFIDENCE_PRE_SERIES] == Confidence.ZERO)
+        df_competitors.loc[mask_zero_confidence, Col.HANDICAP_PRE_SERIES] = pd.NA
+        df_registered = df_competitors.loc[df_competitors[Col.REGISTERED]].copy()
+
+        all_col_requests: dict = ColumnRequest.requests(table_spec.all_mixed_cols, df_registered)
+
+        # Maybe create a Notes column for handwritten notes?
+        # all_col_requests[Col.SIGN_ON] = ColumnRequest(Col.SIGN_ON)
+        # # Create new columns:
+        # df_registered[Col.SIGN_ON] = ""
+        # --------------------------------------------------------------
+        # Rename
+        df_source = df_registered
+        out: dict[tuple[Grp, str], Any] = {}
+        col_meta: dict[tuple[Grp, str], ColumnSpec | None] = {}
+        for cr in all_col_requests.values():
+            if cr.column_spec is None:
+                continue
+            if cr.col not in df_source.columns:
+                logger.warning(f'Column {cr.col!r} not found.  Skipping...') # yapf: disable
+                continue
+            if cr.transform_key:
+                df_source[cr.col] = TRANSFORMS[cr.transform_key](df_source[cr.col])
+
+            # Add column specific notes:
+            desc = cr.column_spec.description # may be None
+            if cr.description is not None:
+                desc = cr.description # override.
+            if desc is not None:
+                desc = f'"{cr.column_spec.display_name}": {desc}'
+                table_spec.table_notes.add(desc, note_type=NoteType.INFO_LEVEL2)
+                logger.debug(f'Added desc\t= \n{desc}') # yapf: disable
+
+            #  Rename:
+            group = cr.column_spec.group
+            col_key = (group, cr.column_spec.display_name)
+            # Rename:
+            out[col_key] = df_source[cr.col]
+            # Data for the styler:
+            col_meta[col_key] = cr.column_spec
+
+        # --------------------------------------------------------------
+        df_display = pd.DataFrame(out)
+        df_display.columns = pd.MultiIndex.from_tuples(
+            df_display.columns,
+            names=[Lvl.GROUP, Lvl.FIELD]
+        )
+
+        # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 4, "display.expand_frame_repr", False): # yapf: disable
+        #     logger.debug(f'df_display \t= \n{df_display}')
+        # logger.debug(f'df_display.columns \t= \n{df_display.columns}')
+        return SeriesStyler(df_display, self, label_meta=col_meta) # type: ignore
+
+
     def sailwave_input(
             self,
             series: Series,
@@ -817,24 +889,31 @@ class SeriesDivisionView(SeriesView):
         for cr in race_col_requests.values():
             if cr.column_spec is None:
                 continue
-            if cr.col in df_races.columns:
-                if cr.fn_transform:
-                    # Transform:
-                    df_races[cr.col] = cr.fn_transform(df_races[cr.col])
-
-                # Add column specific notes:
-                if cr.description is not None:
-                    desc = cr.description
-                elif cr.column_spec is not None:
-                    desc = cr.column_spec.description # may be None
-                else:
-                    desc = None
-                if desc is not None:
-                    desc = f'"{cr.column_spec.display_name}": {desc}'
-                    table_spec.table_notes.add(desc, note_type=NoteType.INFO_LEVEL2)
-                    # logger.debug(f'Added desc\t= \n{desc}') # yapf: disable
-            else:
+            if cr.col not in df_races.columns:
                 logger.warning(f'Column {cr.col!r} not found.  Skipping...') # yapf: disable
+                continue
+            if cr.fn_transform:
+                # Transform:
+                df_races[cr.col] = cr.fn_transform(df_races[cr.col])
+
+            # Add column specific notes:
+            desc = cr.column_spec.description # may be None
+            if cr.description is not None:
+                desc = cr.description # override.
+            if desc is not None:
+                desc = f'"{cr.column_spec.display_name}": {desc}'
+                table_spec.table_notes.add(desc, note_type=NoteType.INFO_LEVEL2)
+                logger.debug(f'Added desc\t= \n{desc}') # yapf: disable
+                # if cr.description is not None:
+                #     desc = cr.description
+                # elif cr.column_spec is not None:
+                #     desc = cr.column_spec.description # may be None
+                # else:
+                #     desc = None
+                # if desc is not None:
+                #     desc = f'"{cr.column_spec.display_name}": {desc}'
+                #     table_spec.table_notes.add(desc, note_type=NoteType.INFO_LEVEL2)
+                #     # logger.debug(f'Added desc\t= \n{desc}') # yapf: disable
 
         #logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=60, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # --------------------------------------------------------------
@@ -1099,27 +1178,38 @@ class SeriesTeamView(SeriesView):
 
         # --------------------------------------------------------------
         # Transform and add column notes but don't rename
-        for col, cr in all_col_requests.items():
-            if col in df_races.columns:
-                # transform_specs = COLUMN_TRANSFORM_SPECS.get(req.col)
-                if cr.transform_key:
-                    # Transform:
-                    df_races[col] = TRANSFORMS[cr.transform_key](df_races[col])
-
-                # Add column specific notes:
-                display_name, col_spec, _ = resolve_column_spec(col, all_col_requests)
-                if cr.description is not None:
-                    desc = cr.description
-                elif col_spec is not None:
-                    desc = col_spec.description # may be None
-                else:
-                    desc = None
-                if desc is not None:
-                    desc = f'"{display_name}": {desc}'
-                    table_spec.table_notes.add(desc, note_type=NoteType.INFO_LEVEL2)
-                    logger.debug(f'Added desc\t= \n{desc}') # yapf: disable
-            else:
+        for cr in all_col_requests.values():
+            if cr.column_spec is None:
+                continue
+            if cr.col not in df_races.columns:
                 logger.warning(f'Column {cr.col!r} not found.  Skipping...') # yapf: disable
+                continue
+            # transform_specs = COLUMN_TRANSFORM_SPECS.get(req.col)
+            if cr.transform_key:
+                # Transform:
+                df_races[cr.col] = TRANSFORMS[cr.transform_key](df_races[cr.col])
+
+            # Add column specific notes:
+            desc = cr.column_spec.description # may be None
+            if cr.description is not None:
+                desc = cr.description # override.
+            if desc is not None:
+                desc = f'"{cr.column_spec.display_name}": {desc}'
+                table_spec.table_notes.add(desc, note_type=NoteType.INFO_LEVEL2)
+                logger.debug(f'Added desc\t= \n{desc}') # yapf: disable
+                # display_name, col_spec, _ = resolve_column_spec(col, all_col_requests)
+                # if cr.description is not None:
+                #     desc = cr.description
+                # elif col_spec is not None:
+                #     desc = col_spec.description # may be None
+                # else:
+                #     desc = None
+                # if desc is not None:
+                #     desc = f'"{display_name}": {desc}'
+                #     table_spec.table_notes.add(desc, note_type=NoteType.INFO_LEVEL2)
+                #     logger.debug(f'Added desc\t= \n{desc}') # yapf: disable
+            # else:
+            #     logger.warning(f'Column {cr.col!r} not found.  Skipping...') # yapf: disable
         # --------------------------------------------------------------
         # Create a new Race NO combining number and RACE_NAME, e.g., R1<br>CC1
         # No dangling <br> if Col.RACE_NAME is empty.

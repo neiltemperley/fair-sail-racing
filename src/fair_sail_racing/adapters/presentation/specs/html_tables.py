@@ -62,6 +62,7 @@ class Tbl(Enum):
     COMPETITOR_METRICS_EVENT = auto()
     #
     SIGN_ON_OFF_SHEET = auto()
+    COMPETITOR_INFO = auto()
     SAILWAVE_INPUT_FILE = auto()
 
 
@@ -229,20 +230,26 @@ def colreq(col: Col,
 # ##############################################################
 # These are the different types of tables for presentation/printouts:
 HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
-   Tbl.SAILWAVE_INPUT_FILE:
-   HtmlTableSpec(fleet=FleetType.SCRATCH,
-       competitor_cols=[Col.CLASS, Col.YARDSTICK, Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.CLUB],
-       race_cols=[ #
-           Col.FLEET, Col.START_DATE, Col.TIME_START_HMS, Col.TIME_FINISH_HMS, Col.SCORING_CODE,
-           Col.SCORING_PENALTY_OR_REDRESS],
-       filename_core="SailWave_Input"),
+    Tbl.SAILWAVE_INPUT_FILE:
+    HtmlTableSpec(fleet=FleetType.SCRATCH,
+                  competitor_cols=[Col.CLASS, Col.YARDSTICK, Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.CLUB],
+                  race_cols=[ #
+                      Col.FLEET, Col.START_DATE, Col.TIME_START_HMS, Col.TIME_FINISH_HMS, Col.SCORING_CODE,
+                      Col.SCORING_PENALTY_OR_REDRESS],
+                  filename_core="SailWave_Input"),
     # ==============================================================
-   Tbl.SIGN_ON_OFF_SHEET:
+    Tbl.SIGN_ON_OFF_SHEET:
     HtmlTableSpec(fleet=None,   # type: ignore 
                   competitor_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.CLUB],
                   filename_core="Sign_On_Off",
                   caption="Sign On/Off",
-    ),
+                  ),
+    Tbl.COMPETITOR_INFO:
+    HtmlTableSpec(fleet=None,   # type: ignore 
+                  competitor_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.CLUB, Col.HANDICAP_PRE_SERIES, Col.HANDICAP_CONFIDENCE_PRE_SERIES],
+                  filename_core="Competitor_Info",
+                  caption="Competitor Info",
+                  ),
     # ==============================================================
     Tbl.SCRATCH_MAX_DETAIL:
     HtmlTableSpec(fleet=FleetType.SCRATCH,

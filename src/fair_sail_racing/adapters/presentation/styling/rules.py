@@ -367,6 +367,7 @@ def apply_column_formatters(ctx: StylerContext) -> None:
             continue
         # Override format for discards because they are strings now:
         fmt = "{}" if col_spec.is_discard_fmt else col_spec.fmt
+        # logger.debug(f'fmt \t= {fmt}') # yapf: disable
         if fmt:
             ctx.formatters[col] = fmt # type: ignore
         if getattr(col_spec, "css_class", None):
