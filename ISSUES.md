@@ -30,7 +30,7 @@
 	If we had more we'd have to decide who to drop per race which is complex.
 
 ## 🐞 Bugs / Checks
-
+  * [ ] 2026-10-23 10:55: Some issue with team scoring. CHECK when teams enabled.
   * [ ] 2026-10-23 09:33: is_column_required should be deprecated or fixed to work. See RACES.
   * [ ] 2026-10-22 12:55: Check Teams.  Getting warning messages.
   
