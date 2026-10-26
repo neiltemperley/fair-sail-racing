@@ -108,6 +108,7 @@ class Col(StrEnum):
     ISSUE = "ISSUE"  # error reporting column.
     SEVERITY = "SEVERITY"  # error reporting column.
     EXCEL_ROW_NO = "Row No"  # Used to write back to competitors sheet and report errors.
+    ADDED_AUTOMATICALLY = "Added_Auto"
     # --------------------------------------------------------------
     BLEND_FACTOR = "Blend Factor"
     BLEND_FACTOR_ERROR = "Blend Factor Error"
@@ -255,7 +256,6 @@ class Col(StrEnum):
     CLUBS_TEAM = "Clubs"
     COMMENT = "Comment"
     COMMENT_DISCARDS = "Comment - Discards"
-    COMPETITORS = "Competitors"
     CREW = "Crew"
     CREWS_TEAM = "Crews"
     ADDITIONAL_DISCARDS = "Additional Discards"  # Additional to HANDICAP_ESTABLISHMENT_RACES discards.
@@ -383,6 +383,12 @@ class Col(StrEnum):
     # Ranking based on POINTS_SERIES_TEAM_EOS_xxxx:
     RANK_SERIES_TEAM_EOS_HANDICAP = "Rank Team End-of-Series Hcp"
     RANK_SERIES_TEAM_EOS_SCRATCH = "Rank Team End-of-Series Scr"
+    # ==============================================================
+    # ID Auditing
+    # REGISTERED = "Is Registered"
+    KNOWN_NOT_REGISTERED = "Known Not Registered"  # Found in Competitors sheet.
+    RACES_FOUND_LIST = "Race Found"  # List of race numbers.
+    FEW_RACES_FOUND = "Found in Few Races"  # bool
 
 
 # Type alias:

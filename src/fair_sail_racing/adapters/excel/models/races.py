@@ -22,6 +22,7 @@ from ..validation.engine import run_validation
 from ..validation.rules import ValidationRule
 from ..validation.type_classifier import CellType, df_classify_cell_types
 from ..validation.validation_issues import Severity, ValidationIssues
+from ..validation.id_audit import IDAudit
 from ..workbook import ExcelWorkbook
 from .competitors import CompetitorsSheet
 from .sheet import Sheet
@@ -35,15 +36,29 @@ handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
+COL_KNOWN_ID = "Known ID"
+COL_STATUS = "Status"
+COL_FOUND = "Found"
+COL_MISSING = "Missing"
+COL_RACES_FOUND = "Races Found"
+COL_RACES_MISSING = "Races Missing"
+COL_MISSING_IN_RACES_LIST = "Races Missing List"
+COL_RACES_FOUND_LIST = "Races Found List"
+COL_MISSING_IN_SHEETS_LIST = "Sheets List"
 
 
 @dataclass
 class RaceSheets:
     # All races in long format:
     df_races: pd.DataFrame
+    id_audit: IDAudit
+    df_competitors: pd.DataFrame
     df_missing_registered_competitors: pd.DataFrame = field(
         default_factory=pd.DataFrame)
     workbook_name: str = field(default="")
+
+    def __post_init__(self):
+        self.detect_data_entry_issues()
 
     @classmethod
     def from_workbook(
@@ -53,6 +68,7 @@ class RaceSheets:
     ) -> RaceSheets:
         races_data = wb.get_race_sheets()
         df_races = []
+        id_audit: IDAudit = IDAudit(df_competitors=competitors.df_validated)
         df_missing_registered_competitors = []
 
         for i, sheet_name, df in races_data:
@@ -65,19 +81,239 @@ class RaceSheets:
             )
 
             df_races.append(rs.df_validated)
-
             if not rs.df_missing_registered_competitors.empty:
                 df_missing_registered_competitors.append(
                     rs.df_missing_registered_competitors)
 
+        df_races_long: pd.DataFrame = pd.concat(df_races, ignore_index=True)
+        id_audit.add(df_races_long)
         return cls(
-            pd.concat(df_races, ignore_index=True),
+            df_races_long,
+            id_audit,
+            competitors.df_validated,
             pd.concat(
                 df_missing_registered_competitors,
                 ignore_index=True,
             ) if df_missing_registered_competitors else pd.DataFrame(),
             wb.name,
         )
+
+    def detect_data_entry_issues(self) -> None:
+        # --------------------------------------------------------------
+        # Status values
+        REGISTERED = "Registered"
+        KNOWN_UNREGISTERED = "Known Unregistered"
+        UNKNOWN = "Unknown"
+
+        # --------------------------------------------------------------
+
+        df_races = self.df_races
+        df_competitors = self.df_competitors
+        registered_ids = set(df_competitors.loc[df_competitors[Col.REGISTERED],
+                                                Col.ID])
+        known_ids = set(df_competitors[Col.ID])
+
+        # ==============================================================
+        cols = [Col.SAIL_NO, Col.SHEET, Col.RACE_NAME, Col.EXCEL_ROW_NO]
+        # Audit-relevant data from df_races. We don't include Col.ADDED_AUTOMATICALLY.
+        df_audit = df_races.loc[
+            ~df_races[Col.ADDED_AUTOMATICALLY],
+            [Col.ID, Col.RACE_NO, *cols, Col.
+             ADDED_AUTOMATICALLY]].drop_duplicates().copy()
+
+        df_audit[Col.REGISTERED] = df_audit[Col.ID].isin(registered_ids) # type: ignore yapf: disable
+        df_audit[COL_KNOWN_ID] = df_audit[Col.ID].isin(known_ids)        # type: ignore yapf: disable
+
+        df_audit[COL_STATUS] = REGISTERED
+        df_audit.loc[
+            ~df_audit[Col.REGISTERED] & df_audit[COL_KNOWN_ID],
+            COL_STATUS,
+        ] = KNOWN_UNREGISTERED
+        df_audit.loc[~df_audit[COL_KNOWN_ID], COL_STATUS] = UNKNOWN
+
+        # ==============================================================
+        # Audit missing entries for registered competitors
+        race_nos = sorted(df_races[Col.RACE_NO].unique())
+        df_expected = (
+            df_competitors.loc[df_competitors[Col.REGISTERED],
+                               [Col.ID]].drop_duplicates()  # 
+            .merge(pd.DataFrame({Col.RACE_NO: race_nos}), how="cross")  #
+            .merge(
+                df_audit[[Col.ID, Col.RACE_NO, *cols]]  #
+                .assign(  # type: ignore 
+                    **{COL_FOUND: True}),
+                on=[Col.ID, Col.RACE_NO],
+                how="left",
+                validate="one_to_one",
+            ))
+
+        df_expected[COL_FOUND] = df_expected[COL_FOUND].fillna(False).astype(
+            bool)
+        df_expected[COL_MISSING] = ~df_expected[COL_FOUND]
+
+        df_expected_summary = df_expected.groupby(Col.ID).agg(
+            **{
+                COL_RACES_FOUND: (COL_FOUND, "sum"),
+                COL_RACES_MISSING: (COL_MISSING, "sum"),
+            })
+
+        # Build missing-race lists separately, avoiding index-dependent masks.
+        missing_races = (df_expected.loc[df_expected[COL_MISSING]].groupby(
+            Col.ID)[Col.RACE_NO].agg(list))
+
+        df_expected_summary[COL_MISSING_IN_RACES_LIST] = [
+            missing_races.get(competitor_id, [])
+            for competitor_id in df_expected_summary.index
+        ]
+
+        # ==============================================================
+        # Identify unexpected IDs that may be typos
+        n_races = df_races[Col.RACE_NO].nunique()
+        df_unexpected_unknown = df_audit.loc[df_audit[COL_STATUS] ==
+                                             UNKNOWN].copy()
+        df_unexpected_unknown[COL_RACES_FOUND] = (
+            df_unexpected_unknown.groupby(
+                Col.ID)[Col.RACE_NO].transform("nunique"))
+        df_unexpected_unknown[Col.FEW_RACES_FOUND] = (
+            (n_races == 1)
+            | (df_unexpected_unknown[COL_RACES_FOUND] <= n_races / 2))
+
+        # logger.debug('df_unexpected_unknown \t= \n%s', df_unexpected_unknown.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
+        # ==============================================================
+        # These could also be typos though less likely:
+        df_unexpected_known = df_audit.loc[(
+            df_audit[COL_STATUS] == KNOWN_UNREGISTERED)]
+
+        # ==============================================================
+
+        # logger.debug('df_audit \t= \n%s', df_audit.to_string(max_rows=50, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_expected \t= \n%s', df_expected.to_string(max_rows=50, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_expected_summary           \t= \n%s', df_expected_summary.to_string(max_rows=50, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_unexpected_unknown_summary \t= \n%s', df_unexpected_unknown_summary.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_unexpected_known_summary   \t= \n%s', df_unexpected_known_summary.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
+        self.report_expected_missing(df_races)
+        self.report_unexpected_known(df_unexpected_known)
+        self.report_unexpected_unknown_possible_typos(df_unexpected_unknown)
+        self.report_unexpected_unknown_possible_visitors(df_unexpected_unknown)
+        return
+
+    def report_expected_missing(self, df_races: pd.DataFrame):
+        """Report registered competitors that are missing from race(s).
+        This is a summary report, because a detailed report per race is too long.
+        Note: Since the boat is missing there is little to report.
+        :param df_expected: contains a MISSING column.
+        :returns: None
+        """
+        df_expected_missing_new = df_races.loc[df_races[Col.ADDED_AUTOMATICALLY]] # yapf: disable
+        df = pd.DataFrame(
+            df_expected_missing_new
+            .drop_duplicates()  #
+            .groupby(Col.ID, as_index=False)
+            .agg(
+                **{
+                    Col.SAIL_NO: (Col.SAIL_NO, "first"),
+                    COL_MISSING_IN_RACES_LIST: (Col.RACE_NO, list),
+                    COL_MISSING_IN_SHEETS_LIST: (Col.SHEET, list),
+                }))
+
+        #logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
+        # --------------------------------------------------------------
+        df[Col.ISSUE] = (f"Registered competitor missing from race(s) listed.\nCheck for data errors!\n"
+                         f"This competitor is awarded \"{Code.DID_NOT_COMPETE}\" in race(s) shown.")
+        df[Col.SEVERITY] = Severity.WARNING
+        error_cols = [
+            Col.SAIL_NO,
+            COL_MISSING_IN_RACES_LIST,
+            COL_MISSING_IN_SHEETS_LIST,
+            Col.ISSUE,
+            Col.SEVERITY,
+        ]
+        table_str, _ = issue_table(df[error_cols].sort_values(
+            by=[Col.SAIL_NO]))  # type: ignore
+        logger.debug(f"\n{table_str}") # yapf: disable
+
+    def report_unexpected_known(self, df_unexpected_known: pd.DataFrame):
+        logger.warning('FIXME: Put in competitor sheet name.')
+        df = df_unexpected_known.copy()
+        df[Col.ISSUE] = (
+            f"Unexpected, unregistered known competitor!\n"
+            f"Check the \"{Col.REGISTERED}\" column in \"Competitors\" sheet is correct for this competitor.")
+        df[Col.SEVERITY] = Severity.WARNING
+        error_cols = [
+            Col.SHEET,
+            Col.RACE_NO,
+            Col.RACE_NAME,
+            Col.EXCEL_ROW_NO,
+            Col.SAIL_NO,
+            Col.ISSUE,
+            Col.SEVERITY,
+        ]
+        table_str, _ = issue_table(df[error_cols].sort_values(
+            by=[Col.SAIL_NO, Col.RACE_NO]))  # type: ignore
+        logger.debug(f"\n{table_str}") # yapf: disable
+
+    def report_unexpected_unknown_possible_typos(self, df_unexpected_unknown: pd.DataFrame):
+        """Report unexpected (unregistered) unknown competitors which appear in 50% or
+        less of all races.
+        Note: That boats that appear in more than 50% of races may be unknown visitors.
+        Unknown means no match in the Competitors sheet against ID.
+        These are high likelihood typo candidates.
+        :param df_unexpected_unknown: 
+        :returns: None
+        """
+        df = df_unexpected_unknown.loc[df_unexpected_unknown[Col.FEW_RACES_FOUND]].copy()
+        df[Col.ISSUE] = f"Unrecognised \"{Col.SAIL_NO}\"! Possible recording or typing error."
+        df[Col.SEVERITY] = Severity.ERROR
+
+        error_cols = [
+            Col.SHEET,
+            Col.RACE_NO,
+            Col.RACE_NAME,
+            Col.EXCEL_ROW_NO,
+            Col.SAIL_NO,
+            Col.ISSUE,
+            Col.SEVERITY,
+        ]
+        table_str, _ = issue_table(df[error_cols].sort_values(
+            by=[Col.SAIL_NO, Col.RACE_NO]))  # type: ignore
+        logger.debug(f"\n{table_str}") # yapf: disable
+
+    def report_unexpected_unknown_possible_visitors(self, df_unexpected_unknown: pd.DataFrame):
+        """Report unexpected (unregistered) unknown competitors which appear in more than 50% of all races.
+        Unknown means no match in the Competitors sheet against ID.
+        These are high likelihood visitors.
+        :param df_unexpected_unknown: 
+        :returns: None
+        """
+        COL_RACES_LIST = "Race List"
+        df: pd.DataFrame = df_unexpected_unknown.loc[~df_unexpected_unknown[Col.FEW_RACES_FOUND]].copy()
+        # Add summary column:
+        df = (df_unexpected_unknown.groupby(Col.ID, as_index=False) # type: ignore 
+              .agg(
+                  **{
+                      COL_RACES_LIST: (Col.RACE_NO, list),
+                  }))
+
+        df[Col.ISSUE] = f"Unrecognised competitor \"{Col.ID}\" in race(s) listed! Possible visitor or typo."
+        df[Col.SEVERITY] = Severity.ERROR
+
+        error_cols = [
+            #Col.SHEET,
+            #Col.RACE_NO,
+            #Col.RACE_NAME,
+            #Col.EXCEL_ROW_NO,
+            Col.ID,
+            COL_RACES_LIST,
+            #Col.SAIL_NO,
+            Col.ISSUE,
+            Col.SEVERITY,
+        ]
+        table_str, _ = issue_table(df[error_cols].sort_values(
+            by=[Col.ID]))  # type: ignore
+        logger.debug(f"\n{table_str}") # yapf: disable
 
     def report_missing_registered_competitors(self):
         """Report registered competitors that didn't appear in one or more races.
@@ -167,12 +403,15 @@ class RaceSheet(Sheet):
         # NOTE: Can't simply call super().__post_init__() because
         # of extra steps and validations...
         # --------------------------------------------------------------
-        # For diagnositcs and writeback, we can use as a default index
-        # to Excel raw sheet if required.
+        # For error reporting and writeback to Excel if required.
         self.df_raw[Col.EXCEL_ROW_NO] = self.df_raw.index + 2
         # --------------------------------------------------------------
         df = self.normalise_to_canonical_column_names(self.df_raw)
         df = self.validate_column_schema(df)
+        #
+        # For later audit indicate not added by software.
+        self.df_raw[Col.ADDED_AUTOMATICALLY] = False
+        df[Col.ADDED_AUTOMATICALLY] = False
         #
         # Do this after column name changes:
         self.issues = ValidationIssues(
@@ -215,7 +454,8 @@ class RaceSheet(Sheet):
 
     @classmethod
     def from_df(cls, df: pd.DataFrame, race_no: int,
-                competitors: CompetitorsSheet, workbook_name: str,
+                competitors: CompetitorsSheet,
+                workbook_name: str,
                 sheet_name: str) -> RaceSheet:
         return cls(df,
                    workbook_name,
@@ -803,6 +1043,7 @@ class RaceSheet(Sheet):
         :returns: races df_validated
 
         """
+        logger.warning('FIXME: Rethink code.  Creating entry upsets detect_data_entry_issues(). Reconcile!')
         expected_ids = set(self.competitors.df_validated.loc[
             self.competitors.df_validated[Col.REGISTERED], Col.ID])
         present_ids = set(df_race_validated[Col.ID])
@@ -849,10 +1090,11 @@ class RaceSheet(Sheet):
                     Col.TIME_ELAPSED_RAW: np.nan,
                     Col.COMMENT: "Missing race entry for this competitor added!",
                     Col.EXCEL_ROW_NO: pd.NA,
+                    Col.ADDED_AUTOMATICALLY: True,
                 },
                 ) # yapf: disable
 
-            # Needs no index, just matching columns:
+            # Needs no index, just identical columns:
             df_race_validated = (pd.concat(
                 [df_race_validated, df_new_competitors_in_race],
                 ignore_index=True,

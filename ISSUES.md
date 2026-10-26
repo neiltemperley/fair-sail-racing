@@ -30,6 +30,7 @@
 	If we had more we'd have to decide who to drop per race which is complex.
 
 ## 🐞 Bugs / Checks
+  * [ ] 2026-10-26 09:30 Check what happens if blank line in middle of race.
   * [ ] 2026-10-23 10:55: Some issue with team scoring. CHECK when teams enabled.
   * [ ] 2026-10-23 09:33: is_column_required should be deprecated or fixed to work. See RACES.
   * [ ] 2026-10-22 12:55: Check Teams.  Getting warning messages.
@@ -105,7 +106,7 @@ KeyError: 'Column not found: Team Name'
 	   
 ## ✅ Features/TODOs
 
-### Confidence Interval t factor
+### Confidence Interval Student's t factor
 * See Latex notes
 ```
 from scipy.stats import t
@@ -147,6 +148,62 @@ NOTE: Each race should only feature members from the relevant teams, e.g. Red vs
 
 # Project Notes to Self — FairSailRacing
 
+## Notes on Race Entry Errors
+
+```
+Check if an ID UnregisteredUnKnownThisRace and is found in less than 50% or races.
+If UnregisteredUnKnownSeries 
+	report warning and continue.
+Else 
+	If UnregisteredKnown report warning and continue.
+	If PossibleTypo combine with ExpectedMissing and report error and stop.
+	Else If ExpectedMissing report and continue.
+```
+
+
+### PossibleTypo, Data Recording Error i.e. Unregistered probably Unknown
+* Probability = HIGH
+* Unknown boat, not Registered, probably appears in **one or few** races.  
+* Probably not in Competitors sheet.
+* Very likely if matched by ExpectedMissing below.
+* Most likely if close spelling to ExpectedMissing below.
+* Could be UnregisteredUnKnownSeries [or by fluke UnregisteredKnown.]
+* Action, Software: 
+  * PossibleTypo if it occurs in **less than 50% of races**, otherwise UnregisteredUnKnownSeries OR UnregisteredKnown.
+  * Report alongside ExpectedMissing below.
+  * Report by race.
+* Action, User: Fix typo!
+  
+### ExpectedMissing.
+* Probability = HIGH
+* Registered boat not in race.
+* Doesn't appear in a race.  May be a typo.  May be a DNC.
+* Action, Software: 
+  * Compare count to Typo.
+  * Report carefully.  Can have a lot of these and swamp user.
+  * Report by boat OR by race if Typo.
+* Action, User: Best to explicitly add to each race.
+
+### UnregisteredKnown
+* Probability = MEDIUM
+* Not registered, but discovered in Competitors sheet.
+* Possible Error Forgot to mark as Registered, or flukey Typo.
+* Action, Software: 
+  * Report by boat.
+* Action: User: Mark as registered.
+
+### UnregisteredUnKnownSeries`, i.e. Visitor
+* Probability = LOW
+* Unknown boat, not Registered, appears in **multiple** races.
+* Not clearly distinguishable from Typo!
+* Possible User Error: Forgot to add to registered list.
+* Action: Software: 
+  * UnregisteredUnKnownSeries if it occurs in **more than than 50% of races**,
+  * Add as unregistered competitor, add as DNC to missing races.
+  * BUT, this action creates UnregisteredKnown or ExpectedMissing reporting for lots of races! Bad!
+* Action, User: Decide to created Competitor entry and Register.
+
+
 ## Run code:
 See also pyproject.toml
 
@@ -157,7 +214,7 @@ cd FairSailRacing
 poetry env activate
 
 python -m fair_sail_racing.cli calc-series Race_Series-Template.xlsx
-```
+	```
 ## Debugging with emacs
 ```text
 
