@@ -72,6 +72,14 @@ UNKNOWN_CLASS = "Unknown"
 
 
 @unique
+class CompetitorStatus(StrEnum):
+    """Competitor status values for Col.COMPETITOR_STATUS"""
+    REGISTERED = "Registered"  # registered to compete
+    UNREGISTERED_KNOWN = "Unregistered Known"  # unregistered but in Competitors sheet
+    UNKNOWN = "Unknown"  # not in Competitors sheet (could be typo or visitor)
+
+
+@unique
 class Lvl(StrEnum):
     """Multi-index DataFrame column level names. NOT column heading labels."""
     GROUP = "GROUP"  # multi-index parent level name
@@ -109,6 +117,7 @@ class Col(StrEnum):
     SEVERITY = "SEVERITY"  # error reporting column.
     EXCEL_ROW_NO = "Row No"  # Used to write back to competitors sheet and report errors.
     ADDED_AUTOMATICALLY = "Added_Auto"
+    COMPETITOR_STATUS = "Competitor Status"
     # --------------------------------------------------------------
     BLEND_FACTOR = "Blend Factor"
     BLEND_FACTOR_ERROR = "Blend Factor Error"

@@ -132,6 +132,7 @@ class Series:
         :returns: tuple of df_races with participants added, modified df_competitors
 
         """
+        logger.warning('FIXME: 2026-10-27 10:38 May be redundant.')
         # df_competitors = self.competitors.df_validated
         # df_races = self._race_results.scratch.df_base
         race_nos = df_races[Col.RACE_NO].unique()
