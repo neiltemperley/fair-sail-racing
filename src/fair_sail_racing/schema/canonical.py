@@ -113,11 +113,16 @@ class Col(StrEnum):
     # --------------------------------------------------------------
     EXAMPLE_DIVISION_AGE = "Division: Age"  # for template only
     # --------------------------------------------------------------
+    ADDED_AUTOMATICALLY = "_Added_Auto"
+    COMPETITOR_STATUS = "_Competitor_Status"
+    # --------------------------------------------------------------
+    # For data issues reporting
     ISSUE = "ISSUE"  # error reporting column.
     SEVERITY = "SEVERITY"  # error reporting column.
-    EXCEL_ROW_NO = "Row No"  # Used to write back to competitors sheet and report errors.
-    ADDED_AUTOMATICALLY = "Added_Auto"
-    COMPETITOR_STATUS = "Competitor Status"
+    EXCEL_ROW_NO = "Row No"  # display name Used to write back to competitors sheet and report errors.
+    RACES_LIST = "Race List"  # display name
+    SHEETS_LIST = "Sheets List"  # display name
+
     # --------------------------------------------------------------
     BLEND_FACTOR = "Blend Factor"
     BLEND_FACTOR_ERROR = "Blend Factor Error"

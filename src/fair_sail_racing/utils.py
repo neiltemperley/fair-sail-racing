@@ -310,7 +310,17 @@ def create_unique_id(df: pd.DataFrame,
     # logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
     return df
 
-
+def format_list_wrap(value: object, width: int = 15) -> str:
+    """Format list in a DataFrame cell for display.
+    Used when displaying data issues and errors.
+    List could be made of any objects.
+    Usage: df[cols] = df[cols].map(format_wrap_list)
+           df[cols] = df[cols].map(lambda x: format_wrap_list(x, width=40))
+    :param value: 
+    :returns: 
+    """
+    line = ", ".join(map(str, value)) if isinstance(value, list) else str(value) if value else ""
+    return textwrap.fill(line, width=width) if line else ""
 
 
 def issue_table(df_errors: pd.DataFrame) -> tuple[str, int]:
@@ -340,7 +350,7 @@ def issue_table(df_errors: pd.DataFrame) -> tuple[str, int]:
     table_str = tabulate(
         df_display,
         headers="keys",  # use column names
-        tablefmt="grid",  # grid style with lines
+        tablefmt="mixed_grid", # "grid",  # grid style with lines
         showindex=False)  # include row index
     table_str = "\n".join("  " + line for line in table_str.splitlines())
     return table_str, len(df_errors)
