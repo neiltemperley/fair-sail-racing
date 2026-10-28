@@ -177,7 +177,11 @@ class SheetError(Exception):
     )
     """
 
-    def __init__(self, message: str, *, workbook_name: str, sheet_name: str):
+    def __init__(self,
+                 message: str,
+                 *,
+                 workbook_name: str | None = None,
+                 sheet_name: str | None = None):
         self.message = message
         self.workbook_name = workbook_name
         self.sheet_name = sheet_name

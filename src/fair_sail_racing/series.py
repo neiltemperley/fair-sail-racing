@@ -87,7 +87,7 @@ class Series:
             wb, yardsticks=self.yardsticks)
 
         self.races_raw = RaceSheets.from_workbook(wb, self.competitors)
-        self.races_raw.report_missing_registered_competitors()
+        # self.races_raw.report_missing_registered_competitors_DEPRECATED()
 
         # --------------------------------------------------------------
         # Search and update participants then apply yardstick corrections.
@@ -126,15 +126,11 @@ class Series:
         """Analyse race participants to find all new competitors
         and add them to competitors.
         This ensures we can score each race.
-        Also reports problems across the series of races.
         :param df_races: long form of all races.
         :param df_competitors: all competitors validated
         :returns: tuple of df_races with participants added, modified df_competitors
 
         """
-        logger.warning('FIXME: 2026-10-27 10:38 May be redundant.')
-        # df_competitors = self.competitors.df_validated
-        # df_races = self._race_results.scratch.df_base
         race_nos = df_races[Col.RACE_NO].unique()
         # --------------------------------------------------------------
         race_participant_ids = set(df_races[Col.ID].dropna().unique())
@@ -142,9 +138,8 @@ class Series:
         known_ids = set(df_competitors[Col.ID].dropna().unique())
         registered_ids = set(df_competitors.loc[df_competitors[Col.REGISTERED],
                                                 Col.ID])
-
         unknown_ids = race_participant_ids - known_ids
-        known_unregistered_ids = (race_participant_ids
+        unregistered_known_ids = (race_participant_ids
                                   & known_ids) - registered_ids
 
         # ==============================================================
@@ -162,16 +157,16 @@ class Series:
         # from pprint import pformat
         # logger.debug(f'known_unregistered_ids \t= \n{pformat(known_unregistered_ids, width=140, sort_dicts=False)}') # yapf: disable
 
-        if known_unregistered_ids:
+        if unregistered_known_ids:
             df_competitors = self.competitors.update_participants(
-                df_competitors, list(known_unregistered_ids))
+                df_competitors, list(unregistered_known_ids))
 
         # ==============================================================
         # For newly discovered participants, create DNC entries in races they missed.
         #
         # Competitors that have been discovered as participants but were not
         # registered or previously known.
-        new_participant_ids = unknown_ids | known_unregistered_ids
+        new_participant_ids = unknown_ids | unregistered_known_ids
 
         # from pprint import pformat
         # logger.debug(f'new_participant_ids \t= \n{pformat(new_participant_ids, width=140, sort_dicts=False)}') # yapf: disable
@@ -193,7 +188,7 @@ class Series:
             missing_combinations = expected_combinations.difference(
                 new_participant_combinations)
 
-            # Add missing and report:
+            # Add missing:
             df_races = self.add_missing_unexpected_participants_to_races(
                 df_races, df_competitors, missing_combinations)
 
@@ -267,33 +262,6 @@ class Series:
         # logger.debug('df_missing \t= \n%s', df_missing.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug('df_races   \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
-        # ==============================================================
-        # Report warning:
-        df_missing_info = df_missing.assign(
-            **{Col.ISSUE: "Unexpected participant in other races but missing in this race!"}
-        )
-        ERROR_COLS = [
-            Col.SHEET, Col.RACE_NO, Col.RACE_NAME, Col.SAIL_NO,
-            Col.SCORING_CODE, Col.ISSUE
-        ]
-        table_str, _ = issue_table(
-            pd.DataFrame(
-                df_missing_info[ERROR_COLS].sort_values(
-                    by=[Col.SAIL_NO, Col.RACE_NO]))
-        )
-        logger.debug("Unexpected participants missing from some races.")
-        warnings.warn(
-            SheetWarning(
-                f'Note: Entries for unexpected/unregistered participants in other races are missing from these races.\n'
-                f'  They have been added as shown:\n{table_str}\n'
-                f'  They will be awarded "{Code.DID_NOT_COMPETE}" for this race.\n'
-                f'  Check the "{Col.SAIL_NO}s" entered in this race sheet are correct and match those of expected competitors.\n'
-                f'  Have you missed someone?',
-                workbook_name=None,  #self.workbook_name,
-                sheet_name=None,  #self.sheet_name),
-            ),
-            stacklevel=2,
-        )
         return df_races
 
     def _raw_to_analysis(
