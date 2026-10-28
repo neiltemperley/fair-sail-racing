@@ -2,11 +2,15 @@
 import re
 
 import pandas as pd
-from fair_sail_racing.schema import Col, GroupType, Confidence
+from fair_sail_racing.schema import Col, Confidence, GroupType
 
 from ..normalisation import Normalisation
-from .base import InputColumnSpec, EXAMPLE_COLUMN_PREFIX, BULLET  # , sample_sheet_one_value_help
-from .base import GroupInputColumnSpec, SheetSpec
+from .base import (
+    BULLET,  # , sample_sheet_one_value_help
+    EXAMPLE_COLUMN_PREFIX,
+    GroupInputColumnSpec,
+    InputColumnSpec,
+    SheetSpec)
 
 # ##############################################################
 confidence_values = (
@@ -26,6 +30,7 @@ COMPETITORS = SheetSpec(
         Col.CLASS: InputColumnSpec(
             name=Col.CLASS,
             pattern=re.compile(r"^(Class)", re.I),
+            column_width=8,
             help_text="Class of boat.\n"
             "Must match class names in the \"Yardsticks\" sheet!\n"
             "Use \"Unknown\" if yardsticks aren't of interest.",
@@ -84,7 +89,7 @@ COMPETITORS = SheetSpec(
             name=Col.EXAMPLE_DIVISION_AGE,
             template_col_prefix=EXAMPLE_COLUMN_PREFIX,
             pattern=re.compile(r"^(Division).*", re.I),
-            column_width=14,
+            column_width=11,
             is_column_required=False,
             validate = False,
             create_missing_col_fn=None, # example! Don't create on read if missing!
@@ -116,7 +121,7 @@ COMPETITORS = SheetSpec(
             template_col_prefix=EXAMPLE_COLUMN_PREFIX,
             pattern=re.compile(r"^(Team).*", re.I),
             is_column_required=False,
-            column_width=9,
+            column_width=7,
             # Empty team column if teams not present.
             create_missing_col_fn=lambda df: df.assign(
                 **{Col.TEAM_NAME: pd.Series(pd.NA, index=df.index, dtype="string",)}),
@@ -193,7 +198,7 @@ COMPETITORS = SheetSpec(
         Col.COMMENT: InputColumnSpec(
             name=Col.COMMENT,
             pattern=re.compile(r"^(Comment).*", re.I),
-            column_width=40,
+            column_width=18,
             is_column_required=False,
             help_text="Optional comments can be added here.\n\n"
             "Permitted Values:\nAnything you like!",

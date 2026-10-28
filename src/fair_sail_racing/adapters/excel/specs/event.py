@@ -1,8 +1,9 @@
 """Schema Only"""
 import re
 
-from .base import InputColumnSpec, SheetSpec, sample_sheet_one_value_help
 from fair_sail_racing.schema import Col
+
+from .base import InputColumnSpec, SheetSpec, sample_sheet_one_value_help
 
 # ##############################################################
 
@@ -18,16 +19,16 @@ EVENT = SheetSpec(
             help_text=f"{sample_sheet_one_value_help}"
             "Title of the event OR leave blank. Will appear on printouts.",
             examples=["Legends Championships 2027"],
-            column_width=40,
+            column_width=30,
         ),
         Col.EVENT_SUBTITLE: InputColumnSpec(
             name=Col.EVENT_SUBTITLE,
             pattern=re.compile(r"^(Subtitle|Sub[- ]*Title).*", re.I),
             help_text=f"{sample_sheet_one_value_help}"
             "Optional subtitle to appear on printouts.",
-            examples=["Preliminary Results"],
+            examples=["Provisional Results"],
             is_column_required=False,
-            column_width=20,
+            column_width=24,
         ),
         Col.EVENT_VENUE: InputColumnSpec(
             name=Col.EVENT_VENUE,
@@ -36,12 +37,12 @@ EVENT = SheetSpec(
             "Venue or location where event was held OR leave blank.\n"
             "This will appear on printouts.",
             examples=["Stormy Waters Sailing Club"],
-            column_width=28,
+            column_width=24,
         ),
         Col.COMMENT: InputColumnSpec(
             name=Col.COMMENT,
             pattern=re.compile(r"^(Comment|Note).*", re.I),
-            column_width=40,
+            column_width=20,
             is_column_required=False,
             help_text="Optional comments can be added here.\n\n"
             "Permitted Values:\nAnything you like!",

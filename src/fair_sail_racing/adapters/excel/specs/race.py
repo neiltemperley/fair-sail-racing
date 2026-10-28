@@ -120,7 +120,7 @@ RACE = SheetSpec(
             normalise_data_fn=Normalisation.finish_or_elapsed_time_value,
             is_column_required=False,
             cell_number_format="hh:mm:ss",
-            column_width=10,
+            column_width=9,
             help_text=
             ("Finish times in any accepted Excel Time format, e.g. HH:MM:SS\n\n"
              f"Have an entry in this column OR in \"{Col.TIME_ELAPSED_HMS}\" but not in both!\n"
@@ -142,7 +142,7 @@ RACE = SheetSpec(
             # validate_data_fn=Validator.finish_or_elapsed_time_value, # FIXME: TEST REMOVAL 2026-10-07 10:46
             is_column_required=False,
             cell_number_format="hh:mm:ss",
-            column_width=10,
+            column_width=8,
             help_text=
             ("Elapsed times in any accepted Excel Time format, e.g. HH:MM:SS\n\n"
              f"Have an entry in this column OR in \"{Col.TIME_FINISH_HMS}\" but not in both!\n"
@@ -163,7 +163,7 @@ RACE = SheetSpec(
             normalise_data_fn=Normalisation.scoring_code,
             #validate_data_fn=Validator.scoring_code, # Validate done elsewhere!
             is_column_required=True,
-            column_width=10,
+            column_width=7,
             help_text=
             (
             f"Optional Scoring (finish) Codes {Code.DID_NOT_FINISH.value}, {Code.DID_NOT_COMPETE.value} etc.\n\n"
@@ -184,7 +184,7 @@ RACE = SheetSpec(
             name=Col.SCORING_PENALTY_OR_REDRESS,
             pattern=re.compile(r"^(Scoring)\s*(P).*", re.I),
             is_column_required=True,
-            column_width=10,
+            column_width=9,
             help_text=
             (
             f"Optional Scoring Penalties or Redress ADDED to a competitor's score when \"{Col.SCORING_CODE.value}\" is one of {SCORING_PENALTY_CODES}.\n"
@@ -207,7 +207,9 @@ RACE = SheetSpec(
         Col.COMMENT: InputColumnSpec(
             name=Col.COMMENT,
             pattern=re.compile(r"^(Comment|Note).*", re.I),
-            column_width=70,
+            # Keep this column narrow; wide columns causes Excel to scroll column 1
+            # off-screen when the cursor moves into it!..
+            column_width=20,
             is_column_required=False,
             help_text="Optional comments can be added here.\n\n"
             "Permitted Values:\nAnything you like!",

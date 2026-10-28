@@ -119,8 +119,20 @@ t_critical: float = t.ppf(
     df=n_eff - 1,
 )
 ```
+### General
+- [ ] 2026-10-29 07:12: Add Aliases column to competitors, e.g. NTDL2872, 2872, AUS 2903
+- [ ] 2026-10-29 07:12: Add AVE average points Score Code as alternative to DNC.
+- [ ] Maybe use 'Hull/Sail No' instead of 'Sail No'.
+- [ ] Since the terminal is a bit daunting for many; make a very simple GUI:
+	- [ ] To help user select the input Excel sheet.
+	- [ ] View error messages.
+- [ ] Implement PySide6
+- [ ] Check windows version will work.
+- [ ] Gnuplot? graphs of performance, risk.  Maybe performance vs risk.
+- [x] Reindex tidy.
 
 
+### Teams
 - [ ] 2026-10-17 07:30: TEAMS: Add notes.
 - [ ] 2026-10-17 07:30: TEAMS: Turn on handicapping with Team Totals
 
@@ -129,13 +141,7 @@ t_critical: float = t.ppf(
 
 - [ ] 2026-09-30 08:12: TEST: Team Settings sheet required IF valid Col.TEAM specified in competitors sheet.
 - [ ] Table to show progressive results.
-- [ ] Since the terminal is a bit daunting for many; make a very simple GUI:
-	- [ ] To help user select the input Excel sheet.
-	- [ ] View error messages.
-- [ ] Implement PySide6
-- [ ] Check windows version will work.
-- [ ] Gnuplot? graphs of performance, risk.  Maybe performance vs risk.
-- [x] Reindex tidy.
+
 
 ## TEAMS and Groups
 NOTE: Each race should only feature members from the relevant teams, e.g. Red vs Blue.  Green team members should be marked DNC.
