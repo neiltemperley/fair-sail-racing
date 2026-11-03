@@ -809,8 +809,8 @@ class RaceSheet(Sheet):
         return ValidationRule(
             id=f"{scoring_code}_{req.name}",
             # Ensure we pass on each value from call:
-            error_mask=lambda df, scoring_code=scoring_code, req=req: self.
-            _invalid_penalty_mask(df, scoring_code, req),
+            error_mask=lambda df, scoring_code=scoring_code, req=req: (
+                self._invalid_penalty_mask(df, scoring_code, req)),
             issue=self._penalty_issue(scoring_code, req),
             report_cols=[
                 Col.SAIL_NO,

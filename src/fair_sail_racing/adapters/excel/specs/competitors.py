@@ -36,6 +36,27 @@ COMPETITORS = SheetSpec(
             "Use \"Unknown\" if yardsticks aren't of interest.",
             examples=["Tasar", "Tasar", "Corsair", "Tasar", "49er", "Corsair"],
         ),
+        Col.COMPETITOR_ID: InputColumnSpec(
+            name=Col.COMPETITOR_ID,
+            pattern=re.compile(r"^(Competitor\s*ID)", re.I),
+            help_text="Unique identifier for this boat/team.\n"
+            ,
+            is_column_required=True,
+            examples=["HNTH2872", "GDWH1885", "IPJT1234", "HLFL5678", "CCBWAUS98765", "BXEXIRL1982"],
+            #normalise_data_fn=Normalisation.sail_no,
+        ),
+        Col.ALIASES: InputColumnSpec(
+            name=Col.ALIASES,
+            pattern=re.compile(r"^(Aliases\s*No|Number|ID)", re.I),
+            normalise_data_fn=Normalisation.aliases,
+            help_text="Alias numbers, e.g. hull, sail, bow numbers. This identifies the boat here and in race sheets.\n"
+            f"These should be unique to this boat/team.\n"
+            f"Must match value used in Race Sheets!\n"
+            ,
+            is_column_required=True,
+            examples=["2872, 72", "85", "NTDT1234, 1234", "HLFL5678, 5678", "AUS 98765", "IRL 1982"],
+            #normalise_data_fn=Normalisation.sail_no,
+        ),
         Col.SAIL_NO: InputColumnSpec(
             name=Col.SAIL_NO,
             pattern=re.compile(r"^(Sail\s*No|Sail\s*Number|Number|ID)", re.I),

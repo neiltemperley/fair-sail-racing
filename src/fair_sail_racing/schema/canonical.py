@@ -283,6 +283,9 @@ class Col(StrEnum):
     RACE_NAME = "Race Name"  # e.g. MT1. Usually an abbreviation.
     REGISTERED = "Registered"
     PARTICIPANT = "Participant"  # Unexpected competitors (not registered) and registered.
+    ALIASES = "Alias Numbers"  # e.g. sail, hull, bow numbers.
+    BOAT_ID = "Boat ID"  # unique identifier for this boat/team, e.g. NTDT2872
+    COMPETITOR_ID = "Competitor ID"
     SAIL_NO = "Sail Number"
     SAIL_NOS_TEAM = "Team Sail Numbers"
     SCORING_CODE = "Scoring Code"

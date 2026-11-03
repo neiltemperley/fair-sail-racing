@@ -345,7 +345,7 @@ def issue_table(df_errors: pd.DataFrame) -> tuple[str, int]:
             )
             if pd.notna(text) else text))
     df_display.columns = [
-        textwrap.fill(str(col), width=9) for col in df_display.columns
+        textwrap.fill(str(col), width=10) for col in df_display.columns
     ]
     table_str = tabulate(
         df_display,

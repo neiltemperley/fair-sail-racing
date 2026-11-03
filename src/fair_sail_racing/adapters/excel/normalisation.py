@@ -160,6 +160,21 @@ class Normalisation:
         return df.rename(columns=rename_map)
 
     @staticmethod
+    def aliases(
+        value: object,
+        *,  # means keyword only parameters follow.
+        column_name: str = "<unknown column>",
+        workbook_name: str = "<unknown workbook>",
+        sheet_name: str = "<unknown sheet>",
+    ) -> tuple[str, ...]:
+        """Convert comma-separated aliases into a tuple of strings.
+        This doesn't alter the strings' contents just puts them in a tuple."""
+        if pd.isna(value):  # type: ignore
+            return ()
+        return tuple(alias.strip() for alias in value.split(",")
+                     if alias.strip())
+
+    @staticmethod
     def handicap_blending(
         value: object,
         *,  # means keyword only parameters follow.

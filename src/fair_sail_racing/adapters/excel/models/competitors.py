@@ -71,13 +71,14 @@ class CompetitorsSheet(Sheet):
         df = self.add_extra_columns(df)
         df = df.replace(r"^\s*$", pd.NA, regex=True)  # tidy empty strings
         df = self.run_data_validatation_fns_DEPRECATED(df)
-        df = self.validate_normalised_column_data(df)
+        #
+        df = self.validate_raw_column_data(df)
+        # Run after raw validation:
+        df = self.run_raw_data_normalisation_fns(df)
+        logger.warning('FIXME: Maybe move elsewhere... competitor data.')
+        map, df_issues = self.build_id_alias_map(df)
 
-        # Blanks on normalisation of bool can create rows so do this
-        # after self.df_data_rows(df):
-        df = self.run_data_normalisation_fns_DEPRECATED(df)
-
-        df = self.validate_extra(df)
+        df = self.validate_normalised_data(df)
         #
         self.issues.report()
         #
@@ -97,6 +98,180 @@ class CompetitorsSheet(Sheet):
                    sheet_name=COMPETITORS.name,
                    sheet_spec=COMPETITORS,
                    yardsticks=yardsticks)
+
+
+    def mask_duplicate_aliases(
+            self,
+            df_competitors: pd.DataFrame,
+    ) -> pd.Series:
+        """Identify duplicate competitor identifiers and build a lookup map."""
+
+        # Map identifiers to their owning competitors.
+        # Value: identifier -> competitor ID -> (is_registered, row_position)
+        alias_owners: dict[str, dict[object, tuple[bool, int]]] = {}
+
+        for row_position, (_, row) in enumerate(df_competitors.iterrows()):
+            competitor_id = row[Col.COMPETITOR_ID]
+            is_registered = row[Col.REGISTERED]
+            excel_row_no = row[Col.EXCEL_ROW_NO]
+            aliases = row[Col.ALIASES]
+
+            # if not isinstance(aliases, (tuple, list, set)):
+            #     aliases = () if pd.isna(aliases) else (aliases,)
+
+            for alias in (competitor_id, *aliases):
+                if pd.isna(alias):
+                    continue
+
+                alias = str(alias).strip()
+                if alias:
+                    alias_owners.setdefault(alias, {})[competitor_id] = (
+                        is_registered,
+                        row_position,
+                    )
+
+        # Identify conflicting identifiers.
+        conflicts = {
+            alias: owners
+            for alias, owners in alias_owners.items()
+            if len(owners) > 1
+        }
+
+        # Mark every row involved in a conflict.
+        problem_rows = {
+            row_position
+            for owners in conflicts.values()
+            for _, (_, row_position) in owners.items()
+        }
+
+        mask = pd.Series(
+            [i in problem_rows for i in range(len(df_competitors))],
+            index=df_competitors.index,
+        )
+        from pprint import pformat
+        logger.debug(f'mask \t= \n{pformat(mask, width=140, sort_dicts=False)}') # yapf: disable
+        return mask
+
+
+    def mask_invalid_aliasesXX(
+        self,
+        df_competitors: pd.DataFrame,
+    ) -> tuple[dict[str, object], pd.DataFrame]:
+        """Validate competitor IDs and aliases and build a lookup map.
+        Note: Registered Competitors should have aliases.
+        """
+
+        # Map identifiers to their owning competitors.
+        # Value: competitor ID -> (is_registered, excel_row_no)
+        identifier_owners: dict[str, dict[object, tuple[bool, int]]] = {}
+        logger.debug('df_competitors \t= \n%s', df_competitors.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        for _, row in df_competitors.iterrows():
+            competitor_id = row[Col.COMPETITOR_ID]
+            is_registered = row[Col.REGISTERED]
+            # excel_row_no = row[Col.EXCEL_ROW_NO]
+            aliases = row[Col.ALIASES]
+            for identifier in (competitor_id, *aliases):
+                identifier = str(identifier).strip()
+                if identifier:
+                    identifier_owners.setdefault(identifier, {})[competitor_id] = (
+                        is_registered,
+                        excel_row_no,
+                    )
+
+
+
+        # Identify conflicting identifiers.
+        conflicts = {
+            identifier: owners
+            for identifier, owners in identifier_owners.items()
+            if len(owners) > 1
+        }
+        return
+
+    def build_id_alias_map(
+        self,
+        df_competitors: pd.DataFrame,
+        ) -> tuple[dict[str, object], pd.DataFrame]:
+        """Validate competitor IDs and aliases and build a lookup map.
+        Note: Registered Competitors should have aliases.
+        """
+
+        # Map identifiers to their owning competitors.
+        # Value: competitor ID -> (is_registered, excel_row_no)
+        identifier_owners: dict[str, dict[object, tuple[bool, int]]] = {}
+        issue_records: list[dict] = []
+        logger.debug('df_competitors \t= \n%s', df_competitors.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        for _, row in df_competitors.iterrows():
+            competitor_id = row[Col.COMPETITOR_ID]
+            is_registered = row[Col.REGISTERED]
+            excel_row_no = row[Col.EXCEL_ROW_NO]
+            aliases = row[Col.ALIASES]
+            for identifier in (competitor_id, *aliases):
+                identifier = str(identifier).strip()
+                if identifier:
+                    identifier_owners.setdefault(identifier, {})[competitor_id] = (
+                        is_registered,
+                        excel_row_no,
+                    )
+
+
+
+        # Identify conflicting identifiers.
+        conflicts = {
+            identifier: owners
+            for identifier, owners in identifier_owners.items()
+            if len(owners) > 1
+        }
+
+        # Build lookup map, excluding ambiguous identifiers.
+        identifier_to_id = {
+            identifier: next(iter(owners))
+            for identifier, owners in identifier_owners.items()
+            if len(owners) == 1
+        }
+
+        # Build validation report.
+        issue_records: list[dict] = []
+
+        for identifier, owners in conflicts.items():
+            severity = (
+                Severity.ERROR
+                if all(is_registered for is_registered, _ in owners.values())
+                else Severity.WARNING
+            )
+
+            competitors = ", ".join(str(competitor_id) for competitor_id in owners)
+
+            for competitor_id, (_, excel_row_no) in owners.items():
+                issue_records.append(
+                    {
+                        Col.EXCEL_ROW_NO: excel_row_no,
+                        Col.COMPETITOR_ID: competitor_id,
+                        Col.ALIASES: identifier,
+                        Col.ISSUE: (
+                            f"Identifier {identifier!r} is shared by competitors: "
+                            f"{competitors}."
+                        ),
+                        Col.SEVERITY: severity,
+                    }
+                )
+
+        df_issues = pd.DataFrame(
+            issue_records,
+            columns=[
+                Col.EXCEL_ROW_NO,
+                Col.COMPETITOR_ID,
+                Col.ALIASES,
+                Col.ISSUE,
+                Col.SEVERITY,
+            ],
+        )
+        logger.debug('df_issues \t= \n%s', df_issues.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # from pprint import pformat
+        # logger.debug(f'identifier_to_id \t= \n{pformat(identifier_to_id, width=140, sort_dicts=False)}') # yapf: disable
+        return identifier_to_id, df_issues
+
+
 
     def update_participants(
         self,
@@ -180,7 +355,7 @@ class CompetitorsSheet(Sheet):
         return df_competitors
 
 
-    def validate_normalised_column_data(self,
+    def validate_raw_column_data(self,
                                         df: pd.DataFrame) -> pd.DataFrame:
         """Basic validation of the sheet BEFORE normalisation.
         e.g. check SAIL_NO data is correct for ID creation.
@@ -219,6 +394,17 @@ class CompetitorsSheet(Sheet):
             ),
             # --------------------------------------------------------------
             # Must have matching entries for these columns.
+            ValidationRule(
+                id=Col.COMPETITOR_ID + " MISSING",
+                error_mask=lambda df: ( # type: ignore 
+                    df[Col.COMPETITOR_ID].isna()),
+                issue=f'"{Col.COMPETITOR_ID}" value missing.',
+                report_cols=[
+                    Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, # Col.CREW, Col.CLUB,
+                    Col.COMPETITOR_ID,
+                ],
+                severity=Severity.ERROR,
+            ),
             ValidationRule(
                 id=Col.REGISTERED + " MISSING",
                 error_mask=lambda df: (
@@ -429,7 +615,7 @@ class CompetitorsSheet(Sheet):
         f"❗ Reload \"{new_file}\" to see the changes!")
         return
 
-    def validate_extra(self, df: pd.DataFrame) -> pd.DataFrame:
+    def validate_normalised_data(self, df: pd.DataFrame) -> pd.DataFrame:
         """Use validation engine to report data problems to the user.
         :returns: 
 
@@ -456,6 +642,29 @@ class CompetitorsSheet(Sheet):
                     ))
 
         rules.extend([
+            ValidationRule(
+                id=Col.ALIASES + " MISSING",
+                error_mask=lambda df: (
+                    (df[Col.ALIASES] == ()) &
+                    df[Col.REGISTERED].eq(True)),
+                issue=(f'"{Col.ALIASES}" value missing.\n'
+                'Must have at least one valid alias per registered competitor. '
+                'Alias must match the competitor\'s sail/bow/etc number used in race sheets.'),
+                report_cols=[
+                    Col.COMPETITOR_ID, Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, # Col.CREW, Col.CLUB,
+                ],
+                severity=Severity.ERROR,
+            ),
+            ValidationRule(
+                id=Col.ALIASES + " DUPLICATE",
+                error_mask=lambda df: (
+                    self.mask_duplicate_aliases(df)),
+                issue=(f'Duplicate "{Col.ALIASES}" found.\n'),
+                report_cols=[
+                    Col.COMPETITOR_ID, Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.ALIASES, # Col.CREW, Col.CLUB,
+                ],
+                severity=Severity.ERROR,
+            ),
             ValidationRule(
                 id=Col.HANDICAP_CONFIDENCE_PRE_SERIES + " MISSING",
                 error_mask=lambda df: pd.Series(df[

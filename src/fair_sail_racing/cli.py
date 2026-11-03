@@ -261,21 +261,12 @@ def make_template(test_raw: bool = False,
     
     :param output: "Race_Series-Template.xlsx"
     """
-    # Move Sail No before Finish Time on Race sheets:
     race_sheet = deepcopy(RACE)
-    # value = race_sheet.columns.pop(Col.SAIL_NO)
-    # items = list(race_sheet.columns.items())
-    # items.insert(2, (Col.SAIL_NO, value))
-    # new_race_sheet = replace(race_sheet, columns=dict(items))
-
     WorkbookTemplateWriter.write_workbook(
         Path(output),
         [EVENT, SCRATCH_SETTINGS, HANDICAP_SETTINGS, TEAM_SETTINGS, YARDSTICKS, COMPETITORS, race_sheet],
     )
-    # logging.info(f"✅ Wrote template '{output}'.")
     print(f"✅ Wrote template '{output}'.")
-    # if Series.write_input_template(output):
-    #     logging.info(f"✅ Template written to {output}")
 
 
 @app.command()  # hidden=True) later cyclopts option

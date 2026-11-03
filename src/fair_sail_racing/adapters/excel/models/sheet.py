@@ -53,7 +53,7 @@ class Sheet:
         # to pd.NA too for consistent processing:
         df = df.replace(r"^\s*$", pd.NA, regex=True)
         df = self.run_data_validatation_fns_DEPRECATED(df)
-        df = self.run_data_normalisation_fns_DEPRECATED(df)
+        df = self.run_raw_data_normalisation_fns(df)
         df = self.validate_normalised_column_data(df)
         self.df_validated = df
         return
@@ -288,9 +288,10 @@ class Sheet:
         return series.notna()[::-1].cummax()[::-1]
 
 
-    def run_data_normalisation_fns_DEPRECATED(self, df: pd.DataFrame) -> pd.DataFrame:
+    def run_raw_data_normalisation_fns(self, df: pd.DataFrame) -> pd.DataFrame:
         """Normalise column data if a function is provided in the specification.
-        FIXME: 2026-09-23 11:19 This may be redundant!
+        This stage converts "Yes/No" to booleans for example
+        Do this before more complex validation.
         """
         df_normalised = df.copy()
         # logger.debug('BEFORE: df_normalised \t= \n%s', df_normalised.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
