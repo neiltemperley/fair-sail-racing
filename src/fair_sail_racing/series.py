@@ -85,6 +85,8 @@ class Series:
         self.yardsticks = YardsticksSheet.from_workbook(wb)
         self.competitors = CompetitorsSheet.from_workbook(
             wb, yardsticks=self.yardsticks)
+        self.competitor_data = CompetitorData.from_dataframe(
+            self.competitors.df_validated)
 
         self.races_raw = RaceSheets.from_workbook(wb, self.competitors)
         # self.races_raw.report_missing_registered_competitors_DEPRECATED()
