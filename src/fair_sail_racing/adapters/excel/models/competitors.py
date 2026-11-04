@@ -320,20 +320,23 @@ class CompetitorsSheet(Sheet):
         # logger.debug('df_sail_nos \t= \n%s', df_sail_nos.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         s_sail_nos = (df_sail_nos.set_index(Col.ID)[Col.SAIL_NO].reindex(ids))
 
+        logger.warning('FIXME: Fix Aliases, ID, etc.')
         next_excel_row = df_competitors[Col.EXCEL_ROW_NO].max() + 1
         df_new_competitors = pd.DataFrame(
             {
                 Col.ID: ids,
+                Col.COMPETITOR_ID: ids,
+                # Empty tuple per competitor:
+                Col.ALIASES: pd.Series([()] * len(ids), dtype=object),
                 Col.CLASS: UNKNOWN_CLASS,
+                Col.DISPLAY_NO: s_sail_nos.astype(str).values,
                 Col.SAIL_NO: s_sail_nos.astype(str).values,
                 Col.BOAT_NAME: "[Unknown CHECK YOUR DATA!]",
                 Col.HELM: "[Unknown CHECK YOUR DATA!]",
                 Col.CREW: "[Unknown CHECK YOUR DATA!]",
                 Col.CLUB: "[Unknown CHECK YOUR DATA!]",
                 # Col.YARDSTICK: np.nan,
-                Col.HANDICAP_PRE_SERIES: pd.Series(
-                    [1.000] * len(ids), dtype=float
-                ),
+                Col.HANDICAP_PRE_SERIES: pd.Series([1.000] * len(ids), dtype=float),
                 Col.HANDICAP_CONFIDENCE_PRE_SERIES: Confidence.ZERO,
                 Col.REGISTERED: False,
                 Col.PARTICIPANT: True,
@@ -393,7 +396,6 @@ class CompetitorsSheet(Sheet):
                 severity=Severity.ERROR,
             ),
             # --------------------------------------------------------------
-            # Must have matching entries for these columns.
             ValidationRule(
                 id=Col.COMPETITOR_ID + " MISSING",
                 error_mask=lambda df: ( # type: ignore 
@@ -405,6 +407,8 @@ class CompetitorsSheet(Sheet):
                 ],
                 severity=Severity.ERROR,
             ),
+            # --------------------------------------------------------------
+            # Must have matching entries for these columns.
             ValidationRule(
                 id=Col.REGISTERED + " MISSING",
                 error_mask=lambda df: (

@@ -29,7 +29,7 @@ COMPETITORS = SheetSpec(
     columns={
         Col.CLASS: InputColumnSpec(
             name=Col.CLASS,
-            pattern=re.compile(r"^(Class)", re.I),
+            pattern=re.compile(r"^Class", re.I),
             column_width=8,
             help_text="Class of boat.\n"
             "Must match class names in the \"Yardsticks\" sheet!\n"
@@ -38,32 +38,51 @@ COMPETITORS = SheetSpec(
         ),
         Col.COMPETITOR_ID: InputColumnSpec(
             name=Col.COMPETITOR_ID,
-            pattern=re.compile(r"^(Competitor\s*ID)", re.I),
-            help_text="Unique identifier for this boat/team.\n"
-            ,
+            pattern=re.compile(r"^Competitor\s+ID", re.I),
+            validate = False,
+            help_text=("Unique identifier for this boat/team.\n"
+                       f"{BULLET} You select this. "
+                       "A suggestion is to use skipper and crew intials combined with the hull number, "
+                       "e.g. \"NTDT2872\", \"JLPM-AUS1234\", \"DS??-1234\".\n"
+                       f"{BULLET} These IDs will help you organise handicaps for competitors over time and "
+                       "cater for differences such as different crews at different events."),
             is_column_required=True,
             examples=["HNTH2872", "GDWH1885", "IPJT1234", "HLFL5678", "CCBWAUS98765", "BXEXIRL1982"],
             #normalise_data_fn=Normalisation.sail_no,
         ),
         Col.ALIASES: InputColumnSpec(
             name=Col.ALIASES,
-            pattern=re.compile(r"^(Aliases\s*No|Number|ID)", re.I),
+            pattern=re.compile(r"^Aliases", re.I),
             normalise_data_fn=Normalisation.aliases,
-            help_text="Alias numbers, e.g. hull, sail, bow numbers. This identifies the boat here and in race sheets.\n"
-            f"These should be unique to this boat/team.\n"
-            f"Must match value used in Race Sheets!\n"
-            ,
+            validate = False,
+            help_text=("Aliases separated by commas.\n"
+            f"{BULLET} Typically there might be three: hull number, sail number, bow number - e.g. \"1234, AUS 1234, 34\".\n"
+            f"{BULLET} These are values that a race recorder might use for this boat in race results.\n"
+            f"{BULLET} All aliases should be unique to this boat/team.\n"
+            f"{BULLET} Values in Race Sheets must match an alias!"),
             is_column_required=True,
             examples=["2872, 72", "85", "NTDT1234, 1234", "HLFL5678, 5678", "AUS 98765", "IRL 1982"],
             #normalise_data_fn=Normalisation.sail_no,
         ),
+        Col.DISPLAY_NO: InputColumnSpec(
+            name=Col.DISPLAY_NO,
+            pattern=re.compile(r"^(Display\s+Number|Number)", re.I),
+            validate = False,
+            help_text=("This is the number displayed in printouts for this competitor.\n"
+                       f"{BULLET} This can be anything you like, however it is usually a: Sail Number; or a Bow Number; "
+                       "or a combination of the two, e.g. \"AUS 1234\", \"Bow 23\", \"AUS 1234/23\",  etc.\n"
+                       f"{BULLET} It doesn't have to match the value in race sheets - they match \"{Col.ALIASES}\" instead.\n"
+                       f"{BULLET} To avoid confusion make this unique to each boat."),
+            examples=["2872a", "AUS 1885", "1234", "5678", "AUS 98765", "IRL 1982"],
+        ),
         Col.SAIL_NO: InputColumnSpec(
             name=Col.SAIL_NO,
             pattern=re.compile(r"^(Sail\s*No|Sail\s*Number|Number|ID)", re.I),
+            validate = False,
             help_text="Sail numbers.  This identifies this boat here and in race sheets.\n"
             f"Every boat must have a unique \"{Col.SAIL_NO}\".\n"
             f"Must match value used in Race Sheets!\n"
-            f'If two boats shave the same "{Col.SAIL_NO}" add an "a" (for example) to one.\n'
+            f'If two boats shave the same "{Col.SAIL_NO}" add an "a" (for example) to one.'
             ,
             examples=["2872", "AUS 1885", "1234", "5678", "AUS 98765", "IRL 1982"],
             normalise_data_fn=Normalisation.sail_no,
@@ -71,6 +90,7 @@ COMPETITORS = SheetSpec(
         Col.BOAT_NAME: InputColumnSpec(
             name=Col.BOAT_NAME,
             pattern=re.compile(r"^(Boat|Name).*", re.I),
+            validate = False,
             help_text="Name of the boat.",
             examples=[
                 "Victory", "Mars", "Conquerer", "Slowly Doesit", "Downside Up", "You Too"
@@ -79,6 +99,7 @@ COMPETITORS = SheetSpec(
         Col.HELM: InputColumnSpec(
             name=Col.HELM,
             pattern=re.compile(r"^(Helm|Skipper).*", re.I),
+            validate = False,
             help_text="Skipper or helm's full name.",
             examples=[
                 "Horatio Nelson", "George Duff", "Israel Pellew", "Hedy Lamar", "Yahoo Serious", "Bono"
@@ -88,6 +109,7 @@ COMPETITORS = SheetSpec(
             name=Col.CREW,
             pattern=re.compile(r"^(Crew).*", re.I),
             is_column_required=False,
+            validate = False,
             create_missing_col_fn=lambda df: df.assign(
                 **{Col.CREW: pd.Series(pd.NA, index=df.index, dtype="string",)}),
             help_text="Crew's full name(s).",
@@ -99,6 +121,7 @@ COMPETITORS = SheetSpec(
             name=Col.CLUB,
             pattern=re.compile(r"^(Club).*", re.I),
             is_column_required=False,
+            validate = False,
             create_missing_col_fn=lambda df: df.assign(
                 **{Col.CLUB: pd.Series(pd.NA, index=df.index, dtype="string",)}),
             help_text="Boat's club's name or abbreviation.",

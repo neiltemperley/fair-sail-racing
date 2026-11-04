@@ -287,6 +287,7 @@ class Col(StrEnum):
     BOAT_ID = "Boat ID"  # unique identifier for this boat/team, e.g. NTDT2872
     COMPETITOR_ID = "Competitor ID"
     SAIL_NO = "Sail Number"
+    DISPLAY_NO = "Display Number"  # For display in tables.
     SAIL_NOS_TEAM = "Team Sail Numbers"
     SCORING_CODE = "Scoring Code"
     SCORING_PENALTY_OR_REDRESS = "Scoring Penalty (or Redress)"

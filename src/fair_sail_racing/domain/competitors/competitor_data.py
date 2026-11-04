@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import pandas as pd
 from fair_sail_racing.schema import Col
@@ -42,6 +42,7 @@ class CompetitorData:
     df: pd.DataFrame
     df_teams: pd.DataFrame  # None if no teams.  Index = Col.TEAM
     df_group_counts: pd.DataFrame  # Division and Team member counts.
+    map_alias_to_id: dict
 
     @classmethod
     def from_dataframe(cls, df_competitors: pd.DataFrame) -> "CompetitorData":
@@ -140,16 +141,56 @@ class CompetitorData:
         # logger.debug('df_teams        \t= \n%s', df_teams.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug('df_group_counts \t= \n%s', df_group_counts.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
-
         return cls(df=df_competitors,
                    df_teams=df_teams,
-                   df_group_counts=df_group_counts)
+                   df_group_counts=df_group_counts,
+                   map_alias_to_id = CompetitorData._build_map_alias_id(df_competitors))
 
     @staticmethod
     def _detect_division_columns(df: pd.DataFrame) -> list[str]:
         """Returns columns whose names start with 'Division' (case-insensitive)."""
         return [c for c in df.columns
                 if str(c).strip().casefold().startswith("division")]
+
+    @staticmethod
+    def _build_map_alias_id(
+        df_competitors: pd.DataFrame,
+        ) -> dict[str, object]:
+        """Validate competitor IDs and aliases and build a lookup map.
+        Note: Registered Competitors should have aliases.
+        """
+        # df_competitors = self.df
+        # Map identifiers to their owning competitors.
+        # Value: competitor ID -> (is_registered, excel_row_no)
+        identifier_owners: dict[str, dict[object, tuple[bool, int]]] = {}
+        issue_records: list[dict] = []
+        logger.debug('df_competitors \t= \n%s', df_competitors.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        for _, row in df_competitors.iterrows():
+            competitor_id = row[Col.COMPETITOR_ID]
+            is_registered = row[Col.REGISTERED]
+            excel_row_no = row[Col.EXCEL_ROW_NO]
+            aliases = row[Col.ALIASES]
+            for identifier in (competitor_id, *aliases):
+                identifier = str(identifier).strip()
+                if identifier:
+                    identifier_owners.setdefault(identifier, {})[competitor_id] = (
+                        is_registered,
+                        excel_row_no,
+                    )
+
+        # Build lookup map, excluding ambiguous identifiers.
+        identifier_to_id = {
+            identifier: next(iter(owners))
+            for identifier, owners in identifier_owners.items()
+            if len(owners) == 1
+        }
+
+        # from pprint import pformat
+        # logger.debug(f'identifier_to_id \t= \n{pformat(identifier_to_id, width=140, sort_dicts=False)}') # yapf: disable
+        return identifier_to_id
+
+
+
 
     @property
     def division_columns(self) -> list[str]:
