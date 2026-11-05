@@ -146,17 +146,12 @@ class Validator:
 
 def validate_ID_rules():
     """Get rules to validate the ID which should be unique per boat.
-    If Col.SAIL_NO is valid these shouldn't be necessary; they should be a redundant cross-check.
     :returns: 
 
     """
-    # logger.warning('FIXME: Temporary test.')
-    # # self.df = self.df.dropna(subset=[Col.SAIL_NO])
-    # self.df[Col.ID] = self.df[Col.SAIL_NO]  # apply(sail_no_to_ID)
-    # self.df = self.df.set_index(Col.ID)
-
     # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
     #     logger.debug(f'self.df \t= \n{self.df}')
+    logger.warning('FIXME: Redundant code??')
     rules = [
         ValidationRule(
             id=Col.ID + " DUPLICATE",
@@ -164,7 +159,7 @@ def validate_ID_rules():
             # mask=lambda df:
             # (df.index.duplicated(keep=False)),  # type: ignore
             issue=f'Duplicate "{Col.ID}".',
-            report_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW],
+            report_cols=[Col.COMPETITOR_ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, Col.CREW],
             severity=Severity.ERROR,
         ),
         ValidationRule(
@@ -172,7 +167,7 @@ def validate_ID_rules():
             # mask=lambda df: (df.index.isna()),  # type: ignore
             error_mask=lambda df: df[Col.ID].isna(), # type: ignore 
             issue=f'Internal Issue! Missing "{Col.ID}".',
-            report_cols=[Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW],
+            report_cols=[Col.COMPETITOR_ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, Col.CREW],
             severity=Severity.ERROR,
         ),
     ]

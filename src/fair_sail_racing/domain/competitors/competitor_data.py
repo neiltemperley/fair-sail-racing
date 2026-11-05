@@ -3,16 +3,17 @@ from __future__ import annotations
 import logging
 import sys
 from dataclasses import dataclass
-
-import pandas as pd
-from fair_sail_racing.schema import (Col, Confidence, UNKNOWN_CLASS,
-                                     YARDSTICK_REFERENCE)
-from fair_sail_racing.utils import FleetType
-
 from typing import TYPE_CHECKING
 
+import numpy as np
+import pandas as pd
+from fair_sail_racing.schema import (UNKNOWN_CLASS, YARDSTICK_REFERENCE, Code,
+                                     Col, Confidence)
+from fair_sail_racing.utils import FleetType
+
 if TYPE_CHECKING:
-    from fair_sail_racing.adapters.excel.models.yardsticks import YardsticksSheet
+    from fair_sail_racing.adapters.excel.models.yardsticks import \
+        YardsticksSheet
 # ##############################################################
 logger = logging.getLogger(__name__)
 handler = logging.StreamHandler(sys.stdout)
@@ -82,10 +83,10 @@ class CompetitorData:
         # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
         def _make_team_columns(df_competitors, column_map: dict[Col, Col]):
             """Helper that builds team columns which are lists of competitor data
-            e.g. list Col.SAIL_NOS_TEAM from team member Col.SAIL_NO
+            e.g. list Col.BOAT_NOS_TEAM from team member Col.BOAT_NO
             Modifies df_teams in place.
             
-            :param column_map: dict e.g. {Col.SAIL_NO: Col.SAIL_NOS_TEAM,}
+            :param column_map: dict e.g. {Col.BOAT_NO: Col.BOAT_NOS_TEAM,}
             :returns: N/A
 
             """
@@ -119,7 +120,7 @@ class CompetitorData:
                 .to_frame(Col.IDS_TEAM)
                 .reset_index())
             _make_team_columns(df_competitors, {
-                Col.SAIL_NO: Col.SAIL_NOS_TEAM,
+                Col.BOAT_NO: Col.BOAT_NOS_TEAM,
                 Col.BOAT_NAME: Col.BOAT_NAMES_TEAM,
                 Col.HELM: Col.HELMS_TEAM,
                 Col.CREW: Col.CREWS_TEAM,
@@ -252,19 +253,18 @@ class CompetitorData:
 
         # df_competitors = self.df
         ids = sorted(unknown_ids)
-        df_sail_nos = (
+        df_boat_nos = (
             df_races.loc[
                 df_races[Col.ID].isin(ids),
-                [Col.ID, Col.SAIL_NO],
+                [Col.ID, Col.BOAT_NO],
             ]
             .drop_duplicates()
         )
         # Ideally this should be one sail number per ID.
-        if df_sail_nos[Col.ID].duplicated().any():
-            raise ValueError("A newly discovered competitor has multiple sail numbers.")
+        if df_boat_nos[Col.ID].duplicated().any():
+            raise ValueError("A newly discovered competitor has multiple sail/boat numbers.")
 
-        # logger.debug('df_sail_nos \t= \n%s', df_sail_nos.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        s_sail_nos = (df_sail_nos.set_index(Col.ID)[Col.SAIL_NO].reindex(ids))
+        s_boat_nos = (df_boat_nos.set_index(Col.ID)[Col.BOAT_NO].reindex(ids))
 
         logger.warning('FIXME: Fix Aliases, ID, etc.')
         # next_excel_row = df_competitors[Col.EXCEL_ROW_NO].max() + 1
@@ -275,8 +275,8 @@ class CompetitorData:
                 # Empty tuple per competitor:
                 Col.ALIASES: pd.Series([()] * len(ids), dtype=object),
                 Col.CLASS: UNKNOWN_CLASS,
-                Col.DISPLAY_NO: s_sail_nos.astype(str).values,
-                Col.SAIL_NO: s_sail_nos.astype(str).values,
+                Col.DISPLAY_NO: s_boat_nos.astype(str).values,
+                # Col.BOAT_NO: s_boat_nos.astype(str).values,
                 Col.BOAT_NAME: "[Unknown CHECK YOUR DATA!]",
                 Col.HELM: "[Unknown CHECK YOUR DATA!]",
                 Col.CREW: "[Unknown CHECK YOUR DATA!]",
@@ -437,7 +437,7 @@ class CompetitorData:
 
         # Add competitor information.
         df_missing = df_missing.merge(
-            df_competitors[[Col.ID, Col.SAIL_NO]],
+            df_competitors[[Col.ID, Col.BOAT_NO]],
             on=Col.ID,
             how="left",
             validate="many_to_one",
@@ -482,7 +482,7 @@ class CompetitorData:
         # We'll use this to write back Post-Series Handicap to each competitor:
         # df[Col.EXCEL_ROW_NO] = range(2, 2 + len(df))
         # # Remove rows with missing Sail No
-        # df = df.dropna(subset=[Col.SAIL_NO])
+        # df = df.dropna(subset=[Col.BOAT_NO])
         # df = create_unique_id(df,
         #                       workbook_name=self.workbook_name,
         #                       sheet_name=self.sheet_name)

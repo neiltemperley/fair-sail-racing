@@ -97,10 +97,10 @@ RACE = SheetSpec(
                 [td("12:05:00"), None, None, None, None, None, None, None,],
             ],
         ),
-        Col.SAIL_NO: InputColumnSpec(
-            name=Col.SAIL_NO,
+        Col.BOAT_NO: InputColumnSpec(
+            name=Col.BOAT_NO,
             pattern=re.compile(r"^(Sail\s*No|Sail\s*Number|Number).*", re.I),
-            normalise_data_fn=Normalisation.sail_no,
+            normalise_data_fn=Normalisation.boat_no,
             help_text=
             "Sail Numbers. Can be anything BUT...\nMust match Sail Number in Competitors sheet!",
             examples=[

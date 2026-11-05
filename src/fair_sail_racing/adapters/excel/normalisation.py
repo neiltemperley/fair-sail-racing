@@ -360,7 +360,7 @@ class Normalisation:
         return pd.to_timedelta(s, errors="coerce")
 
     @staticmethod
-    def sail_no(
+    def boat_no(
         value: object,
         *,
         column_name: str = "<unknown column>",
@@ -369,7 +369,6 @@ class Normalisation:
     ) -> str | Any:
         """Sail numbers can be strings or integers.  But pandas excel might read them as floats so fix them all to be
         strings without decimals.
-        Usage: df['Sail No'] = df['Sail No'].apply(normalize_sail_no)
         :param value: raw value read by pandas from Excel sheet.
         :param workbook_name: source
         :param sheet_name: source

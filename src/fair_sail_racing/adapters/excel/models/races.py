@@ -13,10 +13,10 @@ from fair_sail_racing.pipeline import (ALL_INPUT_CODE_SPECS,
 from fair_sail_racing.pipeline.race.code_specs import USER_CODE_SPECS
 from fair_sail_racing.schema import (YARDSTICK_REFERENCE, Code, Col,
                                      CompetitorStatus, canonical)
-from fair_sail_racing.utils import (SheetError, SheetWarning,
-                                    create_unique_id_NEW, format_list_wrap,
-                                    issue_table, order_columns,
-                                    race_cols_order, sail_no_to_ID)
+from fair_sail_racing.utils import (SheetError, SheetWarning, create_unique_id,
+                                    format_list_wrap, issue_table,
+                                    order_columns, race_cols_order,
+                                    boat_no_to_ID)
 
 from ..specs.base import ScoringPenaltyRequirement, ValidTimeRequirement
 from ..specs.race import RACE
@@ -145,7 +145,7 @@ class RaceSheets:
         df = pd.DataFrame(df_expected_missing_new.drop_duplicates()  #
                           .groupby(Col.ID, as_index=False).agg(
                               **{
-                                  Col.SAIL_NO: (Col.SAIL_NO, "first"),
+                                  Col.BOAT_NO: (Col.BOAT_NO, "first"),
                                   Col.RACES_LIST: (Col.RACE_NO, list),
                                   Col.SHEETS_LIST: (Col.SHEET, list),
                               }))
@@ -161,7 +161,7 @@ class RaceSheets:
                          f"This competitor is awarded \"{Code.DID_NOT_COMPETE}\" in race(s) shown.")
         df[Col.SEVERITY] = Severity.WARNING
         error_cols = [
-            Col.SAIL_NO,
+            Col.BOAT_NO,
             Col.RACES_LIST,
             Col.SHEETS_LIST,
             Col.ISSUE,
@@ -169,7 +169,7 @@ class RaceSheets:
         ]
         cols = [Col.RACES_LIST, Col.SHEETS_LIST]
         df[cols] = df[cols].map(lambda x: format_list_wrap(x, width=LIST_DISPLAY_COLUMN_WIDTH))
-        df = df[error_cols].sort_values(by=[Col.SAIL_NO]) # type: ignore yapf: disable
+        df = df[error_cols].sort_values(by=[Col.BOAT_NO]) # type: ignore yapf: disable
         #logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         return df
 
@@ -196,11 +196,11 @@ class RaceSheets:
             Col.RACE_NO,
             Col.RACE_NAME,
             Col.EXCEL_ROW_NO,
-            Col.SAIL_NO,
+            Col.BOAT_NO,
             Col.ISSUE,
             Col.SEVERITY,
         ]
-        df = df[error_cols].sort_values(by=[Col.SAIL_NO, Col.RACE_NO]) # type: ignore yapf: disable
+        df = df[error_cols].sort_values(by=[Col.BOAT_NO, Col.RACE_NO]) # type: ignore yapf: disable
         #logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         return df
 
@@ -214,7 +214,7 @@ class RaceSheets:
         :returns: None
         """
         df: pd.DataFrame = df_races_unknown.loc[df_races_unknown[Col.FEW_RACES_FOUND].eq(True)].copy()
-        df[Col.ISSUE] = (f"Unrecognised \"{Col.SAIL_NO}\"!\n"
+        df[Col.ISSUE] = (f"Unrecognised \"{Col.BOAT_NO}\"!\n"
                          "Possible race recording or typing error.\n"
                          f"If there is no data error silence this error by setting column \"{Col.SCORING_CODE}\" = {Code.DID_NOT_REGISTER} ({USER_CODE_SPECS[Code.DID_NOT_REGISTER].full_name}) "
                          f"OR register this competitor in sheet \"{self.competitors.sheet_name}\".\n"
@@ -225,11 +225,11 @@ class RaceSheets:
             Col.RACE_NO,
             Col.RACE_NAME,
             Col.EXCEL_ROW_NO,
-            Col.SAIL_NO,
+            Col.BOAT_NO,
             Col.ISSUE,
             Col.SEVERITY,
         ]
-        df = df[error_cols].sort_values(by=[Col.SAIL_NO, Col.RACE_NO]) # type: ignore yapf: disable
+        df = df[error_cols].sort_values(by=[Col.BOAT_NO, Col.RACE_NO]) # type: ignore yapf: disable
         #logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         return df
 
@@ -246,7 +246,7 @@ class RaceSheets:
         df = (df.groupby(Col.ID, as_index=False) # type: ignore 
               .agg(
                   **{
-                      Col.SAIL_NO: (Col.SAIL_NO, "first"),
+                      Col.BOAT_NO: (Col.BOAT_NO, "first"),
                       Col.RACES_LIST: (Col.RACE_NO, list),
                       Col.SHEETS_LIST: (Col.SHEET, list),
                   }))
@@ -258,7 +258,7 @@ class RaceSheets:
                          )
         df[Col.SEVERITY] = Severity.WARNING
         error_cols = [
-            Col.SAIL_NO,
+            Col.BOAT_NO,
             Col.RACES_LIST,
             Col.SHEETS_LIST,
             Col.ISSUE,
@@ -266,7 +266,7 @@ class RaceSheets:
         ]
         cols = [Col.RACES_LIST, Col.SHEETS_LIST]
         df[cols] = df[cols].map(lambda x: format_list_wrap(x, width=LIST_DISPLAY_COLUMN_WIDTH))
-        df = df[error_cols].sort_values(by=[Col.SAIL_NO]) # type: ignore yapf: disable
+        df = df[error_cols].sort_values(by=[Col.BOAT_NO]) # type: ignore yapf: disable
         #logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         return df
 
@@ -424,23 +424,21 @@ class RaceSheet(Sheet):
         # ==============================================================
         # Data check rules.
         rules = [
-            # Basic check because unique ID is built on SAIL_NO:
+            # Basic check because unique ID is built on BOAT_NO:
             ValidationRule(
-                id=Col.SAIL_NO + " DUPLICATE",
-                # error_mask=lambda df: (df[Col.SAIL_NO].astype(str).str.strip().
-                #                        duplicated(keep=False)),
+                id=Col.BOAT_NO + " DUPLICATE",
                 error_mask=lambda df: (
-                    df[Col.SAIL_NO].notna() &
-                    df[Col.SAIL_NO].astype(str).str.strip() #
+                    df[Col.BOAT_NO].notna() &
+                    df[Col.BOAT_NO].astype(str).str.strip() #
                     .duplicated(keep=False)),
-                issue=f'Duplicate "{Col.SAIL_NO}".',
-                report_cols=[Col.SAIL_NO],
+                issue=f'Duplicate "{Col.BOAT_NO}".',
+                report_cols=[Col.BOAT_NO],
                 severity=Severity.ERROR,
             ),
             ValidationRule(
-                id=Col.SAIL_NO + " MISSING",
+                id=Col.BOAT_NO + " MISSING",
                 error_mask=lambda df: (
-                    df[Col.SAIL_NO].isna()
+                    df[Col.BOAT_NO].isna()
                     & (df[Col.TIME_FINISH_HMS].notna() |
                        df[Col.TIME_ELAPSED_HMS].notna())
                     #     df_types[Col.TIME_FINISH_HMS].eq(CellType.TIME)
@@ -449,9 +447,9 @@ class RaceSheet(Sheet):
                     #     | df_types[Col.TIME_ELAPSED_HMS].eq(CellType.TIME_STR)
                     # )
                 ),
-                issue=f'Missing "{Col.SAIL_NO}".',
+                issue=f'Missing "{Col.BOAT_NO}".',
                 report_cols=[
-                    Col.SAIL_NO,
+                    Col.BOAT_NO,
                     #Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS,
                     #Col.SCORING_CODE, Col.SCORING_PENALTY_OR_REDRESS
                 ],
@@ -467,7 +465,7 @@ class RaceSheet(Sheet):
                 issue=f'"{Col.SCORING_CODE}" found in "{Col.TIME_FINISH_HMS}" column!\n'
                 f'Should be a single code in the "{Col.SCORING_CODE}" column.',
                 report_cols=[
-                    Col.SAIL_NO, Col.SCORING_CODE,
+                    Col.BOAT_NO, Col.SCORING_CODE,
                     Col.TIME_FINISH_HMS
                 ],
                 severity=Severity.ERROR,
@@ -480,7 +478,7 @@ class RaceSheet(Sheet):
                 issue=f'"{Col.SCORING_CODE}" found in "{Col.TIME_ELAPSED_HMS}" column!\n'
                 f'Should be a single code in the "{Col.SCORING_CODE}" column.',
                 report_cols=[
-                    Col.SAIL_NO, Col.SCORING_CODE,
+                    Col.BOAT_NO, Col.SCORING_CODE,
                     Col.TIME_ELAPSED_HMS
                 ],
                 severity=Severity.ERROR,
@@ -493,7 +491,7 @@ class RaceSheet(Sheet):
                 issue=f'"{Col.SCORING_CODE}" found in "{Col.SCORING_PENALTY_OR_REDRESS}" column!\n'
                 f'Should be a single code in the "{Col.SCORING_CODE}" column.',
                 report_cols=[
-                    Col.SAIL_NO, Col.SCORING_CODE,
+                    Col.BOAT_NO, Col.SCORING_CODE,
                     Col.SCORING_PENALTY_OR_REDRESS
                 ],
                 severity=Severity.ERROR,
@@ -510,7 +508,7 @@ class RaceSheet(Sheet):
                 issue=
                 f'Unrecognised value in "{Col.TIME_START_HMS}" column!',
                 report_cols=[
-                    Col.SAIL_NO,
+                    Col.BOAT_NO,
                     Col.TIME_START_HMS,
                 ],
                 severity=Severity.ERROR,
@@ -531,7 +529,7 @@ class RaceSheet(Sheet):
                 "It may be safer to delete the cell and re-enter the data!"
                 ,
                 report_cols=[
-                    Col.SAIL_NO,
+                    Col.BOAT_NO,
                     Col.TIME_FINISH_HMS,
                 ],
                 severity=Severity.ERROR,
@@ -549,7 +547,7 @@ class RaceSheet(Sheet):
                 issue=
                 f'Unrecognised value in "{Col.TIME_FINISH_HMS}" column!',
                 report_cols=[
-                    Col.SAIL_NO,
+                    Col.BOAT_NO,
                     Col.TIME_FINISH_HMS,
                 ],
                 severity=Severity.ERROR,
@@ -564,7 +562,7 @@ class RaceSheet(Sheet):
                 issue=
                 f'Unrecognised value in "{Col.TIME_ELAPSED_HMS}" column!',
                 report_cols=[
-                    Col.SAIL_NO,
+                    Col.BOAT_NO,
                     Col.TIME_ELAPSED_HMS,
                 ],
                 severity=Severity.ERROR,
@@ -655,7 +653,7 @@ class RaceSheet(Sheet):
                 issue=f'Unrecognised value found in "{Col.SCORING_CODE}" column!\n'
                 f'Must be a legitmate "{Col.SCORING_CODE}".',
                 report_cols=[
-                    Col.SAIL_NO, Col.SCORING_CODE,
+                    Col.BOAT_NO, Col.SCORING_CODE,
                 ],
                 severity=Severity.ERROR,
             ),
@@ -673,7 +671,7 @@ class RaceSheet(Sheet):
                 issue=f'Unrecognised value found in "{Col.SCORING_PENALTY_OR_REDRESS}" column!\n'
                 f'Must be a number.',
                 report_cols=[
-                    Col.SAIL_NO, Col.SCORING_PENALTY_OR_REDRESS,
+                    Col.BOAT_NO, Col.SCORING_PENALTY_OR_REDRESS,
                 ],
                 severity=Severity.ERROR,
             ),
@@ -685,7 +683,7 @@ class RaceSheet(Sheet):
                 issue=
                 f'If "{Col.SCORING_CODE}" is blank, "{Col.SCORING_PENALTY_OR_REDRESS}" should be blank too!',
                 report_cols=[
-                    Col.SAIL_NO, Col.SCORING_CODE,
+                    Col.BOAT_NO, Col.SCORING_CODE,
                     Col.SCORING_PENALTY_OR_REDRESS
                 ],
                 severity=Severity.WARNING,
@@ -702,7 +700,7 @@ class RaceSheet(Sheet):
         :returns: df with column types
         """
         string_cols = [
-            Col.ID, Col.RACE_NAME, Col.SAIL_NO, Col.SCORING_CODE, Col.COMMENT
+            Col.ID, Col.RACE_NAME, Col.BOAT_NO, Col.SCORING_CODE, Col.COMMENT
         ]
         cols = [col for col in string_cols if col in df.columns]
         df[cols] = df[cols].astype("string")
@@ -819,7 +817,7 @@ class RaceSheet(Sheet):
                 self._invalid_penalty_mask(df, scoring_code, req)),
             issue=self._penalty_issue(scoring_code, req),
             report_cols=[
-                Col.SAIL_NO,
+                Col.BOAT_NO,
                 Col.SCORING_CODE,
                 Col.SCORING_PENALTY_OR_REDRESS,
             ],
@@ -856,13 +854,13 @@ class RaceSheet(Sheet):
                     ValidationRule(
                         id=f"{code}_FORBIDDEN_TIME",
                         error_mask=lambda df, code=code: (
-                            df[Col.SAIL_NO].notna() & ((df[Col.SCORING_CODE] == code)
+                            df[Col.BOAT_NO].notna() & ((df[Col.SCORING_CODE] == code)
                             & (df[Col.TIME_FINISH_HMS].notna()
                                | df[Col.TIME_ELAPSED_HMS].notna()))),
                         issue=
                         f'"{code}" requires a blank "{Col.TIME_FINISH_HMS}" and "{Col.TIME_ELAPSED_HMS}"!',
                         report_cols=[
-                            Col.SAIL_NO, Col.TIME_FINISH_HMS,
+                            Col.BOAT_NO, Col.TIME_FINISH_HMS,
                             Col.TIME_ELAPSED_HMS, Col.SCORING_CODE
                         ],
                         severity=Severity.WARNING,
@@ -872,12 +870,12 @@ class RaceSheet(Sheet):
                     ValidationRule(
                         id=f"{code}_REQUIRED_TIME",
                         error_mask=lambda df, code=code: (
-                            df[Col.SAIL_NO].notna() & (df[Col.SCORING_CODE] == code)
+                            df[Col.BOAT_NO].notna() & (df[Col.SCORING_CODE] == code)
                             & ~self.valid_time(df)),
                         issue=
                         f'"{code}" requires a "{Col.TIME_START_HMS}" and "{Col.TIME_FINISH_HMS}"\nOR an "{Col.TIME_ELAPSED_HMS}"!',
                         report_cols=[
-                            Col.SAIL_NO, Col.TIME_START_HMS,
+                            Col.BOAT_NO, Col.TIME_START_HMS,
                             Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS,
                             Col.SCORING_CODE
                         ],
@@ -889,12 +887,12 @@ class RaceSheet(Sheet):
         rules.append(
             ValidationRule(
                 id="NA",
-                error_mask=lambda df: (df[Col.SAIL_NO].notna() & (df[Col.SCORING_CODE].isna()
+                error_mask=lambda df: (df[Col.BOAT_NO].notna() & (df[Col.SCORING_CODE].isna()
                                        & ~self.valid_time(df))),
                 issue=f'This entry requires a proper:\n'
                 f'"{Col.TIME_START_HMS}" and "{Col.TIME_FINISH_HMS}"; OR "{Col.TIME_ELAPSED_HMS}";\nOR a "{Code.DID_NOT_COMPETE}", "{Code.DID_NOT_FINISH}" or similar "{Col.SCORING_CODE}"!',
                 report_cols=[
-                    Col.SAIL_NO, Col.TIME_START_HMS, Col.TIME_FINISH_HMS,
+                    Col.BOAT_NO, Col.TIME_START_HMS, Col.TIME_FINISH_HMS,
                     Col.TIME_ELAPSED_HMS, Col.SCORING_CODE,
                     Col.SCORING_PENALTY_OR_REDRESS
                 ],
@@ -913,7 +911,7 @@ class RaceSheet(Sheet):
         This assumes all data is valid or NA.
         """
         df_validated = df_validated.dropna(subset=[canonical(
-            Col.SAIL_NO)]).copy()  # drop rows without sail numbers
+            Col.BOAT_NO)]).copy()  # drop rows without sail numbers
         #logger.debug(f'df_race_raw \t= \n{df_race_raw}')
 
         # --------------------------------------------------------------
@@ -955,24 +953,18 @@ class RaceSheet(Sheet):
                              Col.TIME_ELAPSED_HMS].dt.total_seconds())
         # --------------------------------------------------------------
         # Don't place-score non-registered boats:
-        # 2026-08-24 08:02: Putting Code.DID_NOT_REGISTER in a column is DEPRECATED.
+        # FIXME:
+        #  2026-08-24 08:02: Putting Code.DID_NOT_REGISTER in a column is DEPRECATED.
+        #  2026-11-06 10:17: is it???
         mask_not_registered = (
             df_validated[Col.SCORING_CODE] == Code.DID_NOT_REGISTER)
         # df_validated.loc[mask_not_registered, Col.VALID_PLACING_TIME] = False
 
         # ==============================================================
-        df_validated = create_unique_id_NEW(df_validated,
+        df_validated = create_unique_id(df_validated,
                                             self.competitor_data.map_alias_to_id,
                                             workbook_name=self.workbook_name,
                                             sheet_name=self.sheet_name)
-        # logger.warning('FIXME: Test code.  Check duplicates caught and empty values!!!!!!!!!')
-        # s_ids = df_validated[Col.SAIL_NO].map(self.competitor_data.map_alias_to_id) # type: ignore
-        # if bool(s_ids.isna().any()):
-        #     logger.error(f'No match for sail number!') # yapf: disable
-        #     from pprint import pformat
-        #     logger.info(f's_ids \t= \n{pformat(s_ids, width=140, sort_dicts=False)}') # yapf: disable
-        # df_validated[Col.ID] = s_ids
-
         # Add key cols:
         df_validated[Col.RACE_NO] = self.race_no
         df_validated[Col.SHEET] = self.sheet_name  # keep a record of this in the frame. yapf: disable
@@ -1022,9 +1014,9 @@ class RaceSheet(Sheet):
                 missing_ids)  # type: ignore
             ids = self.competitors.df_validated.loc[
                 mask_missing,
-                Col.SAIL_NO.value].apply(sail_no_to_ID).to_numpy()
-            s_sail_nos = self.competitors.df_validated.loc[
-                mask_missing, Col.SAIL_NO.value].to_numpy()  # string list
+                Col.BOAT_NO.value].apply(boat_no_to_ID).to_numpy()
+            s_boat_nos = self.competitors.df_validated.loc[
+                mask_missing, Col.BOAT_NO.value].to_numpy()  # string list
 
             # BEWARE!: WRONG TYPES HERE WILL CRASH THE CODE!
             df_new_competitors_in_race = pd.DataFrame(
@@ -1035,7 +1027,7 @@ class RaceSheet(Sheet):
                     Col.RACE_NAME: df_race_validated[Col.RACE_NAME].iloc[0],
                     Col.START_DATE: df_race_validated[Col.START_DATE].iloc[0],
                     Col.TIME_START_HMS: df_race_validated[Col.TIME_START_HMS].iloc[0],
-                    Col.SAIL_NO: s_sail_nos,
+                    Col.BOAT_NO: s_boat_nos,
                     # For NaT to be the right type do this trick:
                     Col.TIME_ELAPSED_HMS: pd.Series([pd.NaT] * len(ids),
                               dtype="timedelta64[ns]"),  # trick to get timedelta NaTs.
@@ -1068,7 +1060,7 @@ class RaceSheet(Sheet):
             """
         df = df.copy()
         # Set some types:
-        string_cols = [col for col in [Col.RACE_NAME, Col.SHEET, Col.SAIL_NO, Col.COMMENT, Col.ID]
+        string_cols = [col for col in [Col.RACE_NAME, Col.SHEET, Col.BOAT_NO, Col.COMMENT, Col.ID]
                        if col in df.columns]
         df[string_cols] = df[string_cols].astype("string")
 

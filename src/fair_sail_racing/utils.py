@@ -23,7 +23,7 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 race_cols_order = [
-    Col.RACE_NO, Col.SHEET, Col.RACE_NAME, Col.ID, Col.SAIL_NO, Col.BOAT_NAME,
+    Col.RACE_NO, Col.SHEET, Col.RACE_NAME, Col.ID, Col.BOAT_NO, Col.BOAT_NAME,
     Col.CLASS, Col.YARDSTICK, Col.REGISTERED, Col.PARTICIPANT,
     Col.DIVISION_TYPE, Col.DIVISION, Col.FLEET,
     Col.START_DATE, Col.TIME_START_HMS, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS,
@@ -259,32 +259,32 @@ def format_time(col) -> str:
     return str(col)
 
 
-def sail_no_to_ID(sail_no):
+def boat_no_to_ID(boat_no):
     """Convert Sail No to an ID."""
-    return sail_no.strip().upper()
+    return boat_no.strip().upper()
 
 
-def create_unique_id_NEW(df: pd.DataFrame,
-                         map_alias_to_id: dict,
-                         workbook_name: str,
-                         sheet_name: str = ""):
+def create_unique_id(df: pd.DataFrame,
+                     map_alias_to_id: dict,
+                     workbook_name: str,
+                     sheet_name: str = ""):
     """Create unique IDs from Sail Numbers and ensure they are unique.
     Apply this to competitors sheet and to each race sheet."""
     df = df.copy()  # necessary!
 
     # This captures unknown numbers:
-    df[Col.ID] = df[Col.SAIL_NO].apply(sail_no_to_ID)
+    df[Col.ID] = df[Col.BOAT_NO].apply(boat_no_to_ID)
     # Overwrite with known aliases:
     # s_ids = df_validated[Col.ID].map(self.competitor_data.map_alias_to_id) # type: ignore
     # df[Col.ID] = s_ids
     df[Col.ID] = (
-        df[Col.SAIL_NO].map(map_alias_to_id)  # type: ignore
+        df[Col.BOAT_NO].map(map_alias_to_id)  # type: ignore
         # Only replace where map succeeded:
         .fillna(df[Col.ID]))
     # logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
     # Find missing Sail Numbers
-    mask_missing = df[Col.SAIL_NO].isna() | (df[Col.ID] == "")
+    mask_missing = df[Col.BOAT_NO].isna() | (df[Col.ID] == "")
     if mask_missing.any():
         warnings.warn(SheetWarning(
             f'Missing Sail Numbers!'
@@ -300,7 +300,7 @@ def create_unique_id_NEW(df: pd.DataFrame,
     if mask_duplicates.any():
         # Generic list that can apply to different sheets:
         columns = [
-            Col.SAIL_NO, Col.BOAT_NAME, Col.TIME_FINISH_HMS,
+            Col.BOAT_NO, Col.BOAT_NAME, Col.TIME_FINISH_HMS,
             Col.TIME_ELAPSED_HMS, Col.SCORING_CODE
         ]
         error_columns = [c for c in columns if c in df.columns]
@@ -323,15 +323,15 @@ def create_unique_id_NEW(df: pd.DataFrame,
     # logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
     return df
 
-def create_unique_id(df: pd.DataFrame,
+def create_unique_id_OLD(df: pd.DataFrame,
                      workbook_name: str,
                      sheet_name: str = ""):
     """Create unique IDs from Sail Numbers and ensure they are unique.
     Apply this to competitors sheet and to each race sheet."""
     df = df.copy()  # necessary!
-    df[Col.ID] = df[Col.SAIL_NO].apply(sail_no_to_ID)
+    df[Col.ID] = df[Col.BOAT_NO].apply(boat_no_to_ID)
     # Find missing Sail Numbers
-    mask_missing = df[Col.SAIL_NO].isna() | (df[Col.ID] == "")
+    mask_missing = df[Col.BOAT_NO].isna() | (df[Col.ID] == "")
     if mask_missing.any():
         warnings.warn(SheetWarning(
             f'Missing Sail Numbers!'
@@ -347,7 +347,7 @@ def create_unique_id(df: pd.DataFrame,
     if mask_duplicates.any():
         # Generic list that can apply to different sheets:
         columns = [
-            Col.SAIL_NO, Col.BOAT_NAME, Col.TIME_FINISH_HMS,
+            Col.BOAT_NO, Col.BOAT_NAME, Col.TIME_FINISH_HMS,
             Col.TIME_ELAPSED_HMS, Col.SCORING_CODE
         ]
         error_columns = [c for c in columns if c in df.columns]

@@ -127,36 +127,27 @@ class ProgressiveEMAHandicap(HandicapModel):
         """
         Assign blend factors and HER flags to all boats in a MultiIndex df_races.
         Assumes Col.ID is in the index and Col.RACE_NO is a column.
-        Usage:
-        df_races.update(df_races.groupby(Col.ID, group_keys=False).apply(assign_boat_factors))
         """
 
-        # with pd.option_context("display.max_rows", None, "display.max_columns",
-        #                        None, "display.width", 0, "display.max_colwidth", None,
-        #                        "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'self.competitors \t= \n{self.competitors}')
+        # logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug(f'self.competitors \t= \n{self.competitors}')
 
         # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
         # Embedded helper method:
-        def _assign_boat_factors(df_boat):
-            """Given a list of a boats race results work out blend factors to apply and
+        def _assign_boat_factors(df_boat: pd.DataFrame) -> pd.DataFrame:
+            """Given a list of a boat's race results work out blend factors to apply and
             which races are Handicap Establishment Races (HERs)
-            Note: Any new columns must exist in calling DataFrame
             :param df_boat: all races for one boat
-            :returns: df_boat with added HER and Blend Factor columns
+            :returns: df_boat with added columns: HER, Blend Factor etc.
             """
-            # df_boat is all races for one boat
-            # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-            #     logger.debug(f'df_boat \t= \n{df_boat}') # yapf: disable
-            #     logger.debug(f'self.competitor_data.df \t= \n{self.competitor_data.df}') # yapf: disable
-
             # --------------------------------------------------------------
-            df_competitors = self.df_competitors.set_index(Col.ID) # for lookup.
-            boat_id = df_boat.name  # this is the ID when using groupby(Col.ID)
+            df_competitors = self.df_competitors.set_index(
+                Col.ID)  # for lookup.
+            boat_id = df_boat.name  # this is Col.ID when using groupby(Col.ID)
 
-            sail_no = df_competitors.loc[boat_id, Col.SAIL_NO]
-            confidence = df_competitors.loc[
-                boat_id, Col.HANDICAP_CONFIDENCE_PRE_SERIES]
+            boat_no = df_competitors.loc[boat_id, Col.DISPLAY_NO]
+            confidence = df_competitors.loc[boat_id,
+                                            Col.HANDICAP_CONFIDENCE_PRE_SERIES]
             # --------------------------------------------------------------
 
             # Collapse Series → scalar
@@ -172,10 +163,10 @@ class ProgressiveEMAHandicap(HandicapModel):
                 confidence = str(confidence).strip().lower()
 
             if confidence == "" or confidence == "unknown":
-                if isinstance(sail_no, pd.Series):
-                    sail_no = sail_no.iloc[0]
+                if isinstance(boat_no, pd.Series):
+                    boat_no = boat_no.iloc[0]
                 logger.error(
-                    f'\n⚠️ Missing or unknown confidence for Sail No "{sail_no}".'
+                    f'\n⚠️ Missing or unknown confidence for Boat/Sail No "{boat_no}".'
                 )
                 confidence = BlendFactorConfidenceKey.ZERO
 
@@ -186,7 +177,7 @@ class ProgressiveEMAHandicap(HandicapModel):
             except KeyError as exc:
                 raise KeyError(
                     f"Invalid confidence level {confidence!r} "
-                    f"for \"{Col.SAIL_NO}\" \"{sail_no}\", boat_id=\"{boat_id}\""
+                    f"for \"{Col.BOAT_NO}\" \"{boat_no}\", boat_id=\"{boat_id}\""
                 ) from exc
 
             # Compute indices, capped at last list index:
@@ -215,24 +206,11 @@ class ProgressiveEMAHandicap(HandicapModel):
         df_races[Col.BLEND_FACTOR] = np.nan  # initialise actual one used.
         df_races[Col.AVERAGING] = False
 
-        df_races.reset_index(drop=True, inplace=True)
-
-        df_factors = (
-            df_races.groupby(
-                Col.ID,
-                group_keys=False,
-            )
-            .apply(
-                _assign_boat_factors,
-                include_groups=False,
-            )
-        )
-        # logger.debug(f'df_races.groupby(Col.ID, group_keys=False,) \t= \n{df_races.groupby(Col.ID, group_keys=False,)}') # yapf: disable
-        # logger.debug('df_factors \t= \n%s', df_factors.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-
+        # df_races.reset_index(drop=True, inplace=True)
         df_races.update(
             df_races.groupby(Col.ID,
-                             group_keys=False).apply(_assign_boat_factors, include_groups=False))
+                             group_keys=False)#
+            .apply(_assign_boat_factors, include_groups=False))
 
         # logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         return df_races

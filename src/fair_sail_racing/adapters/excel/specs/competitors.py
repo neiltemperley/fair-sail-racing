@@ -39,6 +39,7 @@ COMPETITORS = SheetSpec(
         Col.COMPETITOR_ID: InputColumnSpec(
             name=Col.COMPETITOR_ID,
             pattern=re.compile(r"^Competitor\s+ID", re.I),
+            normalise_data_fn=Normalisation.boat_no,
             validate = False,
             help_text=("Unique identifier for this boat/team.\n"
                        f"{BULLET} You select this. "
@@ -48,7 +49,6 @@ COMPETITORS = SheetSpec(
                        "cater for differences such as different crews at different events."),
             is_column_required=True,
             examples=["HNTH2872", "GDWH1885", "IPJT1234", "HLFL5678", "CCBWAUS98765", "BXEXIRL1982"],
-            #normalise_data_fn=Normalisation.sail_no,
         ),
         Col.ALIASES: InputColumnSpec(
             name=Col.ALIASES,
@@ -62,11 +62,11 @@ COMPETITORS = SheetSpec(
             f"{BULLET} Values in Race Sheets must match an alias!"),
             is_column_required=True,
             examples=["2872, 72", "85", "NTDT1234, 1234", "HLFL5678, 5678", "AUS 98765", "IRL 1982"],
-            #normalise_data_fn=Normalisation.sail_no,
         ),
         Col.DISPLAY_NO: InputColumnSpec(
             name=Col.DISPLAY_NO,
             pattern=re.compile(r"^(Display\s+Number|Number)", re.I),
+            normalise_data_fn=Normalisation.boat_no,
             validate = False,
             help_text=("This is the number displayed in printouts for this competitor.\n"
                        f"{BULLET} This can be anything you like, however it is usually a: Sail Number; or a Bow Number; "
@@ -74,18 +74,6 @@ COMPETITORS = SheetSpec(
                        f"{BULLET} It doesn't have to match the value in race sheets - they match \"{Col.ALIASES}\" instead.\n"
                        f"{BULLET} To avoid confusion make this unique to each boat."),
             examples=["2872a", "AUS 1885", "1234", "5678", "AUS 98765", "IRL 1982"],
-        ),
-        Col.SAIL_NO: InputColumnSpec(
-            name=Col.SAIL_NO,
-            pattern=re.compile(r"^(Sail\s*No|Sail\s*Number|Number|ID)", re.I),
-            validate = False,
-            help_text="Sail numbers.  This identifies this boat here and in race sheets.\n"
-            f"Every boat must have a unique \"{Col.SAIL_NO}\".\n"
-            f"Must match value used in Race Sheets!\n"
-            f'If two boats shave the same "{Col.SAIL_NO}" add an "a" (for example) to one.'
-            ,
-            examples=["2872", "AUS 1885", "1234", "5678", "AUS 98765", "IRL 1982"],
-            normalise_data_fn=Normalisation.sail_no,
         ),
         Col.BOAT_NAME: InputColumnSpec(
             name=Col.BOAT_NAME,

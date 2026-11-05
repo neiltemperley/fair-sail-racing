@@ -26,7 +26,7 @@ formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
-# logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 # Race Nos 1, 2, 3... become R1, R2, R3...
@@ -297,50 +297,6 @@ class SeriesView:
             )
         df = df[list(dict.fromkeys([*join_cols, *requested_cols]))] # type: ignore prevent duplicates
         return df
-
-
-    # def _find_race_result_column_DEPRECATED(self, request: ColumnRequest,
-    #                              df: pd.DataFrame,
-    #                             fleet: FleetType):
-    #     """Get the column matching request by searching the pipeline of DataFrames.
-    #     The results dataframes contain mostly result data but not all inputs.
-    #     So search starting at raw dataframe and finish with the dataframe provided.
-    #     Result is MultiIndex ready for concat operation.
-    #     df_display = pd.concat(
-    #     [get_column(c) for c in requested_columns],
-    #     axis=1
-    #     )
-    #     NOTE:
-    #     This guarantees safe concatenation via pd.concat(axis=1) with no
-    #     index drift or accidental row expansion (e.g. other Divisions leakage).
-
-    #     :param request:
-    #     :param df: Default index race dataframe. Must have cols [Col.ID, Col.RACE_NO]
-    #     :param fleet:
-    #     :returns: MultiIndex series column index = [Col.ID, Col.RACE_NO]
-    #     """
-    #     # TODO: Mon 21 Sep 2026 16:49:35 AEST Maybe deprecate this whole concept
-    #     # and copy across desired columns instead?
-
-    #     idx_cols = [Col.RACE_NO, Col.ID]
-    #     logger.debug(f'request.col \t= {request.col}') # yapf: disable
-    #     if request.col in df:
-    #         logger.debug('df.set_index(idx_cols) \t= \n%s', df.set_index(idx_cols).to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-    #         return (df.set_index(idx_cols)[request.col])
-    #     if request.col in self.series.race_results.scratch.df_base.columns:
-    #         logger.debug('self.series.race_results.scratch \t= \n%s', self.series.race_results.scratch.df_base.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-    #         dfb = self.series.race_results.scratch.df_base.set_index(idx_cols)
-    #         return dfb[request.col]
-    #     if fleet is FleetType.HANDICAP:
-    #         if request.col in self.series.race_results.handicap.df_for_analysis.columns:
-    #             return (self.series.race_results.handicap.df_for_analysis #
-    #                     .set_index(idx_cols)[request.col])
-    #     else:
-    #         if request.col in self.series.race_results.scratch.df_for_analysis.columns:
-    #             return (self.series.race_results.scratch.df_for_analysis #
-    #                     .set_index(idx_cols)[request.col])
-    #     raise ValueError(f'Column "{request.col}" not found!')
-
 
 
     def competitors_metrics_event(self) -> SeriesStyler:
@@ -623,7 +579,7 @@ class SeriesView:
             if desc is not None:
                 desc = f'"{cr.column_spec.display_name}": {desc}'
                 table_spec.table_notes.add(desc, note_type=NoteType.INFO_LEVEL2)
-                logger.debug(f'Added desc\t= \n{desc}') # yapf: disable
+                # logger.debug(f'Added desc\t= \n{desc}') # yapf: disable
 
             #  Rename:
             group = cr.column_spec.group
@@ -681,7 +637,7 @@ class SeriesView:
             Col.FLEET: "Fleet",
             Col.CLASS: "Class",
             Col.YARDSTICK: "RaceRating",
-            Col.SAIL_NO: "SailNo",
+            Col.DISPLAY_NO: "SailNo",
             Col.BOAT_NAME: "Boat",
             Col.HELM: "HelmName",
             Col.CREW: "CrewName",
@@ -696,8 +652,7 @@ class SeriesView:
 
         df = df.rename(columns=map_columns)
         df = pd.DataFrame(df[map_columns.values()])
-
-        # logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df \t= \n%s', df.to_string(max_rows=50, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         return df
 
 
@@ -903,17 +858,7 @@ class SeriesDivisionView(SeriesView):
             if desc is not None:
                 desc = f'"{cr.column_spec.display_name}": {desc}'
                 table_spec.table_notes.add(desc, note_type=NoteType.INFO_LEVEL2)
-                logger.debug(f'Added desc\t= \n{desc}') # yapf: disable
-                # if cr.description is not None:
-                #     desc = cr.description
-                # elif cr.column_spec is not None:
-                #     desc = cr.column_spec.description # may be None
-                # else:
-                #     desc = None
-                # if desc is not None:
-                #     desc = f'"{cr.column_spec.display_name}": {desc}'
-                #     table_spec.table_notes.add(desc, note_type=NoteType.INFO_LEVEL2)
-                #     # logger.debug(f'Added desc\t= \n{desc}') # yapf: disable
+                # logger.debug(f'Added desc\t= \n{desc}') # yapf: disable
 
         #logger.debug('df_races \t= \n%s', df_races.to_string(max_rows=60, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # --------------------------------------------------------------
