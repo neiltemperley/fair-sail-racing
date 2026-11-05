@@ -13,10 +13,10 @@ from fair_sail_racing.pipeline import (ALL_INPUT_CODE_SPECS,
 from fair_sail_racing.pipeline.race.code_specs import USER_CODE_SPECS
 from fair_sail_racing.schema import (YARDSTICK_REFERENCE, Code, Col,
                                      CompetitorStatus, canonical)
-from fair_sail_racing.utils import (SheetError, SheetWarning, create_unique_id,
-                                    format_list_wrap, issue_table,
-                                    order_columns, race_cols_order,
-                                    sail_no_to_ID)
+from fair_sail_racing.utils import (SheetError, SheetWarning,
+                                    create_unique_id_NEW, format_list_wrap,
+                                    issue_table, order_columns,
+                                    race_cols_order, sail_no_to_ID)
 
 from ..specs.base import ScoringPenaltyRequirement, ValidTimeRequirement
 from ..specs.race import RACE
@@ -26,6 +26,7 @@ from ..validation.type_classifier import CellType, df_classify_cell_types
 from ..validation.validation_issues import Severity, ValidationIssues
 from ..workbook import ExcelWorkbook
 from .competitors import CompetitorsSheet
+from fair_sail_racing.domain.competitors.competitor_data import CompetitorData
 from .sheet import Sheet
 
 # ##############################################################
@@ -56,6 +57,7 @@ class RaceSheets:
         cls,
         wb: ExcelWorkbook,
         competitors: CompetitorsSheet,
+        competitor_data: CompetitorData,
     ) -> RaceSheets:
         races_data = wb.get_race_sheets()
         df_races = []
@@ -65,6 +67,7 @@ class RaceSheets:
                 df,
                 i,
                 competitors,
+                competitor_data,
                 wb.name,
                 sheet_name=sheet_name,
             )
@@ -311,6 +314,7 @@ class RaceSheet(Sheet):
     """
     race_no: int  # 1...N races in order
     competitors: CompetitorsSheet
+    competitor_data: CompetitorData
     # df_missing_registered_competitors: pd.DataFrame = field(default_factory=pd.DataFrame)
 
     def __post_init__(self):
@@ -369,7 +373,7 @@ class RaceSheet(Sheet):
         # logger.debug(f"## RACE NO. {self.race_no}: self.df_validated.types\t=\n{self.df_validated.dtypes}") # yapf: disable
         return
 
-    def set_competitor_status_column(self, df: pd.DataFrame) -> pd.DataFrame:
+    def _set_competitor_status_column(self, df: pd.DataFrame) -> pd.DataFrame:
         """Add a column indicating audit status
         e.g. REGISTERED, unregistered known, UNKNOWN (unregistered unknown)
         unregistered unknown may be a typo or a visitor.
@@ -392,6 +396,7 @@ class RaceSheet(Sheet):
     @classmethod
     def from_df(cls, df: pd.DataFrame, race_no: int,
                 competitors: CompetitorsSheet,
+                competitor_data: CompetitorData,
                 workbook_name: str,
                 sheet_name: str) -> RaceSheet:
         return cls(df,
@@ -399,7 +404,8 @@ class RaceSheet(Sheet):
                    sheet_name=sheet_name,
                    sheet_spec=RACE,
                    race_no=race_no,
-                   competitors=competitors)
+                   competitors=competitors,
+                   competitor_data=competitor_data)
 
     def validate_normalised_column_data(self,
                                         df: pd.DataFrame) -> pd.DataFrame:
@@ -955,13 +961,22 @@ class RaceSheet(Sheet):
         # df_validated.loc[mask_not_registered, Col.VALID_PLACING_TIME] = False
 
         # ==============================================================
-        df_validated = create_unique_id(df_validated,
-                                        workbook_name=self.workbook_name,
-                                        sheet_name=self.sheet_name)
+        df_validated = create_unique_id_NEW(df_validated,
+                                            self.competitor_data.map_alias_to_id,
+                                            workbook_name=self.workbook_name,
+                                            sheet_name=self.sheet_name)
+        # logger.warning('FIXME: Test code.  Check duplicates caught and empty values!!!!!!!!!')
+        # s_ids = df_validated[Col.SAIL_NO].map(self.competitor_data.map_alias_to_id) # type: ignore
+        # if bool(s_ids.isna().any()):
+        #     logger.error(f'No match for sail number!') # yapf: disable
+        #     from pprint import pformat
+        #     logger.info(f's_ids \t= \n{pformat(s_ids, width=140, sort_dicts=False)}') # yapf: disable
+        # df_validated[Col.ID] = s_ids
+
         # Add key cols:
         df_validated[Col.RACE_NO] = self.race_no
         df_validated[Col.SHEET] = self.sheet_name  # keep a record of this in the frame. yapf: disable
-        df_validated = self.set_competitor_status_column(df_validated)
+        df_validated = self._set_competitor_status_column(df_validated)
 
         # Fix column order...
         NEW_COLS = [Col.RACE_NO, Col.SHEET]

@@ -87,7 +87,8 @@ class Series:
         self.competitor_data = CompetitorData.from_dataframe(
             self.competitors.df_validated, yardsticks=self.yardsticks)
 
-        self.races_raw = RaceSheets.from_workbook(wb, self.competitors)
+        self.races_raw = RaceSheets.from_workbook(wb, self.competitors,
+                                                  self.competitor_data)
 
         # --------------------------------------------------------------
         # Search and update participants then apply yardstick corrections.

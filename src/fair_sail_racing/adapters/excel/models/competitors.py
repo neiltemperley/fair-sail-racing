@@ -151,6 +151,7 @@ class CompetitorsSheet(Sheet):
                                         df: pd.DataFrame) -> pd.DataFrame:
         """Basic validation of the sheet BEFORE normalisation.
         e.g. check SAIL_NO data is correct for ID creation.
+        Data is raw not normalised, e.g. "bools" are still "Yes"/"No"
         """
         # Classify the data types in each cell of a race sheet.
         df_types = df_classify_cell_types(df, self.sheet_spec)
@@ -160,9 +161,22 @@ class CompetitorsSheet(Sheet):
 
 
         # ==============================================================
+        # Rules on raw data, e.g. "bools" are still "Yes"/"No"
         rules = [
             # --------------------------------------------------------------
-            # Basic check because unique ID is built on SAIL_NO:
+            # Check for unique values:
+            ValidationRule(
+                id=Col.COMPETITOR_ID + " DUPLICATE",
+                error_mask=lambda df: (df[Col.COMPETITOR_ID].astype(str).str.strip().
+                                       duplicated(keep=False)),
+                issue=f'Duplicate "{Col.COMPETITOR_ID}".',
+                report_cols=[
+                    Col.COMPETITOR_ID, Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, # Col.CLUB,
+                    Col.REGISTERED
+                ],
+                severity=Severity.ERROR,
+            ),
+            # FIXME: Deprecate or fix this test????
             ValidationRule(
                 id=Col.SAIL_NO + " DUPLICATE",
                 error_mask=lambda df: (df[Col.SAIL_NO].astype(str).str.strip().
@@ -174,6 +188,7 @@ class CompetitorsSheet(Sheet):
                 ],
                 severity=Severity.ERROR,
             ),
+            # --------------------------------------------------------------
             ValidationRule(
                 id=Col.SAIL_NO + " MISSING",
                 error_mask=lambda df: (pd.Series(df[Col.SAIL_NO].isna())),
@@ -406,6 +421,8 @@ class CompetitorsSheet(Sheet):
 
     def validate_normalised_data(self, df: pd.DataFrame) -> pd.DataFrame:
         """Use validation engine to report data problems to the user.
+        e.g. bools are True/False not raw data "Yes"/"No"
+        e.g. Col.ALIASES are a tuple of strings not a raw string.
         :returns: 
 
         """
@@ -430,27 +447,45 @@ class CompetitorsSheet(Sheet):
                         severity=Severity.ERROR,
                     ))
 
+        # Rules after normalisation, e.g. bools are True/False not "Yes"/"No"
         rules.extend([
+            # Check duplicate DISPLAY_NO amoung registered competitors:
+            ValidationRule(
+                id=Col.DISPLAY_NO + " DUPLICATE",
+                error_mask=lambda df: (df[Col.DISPLAY_NO].astype(str).str.strip().
+                                       duplicated(keep=False)
+                                       & df[Col.REGISTERED].eq(True)
+                                       ),
+                issue=f'Beware duplicate "{Col.DISPLAY_NO}" may cause confusion in printouts.',
+                report_cols=[
+                    Col.DISPLAY_NO, Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, # Col.CLUB,
+                    Col.REGISTERED
+                ],
+                severity=Severity.ERROR,
+            ),
             ValidationRule(
                 id=Col.ALIASES + " MISSING",
                 error_mask=lambda df: (
-                    (df[Col.ALIASES] == ()) &
-                    df[Col.REGISTERED].eq(True)),
+                    df[Col.ALIASES] == ()
+                    & df[Col.REGISTERED].eq(True)),
                 issue=(f'"{Col.ALIASES}" value missing.\n'
                 'Must have at least one valid alias per registered competitor. '
                 'Alias must match the competitor\'s sail/bow/etc number used in race sheets.'),
                 report_cols=[
                     Col.COMPETITOR_ID, Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, # Col.CREW, Col.CLUB,
+                    Col.REGISTERED
                 ],
                 severity=Severity.ERROR,
             ),
             ValidationRule(
                 id=Col.ALIASES + " DUPLICATE",
                 error_mask=lambda df: (
-                    self.mask_duplicate_aliases(df)),
+                    self.mask_duplicate_aliases(df)
+                    & df[Col.REGISTERED].eq(True)),
                 issue=(f'Duplicate "{Col.ALIASES}" found.\n'),
                 report_cols=[
                     Col.COMPETITOR_ID, Col.SAIL_NO, Col.BOAT_NAME, Col.HELM, Col.ALIASES, # Col.CREW, Col.CLUB,
+                    Col.REGISTERED
                 ],
                 severity=Severity.ERROR,
             ),
@@ -555,19 +590,14 @@ class CompetitorsSheet(Sheet):
         df[Col.EXCEL_ROW_NO] = range(2, 2 + len(df))
         # Remove rows with missing Sail No
         df = df.dropna(subset=[Col.SAIL_NO])
-        df = create_unique_id(df,
-                              workbook_name=self.workbook_name,
-                              sheet_name=self.sheet_name)
+        logger.warning('FIXME: CHECK THIS IS OK. Who checks for missing or duplicate IDs!!!!!')
+        # df = create_unique_id(df,
+        #                       workbook_name=self.workbook_name,
+        #                       sheet_name=self.sheet_name)
+        df[Col.ID] = df[Col.COMPETITOR_ID]
+        #logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+
         self.validate_ID(df)  # double check!
-        # mask = (df_validated[Col.REGISTERED] == True)  # Note: NA == False
-        # Map yardsticks to competitors:
-        # if self.yardsticks:
-        #     yardstick_map = (self.yardsticks.df_validated.set_index(
-        #         self.yardsticks.df_validated[Col.CLASS].str.upper())[
-        #             Col.YARDSTICK])
-        #     df[Col.YARDSTICK] = (df[Col.CLASS].str.upper().map(yardstick_map))
-        # else:
-        #     df[Col.YARDSTICK] = YARDSTICK_REFERENCE
 
         #  Initialise SCORING_INCLUDE:
         df[Col.PARTICIPANT] = df[Col.REGISTERED]
