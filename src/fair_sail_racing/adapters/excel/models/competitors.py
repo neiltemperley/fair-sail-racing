@@ -7,9 +7,8 @@ from datetime import date
 from typing import TYPE_CHECKING
 
 import pandas as pd
-from fair_sail_racing.schema import (COMMENT_CHAR, UNKNOWN_CLASS,
-                                     YARDSTICK_REFERENCE, Col, ColumnSpec,
-                                     Confidence, Grp, canonical)
+from fair_sail_racing.schema import (COMMENT_CHAR, Col, ColumnSpec, Confidence,
+                                     Grp)
 from fair_sail_racing.utils import create_unique_id
 from openpyxl import load_workbook
 from openpyxl.comments import Comment
@@ -49,10 +48,10 @@ class CompetitorsSheet(Sheet):
 
     def __post_init__(self):
         # NOTE: Can't simply call super().__post_init__() because
-        # of extra group related validations...
+        # of extra group-related validations...
         # --------------------------------------------------------------
-        # For diagnositcs and writeback, we can use as a default index
-        # to Excel raw sheet if required.
+        # For diagnositcs and writeback, we use as index
+        # to Excel raw sheet:
         self.df_raw[Col.EXCEL_ROW_NO] = self.df_raw.index + 2
         # --------------------------------------------------------------
         df = self.normalise_to_canonical_column_names(self.df_raw)
@@ -75,8 +74,6 @@ class CompetitorsSheet(Sheet):
         df = self.validate_raw_column_data(df)
         # Run after raw validation:
         df = self.run_raw_data_normalisation_fns(df)
-        logger.warning('FIXME: Maybe move elsewhere... competitor data.')
-        map, df_issues = self.build_id_alias_map(df)
 
         df = self.validate_normalised_data(df)
         #
@@ -89,7 +86,8 @@ class CompetitorsSheet(Sheet):
 
     @classmethod
     def from_workbook(cls, wb: ExcelWorkbook,
-                      yardsticks: YardsticksSheet | None) -> CompetitorsSheet:
+                      yardsticks: YardsticksSheet | None,
+                      ) -> CompetitorsSheet:
         df = wb.get_sheet(COMPETITORS.name)
         if df is None:
             df = pd.DataFrame()
@@ -104,28 +102,24 @@ class CompetitorsSheet(Sheet):
             self,
             df_competitors: pd.DataFrame,
     ) -> pd.Series:
-        """Identify duplicate competitor identifiers and build a lookup map."""
-
-        # Map identifiers to their owning competitors.
-        # Value: identifier -> competitor ID -> (is_registered, row_position)
+        """Identify duplicate competitor identifiers."""
         alias_owners: dict[str, dict[object, tuple[bool, int]]] = {}
 
         for row_position, (_, row) in enumerate(df_competitors.iterrows()):
             competitor_id = row[Col.COMPETITOR_ID]
             is_registered = row[Col.REGISTERED]
-            excel_row_no = row[Col.EXCEL_ROW_NO]
             aliases = row[Col.ALIASES]
 
             # if not isinstance(aliases, (tuple, list, set)):
             #     aliases = () if pd.isna(aliases) else (aliases,)
 
             for alias in (competitor_id, *aliases):
-                if pd.isna(alias):
+                if pd.isna(alias): # type: ignore
                     continue
 
                 alias = str(alias).strip()
                 if alias:
-                    alias_owners.setdefault(alias, {})[competitor_id] = (
+                    alias_owners.setdefault(alias, {})[competitor_id] = ( # type: ignore 
                         is_registered,
                         row_position,
                     )
@@ -148,214 +142,9 @@ class CompetitorsSheet(Sheet):
             [i in problem_rows for i in range(len(df_competitors))],
             index=df_competitors.index,
         )
-        from pprint import pformat
-        logger.debug(f'mask \t= \n{pformat(mask, width=140, sort_dicts=False)}') # yapf: disable
-        return mask
-
-
-    def mask_invalid_aliasesXX(
-        self,
-        df_competitors: pd.DataFrame,
-    ) -> tuple[dict[str, object], pd.DataFrame]:
-        """Validate competitor IDs and aliases and build a lookup map.
-        Note: Registered Competitors should have aliases.
-        """
-
-        # Map identifiers to their owning competitors.
-        # Value: competitor ID -> (is_registered, excel_row_no)
-        identifier_owners: dict[str, dict[object, tuple[bool, int]]] = {}
-        logger.debug('df_competitors \t= \n%s', df_competitors.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        for _, row in df_competitors.iterrows():
-            competitor_id = row[Col.COMPETITOR_ID]
-            is_registered = row[Col.REGISTERED]
-            # excel_row_no = row[Col.EXCEL_ROW_NO]
-            aliases = row[Col.ALIASES]
-            for identifier in (competitor_id, *aliases):
-                identifier = str(identifier).strip()
-                if identifier:
-                    identifier_owners.setdefault(identifier, {})[competitor_id] = (
-                        is_registered,
-                        excel_row_no,
-                    )
-
-
-
-        # Identify conflicting identifiers.
-        conflicts = {
-            identifier: owners
-            for identifier, owners in identifier_owners.items()
-            if len(owners) > 1
-        }
-        return
-
-    def build_id_alias_map(
-        self,
-        df_competitors: pd.DataFrame,
-        ) -> tuple[dict[str, object], pd.DataFrame]:
-        """Validate competitor IDs and aliases and build a lookup map.
-        Note: Registered Competitors should have aliases.
-        """
-
-        # Map identifiers to their owning competitors.
-        # Value: competitor ID -> (is_registered, excel_row_no)
-        identifier_owners: dict[str, dict[object, tuple[bool, int]]] = {}
-        issue_records: list[dict] = []
-        logger.debug('df_competitors \t= \n%s', df_competitors.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        for _, row in df_competitors.iterrows():
-            competitor_id = row[Col.COMPETITOR_ID]
-            is_registered = row[Col.REGISTERED]
-            excel_row_no = row[Col.EXCEL_ROW_NO]
-            aliases = row[Col.ALIASES]
-            for identifier in (competitor_id, *aliases):
-                identifier = str(identifier).strip()
-                if identifier:
-                    identifier_owners.setdefault(identifier, {})[competitor_id] = (
-                        is_registered,
-                        excel_row_no,
-                    )
-
-
-
-        # Identify conflicting identifiers.
-        conflicts = {
-            identifier: owners
-            for identifier, owners in identifier_owners.items()
-            if len(owners) > 1
-        }
-
-        # Build lookup map, excluding ambiguous identifiers.
-        identifier_to_id = {
-            identifier: next(iter(owners))
-            for identifier, owners in identifier_owners.items()
-            if len(owners) == 1
-        }
-
-        # Build validation report.
-        issue_records: list[dict] = []
-
-        for identifier, owners in conflicts.items():
-            severity = (
-                Severity.ERROR
-                if all(is_registered for is_registered, _ in owners.values())
-                else Severity.WARNING
-            )
-
-            competitors = ", ".join(str(competitor_id) for competitor_id in owners)
-
-            for competitor_id, (_, excel_row_no) in owners.items():
-                issue_records.append(
-                    {
-                        Col.EXCEL_ROW_NO: excel_row_no,
-                        Col.COMPETITOR_ID: competitor_id,
-                        Col.ALIASES: identifier,
-                        Col.ISSUE: (
-                            f"Identifier {identifier!r} is shared by competitors: "
-                            f"{competitors}."
-                        ),
-                        Col.SEVERITY: severity,
-                    }
-                )
-
-        df_issues = pd.DataFrame(
-            issue_records,
-            columns=[
-                Col.EXCEL_ROW_NO,
-                Col.COMPETITOR_ID,
-                Col.ALIASES,
-                Col.ISSUE,
-                Col.SEVERITY,
-            ],
-        )
-        logger.debug('df_issues \t= \n%s', df_issues.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # from pprint import pformat
-        # logger.debug(f'identifier_to_id \t= \n{pformat(identifier_to_id, width=140, sort_dicts=False)}') # yapf: disable
-        return identifier_to_id, df_issues
-
-
-
-    def update_participants(
-        self,
-        df_competitors: pd.DataFrame,
-        known_unregistered_ids: list[str],
-    ) -> pd.DataFrame:
-        """Update competitors to indicate unregistered boats that participated.
-        :param known_unregistered_ids: IDs of known, unregistered participants.
-        :returns: N/A
-        """
-        # logger.debug('df_competitors \t= \n%s', df_competitors.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        mask_ids = df_competitors[Col.ID].isin(known_unregistered_ids)
-        df_competitors.loc[mask_ids, Col.PARTICIPANT] = True
-        # logger.debug('New participants: self.df_validated.loc[mask_ids] \t= \n%s', self.df_validated.loc[mask_ids].to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        return df_competitors
-
-    def add_competitors(
-        self,
-        df_races: pd.DataFrame,
-        df_competitors: pd.DataFrame,
-        unknown_ids: list[str],
-    ) -> pd.DataFrame:
-        """Add new unknown competitors found in race(s) to the
-        competitors list.
-
-        Append newly discovered competitors to ``self.df_validated``.
-        We do this if we find an unknown boat in a race.
-
-        :param unknown_ids: IDs of unknown participants.
-        :returns: N/A
-        """
-        # logger.debug(f'Participated but unknown, i.e.  without competitor entries: unknown_ids \t= \n{unknown_ids}') # yapf: disable
-
-        ids = sorted(unknown_ids)
-        df_sail_nos = (
-            df_races.loc[
-                df_races[Col.ID].isin(ids),
-                [Col.ID, Col.SAIL_NO],
-            ]
-            .drop_duplicates()
-        )
-        # Ideally this should be one sail number per ID.
-        if df_sail_nos[Col.ID].duplicated().any():
-            raise ValueError("A newly discovered competitor has multiple sail numbers.")
-
-        # logger.debug('df_sail_nos \t= \n%s', df_sail_nos.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        s_sail_nos = (df_sail_nos.set_index(Col.ID)[Col.SAIL_NO].reindex(ids))
-
-        logger.warning('FIXME: Fix Aliases, ID, etc.')
-        next_excel_row = df_competitors[Col.EXCEL_ROW_NO].max() + 1
-        df_new_competitors = pd.DataFrame(
-            {
-                Col.ID: ids,
-                Col.COMPETITOR_ID: ids,
-                # Empty tuple per competitor:
-                Col.ALIASES: pd.Series([()] * len(ids), dtype=object),
-                Col.CLASS: UNKNOWN_CLASS,
-                Col.DISPLAY_NO: s_sail_nos.astype(str).values,
-                Col.SAIL_NO: s_sail_nos.astype(str).values,
-                Col.BOAT_NAME: "[Unknown CHECK YOUR DATA!]",
-                Col.HELM: "[Unknown CHECK YOUR DATA!]",
-                Col.CREW: "[Unknown CHECK YOUR DATA!]",
-                Col.CLUB: "[Unknown CHECK YOUR DATA!]",
-                # Col.YARDSTICK: np.nan,
-                Col.HANDICAP_PRE_SERIES: pd.Series([1.000] * len(ids), dtype=float),
-                Col.HANDICAP_CONFIDENCE_PRE_SERIES: Confidence.ZERO,
-                Col.REGISTERED: False,
-                Col.PARTICIPANT: True,
-                Col.COMMENT: "New competitor added based on race participation!",
-                Col.EXCEL_ROW_NO: pd.NA, # indice not sourced from spreadsheet.
-                # Col.EXCEL_ROW_NO: range(
-                #     next_excel_row,
-                #     next_excel_row + len(ids),
-                # ),
-            },
-        )  # yapf: disable
-
-        df_competitors = (
-            pd.concat(
-                [df_competitors, df_new_competitors],
-                ignore_index=True,)
-            .drop_duplicates())
-        # logger.debug("New competitors added! df_new_competitors =\n%s", df_new_competitors.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}",),) # yapf: disable
-        return df_competitors
+        # logger.debug(f'mask \t= \n{pformat(mask, width=140, sort_dicts=False)}') # yapf: disable
+        return mask
 
 
     def validate_raw_column_data(self,
@@ -452,10 +241,6 @@ class CompetitorsSheet(Sheet):
             # --------------------------------------------------------------
         ] # yapf: disable
         return run_validation(self, df, rules)
-
-
-
-
 
 
     @staticmethod
@@ -776,21 +561,21 @@ class CompetitorsSheet(Sheet):
         self.validate_ID(df)  # double check!
         # mask = (df_validated[Col.REGISTERED] == True)  # Note: NA == False
         # Map yardsticks to competitors:
-        if self.yardsticks:
-            yardstick_map = (self.yardsticks.df_validated.set_index(
-                self.yardsticks.df_validated[Col.CLASS].str.upper())[
-                    Col.YARDSTICK])
-            df[Col.YARDSTICK] = (df[Col.CLASS].str.upper().map(yardstick_map))
-        else:
-            df[Col.YARDSTICK] = YARDSTICK_REFERENCE
+        # if self.yardsticks:
+        #     yardstick_map = (self.yardsticks.df_validated.set_index(
+        #         self.yardsticks.df_validated[Col.CLASS].str.upper())[
+        #             Col.YARDSTICK])
+        #     df[Col.YARDSTICK] = (df[Col.CLASS].str.upper().map(yardstick_map))
+        # else:
+        #     df[Col.YARDSTICK] = YARDSTICK_REFERENCE
 
         #  Initialise SCORING_INCLUDE:
         df[Col.PARTICIPANT] = df[Col.REGISTERED]
 
         # Tidy:
-        col = df.pop(Col.YARDSTICK)
-        col_no = df.columns.get_loc(Col.CLASS)
-        df.insert(col_no + 1, Col.YARDSTICK, col)  # type: ignore
+        # col = df.pop(Col.YARDSTICK)
+        # col_no = df.columns.get_loc(Col.CLASS)
+        # df.insert(col_no + 1, Col.YARDSTICK, col)  # type: ignore
 
         # Set some types:
         string_cols = [

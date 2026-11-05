@@ -1,6 +1,5 @@
 import logging
 import sys
-import warnings
 from functools import cached_property
 from pathlib import Path
 
@@ -19,10 +18,10 @@ from fair_sail_racing.pipeline import (EventAnalysis, RacePlacings,
                                        RaceResults, RacesData,
                                        SeriesDivisionResults,
                                        SeriesDivisionScorer, SeriesTeamResults,
-                                       SeriesTeamScorer, analysis)
+                                       SeriesTeamScorer)
 from fair_sail_racing.runcontext import RunContext
-from fair_sail_racing.schema import Code, Col
-from fair_sail_racing.utils import FleetType, SheetWarning, issue_table
+from fair_sail_racing.schema import Col
+from fair_sail_racing.utils import FleetType
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -86,24 +85,18 @@ class Series:
         self.competitors = CompetitorsSheet.from_workbook(
             wb, yardsticks=self.yardsticks)
         self.competitor_data = CompetitorData.from_dataframe(
-            self.competitors.df_validated)
+            self.competitors.df_validated, yardsticks=self.yardsticks)
 
         self.races_raw = RaceSheets.from_workbook(wb, self.competitors)
-        # self.races_raw.report_missing_registered_competitors_DEPRECATED()
 
         # --------------------------------------------------------------
         # Search and update participants then apply yardstick corrections.
         # Pipeline to reconcile competitor lists to participants in races
         # and deal with yardsticks copied across:
         df_races = self.races_raw.df_races
-        df_competitors = self.competitors.df_validated
-        df_races, df_competitors = self.find_new_participants(
-            df_races, df_competitors)
+        df_races = self.competitor_data.find_new_participants(df_races)
         df_races = self.races_raw.calc_yardstick_times(df_races,
-                                                       df_competitors)
-        self.competitor_data = CompetitorData.from_dataframe(df_competitors)
-        # Update final value:
-        self.competitors.df_validated = df_competitors
+                                                       self.competitor_data.df)
         # --------------------------------------------------------------
         # Read TeamSettingssheet if TEAMS are specified in
         # COMPETITORS sheet.
@@ -113,8 +106,8 @@ class Series:
             self.team_settings = TeamSettingsSheet.from_workbook(wb)
         # --------------------------------------------------------------
 
+        # logger.info(f'self.competitor_data \t= \n{self.competitor_data}') # yapf: disable
         # logger.debug('df_races                      \t= \n%s', df_races.to_string(max_rows=40, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        # logger.debug('self.competitors.df_validated \t= \n%s', self.competitors.df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # --------------------------------------------------------------
         # This contains all race data up until series scoring.
         # Initialise RaceResults pipeline:
@@ -122,149 +115,6 @@ class Series:
 
         return
 
-    def find_new_participants(
-            self, df_races: pd.DataFrame,
-            df_competitors: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-        """Analyse race participants to find all new competitors
-        and add them to competitors.
-        This ensures we can score each race.
-        :param df_races: long form of all races.
-        :param df_competitors: all competitors validated
-        :returns: tuple of df_races with participants added, modified df_competitors
-
-        """
-        race_nos = df_races[Col.RACE_NO].unique()
-        # --------------------------------------------------------------
-        race_participant_ids = set(df_races[Col.ID].dropna().unique())
-
-        known_ids = set(df_competitors[Col.ID].dropna().unique())
-        registered_ids = set(df_competitors.loc[df_competitors[Col.REGISTERED],
-                                                Col.ID])
-        unknown_ids = race_participant_ids - known_ids
-        unregistered_known_ids = (race_participant_ids
-                                  & known_ids) - registered_ids
-
-        # ==============================================================
-        # Unregistered unknown participants (new competitors found in races):
-        #  Add them to competitor list as unregistered participants;
-        #  Give them DNC entries in races they missed (below).
-        if unknown_ids:
-            df_competitors = self.competitors.add_competitors(
-                df_races, df_competitors, list(unknown_ids))
-        # ==============================================================
-        # Unregistered known particpants (found on competitor list):
-        #  Change status as participants on competitor list;
-        #  Give them DNC entries in races they missed (below).
-
-        # from pprint import pformat
-        # logger.debug(f'known_unregistered_ids \t= \n{pformat(known_unregistered_ids, width=140, sort_dicts=False)}') # yapf: disable
-
-        if unregistered_known_ids:
-            df_competitors = self.competitors.update_participants(
-                df_competitors, list(unregistered_known_ids))
-
-        # ==============================================================
-        # For newly discovered participants, create DNC entries in races they missed.
-        #
-        # Competitors that have been discovered as participants but were not
-        # registered or previously known.
-        new_participant_ids = unknown_ids | unregistered_known_ids
-
-        # from pprint import pformat
-        # logger.debug(f'new_participant_ids \t= \n{pformat(new_participant_ids, width=140, sort_dicts=False)}') # yapf: disable
-
-        if new_participant_ids:
-            # All race/competitor combinations that would exist if these competitors
-            # participated throughout the event.
-            expected_combinations = pd.MultiIndex.from_product(
-                [race_nos, new_participant_ids],
-                names=[Col.RACE_NO, Col.ID],
-            )
-
-            # Actual race/competitor combinations found in the raw race data.
-            new_participant_combinations = (df_races.set_index(
-                [Col.RACE_NO, Col.ID]).index)
-
-            # Competitor/race combinations that are missing from the raw data.
-            # These become derived DNC entries.
-            missing_combinations = expected_combinations.difference(
-                new_participant_combinations)
-
-            # Add missing:
-            df_races = self.add_missing_unexpected_participants_to_races(
-                df_races, df_competitors, missing_combinations)
-
-        return df_races, df_competitors
-
-    def add_missing_unexpected_participants_to_races(
-            self, df_races: pd.DataFrame, df_competitors: pd.DataFrame,
-            missing_combinations) -> pd.DataFrame:
-        """Create race entries from competitor data for competitors missing from this race!
-        The resulting long form races DataFrame features all participants in all races.
-        Reports the problems.
-        :param missing_combinations: Multiindex combinations of RACE_NO, IDs where ID is missing
-        from RACE_NO
-        :returns: df_races with missing entries added.
-
-        """
-        df_races = df_races.copy()
-
-        if missing_combinations.empty:
-            return df_races
-
-        # Get one metadata row per race.
-        race_metadata = (df_races.drop_duplicates(Col.RACE_NO)[[
-            Col.RACE_NO,
-            Col.SHEET,
-            Col.RACE_NAME,
-            Col.START_DATE,
-            Col.TIME_START_HMS,
-        ]])
-
-        # Convert missing (RACE_NO, ID) combinations to a DataFrame.
-        df_missing = missing_combinations.to_frame(index=False)
-
-        # Add race metadata.
-        df_missing = df_missing.merge(
-            race_metadata,
-            on=Col.RACE_NO,
-            how="left",
-            validate="many_to_one",
-        )
-        # logger.debug('df_missing \t= \n%s', df_missing.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-
-        # Add competitor information.
-        df_missing = df_missing.merge(
-            df_competitors[[Col.ID, Col.SAIL_NO]],
-            on=Col.ID,
-            how="left",
-            validate="many_to_one",
-        )
-
-        # --------------------------------------------------------------
-        # BEWARE: Don't accidentally add extra columns here!
-        # Add the derived DNC fields.
-        df_missing[Col.TIME_ELAPSED_HMS] = pd.Series(
-            pd.NaT,
-            index=df_missing.index,
-            dtype="timedelta64[ns]",
-        )
-        df_missing[Col.SCORING_CODE] = Code.DID_NOT_COMPETE
-        df_missing[Col.TIME_ELAPSED_RAW] = np.nan
-        df_missing[Col.COMMENT] = (
-            "Missing race entry for this unregistered participant added!")
-        df_missing[Col.EXCEL_ROW_NO] = pd.NA
-        # --------------------------------------------------------------
-
-        # Append missing competitor entries:
-        df_races = pd.concat(
-            [df_races, df_missing],
-            ignore_index=True,
-        )
-        # logger.debug('df_missing \t= \n%s', df_missing.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        # logger.debug('df_races   \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-
-        return df_races
 
     def _raw_to_analysis(
         self,

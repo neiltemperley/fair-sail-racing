@@ -120,6 +120,7 @@ t_critical: float = t.ppf(
 )
 ```
 ### General
+- [ ] 2026-11-05 07:06: Ensure add competitor adds a unique ID, and maybe report.
 - [ ] 2026-10-29 07:12: Add Aliases column to competitors, e.g. NTDL2872, 2872, AUS 2903
 - [ ] 2026-10-29 07:12: Add AVE average points Score Code as alternative to DNC.
 - [ ] Maybe use 'Hull/Sail No' instead of 'Sail No'.

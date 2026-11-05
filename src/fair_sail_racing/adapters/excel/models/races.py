@@ -250,7 +250,7 @@ class RaceSheets:
 
         df[Col.ISSUE] = (f"Unrecognised competitor in race(s) listed!\n"
                          "Possible visitor, but could be a repeated race recording or typing error.\n"
-                         f"To silence this warning set column \"{Col.SCORING_CODE}\" = {Code.DID_NOT_REGISTER} ({USER_CODE_SPECS[Code.DID_NOT_REGISTER].full_name}) "
+                         f"To silence this warning set racing sheet column \"{Col.SCORING_CODE}\" = {Code.DID_NOT_REGISTER} ({USER_CODE_SPECS[Code.DID_NOT_REGISTER].full_name}) "
                          f"OR register this competitor in sheet \"{self.competitors.sheet_name}\".\n"
                          )
         df[Col.SEVERITY] = Severity.WARNING

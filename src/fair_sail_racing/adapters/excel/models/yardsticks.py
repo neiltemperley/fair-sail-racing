@@ -6,13 +6,11 @@ from dataclasses import dataclass
 
 import pandas as pd
 from fair_sail_racing.schema import Col
-from fair_sail_racing.schema.canonical import (UNKNOWN_CLASS,
-                                               YARDSTICK_REFERENCE)
 
 from ..specs.yardsticks import YARDSTICKS
 from ..validation.engine import run_validation
 from ..validation.rules import Severity, ValidationRule
-from ..validation.type_classifier import CellType, df_classify_cell_types
+from ..validation.type_classifier import df_classify_cell_types
 from ..workbook import ExcelWorkbook
 from .sheet import Sheet
 
