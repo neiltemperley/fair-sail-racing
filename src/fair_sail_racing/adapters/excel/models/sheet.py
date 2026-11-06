@@ -71,10 +71,11 @@ class Sheet:
             f"{len(df_normalised.columns)} != {len(self.df_raw.columns)}\n"
             f"df_normalised.columns \t=\n{df_normalised.columns}\n"
             f"df_raw.columns        \t=\n{self.df_raw.columns}")
-        map = dict(zip(self.df_raw.columns, df_normalised.columns))
-        # from pprint import pformat
-        # logger.debug(f'map \t= \n{pformat(map, width=140, sort_dicts=False)}') # yapf: disable
-        return map
+        map_raw_to_normalised = dict(
+            zip(self.df_raw.columns, df_normalised.columns))
+        from pprint import pformat
+        logger.debug(f'map_raw_to_normalised \t= \n{pformat(map_raw_to_normalised, width=140, sort_dicts=False)}') # yapf: disable
+        return map_raw_to_normalised
 
     def df_data_rows(self, df: pd.DataFrame) -> pd.DataFrame:
         """Returns a reduced DataFrame only with rows containing
