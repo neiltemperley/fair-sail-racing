@@ -171,7 +171,7 @@ class Normalisation:
         This doesn't alter the strings' contents just puts them in a tuple."""
         if pd.isna(value):  # type: ignore
             return ()
-        return tuple(alias.strip() for alias in value.split(",")
+        return tuple(alias.strip() for alias in str(value).split(",")
                      if alias.strip())
 
     @staticmethod

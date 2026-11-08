@@ -194,7 +194,7 @@ class CompetitorData:
         identifier_owners: dict[str, dict[object, tuple[bool, int]]] = {}
         # logger.debug('df_competitors \t= \n%s', df_competitors.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         for _, row in df_competitors.iterrows():
-            competitor_id = row[Col.COMPETITOR_ID]
+            competitor_id = row[Col.ID]
             is_registered = row[Col.REGISTERED]
             excel_row_no = row[Col.EXCEL_ROW_NO]
             aliases = row[Col.ALIASES]
@@ -266,12 +266,10 @@ class CompetitorData:
 
         s_boat_nos = (df_boat_nos.set_index(Col.ID)[Col.BOAT_NO].reindex(ids))
 
-        logger.warning('FIXME: Fix Aliases, ID, etc.')
-        # next_excel_row = df_competitors[Col.EXCEL_ROW_NO].max() + 1
         df_new_competitors = pd.DataFrame(
             {
                 Col.ID: ids,
-                Col.COMPETITOR_ID: ids,
+                Col.ID: ids,
                 # Empty tuple per competitor:
                 Col.ALIASES: pd.Series([()] * len(ids), dtype=object),
                 Col.CLASS: UNKNOWN_CLASS,
@@ -437,7 +435,7 @@ class CompetitorData:
 
         # Add competitor information.
         df_missing = df_missing.merge(
-            df_competitors[[Col.ID, Col.BOAT_NO]],
+            df_competitors[[Col.ID]],
             on=Col.ID,
             how="left",
             validate="many_to_one",
@@ -463,8 +461,8 @@ class CompetitorData:
             [df_races, df_missing],
             ignore_index=True,
         )
-        logger.debug('df_missing \t= \n%s', df_missing.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        logger.debug('df_races   \t= \n%s', df_races.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_missing \t= \n%s', df_missing.to_string(max_rows=40, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_races   \t= \n%s', df_races.to_string(max_rows=40, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         return df_races
 

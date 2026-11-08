@@ -15,6 +15,7 @@ formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  #ERROR)  # DEBUG, INFO, WARNING, ERROR
+logger.setLevel(logging.INFO)
 # ##############################################################
 
 
@@ -114,6 +115,7 @@ class ValidationIssues:
         table_str, _ = issue_table(df_invalid)  # type: ignore
         mask_fatal = df_invalid[Col.SEVERITY].eq(Severity.ERROR)
         if bool(mask_fatal.any()):
+            logger.debug('Error trace: ', stack_info=True)
             raise SheetError(
                 "Probable incorrect or conflicting entry data:\n"
                 "  Please fix and try again.\n" + table_str,
@@ -121,6 +123,7 @@ class ValidationIssues:
                 sheet_name=self.sheet_name,
             )
         else:
+            logger.debug('Warning trace: ', stack_info=True)
             logger.warning(
                 "Issues!\n" + table_str +
                 f'\n  See sheet \'{self.sheet_name}\' in workbook \'{self.workbook_name}\'.'

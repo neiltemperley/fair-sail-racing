@@ -36,8 +36,8 @@ COMPETITORS = SheetSpec(
             "Use \"Unknown\" if yardsticks aren't of interest.",
             examples=["Tasar", "Tasar", "Corsair", "Tasar", "49er", "Corsair"],
         ),
-        Col.COMPETITOR_ID: InputColumnSpec(
-            name=Col.COMPETITOR_ID,
+        Col.ID: InputColumnSpec(
+            name=Col.ID,
             pattern=re.compile(r"^Competitor\s+ID", re.I),
             normalise_data_fn=Normalisation.boat_no,
             validate = False,
@@ -56,8 +56,9 @@ COMPETITORS = SheetSpec(
             normalise_data_fn=Normalisation.aliases,
             validate = False,
             help_text=("Aliases separated by commas.\n"
-            f"{BULLET} Typically there might be three: hull number, sail number, bow number - e.g. \"1234, AUS 1234, 34\".\n"
             f"{BULLET} These are values that a race recorder might use for this boat in race results.\n"
+            f"{BULLET} Typically there might be two or three, e.g. hull number, (abbreviated) sail number, bow number - e.g. \"1234, AUS 1234, 34\".\n"
+            f"{BULLET} At club level this also helps you deal with boats that use second-hand sails with different numbers.\n"
             f"{BULLET} All aliases should be unique to this boat/team.\n"
             f"{BULLET} Values in Race Sheets must match an alias!"),
             is_column_required=True,

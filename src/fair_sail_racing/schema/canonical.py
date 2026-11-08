@@ -127,7 +127,7 @@ class Col(StrEnum):
     BLEND_FACTOR = "Blend Factor"
     BLEND_FACTOR_ERROR = "Blend Factor Error"
     UNSIGNED = "Unsigned"  # True if missing sign on or off
-    ID = "ID"
+    ID = "Competitor ID"
     IDS_TEAM = "Team IDs"
     RACE_DISPLAY_NAME = "Race Display Name"
     RACE_NO = "Race No"
@@ -284,8 +284,7 @@ class Col(StrEnum):
     REGISTERED = "Registered"
     PARTICIPANT = "Participant"  # Unexpected competitors (not registered) and registered.
     ALIASES = "Alias Numbers"  # e.g. sail, hull, bow numbers.
-    BOAT_ID = "Boat ID"  # unique identifier for this boat/team, e.g. NTDT2872
-    COMPETITOR_ID = "Competitor ID"
+    # BOAT_ID = "Boat ID"  # unique identifier for this boat/team, e.g. NTDT2872
     BOAT_NO = "Boat Number"
     DISPLAY_NO = "Display Number"  # For display in tables.
     BOAT_NOS_TEAM = "Team Boat Numbers"

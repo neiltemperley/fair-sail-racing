@@ -38,11 +38,8 @@ class Sheet:
     issues: ValidationIssues = field(init=False)  # errors and warnings.
 
     def __post_init__(self):
-        # For diagnositcs and writeback, we can use as a default index
-        # to Excel raw sheet if required.
-        self.df_raw[Col.EXCEL_ROW_NO] = self.df_raw.index + 2
-        # --------------------------------------------------------------
-        df = self.normalise_to_canonical_column_names(self.df_raw)
+        df = self.initialise_and_clean()
+        df = self.normalise_to_canonical_column_names(df)
         df = self.validate_column_schema(df)
         self.issues = ValidationIssues(
             self.workbook_name, self.sheet_name, self.df_raw,
@@ -51,12 +48,27 @@ class Sheet:
         df = self.add_extra_columns(df)
         # Empty excels cells are pd.NA; we convert any "empty" strings cells
         # to pd.NA too for consistent processing:
-        df = df.replace(r"^\s*$", pd.NA, regex=True)
+        # df = df.replace(r"^\s*$", pd.NA, regex=True)
         df = self.run_data_validatation_fns_DEPRECATED(df)
         df = self.run_raw_data_normalisation_fns(df)
         df = self.validate_normalised_column_data(df)
         self.df_validated = df
         return
+
+    def initialise_and_clean(self) -> pd.DataFrame:
+        """Do this first.
+        Create back reference to Excel rows in self.df_raw
+        Then remove empty rows and clean empty cells.
+        :returns: df
+        """
+        # Back reference to Excel row.
+        self.df_raw[Col.EXCEL_ROW_NO] = self.df_raw.index + 2
+        df = self.df_raw.copy()
+        df = df.replace(r"^\s*$", pd.NA, regex=True)  # tidy empty strings
+        mask_empty_rows: pd.Series = df.drop(
+            columns=[Col.EXCEL_ROW_NO]).isna().all(axis=1)  # type: ignore
+        df = df.loc[~mask_empty_rows].copy()
+        return df
 
     def map_raw_to_normalised_column_names(
         self,

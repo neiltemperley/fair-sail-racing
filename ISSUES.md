@@ -30,7 +30,11 @@
 	If we had more we'd have to decide who to drop per race which is complex.
 
 ## 🐞 Bugs / Checks
-  * [ ] 2026-10-26 09:30 Check what happens if blank line in middle of race.
+  * [ ] 2026-11-08 12:17: Check empty race sheet.
+  * [ ] 2026-11-08 10:43: Crash. Races boat number and time missing but comment.
+  * [ ] 2026-10-26 09:30 Crash if blank line in middle of race.
+  * [ ] 2026-11-07 08:41 Bug Fix.  Missing IDs in races. Move validate_race_competitors() to competitor data. Requires proper Col.ID values.
+  
   * [ ] 2026-10-23 10:55: Some issue with team scoring. CHECK when teams enabled.
   * [ ] 2026-10-23 09:33: is_column_required should be deprecated or fixed to work. See RACES.
   * [ ] 2026-10-22 12:55: Check Teams.  Getting warning messages.
@@ -39,11 +43,7 @@
   * [ ] 2026-10-20 18:16: ⚠️ Extra column(s) found that are ignored are: "Division: Other", "2025-26 States Registered", "Division: Helm".
   See sheet 'Competitors' in workbook '20261003 TT1-JBSC-v02.xlsx'.
   ...INCORRECT REPORTING HERE... THESE ARE NOT EXTRA COLUMNS BUT VALID.
-  * [ ] 2026-10-18 18:39: Races Scratch internals has data repeated.
-  * [ ] 2026-10-18 15:55: Missing column in handicap setting doesn't report sheet name.
-  * [ ] 2026-10-18 15:58: Crash if Skipper column instead of Helm.
-  * [x] 2026-10-18 16:00: Help on Team Name column refers to Team.
-  * [ ] 2026-10-18 16:13: This.  Maybe comment missing in Races??
+  
    ```
    df = self.validate_normalised_column_data(df)
          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

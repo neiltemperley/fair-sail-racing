@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING
 import pandas as pd
 from fair_sail_racing.schema import (COMMENT_CHAR, Col, ColumnSpec, Confidence,
                                      Grp)
-from fair_sail_racing.utils import create_unique_id
 from openpyxl import load_workbook
 from openpyxl.comments import Comment
 # from openpyxl.styles import Alignment
@@ -20,7 +19,7 @@ from ..specs.competitors import COMPETITORS
 from ..validation.engine import run_validation
 from ..validation.rules import FixRule, ValidationRule
 from ..validation.type_classifier import df_classify_cell_types
-from ..validation.validation import validate_ID_rules
+# from ..validation.validation import validate_ID_rules
 from ..validation.validation_issues import Severity, ValidationIssues
 from ..workbook import ExcelWorkbook
 from .sheet import Sheet
@@ -106,7 +105,7 @@ class CompetitorsSheet(Sheet):
         alias_owners: dict[str, dict[object, tuple[bool, int]]] = {}
 
         for row_position, (_, row) in enumerate(df_competitors.iterrows()):
-            competitor_id = row[Col.COMPETITOR_ID]
+            competitor_id = row[Col.ID]
             is_registered = row[Col.REGISTERED]
             aliases = row[Col.ALIASES]
 
@@ -165,12 +164,12 @@ class CompetitorsSheet(Sheet):
             # --------------------------------------------------------------
             # Check for unique values:
             ValidationRule(
-                id=Col.COMPETITOR_ID + " DUPLICATE",
-                error_mask=lambda df: (df[Col.COMPETITOR_ID].astype(str).str.strip().
+                id=Col.ID + " DUPLICATE",
+                error_mask=lambda df: (df[Col.ID].astype(str).str.strip().
                                        duplicated(keep=False)),
-                issue=f'Duplicate "{Col.COMPETITOR_ID}".',
+                issue=f'Duplicate "{Col.ID}".',
                 report_cols=[
-                    Col.COMPETITOR_ID, Col.DISPLAY_NO
+                    Col.ID, Col.DISPLAY_NO
                     , Col.BOAT_NAME, Col.HELM, Col.CREW, # Col.CLUB,
                     Col.REGISTERED
                 ],
@@ -178,12 +177,12 @@ class CompetitorsSheet(Sheet):
             ),
             # --------------------------------------------------------------
             ValidationRule(
-                id=Col.COMPETITOR_ID + " MISSING",
+                id=Col.ID + " MISSING",
                 error_mask=lambda df: ( # type: ignore 
-                    df[Col.COMPETITOR_ID].isna()),
-                issue=f'"{Col.COMPETITOR_ID}" value missing.',
+                    df[Col.ID].isna()),
+                issue=f'"{Col.ID}" value missing.',
                 report_cols=[
-                    Col.COMPETITOR_ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, # Col.CREW, Col.CLUB,
+                    Col.ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, # Col.CREW, Col.CLUB,
                 ],
                 severity=Severity.ERROR,
             ),
@@ -193,11 +192,11 @@ class CompetitorsSheet(Sheet):
                 id=Col.REGISTERED + " MISSING",
                 error_mask=lambda df: (
                     df[Col.REGISTERED].isna()
-                    & df[Col.COMPETITOR_ID].notna()
+                    & df[Col.ID].notna()
                 ),
                 issue=f'"{Col.REGISTERED}" value missing.',
                 report_cols=[
-                    Col.COMPETITOR_ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, # Col.CREW, Col.CLUB,
+                    Col.ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, # Col.CREW, Col.CLUB,
                     Col.REGISTERED,
                 ],
                 severity=Severity.ERROR,
@@ -211,7 +210,7 @@ class CompetitorsSheet(Sheet):
                 ),
                 issue=f'"{Col.HANDICAP_PRE_SERIES}" value missing.',
                 report_cols=[
-                    Col.COMPETITOR_ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, # Col.CREW, Col.CLUB,
+                    Col.ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, # Col.CREW, Col.CLUB,
                     Col.HANDICAP_PRE_SERIES, Col.HANDICAP_CONFIDENCE_PRE_SERIES,
                 ],
                 severity=Severity.ERROR,
@@ -224,7 +223,7 @@ class CompetitorsSheet(Sheet):
                 ),
                 issue=f'"{Col.HANDICAP_CONFIDENCE_PRE_SERIES}" value missing.',
                 report_cols=[
-                    Col.COMPETITOR_ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, # Col.CREW, Col.CLUB,
+                    Col.ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, # Col.CREW, Col.CLUB,
                     Col.HANDICAP_PRE_SERIES, Col.HANDICAP_CONFIDENCE_PRE_SERIES,
                 ],
                 severity=Severity.ERROR,
@@ -434,7 +433,7 @@ class CompetitorsSheet(Sheet):
                                        ),
                 issue=f'Beware duplicate "{Col.DISPLAY_NO}" may cause confusion in printouts.',
                 report_cols=[
-                    Col.COMPETITOR_ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, # Col.CLUB,
+                    Col.ID, Col.ALIASES, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, # Col.CLUB,
                     Col.REGISTERED
                 ],
                 severity=Severity.ERROR,
@@ -447,7 +446,7 @@ class CompetitorsSheet(Sheet):
                                        ),
                 issue=f'Missing "{Col.DISPLAY_NO}". This is needed for printouts.',
                 report_cols=[
-                    Col.COMPETITOR_ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, # Col.CLUB,
+                    Col.ID, Col.ALIASES, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, # Col.CLUB,
                     Col.REGISTERED
                 ],
                 severity=Severity.ERROR,
@@ -459,9 +458,9 @@ class CompetitorsSheet(Sheet):
                     & df[Col.REGISTERED].eq(True)),
                 issue=(f'"{Col.ALIASES}" value missing.\n'
                 'Must have at least one valid alias per registered competitor. '
-                'Alias must match the competitor\'s sail/bow/etc number used in race sheets.'),
+                'One alias must match the competitor\'s sail/bow/etc number used in race sheets.'),
                 report_cols=[
-                    Col.COMPETITOR_ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, # Col.CREW, Col.CLUB,
+                    Col.ID, Col.ALIASES, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, # Col.CREW, Col.CLUB,
                     Col.REGISTERED
                 ],
                 severity=Severity.ERROR,
@@ -473,7 +472,7 @@ class CompetitorsSheet(Sheet):
                     & df[Col.REGISTERED].eq(True)),
                 issue=(f'Duplicate "{Col.ALIASES}" found.\n'),
                 report_cols=[
-                    Col.COMPETITOR_ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, Col.ALIASES, # Col.CREW, Col.CLUB,
+                    Col.ID, Col.ALIASES, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, # Col.CREW, Col.CLUB,
                     Col.REGISTERED
                 ],
                 severity=Severity.ERROR,
@@ -486,7 +485,7 @@ class CompetitorsSheet(Sheet):
                 f'If "{Col.HANDICAP_PRE_SERIES}" is unknown:\n'
                 f'set "{Col.HANDICAP_PRE_SERIES}" = \'1.0\' and "{Col.HANDICAP_PRE_SERIES}" = \'Zero\'.',
                 report_cols=[
-                    Col.COMPETITOR_ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HANDICAP_PRE_SERIES,
+                    Col.ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HANDICAP_PRE_SERIES,
                     Col.HANDICAP_CONFIDENCE_PRE_SERIES
                 ],
                 severity=Severity.ERROR,
@@ -501,7 +500,7 @@ class CompetitorsSheet(Sheet):
                 'If boat is unknown:\n'
                 f'set "{Col.HANDICAP_PRE_SERIES}" = \'1.0\' and "{Col.HANDICAP_PRE_SERIES}" = \'Zero\'.',
                 report_cols=[
-                    Col.COMPETITOR_ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HANDICAP_PRE_SERIES,
+                    Col.ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HANDICAP_PRE_SERIES,
                     Col.HANDICAP_CONFIDENCE_PRE_SERIES
                 ],
                 severity=Severity.ERROR,
@@ -515,7 +514,7 @@ class CompetitorsSheet(Sheet):
                 issue=
                 f'"{Confidence.ZERO}" requires a blank "{Col.HANDICAP_PRE_SERIES}" or = 1.0!',
                 report_cols=[
-                    Col.COMPETITOR_ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HANDICAP_PRE_SERIES,
+                    Col.ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HANDICAP_PRE_SERIES,
                     Col.HANDICAP_CONFIDENCE_PRE_SERIES
                 ],
                 severity=Severity.ERROR,
@@ -525,7 +524,7 @@ class CompetitorsSheet(Sheet):
                 error_mask=lambda df: df[Col.HANDICAP_PRE_SERIES] > 1.2,
                 issue="Unusually high handicap value.",
                 report_cols=[
-                    Col.COMPETITOR_ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HANDICAP_PRE_SERIES
+                    Col.ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HANDICAP_PRE_SERIES
                 ],
                 severity=Severity.WARNING,
             ),
@@ -561,13 +560,13 @@ class CompetitorsSheet(Sheet):
 
         return run_validation(self, df_validated, rules, fixes)
 
-    def validate_ID(self, df_validated: pd.DataFrame) -> pd.DataFrame:
-        """Must be done AFTER ID is created.
-        :returns: N/A
-        """
-        logger.warning('FIXME: Check needed!')
-        rules = validate_ID_rules()
-        return run_validation(self, df_validated, rules)
+    # def validate_ID_DEPRECATED(self, df_validated: pd.DataFrame) -> pd.DataFrame:
+    #     """Must be done AFTER ID is created.
+    #     :returns: N/A
+    #     """
+    #     logger.warning('FIXME: Check needed!')
+    #     rules = validate_ID_rules()
+    #     return run_validation(self, df_validated, rules)
 
     def process(self, df: pd.DataFrame) -> pd.DataFrame:
         """Create index ready for matching to Race Sheets
@@ -577,14 +576,14 @@ class CompetitorsSheet(Sheet):
         df = df.copy()
         # We'll use this to write back Post-Series Handicap to each competitor:
         df[Col.EXCEL_ROW_NO] = range(2, 2 + len(df))
-        # Remove rows with missing Sail No
-        logger.warning('FIXME: We permit lines with no ID check consistent with other tests.')
-        df = df.dropna(subset=[Col.COMPETITOR_ID])
-        logger.warning('FIXME: CHECK THIS IS OK. Who checks for missing or duplicate IDs!!!!!')
-        df[Col.ID] = df[Col.COMPETITOR_ID]
+        # Remove rows with missing ID:
+        logger.warning('FIXME: Maybe check for possible incomplete line instead. See races.')
+        df = df.dropna(subset=[Col.ID])
+        # logger.warning('FIXME: CHECK THIS IS OK. Who checks for missing or duplicate IDs!!!!!')
+        # df[Col.ID] = df[Col.ID]
         #logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
-        self.validate_ID(df)  # double check!
+        # self.validate_ID_DEPRECATED(df)  # double check!
 
         #  Initialise SCORING_INCLUDE:
         df[Col.PARTICIPANT] = df[Col.REGISTERED]

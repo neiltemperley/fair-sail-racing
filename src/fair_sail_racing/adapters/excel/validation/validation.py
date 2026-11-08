@@ -144,31 +144,31 @@ class Validator:
         return value
 
 
-def validate_ID_rules():
-    """Get rules to validate the ID which should be unique per boat.
-    :returns: 
+# def validate_ID_rules():
+#     """Get rules to validate the ID which should be unique per boat.
+#     :returns:
 
-    """
-    # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-    #     logger.debug(f'self.df \t= \n{self.df}')
-    logger.warning('FIXME: Redundant code??')
-    rules = [
-        ValidationRule(
-            id=Col.ID + " DUPLICATE",
-            error_mask=lambda df: df.duplicated(subset=Col.ID, keep=False),
-            # mask=lambda df:
-            # (df.index.duplicated(keep=False)),  # type: ignore
-            issue=f'Duplicate "{Col.ID}".',
-            report_cols=[Col.COMPETITOR_ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, Col.CREW],
-            severity=Severity.ERROR,
-        ),
-        ValidationRule(
-            id=Col.ID + " MISSING",
-            # mask=lambda df: (df.index.isna()),  # type: ignore
-            error_mask=lambda df: df[Col.ID].isna(), # type: ignore 
-            issue=f'Internal Issue! Missing "{Col.ID}".',
-            report_cols=[Col.COMPETITOR_ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, Col.CREW],
-            severity=Severity.ERROR,
-        ),
-    ]
-    return rules
+#     """
+#     # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
+#     #     logger.debug(f'self.df \t= \n{self.df}')
+#     logger.warning('FIXME: Redundant code??', stack_info=True)
+#     rules = [
+#         ValidationRule(
+#             id=Col.ID + " DUPLICATE",
+#             error_mask=lambda df: df.duplicated(subset=Col.ID, keep=False),
+#             # mask=lambda df:
+#             # (df.index.duplicated(keep=False)),  # type: ignore
+#             issue=f'Duplicate "{Col.ID}".',
+#             report_cols=[Col.ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, Col.CREW],
+#             severity=Severity.ERROR,
+#         ),
+#         ValidationRule(
+#             id=Col.ID + " MISSING",
+#             # mask=lambda df: (df.index.isna()),  # type: ignore
+#             error_mask=lambda df: df[Col.ID].isna(), # type: ignore
+#             issue=f'Internal Issue! Missing "{Col.ID}".',
+#             report_cols=[Col.ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, Col.CREW],
+#             severity=Severity.ERROR,
+#         ),
+#     ]
+#     return rules
