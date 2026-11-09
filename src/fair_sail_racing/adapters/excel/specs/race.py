@@ -101,8 +101,9 @@ RACE = SheetSpec(
             name=Col.BOAT_NO,
             pattern=re.compile(r"^(Sail\s*No|Sail\s*Number|Number).*", re.I),
             normalise_data_fn=Normalisation.boat_no,
-            help_text=
-            "Sail Numbers. Can be anything BUT...\nMust match Sail Number in Competitors sheet!",
+            help_text=(
+            "Hull, Sail or Bow Number, or a combination.\n"
+            f"Can be anything BUT it must match the \"{Col.ALIASES}\" column in Competitors sheet for this competitor!"),
             examples=[
                 ["IRL 1982", "AUS 98765", "5678", "UK 2000", "1234", "USA 1984", "AUS 1885", "2872",],
                 ["IRL 1982", "AUS 98765", "UK 2000", "1234", "5678", "2872", "AUS 1885", "USA 1984",],

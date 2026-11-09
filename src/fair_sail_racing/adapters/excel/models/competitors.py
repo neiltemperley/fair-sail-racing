@@ -104,7 +104,7 @@ class CompetitorsSheet(Sheet):
         Data is raw not normalised, e.g. "bools" are still "Yes"/"No"
         """
         # Classify the data types in each cell of a race sheet.
-        df_types = df_classify_cell_types(df, self.sheet_spec)
+        # df_types = df_classify_cell_types(df, self.sheet_spec)
 
         # df with junk rows and columns ignored:
         df = self.df_data_rows(df)
