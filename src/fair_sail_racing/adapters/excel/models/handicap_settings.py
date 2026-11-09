@@ -48,7 +48,7 @@ class HandicapSettingsSheet(Sheet):
                    sheet_name=HANDICAP_SETTINGS.name,
                    sheet_spec=HANDICAP_SETTINGS)
 
-    def validate_normalised_column_data(self, df: pd.DataFrame):
+    def validate_raw_data(self, df: pd.DataFrame):
         """Validate the sheet BEFORE normalisation.
         Check for missing or extra values.
         """

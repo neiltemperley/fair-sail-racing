@@ -49,8 +49,7 @@ class YardsticksSheet(Sheet):
                    sheet_name=YARDSTICKS.name,
                    sheet_spec=YARDSTICKS)
 
-    def validate_normalised_column_data(self,
-                                        df: pd.DataFrame) -> pd.DataFrame:
+    def validate_raw_data(self, df: pd.DataFrame) -> pd.DataFrame:
         """Validate the column data.
         Check for missing or extra values.
         """

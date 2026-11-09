@@ -45,13 +45,13 @@ class Sheet:
             self.workbook_name, self.sheet_name, self.df_raw,
             self.map_raw_to_normalised_column_names(df))
         #
-        df = self.add_extra_columns(df)
+        df = self.run_create_missing_optional_col_fns(df)
         # Empty excels cells are pd.NA; we convert any "empty" strings cells
         # to pd.NA too for consistent processing:
         # df = df.replace(r"^\s*$", pd.NA, regex=True)
-        df = self.run_data_validatation_fns_DEPRECATED(df)
+        df = self.run_raw_data_validatation_fns_DEPRECATED(df)
         df = self.run_raw_data_normalisation_fns(df)
-        df = self.validate_normalised_column_data(df)
+        df = self.validate_raw_data(df)
         self.df_validated = df
         return
 
@@ -125,7 +125,7 @@ class Sheet:
         ]
         return data_cols
 
-    def validate_normalised_column_data(self,
+    def validate_raw_data(self,
                                         df: pd.DataFrame) -> pd.DataFrame:
         """Parent should provide this code if required.
         :param df: 
@@ -183,7 +183,7 @@ class Sheet:
                     f"  columns \t= {list(df.columns)!r}") from exc
         return df.rename(columns=rename_map)
 
-    def add_extra_columns(self, df: pd.DataFrame) -> pd.DataFrame:
+    def run_create_missing_optional_col_fns(self, df: pd.DataFrame) -> pd.DataFrame:
         """Create extra dummy columns if required.
         :param df: 
         :returns: df with added columns
@@ -213,6 +213,7 @@ class Sheet:
 
     def validate_column_schema(self, df: pd.DataFrame) -> pd.DataFrame:
         """
+        Focuses on column names not data!
         Check for:
         missing columns
         duplicate columns
@@ -335,7 +336,7 @@ class Sheet:
         # logger.debug('AFTER: df_normalised \t= \n%s', df_normalised.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         return df_normalised
 
-    def run_data_validatation_fns_DEPRECATED(self, df: pd.DataFrame) -> pd.DataFrame:
+    def run_raw_data_validatation_fns_DEPRECATED(self, df: pd.DataFrame) -> pd.DataFrame:
         """Run validation function on column data if provided.
         FIXME: 2026-09-23 11:19 This may be redundant!
         """

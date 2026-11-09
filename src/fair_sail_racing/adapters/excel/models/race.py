@@ -62,14 +62,17 @@ class RaceSheet(Sheet):
         self.df_raw[Col.ADDED_AUTOMATICALLY] = False
         df[Col.ADDED_AUTOMATICALLY] = False
         #
-        # Do this after column name changes:
+        # ==============================================================
+        # Initialise issues after column name changes:
         self.issues = ValidationIssues(
             self.workbook_name, self.sheet_name, self.df_raw,
             self.map_raw_to_normalised_column_names(df))
-        # Data:
-        df = self.get_id(df, self.competitor_data.map_alias_to_id)
-        df = self.add_extra_columns(df)
         # --------------------------------------------------------------
+        # Create data:
+        # Create Col.ID:
+        df = self.get_id(df, self.competitor_data.map_alias_to_id)
+        #
+        df = self.run_create_missing_optional_col_fns(df)
         # Ensure these columns exist for missing-data tests:
         for col in [
                 Col.TIME_START_HMS, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS
@@ -81,16 +84,14 @@ class RaceSheet(Sheet):
                     dtype="timedelta64[ns]",
                 )
         # ==============================================================
-        # Validate data:
-        # Initial issues:
-        df = self.validate_normalised_column_data(df)
-        #self.issues.report()
-
+        # Validate raw data:
+        df = self.validate_raw_data(df)
+        df = self.run_raw_data_normalisation_fns(df)  # normalise
         # --------------------------------------------------------------
         # More complex cross-column validation:
         # Data should be valid now:
         df = self.normalise_types(df)
-        df = self.fill_column(df)
+        df = self.fill_columns(df)
         df = self.validate_normalised_data(df)
         self.issues.report()
 
@@ -135,8 +136,7 @@ class RaceSheet(Sheet):
                    competitors=competitors,
                    competitor_data=competitor_data)
 
-    def validate_normalised_column_data(self,
-                                        df: pd.DataFrame) -> pd.DataFrame:
+    def validate_raw_data(self, df: pd.DataFrame) -> pd.DataFrame:
         """Validate the column data.
         This runs initial validation before we convert to standard types
         and move on to complex cross-column validation.
@@ -157,7 +157,7 @@ class RaceSheet(Sheet):
                 id=Col.BOAT_NO + " DUPLICATE",
                 error_mask=lambda df: (
                     df[Col.BOAT_NO].notna() &
-                    df[Col.BOAT_NO].astype(str).str.strip() #
+                    df[Col.BOAT_NO].astype("string").str.strip() #
                     .duplicated(keep=False)),
                 issue=f'Duplicate "{Col.BOAT_NO}".',
                 report_cols=[Col.BOAT_NO],
@@ -465,7 +465,7 @@ class RaceSheet(Sheet):
         # logger.debug(f'df.types \t= \n{df.dtypes}')  # or df.dtypes["A"]
         return df
 
-    def fill_column(self, df: pd.DataFrame) -> pd.DataFrame:
+    def fill_columns(self, df: pd.DataFrame) -> pd.DataFrame:
         """Fill whole columns with one value from the first row
         e.g. Col.START_DATE
         :param df: 
@@ -766,7 +766,7 @@ class RaceSheet(Sheet):
                 ignore_index=True,
             ).reset_index(drop=True))  # Tidy index.
 
-            logger.debug('With missing added: df_race_validated \t= \n%s', df_race_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+            logger.debug('With missing added: df_race_validated \t= \n%s', df_race_validated.to_string(max_rows=50, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
 
         # ==============================================================
@@ -801,9 +801,16 @@ class RaceSheet(Sheet):
         df: pd.DataFrame,
         map_alias_to_id: dict,
     ):
-        """Get ID from competitors map or create one.
+        """Normalises Boat No then get ID
+        from competitors map or creates and id.
         """
         df = df.copy()  # necessary!
+        # Normalise:
+        df[Col.BOAT_NO] = (
+            df[Col.BOAT_NO]
+            .astype("string")
+            .str.strip()
+        )
         # Initialise:
         df[Col.ID] = df[Col.BOAT_NO].apply(self.boat_no_to_ID)
         # Next overwrite with known aliases:

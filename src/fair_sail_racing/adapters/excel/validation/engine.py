@@ -49,7 +49,7 @@ def mask_numeric_pre_normalisation(df: pd.DataFrame, numeric_cols: list[Col],
         s = df[col]
 
         # Normalize for scoring code detection
-        s_str = s.astype(str).str.strip().str.upper()
+        s_str = s.astype("string").str.strip().str.upper()
         # Mask scoring codes
         mask_scoring = s_str.isin(scoring_codes_upper)
 
@@ -99,7 +99,7 @@ def mask_timedeltas_pre_normalisation(
     for col in timedelta_cols:
         s = df[col]
         # Normalize for scoring code detection
-        s_str = s.astype(str).str.strip().str.upper()
+        s_str = s.astype("string").str.strip().str.upper()
         # Mask scoring codes
         mask_scoring = s_str.isin(scoring_codes_upper)
 

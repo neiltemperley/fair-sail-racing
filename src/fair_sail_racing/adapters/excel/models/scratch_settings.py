@@ -49,8 +49,7 @@ class ScratchSettingsSheet(Sheet):
                    sheet_name=SCRATCH_SETTINGS.name,
                    sheet_spec=SCRATCH_SETTINGS)
 
-    def validate_normalised_column_data(self,
-                                        df: pd.DataFrame) -> pd.DataFrame:
+    def validate_raw_data(self, df: pd.DataFrame) -> pd.DataFrame:
         """Validate column data.
         Check for missing or extra values.
         Basic validation here.

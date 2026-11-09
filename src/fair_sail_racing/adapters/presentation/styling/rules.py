@@ -283,7 +283,7 @@ def match_last_level_columns(df: pd.DataFrame, spec: ColumnSpec):
     :param spec: ColumnSpec with a display_name attribute
     :returns: Boolean mask (pd.Index of bools) for matching columns
     """
-    field_cols = df.columns.get_level_values(-1).astype(str)
+    field_cols = df.columns.get_level_values(-1).astype("string")
     # Informative mask:
     mask = pd.Series(field_cols == spec.display_name, index=df.columns)
     # logger.debug(
@@ -403,14 +403,14 @@ def apply_discards(ctx: StylerContext) -> None:
 
         ctx.df_td_classes = ctx.df_td_classes.fillna("")
         masked_classes = ctx.df_td_classes.where(df_mask_final)
-        ctx.df_td_classes[df_mask_final] = (masked_classes[df_mask_final].astype(str) + " discard")
+        ctx.df_td_classes[df_mask_final] = (masked_classes[df_mask_final].astype("string") + " discard")
         if ctx.is_discard_brackets:
             df_masked = ctx.df.where(df_mask_final)
-            # Convert to object to permit .astype(str) conversion below.
+            # Convert to object to permit .astype("string") conversion below.
             for col in ctx.df.columns[df_mask_final.any(axis=0)]:
                 ctx.df[col] = ctx.df[col].astype(object)
             ctx.df[df_mask_final] = (
-                "(" + df_masked[df_mask_final].astype(str) + ")"
+                "(" + df_masked[df_mask_final].astype("string") + ")"
             )
     # --------------------------------------------------------------
     # logger.debug('ctx.df_td_classes \t= \n%s', ctx.df_td_classes.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable

@@ -31,33 +31,32 @@ TIME_RE = re.compile(r"^\d+:[0-5]\d:[0-5]\d$")
 
 import datetime
 
+# def classify_time(series: pd.Series) -> pd.Series:
+#     """
+#     Returns a Series of:
+#         "blank" | "valid" | "invalid"
+#     """
 
-def classify_time(series: pd.Series) -> pd.Series:
-    """
-    Returns a Series of:
-        "blank" | "valid" | "invalid"
-    """
+#     def classify(x):
+#         if pd.isna(x):
+#             return "blank"
 
-    def classify(x):
-        if pd.isna(x):
-            return "blank"
+#         if isinstance(x, (pd.Timedelta, datetime.time)):
+#             return "valid"
 
-        if isinstance(x, (pd.Timedelta, datetime.time)):
-            return "valid"
+#         if isinstance(x, (int, float)):
+#             return "valid"  # Excel serial
 
-        if isinstance(x, (int, float)):
-            return "valid"  # Excel serial
+#         # Safe string parsing
+#         try:
+#             if pd.notna(pd.to_timedelta(str(x), errors="coerce")):
+#                 return "valid"
+#         except Exception:
+#             pass
 
-        # Safe string parsing
-        try:
-            if pd.notna(pd.to_timedelta(str(x), errors="coerce")):
-                return "valid"
-        except Exception:
-            pass
+#         return "invalid"
 
-        return "invalid"
-
-    return series.map(classify)
+#     return series.map(classify)
 
 
 @dataclass
@@ -231,10 +230,13 @@ class Normalisation:
             for regex, canonical in patterns:
                 if regex.match(text):
                     return (canonical == "Yes")
-        raise ValueError(
-            f"Unrecognised value \"{value!r}\".\n"
+        logger.error(f"Unrecognised value \"{value!r}\".\n"
             f'Use "Yes" OR "No" instead.\n'
-            f"See sheet '{sheet_name}' in workbook '{workbook_name}'.")
+            f"See sheet '{sheet_name}' in workbook '{workbook_name}'.") # yapf: disable
+        # raise ValueError(
+        #     f"Unrecognised value \"{value!r}\".\n"
+        #     f'Use "Yes" OR "No" instead.\n'
+        #     f"See sheet '{sheet_name}' in workbook '{workbook_name}'.")
 
     @staticmethod
     def excel_date_value(
@@ -367,7 +369,8 @@ class Normalisation:
         workbook_name: str = "<unknown workbook>",
         sheet_name: str = "<unknown sheet>",
     ) -> str | Any:
-        """Sail numbers can be strings or integers.  But pandas excel might read them as floats so fix them all to be
+        """Sail numbers must be converted to strings.  Excel may think they are integers or floats.
+        But pandas excel might read them as floats so fix them all to be
         strings without decimals.
         :param value: raw value read by pandas from Excel sheet.
         :param workbook_name: source
@@ -386,7 +389,7 @@ class Normalisation:
             return str(value)
         # everything else -> str
         return str(
-            value).strip().upper() or None  # or None replaces "" with None
+            value).strip().upper() or pd.NA  # or pd.NA replaces "" with pd.NA
 
     @staticmethod
     def scoring_code(

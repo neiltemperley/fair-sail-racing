@@ -30,7 +30,9 @@
 	If we had more we'd have to decide who to drop per race which is complex.
 
 ## 🐞 Bugs / Checks
-  * [ ] 2026-11-08 12:17: Check empty race sheet.
+  * [ ] 2026-11-09 15:11: Not recognising competitors in DAC sheet.
+  * [ ] 2026-11-09 20:24: Check validation rules on all columns of all sheets.
+  * [ ] 2026-11-08 12:17: Check empty race sheet behaviour.
   * [ ] 2026-11-08 10:43: Crash. Races boat number and time missing but comment.
   * [ ] 2026-10-26 09:30 Crash if blank line in middle of race.
   * [ ] 2026-11-07 08:41 Bug Fix.  Missing IDs in races. Move validate_race_competitors() to competitor data. Requires proper Col.ID values.
@@ -45,9 +47,9 @@
   ...INCORRECT REPORTING HERE... THESE ARE NOT EXTRA COLUMNS BUT VALID.
   
    ```
-   df = self.validate_normalised_column_data(df)
+   df = self.validate_raw_data(df)
          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/neil/Documents/Neils_Creations/Python/FairSailRacing/src/fair_sail_racing/adapters/excel/models/races.py", line 235, in validate_normalised_column_data
+  File "/home/neil/Documents/Neils_Creations/Python/FairSailRacing/src/fair_sail_racing/adapters/excel/models/races.py", line 235, in validate_raw_data
     df_types = df_classify_cell_types(df, self.sheet_spec)
                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "/home/neil/Documents/Neils_Creations/Python/FairSailRacing/src/fair_sail_racing/adapters/excel/validation/type_classifier.py", line 156, in df_classify_cell_types

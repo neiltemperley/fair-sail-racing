@@ -77,8 +77,7 @@ class EventSheet(Sheet):
             )))
         return event_text
 
-    def validate_normalised_column_data(self,
-                                        df: pd.DataFrame) -> pd.DataFrame:
+    def validate_raw_data(self, df: pd.DataFrame) -> pd.DataFrame:
         """Validate the sheet BEFORE normalisation.
         Check for missing or extra values.
         """

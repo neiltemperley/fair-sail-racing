@@ -691,8 +691,8 @@ class SeriesDivisionView(SeriesView):
         time_placing_col = canonical(SemanticCol.TIME_PLACING, fleet=fleet)
 
         # Pandas series:
-        code = df_races_annotated[scoring_code_col].astype(str)
-        pen = df_races_annotated[scoring_pen_col].astype(str)
+        code = df_races_annotated[scoring_code_col].astype("string")
+        pen = df_races_annotated[scoring_pen_col].astype("string")
         # Masks:
         mask_code = pd.notna(df_races_annotated[scoring_code_col])
         mask_spcs = df_races_annotated[scoring_code_col].isin(SCORING_PENALTY_CODES)
@@ -710,7 +710,7 @@ class SeriesDivisionView(SeriesView):
 
         # Create result column:
         df_races_annotated[compact_points_col] = df_races_annotated[
-            points_adjusted_col].astype(str)
+            points_adjusted_col].astype("string")
 
         if fleet is FleetType.HANDICAP:
             # Masks:
@@ -745,22 +745,22 @@ class SeriesDivisionView(SeriesView):
         # --------------------------------------------------------------
         df_extra_text.loc[mask_redress_her, "EXTRA_TEXT"] = (
             Code.HANDICAP_ESTABLISHMENT_RACE + "<br>" +
-            "[" + code.loc[mask_redress_her] + "<br>= " + pen.loc[mask_redress_her].astype(str) + "]")
+            "[" + code.loc[mask_redress_her] + "<br>= " + pen.loc[mask_redress_her].astype("string") + "]")
         df_extra_text.loc[mask_redress_her, "MASK"] = mask_redress_her
 
         df_extra_text["mask_redress_her_text3"] = (
             Code.HANDICAP_ESTABLISHMENT_RACE + "<br>" +
-            "[" + code.loc[mask_redress_her] + "<br>= " + pen.loc[mask_redress_her].astype(str) + "]"
+            "[" + code.loc[mask_redress_her] + "<br>= " + pen.loc[mask_redress_her].astype("string") + "]"
         )
         df_extra_text["mask_redress_her"] = mask_redress_her
 
         # --------------------------------------------------------------
         df_extra_text.loc[mask_pen_noher, "EXTRA_TEXT"] = (
-            "[" + code.loc[mask_pen_noher] + "<br>= " + pen.loc[mask_pen_noher].astype(str) + "]")
+            "[" + code.loc[mask_pen_noher] + "<br>= " + pen.loc[mask_pen_noher].astype("string") + "]")
         df_extra_text.loc[mask_pen_noher, "MASK"] = mask_pen_noher
 
         df_extra_text["mask_pen_noher_text4"] = (
-            "[" + code.loc[mask_pen_noher] + "<br>= " + pen.loc[mask_pen_noher].astype(str) + "]"
+            "[" + code.loc[mask_pen_noher] + "<br>= " + pen.loc[mask_pen_noher].astype("string") + "]"
         )
         df_extra_text["mask_pen_noher"] = mask_pen_noher
 
@@ -781,8 +781,8 @@ class SeriesDivisionView(SeriesView):
 
         # Only append where extra_text is not NA:
         df_races_annotated[compact_points_col] = (
-            df_races_annotated[compact_points_col].fillna("").astype(str)
-            + df_extra_text["EXTRA_TEXT"].fillna("").astype(str)
+            df_races_annotated[compact_points_col].fillna("").astype("string")
+            + df_extra_text["EXTRA_TEXT"].fillna("").astype("string")
         )
 
         # --------------------------------------------------------------
@@ -1044,8 +1044,8 @@ class SeriesTeamView(SeriesView):
         # time_placing_col = canonical(SemanticCol.TIME_PLACING, fleet=fleet)
 
         # Pandas series:
-        # code = df_races_annotated[scoring_code_col].astype(str)
-        # pen = df_races_annotated[scoring_pen_col].astype(str)
+        # code = df_races_annotated[scoring_code_col].astype("string")
+        # pen = df_races_annotated[scoring_pen_col].astype("string")
         # Masks:
         # mask_code = pd.notna(df_races_annotated[scoring_code_col])
         # mask_spcs = df_races_annotated[scoring_code_col].isin(SCORING_PENALTY_CODES)
@@ -1063,7 +1063,7 @@ class SeriesTeamView(SeriesView):
 
         # Create result column:
         df_races_annotated[compact_points_col] = df_races_annotated[
-            points_race_team_col].astype(str)
+            points_race_team_col].astype("string")
 
 
         # --------------------------------------------------------------
@@ -1072,8 +1072,8 @@ class SeriesTeamView(SeriesView):
 
         # Only append where extra_text is not NA:
         df_races_annotated[compact_points_col] = (
-            df_races_annotated[compact_points_col].fillna("").astype(str)
-            + df_extra_text["EXTRA_TEXT"].fillna("").astype(str)
+            df_races_annotated[compact_points_col].fillna("").astype("string")
+            + df_extra_text["EXTRA_TEXT"].fillna("").astype("string")
         )
 
         # --------------------------------------------------------------

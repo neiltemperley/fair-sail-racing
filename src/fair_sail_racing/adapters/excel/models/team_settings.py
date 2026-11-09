@@ -64,8 +64,7 @@ class TeamSettingsSheet(Sheet):
         n_teams_per_race = self.df_validated.iloc[0][Col.N_TEAMS_PER_RACE]
         return n_teams_per_race
 
-    def validate_normalised_column_data(self,
-                                        df: pd.DataFrame) -> pd.DataFrame:
+    def validate_raw_data(self, df: pd.DataFrame) -> pd.DataFrame:
         """Validate column data.
         Check for missing or extra values.
         """
