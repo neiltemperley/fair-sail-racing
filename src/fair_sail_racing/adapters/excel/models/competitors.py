@@ -1,3 +1,8 @@
+# Copyright (c) 2025-2026 Neil Temperley
+# SPDX-License-Identifier: MIT
+# See the LICENSE file in the project root for full license text.
+# https://github.com/neiltemperley/fair-sail-racing
+
 from __future__ import annotations
 
 import logging
@@ -18,8 +23,6 @@ from ..normalisation import Normalisation
 from ..specs.competitors import COMPETITORS
 from ..validation.engine import run_validation
 from ..validation.rules import FixRule, ValidationRule
-from ..validation.type_classifier import df_classify_cell_types
-# from ..validation.validation import validate_ID_rules
 from ..validation.validation_issues import Severity, ValidationIssues
 from ..workbook import ExcelWorkbook
 from .sheet import Sheet

@@ -1,3 +1,8 @@
+# Copyright (c) 2025-2026 Neil Temperley
+# SPDX-License-Identifier: MIT
+# See the LICENSE file in the project root for full license text.
+# https://github.com/neiltemperley/fair-sail-racing
+
 """Series scoring results including progressive scoring."""
 import logging
 import sys

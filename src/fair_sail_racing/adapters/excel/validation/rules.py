@@ -1,3 +1,8 @@
+# Copyright (c) 2025-2026 Neil Temperley
+# SPDX-License-Identifier: MIT
+# See the LICENSE file in the project root for full license text.
+# https://github.com/neiltemperley/fair-sail-racing
+
 """Rules to validate and fix worksheet data."""
 from dataclasses import dataclass
 from typing import Callable
