@@ -1,3 +1,8 @@
+# Copyright (c) 2024-2026 Neil Temperley
+# https://github.com/neiltemperley/fair-sail-racing
+# SPDX-License-Identifier: MIT
+# See the LICENSE file in the project root for full license text.
+
 from __future__ import annotations
 
 import logging
@@ -10,7 +15,6 @@ from fair_sail_racing.schema import Col
 from ..specs.event import EVENT
 from ..validation.engine import run_validation
 from ..validation.rules import Severity, ValidationRule
-from ..validation.type_classifier import CellType, df_classify_cell_types
 from ..workbook import ExcelWorkbook
 from .sheet import Sheet
 
@@ -32,8 +36,6 @@ class EventSheet(Sheet):
     def __post_init__(self):
         super().__post_init__()
         self.issues.report()
-        logger.debug('self.df_validated       \t= \n%s', self.df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        logger.debug(f"self.df_validated.types\t=\n{self.df_validated.dtypes}")
         return
 
     @classmethod

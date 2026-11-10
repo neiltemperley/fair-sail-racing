@@ -45,10 +45,8 @@ handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
-#os.environ["COLUMNS"] = "200"
-pd.set_option("future.no_silent_downcasting", True)
-pd.set_option("mode.chained_assignment",
-              "raise")  # pandas special warnings raise an error
+# Pandas special warnings raise an error
+warnings.filterwarnings("error", category=pd.errors.ChainedAssignmentError)
 # ##############################################################
 # My warnings:
 #warnings.simplefilter("default", SheetWarning)  # PRODUCTION warning message only.

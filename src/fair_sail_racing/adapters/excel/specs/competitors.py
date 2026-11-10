@@ -5,12 +5,8 @@ import pandas as pd
 from fair_sail_racing.schema import Col, Confidence, GroupType
 
 from ..normalisation import Normalisation
-from .base import (
-    BULLET,  # , sample_sheet_one_value_help
-    EXAMPLE_COLUMN_PREFIX,
-    GroupInputColumnSpec,
-    InputColumnSpec,
-    SheetSpec)
+from .base import (BULLET, EXAMPLE_COLUMN_PREFIX, GroupInputColumnSpec,
+                   InputColumnSpec, SheetSpec)
 
 # ##############################################################
 confidence_values = (
@@ -246,33 +242,6 @@ COMPETITORS = SheetSpec(
         ),
     },
     group_columns=[
-        # # Sheet can contain none, one or more of these column types:
-        # GroupColumnSpec(
-        #     # Will come from pattern match on column header.
-        #     name=None,            # type: ignore
-        #     group_type=GroupType.TEAM,
-        #     pattern=re.compile(r"^(Team|Teams)[-: ].*", re.I),
-        #     rename_pattern = re.compile(
-        #         r"^(?:Team|Teams)\.?\s*[-: ]*\s*(.+)$",
-        #         re.I,
-        #     ),
-        #     column_width=10,
-        #     is_column_required=False,
-        #     help_text="Optional column(s) to specify team groupings.\n"
-        #     "A Team is a group where there will be team scoring per race.\n"
-        #     "There can only be one Team column.\n"
-        #     "This column heading MUST start with the word \"Team\", e.g. \"Team: Club\", \"Team: Flag\".\n"
-        #     "Leave entries blank for Not Applicable.\n"
-        #     ,
-        #     example_name = "Team: Club",
-        #     examples=[
-        #         "DAC",
-        #         "DAC",
-        #         "NSC",
-        #         "NSC",
-        #         "GRSC"
-        #     ],
-        # ),
         GroupInputColumnSpec(
             # Will come from pattern match on column header.
             name=None,          # type: ignore 

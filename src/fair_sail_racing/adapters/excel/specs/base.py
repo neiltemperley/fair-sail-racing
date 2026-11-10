@@ -79,11 +79,9 @@ class InputColumnSpec:
     pattern: Pattern  # regexp matches
     # Set this to EXAMPLE_COLUMN_PREFIX to have column ignored in template:
     template_col_prefix: str = ""
-    validate_data_fn: Callable[[object], object | None] | None = None  # check missing or bad data # yapf: disable
-    # Do this after validate_data_fn:
-    normalise_data_fn: Callable[
-        [object], object | None] | None = None  # convert to correct form.
-    # Create column if not present.  e.g. usage: df = spec.create_fn(df)
+    # Normalise: e.g. convert yes/no to boolean:
+    normalise_data_fn: Callable[[object], object | None] | None = None
+    # Create column if not present:
     create_missing_col_fn: Callable[[pd.DataFrame], pd.DataFrame] | None = None  # e.g. = lambda df: df.assign(**{Col.RACE_NAME: pd.NA}) # yapf: disable
     value_range: tuple = None  # type: ignore range of valid values, e.g. ("Recommended", "Identical") or (0, 1.00) # yapf: disable
     help_text: Optional[str] = None

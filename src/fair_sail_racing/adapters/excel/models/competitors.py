@@ -50,10 +50,6 @@ class CompetitorsSheet(Sheet):
         # of extra group-related validations...
         # ==============================================================
         df = self.initialise_and_clean()
-        # # --------------------------------------------------------------
-        # # For diagnositcs and writeback, we use as index
-        # # to Excel raw sheet:
-        # self.df_raw[Col.EXCEL_ROW_NO] = self.df_raw.index + 2
         # --------------------------------------------------------------
         df = self.normalise_to_canonical_column_names(self.df_raw)
         df = Normalisation.to_canonical_group_names(
@@ -70,15 +66,11 @@ class CompetitorsSheet(Sheet):
         # --------------------------------------------------------------
         # Data:
         df = self.run_create_missing_optional_col_fns(df)
-        df = df.replace(r"^\s*$", pd.NA, regex=True)  # tidy empty strings
-        df = self.run_raw_data_validatation_fns_DEPRECATED(df)
-        #
         df = self.validate_raw_data(df)
         df = self.run_raw_data_normalisation_fns(df)  # normalise
         df = self.validate_normalised_data(df)
         #
         self.issues.report()
-        #
         self.df_validated = self.process(df)
         # logger.debug('self.df_validated       \t= \n%s', self.df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug(f"self.df_validated.types\t=\n{self.df_validated.dtypes}")
@@ -279,7 +271,7 @@ class CompetitorsSheet(Sheet):
             ValidationRule(
                 id=Col.ALIASES + " DUPLICATE",
                 error_mask=lambda df: (
-                    self.mask_duplicate_aliases(df)
+                    self._mask_duplicate_aliases(df)
                     & df[Col.REGISTERED].eq(True)),
                 issue=(f'Duplicate "{Col.ALIASES}" found.\n'),
                 report_cols=[
@@ -547,24 +539,11 @@ class CompetitorsSheet(Sheet):
         so we don't need to check the data.
             """
         df = df.copy()
-        # We'll use this to write back Post-Series Handicap to each competitor:
-        df[Col.EXCEL_ROW_NO] = range(2, 2 + len(df))
-        # Remove rows with missing ID:
         logger.warning('FIXME: Maybe check for possible incomplete line instead. See races.')
         df = df.dropna(subset=[Col.ID])
-        # logger.warning('FIXME: CHECK THIS IS OK. Who checks for missing or duplicate IDs!!!!!')
-        # df[Col.ID] = df[Col.ID]
-        #logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-
-        # self.validate_ID_DEPRECATED(df)  # double check!
 
         #  Initialise SCORING_INCLUDE:
         df[Col.PARTICIPANT] = df[Col.REGISTERED]
-
-        # Tidy:
-        # col = df.pop(Col.YARDSTICK)
-        # col_no = df.columns.get_loc(Col.CLASS)
-        # df.insert(col_no + 1, Col.YARDSTICK, col)  # type: ignore
 
         # Set some types:
         string_cols = [
@@ -576,12 +555,10 @@ class CompetitorsSheet(Sheet):
         ] # yapf: disable
         cols = [col for col in string_cols if col in df.columns]
         df[cols] = df[cols].astype("string")
-
-        # logger.warning('FIXME: TODO: Put cols in preferred order.')
         # df_validated = order_columns(df_validated, )
         return df
 
-    def mask_duplicate_aliases(
+    def _mask_duplicate_aliases(
             self,
             df_competitors: pd.DataFrame,
     ) -> pd.Series:

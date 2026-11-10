@@ -20,7 +20,8 @@ formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.INFO)  #ERROR)  # DEBUG, INFO, WARNING, ERROR
-logger.setLevel(logging.ERROR)  #ERROR)  # DEBUG, INFO, WARNING, ERROR
+#logger.setLevel(logging.ERROR)  #ERROR)  # DEBUG, INFO, WARNING, ERROR
+#logger.setLevel(logging.DEBUG)  #ERROR)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 help_str: str = "Note: Running the program with the option --help will show how to create a working template with correct sheet and column names."
@@ -46,12 +47,8 @@ class Sheet:
             self.map_raw_to_normalised_column_names(df))
         #
         df = self.run_create_missing_optional_col_fns(df)
-        # Empty excels cells are pd.NA; we convert any "empty" strings cells
-        # to pd.NA too for consistent processing:
-        # df = df.replace(r"^\s*$", pd.NA, regex=True)
-        df = self.run_raw_data_validatation_fns_DEPRECATED(df)
-        df = self.run_raw_data_normalisation_fns(df)
         df = self.validate_raw_data(df)
+        df = self.run_raw_data_normalisation_fns(df)
         self.df_validated = df
         return
 
@@ -68,70 +65,6 @@ class Sheet:
         mask_empty_rows: pd.Series = df.drop(
             columns=[Col.EXCEL_ROW_NO]).isna().all(axis=1)  # type: ignore
         df = df.loc[~mask_empty_rows].copy()
-        return df
-
-    def map_raw_to_normalised_column_names(
-        self,
-        df_normalised: pd.DataFrame,
-    ) -> dict:
-        """Create a column name map of normalised to raw names.
-        This is used for error reporting.
-        :param df: df_raw with altered names
-        """
-        assert len(df_normalised.columns) == len(self.df_raw.columns), (
-            "Cannot map normalised columns to raw columns: "
-            f"{len(df_normalised.columns)} != {len(self.df_raw.columns)}\n"
-            f"df_normalised.columns \t=\n{df_normalised.columns}\n"
-            f"df_raw.columns        \t=\n{self.df_raw.columns}")
-        map_raw_to_normalised = dict(
-            zip(self.df_raw.columns, df_normalised.columns))
-        from pprint import pformat
-        logger.debug(f'map_raw_to_normalised \t= \n{pformat(map_raw_to_normalised, width=140, sort_dicts=False)}') # yapf: disable
-        return map_raw_to_normalised
-
-    def df_data_rows(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Returns a reduced DataFrame only with rows containing
-        data for validation.
-        Addresses problem of long Col.COMMENT columns creating extra
-        data rows containing pd.NAs that may be seen as missing data entry errors.
-        :param df: raw input dataframe
-        :returns: df with valid data rows only
-
-        """
-        data_columns = self.data_columns(list(df.columns))
-        mask_has_data = df[data_columns].notna().any(axis=1)
-        # logger.debug(f'data_columns  \t= \n{data_columns}') # yapf: disable
-        # logger.debug(f'mask_has_data \t= \n{mask_has_data}') # yapf: disable
-        return df.loc[mask_has_data]
-
-    def data_columns(self, columns: list[Col]) -> list[Col]:
-        """Returns a list of columns that are probably data columns,
-        i.e. they are not columns to ignore.
-
-        Using this to validate a DataFrame addresses problem of long Col.COMMENT columns
-        creating extra data rows containing pd.NAs that may be seen as missing data entry errors.
-
-        :param columns: names of DataFrame columns
-        :returns: list of data_column names.
-        """
-        ignore_cols = [Col.EXCEL_ROW_NO, Col.COMMENT, Col.COMMENT_DISCARDS]
-        ignore_patterns = [
-            r"^Unnamed:",  # column with blank name gets this from Excel reader.
-            rf"^\s*{re.escape(COMMENT_CHAR)}.*",  # ignore cols beginning with "#"
-        ]
-        data_cols = [
-            col for col in columns if col not in ignore_cols and not any(
-                re.match(pattern, str(col)) for pattern in ignore_patterns)
-        ]
-        return data_cols
-
-    def validate_raw_data(self,
-                                        df: pd.DataFrame) -> pd.DataFrame:
-        """Parent should provide this code if required.
-        :param df: 
-        :returns: df unchanged
-        """
-        logger.warning('Normally a method should be supplied in parent.')
         return df
 
     def normalise_to_canonical_column_names(
@@ -183,34 +116,6 @@ class Sheet:
                     f"  columns \t= {list(df.columns)!r}") from exc
         return df.rename(columns=rename_map)
 
-    def run_create_missing_optional_col_fns(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Create extra dummy columns if required.
-        :param df: 
-        :returns: df with added columns
-        """
-        # ==============================================================
-        # Create missing dummy columns if required:
-        optional_columns = {
-            col: col_spec
-            for col, col_spec in self.sheet_spec.columns.items()
-            if not col_spec.is_column_required
-        }
-        # Create sets() for comparisons:
-        optional_cols = set(optional_columns.keys())
-        data_cols = set(self.data_columns(list(df.columns)))
-        # --------------------------------------------------------------
-        # Create dummy optional columns if function provided.
-        missing_optional_cols = optional_cols - data_cols
-        if missing_optional_cols:
-            for missing_col in missing_optional_cols:
-                col_spec = optional_columns[missing_col]
-                if col_spec.create_missing_col_fn:
-                    logger.debug(f'Adding missing column \t= "{missing_col}".') # yapf: disable
-                    logger.debug('BEFORE COLUMN ADDED: df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-                    df = col_spec.create_missing_col_fn(df)
-                    logger.debug('AFTER COLUMN ADDED: df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        return df
-
     def validate_column_schema(self, df: pd.DataFrame) -> pd.DataFrame:
         """
         Focuses on column names not data!
@@ -236,9 +141,9 @@ class Sheet:
         # Create sets() for comparisons:
         required_cols = set(required_columns.keys())
         optional_cols = set(optional_columns.keys())
-        data_cols = set(self.data_columns(list(df.columns)))
+        data_cols = set(self._data_columns(list(df.columns)))
         duplicate_cols = set(
-            self.data_columns(list(df.columns.duplicated(keep=False))))
+            self._data_columns(list(df.columns.duplicated(keep=False))))
 
         # --------------------------------------------------------------
         # Missing required columns are an error:
@@ -254,7 +159,6 @@ class Sheet:
                 f'  {help_str}',
                 workbook_name=self.workbook_name,
                 sheet_name=self.sheet_name)
-
 
         # --------------------------------------------------------------
         # Report harmless unexpected extra columns:
@@ -290,16 +194,38 @@ class Sheet:
         # logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         return df
 
-    def mask_to_last_value(self, series) -> pd.Series:
-        """Trick to ignore trailing pd.NAs in a column
-        Solves problem of Excel reader padding of columns to equal lengths
-        with NAs, e.g. a Comments column may introduce extra
-        rows that may pad data columns with NAs.
-        :param series: 
-        :returns: mask ignoring trailing pd.NAs
+    def map_raw_to_normalised_column_names(
+        self,
+        df_normalised: pd.DataFrame,
+    ) -> dict:
+        """Create a column name map of normalised to raw names.
+        The map is used for error reporting.
+        df_normalised must have same number of columns as self.df_raw!
+        :param df_normalised: df_raw with altered names
         """
-        # Reverses column then checks cummax then restores order:
-        return series.notna()[::-1].cummax()[::-1]
+        assert len(df_normalised.columns) == len(self.df_raw.columns), (
+            "Cannot map normalised columns to raw columns: "
+            f"{len(df_normalised.columns)} != {len(self.df_raw.columns)}\n"
+            f"df_normalised.columns \t=\n{df_normalised.columns}\n"
+            f"df_raw.columns        \t=\n{self.df_raw.columns}")
+        map_raw_to_normalised = dict(
+            zip(self.df_raw.columns, df_normalised.columns))
+        from pprint import pformat
+        logger.debug(f'map_raw_to_normalised \t= \n{pformat(map_raw_to_normalised, width=140, sort_dicts=False)}') # yapf: disable
+        return map_raw_to_normalised
+
+    def validate_raw_data(self,
+                          df: pd.DataFrame) -> pd.DataFrame:
+        """Parent should provide this code if required.
+        :param df: 
+        :returns: df unchanged
+        """
+        logger.warning('Normally a method should be supplied in parent.')
+        return df
+
+
+
+
 
 
     def run_raw_data_normalisation_fns(self, df: pd.DataFrame) -> pd.DataFrame:
@@ -308,18 +234,10 @@ class Sheet:
         Do this before more complex validation.
         """
         df_normalised = df.copy()
-        # logger.debug('BEFORE: df_normalised \t= \n%s', df_normalised.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-
-        # # Normalise empty strings, "", " ", "\t", "\n" etc to pd.NA
-        # df_normalised = df_normalised.replace(r'^\s*$', pd.NA, regex=True)
-
-        # if self.sheet_spec.name == "Competitors":
-        #     logger.debug(f'{self.sheet_spec.name}: expected_columns \t= \n{[c.name for c in expected_columns.values()]}') # yapf: disable
-
         for spec in self.sheet_spec.columns.values():
             if not spec.normalise_data_fn:
                 continue
-            logger.warning('FIXME: Is this method redundant!  Check caller.')
+            logger.debug(f'Normalising data in column {spec.name!r}')
             try:
                 if spec.name in df_normalised.columns:
                     df_normalised[spec.name] = df_normalised[spec.name].map(
@@ -336,37 +254,78 @@ class Sheet:
         # logger.debug('AFTER: df_normalised \t= \n%s', df_normalised.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         return df_normalised
 
-    def run_raw_data_validatation_fns_DEPRECATED(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Run validation function on column data if provided.
-        FIXME: 2026-09-23 11:19 This may be redundant!
+
+    def run_create_missing_optional_col_fns(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Create extra dummy columns if required.
+        :param df: 
+        :returns: df with added columns
         """
-        df_validated = df.copy()
-        for spec in self.sheet_spec.columns.values():
-            if not spec.validate_data_fn:
-                continue
-            logger.warning('FIXME: FYI Obselete? Data validation function run!')
-            try:
-                logger.debug(f'spec.name  \t= \n{spec.name}') # yapf: disable
-                if spec.name in df_validated.columns:
-                    df_validated[spec.name] = df_validated[spec.name].map(
-                        partial(
-                            spec.validate_data_fn,
-                            column_name=spec.name,  # pyright: ignore
-                            workbook_name=self. workbook_name,  # pyright: ignore
-                            sheet_name=self.sheet_name))  # pyright: ignore yapf: disable
-            except Exception as exc:
-                with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-                    logger.error(
-                        f'self.df \t= \n{df_validated}.\nException: {exc}')
-                # raise SheetError(
-                #     f"Failed to validate column"
-                #     f"Columns \t = \n{self.df.columns}",
-                #     workbook_name=self.workbook_name,
-                #     sheet_name=self.sheet_name)
-                raise TypeError(
-                    f"\n❌ Failed to validate data in column:\n"
-                    f"  Spec   \t= {spec}\n"
-                    f"  Note:\n"
-                    f"  Columns\t= {df_validated.columns!r}\n") from exc
-        # logger.debug('df_validated \t= \n%s', df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        return df_validated
+        # ==============================================================
+        # Create missing dummy columns if required:
+        optional_columns = {
+            col: col_spec
+            for col, col_spec in self.sheet_spec.columns.items()
+            if not col_spec.is_column_required
+        }
+        # Create sets() for comparisons:
+        optional_cols = set(optional_columns.keys())
+        data_cols = set(self._data_columns(list(df.columns)))
+        # --------------------------------------------------------------
+        # Create dummy optional columns if function provided.
+        missing_optional_cols = optional_cols - data_cols
+        if missing_optional_cols:
+            for missing_col in missing_optional_cols:
+                col_spec = optional_columns[missing_col]
+                if col_spec.create_missing_col_fn:
+                    logger.debug(f'Adding missing column \t= "{missing_col}".') # yapf: disable
+                    logger.debug('BEFORE COLUMN ADDED: df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+                    df = col_spec.create_missing_col_fn(df)
+                    logger.debug('AFTER COLUMN ADDED: df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        return df
+
+    def mask_to_last_value(self, series) -> pd.Series:
+        """Trick to ignore trailing pd.NAs in a column
+        Solves problem of Excel reader padding of columns to equal lengths
+        with NAs, e.g. a Comments column may introduce extra
+        rows that may pad data columns with NAs.
+        :param series: 
+        :returns: mask ignoring trailing pd.NAs
+        """
+        # Reverses column then checks cummax then restores order:
+        return series.notna()[::-1].cummax()[::-1]
+
+    def df_data_rows(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Returns a reduced DataFrame only with rows containing
+        data for validation.
+        Addresses problem of long Col.COMMENT columns creating extra
+        data rows containing pd.NAs that may be seen as missing data entry errors.
+        :param df: raw input dataframe
+        :returns: df with valid data rows only
+
+        """
+        data_columns = self._data_columns(list(df.columns))
+        mask_has_data = df[data_columns].notna().any(axis=1)
+        # logger.debug(f'data_columns  \t= \n{data_columns}') # yapf: disable
+        # logger.debug(f'mask_has_data \t= \n{mask_has_data}') # yapf: disable
+        return df.loc[mask_has_data]
+
+    def _data_columns(self, columns: list[Col]) -> list[Col]:
+        """Returns a list of columns that are probably data columns,
+        i.e. they are not columns to ignore.
+
+        Using this to validate a DataFrame addresses problem of long Col.COMMENT columns
+        creating extra data rows containing pd.NAs that may be seen as missing data entry errors.
+
+        :param columns: names of DataFrame columns
+        :returns: list of data_column names.
+        """
+        ignore_cols = [Col.EXCEL_ROW_NO, Col.COMMENT, Col.COMMENT_DISCARDS]
+        ignore_patterns = [
+            r"^Unnamed:",  # column with blank name gets this from Excel reader.
+            rf"^\s*{re.escape(COMMENT_CHAR)}.*",  # ignore cols beginning with "#"
+        ]
+        data_cols = [
+            col for col in columns if col not in ignore_cols and not any(
+                re.match(pattern, str(col)) for pattern in ignore_patterns)
+        ]
+        return data_cols

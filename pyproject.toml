@@ -1,69 +1,120 @@
-#[project]
-# name = "sail-racing"
-# version = "0.1.0"
-# description = ""
-# readme = "README.md"
-# requires-python = ">=3.11,<4.0"
-# authors = [
-#   { name = "Neil Temperley"},
-# ]
-
-
-
-dependencies = [
-   "numpy>=2.2.2",
-  "pandas>=2.2.3",
-"odfpy>=1.4.1",
-"openpyxl>=3.1.5",
-"flake8 (>=7.3.0,<8.0.0)",
-"isort (>=7.0.0,<8.0.0)",
-"xlwt (>=1.3.0,<2.0.0)",
-"typer (>=0.20.0,<0.21.0)",
-"scipy (>=1.16.3,<2.0.0)",
-"tabulate (>=0.9.0,<0.10.0)",
-"weasyprint (>=66.0,<67.0)",
-"jinja2 (>=3.1.6,<4.0.0)",
-]
-
-[tool.poetry]
-name = "fair_sail_racing"
-version = "0.1.1"
-description = ""
-readme = "README.md"
-authors = ["Neil Temperley"]
-packages = [{ include = "fair_sail_racing", from = "src" }]
-
-
-[tool.poetry.scripts]
-FairSailRacing = "fair_sail_racing.cli:app"
-
-[tool.poetry.dependencies]
-python = ">=3.10,<3.13"
-pandas = "^2.2.3"
-numpy = ">=2.2.5"
-scipy = ">=1.15.2"
-odfpy = "^1.4.1"
-openpyxl = "^3.1.5"
-# gnuplot-advanced = {path = "../Gnuplot_Advanced", develop = true} # creates a link not a copy
-cyclopts = "^4.2.5"
-flake8 = "^7.3.0"
-isort = "^7.0.0"
-jinja2 = "^3.1.6"
-tabulate = "^0.9.0"
-matplotlib = "^3.10.8"
-
-
-[tool.poetry.group.dev.dependencies]
-pytest = "^8.3.4"
-pyinstaller = "^6.19.0"
-debugpy = "^1.8.21"
-
 [build-system]
-requires = ["poetry-core"]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
 build-backend = "poetry.core.masonry.api"
 
+[project]
+name = "fair-sail-racing"
+version = "0.1.0"
+description = "Handicap calculation and performance metrics for sailing boat racing results."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Neil Temperley" },
+]
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "numpy>=2.2.2",
+    "pandas>=2.2.3",
+    "odfpy>=1.4.1",
+    "openpyxl>=3.1.5",
+    "xlwt>=1.3.0,<2.0.0",
+    "typer>=0.20.0,<0.21.0",
+    "scipy>=1.16.3,<2.0.0",
+    "tabulate>=0.9.0,<0.10.0",
+    "weasyprint>=66.0,<67.0",
+    "jinja2>=3.1.6,<4.0.0",
+]
 
-[tool.pytest.ini_options]
-pythonpath = ["fair_sail_racing/src"]
-addopts = "-v"
-testpaths = ["tests"]
+[project.scripts]
+fair-sail-racing = "fair_sail_racing.cli:app"
+
+[tool.poetry]
+packages = [{ include = "fair_sail_racing", from = "src" }]
+
+[tool.poetry.group.dev.dependencies]
+flake8 = ">=7.3.0,<8.0.0"
+isort = ">=7.0.0,<8.0.0"
+
+
+# [project]
+# name = "fair-sail-racing"
+# version = "0.1.0"
+# description = "One-line summary of what it does"
+# readme = "README.md"
+# license = "MIT"
+# license-files = ["LICENSE"]
+# authors = [
+#     { name = "Neil Temperley" },
+# ]
+# requires-python = ">=3.10,<3.14"
+
+# [project.scripts]
+# fair-sail-racing = "fair_sail_racing.cli:app"
+
+# [tool.poetry]
+# packages = [{ include = "fair_sail_racing", from = "src" }]
+
+
+# dependencies = [
+#    "numpy>=2.2.2",
+#   "pandas>=2.2.3",
+# "odfpy>=1.4.1",
+# "openpyxl>=3.1.5",
+# "flake8 (>=7.3.0,<8.0.0)",
+# "isort (>=7.0.0,<8.0.0)",
+# "xlwt (>=1.3.0,<2.0.0)",
+# "typer (>=0.20.0,<0.21.0)",
+# "scipy (>=1.16.3,<2.0.0)",
+# "tabulate (>=0.9.0,<0.10.0)",
+# "weasyprint (>=66.0,<67.0)",
+# "jinja2 (>=3.1.6,<4.0.0)",
+# ]
+
+# [build-system]
+# requires = ["poetry-core>=2.0.0,<3.0.0"]
+# build-backend = "poetry.core.masonry.api"
+
+
+# # [tool.poetry]
+# # name = "fair_sail_racing"
+# # version = "0.1.1"
+# # description = ""
+# # readme = "README.md"
+# # authors = ["Neil Temperley"]
+# # packages = [{ include = "fair_sail_racing", from = "src" }]
+
+
+# # [tool.poetry.scripts]
+# # FairSailRacing = "fair_sail_racing.cli:app"
+
+# # [tool.poetry.dependencies]
+# # python = ">=3.10,<3.14"
+# # pandas = "^2.2.3"
+# # numpy = ">=2.2.5"
+# # scipy = ">=1.15.2"
+# # odfpy = "^1.4.1"
+# # openpyxl = "^3.1.5"
+# # # gnuplot-advanced = {path = "../Gnuplot_Advanced", develop = true} # creates a link not a copy
+# # cyclopts = "^4.2.5"
+# # flake8 = "^7.3.0"
+# # isort = "^7.0.0"
+# # jinja2 = "^3.1.6"
+# # tabulate = "^0.9.0"
+# # matplotlib = "^3.10.8"
+
+
+# # [tool.poetry.group.dev.dependencies]
+# # pytest = "^8.3.4"
+# # pyinstaller = "^6.19.0"
+# # debugpy = "^1.8.21"
+
+# # [build-system]
+# # requires = ["poetry-core"]
+# # build-backend = "poetry.core.masonry.api"
+
+
+# [tool.pytest.ini_options]
+# pythonpath = ["fair_sail_racing/src"]
+# addopts = "-v"
+# testpaths = ["tests"]
