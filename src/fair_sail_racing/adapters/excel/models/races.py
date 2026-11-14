@@ -148,12 +148,14 @@ class RaceSheets:
         #logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # --------------------------------------------------------------
-        df[Col.ISSUE] = (f"Registered competitor missing from race(s) listed.\n"
+        df[Col.ISSUE] = (f"Registered competitor missing from race(s) listed. "
+                         "Check for recording or data entry errors.\n"
+                         "To silence this warning add this competitor to the race(s) listed.\n"
+                         # " with the appropriate \"{Col.SCORING_CODE}\".\n"
+                         f"This competitor is awarded \"{Code.DID_NOT_COMPETE}\" in race(s) shown. "
                          # "- First check for recording or data entry errors.\n"
                          # "- Then consider adding this competitor to race(s) listed to silence this warning!\n"
-                         "Check for recording or data entry errors.\n"
-                         f"To silence this warning add this competitor to race(s) listed with the appropriate \"{Col.SCORING_CODE}\".\n"
-                         f"This competitor is awarded \"{Code.DID_NOT_COMPETE}\" in race(s) shown.")
+                         )
         df[Col.SEVERITY] = Severity.WARNING
         error_cols = [
             Col.BOAT_NO,
@@ -169,7 +171,7 @@ class RaceSheets:
         return df
 
     def detect_unexpected_known(self, df_races: pd.DataFrame) -> pd.DataFrame:
-        """Detect unexpected (unregistered) known competitors.
+        """Detect unexpected (unregistered) but known competitors.
         There is a good chance they should have been marked as "Registered".
         We provide a race-by-race listing of were they occur.
         :param df_races: 
@@ -179,9 +181,10 @@ class RaceSheets:
         df = df_races[df_races[Col.COMPETITOR_STATUS].eq(CompetitorStatus.UNREGISTERED_KNOWN)].copy()
         df[Col.ISSUE] = (
             f"Unexpected, unregistered known competitor!\n"
+            f"To silence this warning set column \"{Col.REGISTERED}\" = Yes in the \"{self.competitors.sheet_name}\" sheet."
             # f"Check the \"{Col.REGISTERED}\" column in \"{self.competitors.sheet_name}\" sheet is correct for this competitor."
-            f"To silence this warning set column \"{Col.SCORING_CODE}\" = {Code.DID_NOT_REGISTER} ({USER_CODE_SPECS[Code.DID_NOT_REGISTER].full_name}) "
-            f"OR set column \"{Col.REGISTERED}\" = Yes in \"{self.competitors.sheet_name}\" sheet.\n"
+            # f"To silence this warning set column \"{Col.SCORING_CODE}\" = {Code.DID_NOT_REGISTER} ({USER_CODE_SPECS[Code.DID_NOT_REGISTER].full_name}) "
+            # f"OR set column \"{Col.REGISTERED}\" = Yes in \"{self.competitors.sheet_name}\" sheet.\n"
             # f"To silence this warning set column \"{Col.REGISTERED}\" = Yes in \"{self.competitors.sheet_name}\" sheet "
             # f"OR set column \"{Col.SCORING_CODE}\" = {Code.DID_NOT_REGISTER} ({USER_CODE_SPECS[Code.DID_NOT_REGISTER].full_name})."
         )
@@ -201,18 +204,20 @@ class RaceSheets:
 
     def detect_unexpected_unknown_possible_typos(self, df_races_unknown: pd.DataFrame) -> pd.DataFrame:
         """Detect unexpected (unregistered) unknown competitors which appear in 50% or
-        less of all races.
+        less of all races. These are high likelihood typo candidates.
         Note: That boats that appear in more than 50% of races may be unknown visitors.
         Unknown means no match in the Competitors sheet against ID.
-        These are high likelihood typo candidates.
         :param df_unexpected_unknown: 
         :returns: None
         """
         df: pd.DataFrame = df_races_unknown.loc[df_races_unknown[Col.FEW_RACES_FOUND].eq(True)].copy()
         df[Col.ISSUE] = (f"Unrecognised \"{Col.BOAT_NO}\"!\n"
                          "Possible race recording or typing error.\n"
-                         f"If there is no data error silence this error by setting column \"{Col.SCORING_CODE}\" = {Code.DID_NOT_REGISTER} ({USER_CODE_SPECS[Code.DID_NOT_REGISTER].full_name}) "
-                         f"OR register this competitor in sheet \"{self.competitors.sheet_name}\".\n"
+                         "If there is no data error silence this error by creating a competitor entry and "
+                         f"registering this competitor in the sheet \"{self.competitors.sheet_name}\" OR "
+                         "ignore this result in the race sheet by cut-and-paste of this race data into the same row but into empty columns."
+                         # f"If there is no data error silence this error by setting column \"{Col.SCORING_CODE}\" = {Code.DID_NOT_REGISTER} ({USER_CODE_SPECS[Code.DID_NOT_REGISTER].full_name}) "
+                         # f"OR register this competitor in sheet \"{self.competitors.sheet_name}\".\n"
                          )
         df[Col.SEVERITY] = Severity.ERROR
         error_cols = [
@@ -248,8 +253,9 @@ class RaceSheets:
 
         df[Col.ISSUE] = (f"Unrecognised competitor in race(s) listed!\n"
                          "Possible visitor, but could be a repeated race recording or typing error.\n"
-                         f"To silence this warning set racing sheet column \"{Col.SCORING_CODE}\" = {Code.DID_NOT_REGISTER} ({USER_CODE_SPECS[Code.DID_NOT_REGISTER].full_name}) "
-                         f"OR register this competitor in sheet \"{self.competitors.sheet_name}\".\n"
+                         f"To silence this warning register this competitor in sheet \"{self.competitors.sheet_name}\"."
+                         # f"To silence this warning set racing sheet column \"{Col.SCORING_CODE}\" = {Code.DID_NOT_REGISTER} ({USER_CODE_SPECS[Code.DID_NOT_REGISTER].full_name}) "
+                         # f"OR register this competitor in sheet \"{self.competitors.sheet_name}\".\n"
                          )
         df[Col.SEVERITY] = Severity.WARNING
         error_cols = [

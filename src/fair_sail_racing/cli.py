@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: MIT
 # See the LICENSE file in the project root for full license text.
 # https://github.com/neiltemperley/fair-sail-racing
-
 """Usage:
 cd to FairSailRacing/
 poetry env activate
@@ -50,6 +49,7 @@ handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
+# pd.set_option("future.no_silent_downcasting", True)
 # Pandas special warnings raise an error
 warnings.filterwarnings("error", category=pd.errors.ChainedAssignmentError)
 # ##############################################################

@@ -26,6 +26,10 @@ dependencies = [
     "jinja2>=3.1.6,<4.0.0",
 ]
 
+[project.urls]
+Repository = "https://github.com/neiltemperley/fair-sail-racing"
+Issues = "https://github.com/neiltemperley/fair-sail-racing/issues"
+
 [project.scripts]
 fair-sail-racing = "fair_sail_racing.cli:app"
 

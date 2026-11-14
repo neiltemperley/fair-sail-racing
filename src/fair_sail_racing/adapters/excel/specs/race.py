@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: MIT
 # See the LICENSE file in the project root for full license text.
 # https://github.com/neiltemperley/fair-sail-racing
-
 """Schema Only for one a Race sheet of "Race 1", "Race 2" etc."""
 import re
 
@@ -13,8 +12,8 @@ from fair_sail_racing.pipeline.race.code_specs import (
 from fair_sail_racing.schema import Code, Col
 
 from ..normalisation import Normalisation
-from ..validation.validation import Validator
-from .base import InputColumnSpec, SheetSpec, sample_sheet_one_value_help
+from .base import (EXAMPLE_COLUMN_PREFIX, InputColumnSpec, SheetSpec,
+                   sample_sheet_one_value_help)
 
 td = Normalisation.excel_time_to_timedelta  # method alias
 edv = Normalisation.excel_date_value  # method alias
@@ -89,7 +88,6 @@ RACE = SheetSpec(
             pattern=re.compile(r"^(Start\s+Time).*", re.I),
             normalise_data_fn=Normalisation.excel_time_value,
             cell_number_format="hh:mm:ss",
-            column_width=10,
             help_text=f"{sample_sheet_one_value_help}"
             "Time in any accepted Excel Time format, e.g. HH:MM:SS (or fraction of a day).",
             examples=[
@@ -100,6 +98,31 @@ RACE = SheetSpec(
                 [td("12:05:00"), None, None, None, None, None, None, None,],
                 [td("12:05:00"), None, None, None, None, None, None, None,],
                 [td("12:05:00"), None, None, None, None, None, None, None,],
+            ],
+        ),
+        Col.IGNORE: InputColumnSpec(
+            name=Col.IGNORE,
+            pattern=re.compile(r"^Ignore.*", re.I),
+            normalise_data_fn=Normalisation.yes_no_value,
+            template_col_prefix=EXAMPLE_COLUMN_PREFIX,
+            column_width=8,
+            is_column_required=False,
+            create_missing_col_fn=lambda df: df.assign(
+                **{Col.IGNORE: pd.Series("No", index=df.index, dtype="string",)}),
+            help_text=(
+            "Optional column to optionally ignore a race data entry.\n"
+            "This enables you to temporarily ignore rather than delete a suspect result "
+            "(that may be a recording error) and still keep it for discussion.\n\n"
+            "Permitted Values:\nYes OR No.\n"
+            "You can safely delete this column if you don't need it."),
+            examples=[
+                ["No", "No", "No", "No", "No", "No", "No", "No",],
+                ["No", "No", "No", "No", "No", "No", "No", "No",],
+                ["No", "No", "No", "No", "No", "No", "No", "No",],
+                ["No", "No", "No", "No", "No", "No", "No", "No",],
+                ["No", "No", "No", "No", "No", "No", "No", "No",],
+                ["No", "No", "No", "No", "No", "No", "No", "No",],
+                ["No", "No", "No", "No", "No", "No", "No", "No",],
             ],
         ),
         Col.BOAT_NO: InputColumnSpec(
@@ -129,7 +152,7 @@ RACE = SheetSpec(
             column_width=9,
             help_text=
             ("Finish times in any accepted Excel Time format, e.g. HH:MM:SS\n\n"
-             f"Have an entry in this column OR in \"{Col.TIME_ELAPSED_HMS}\" but not in both!\n"
+             f"Have an entry in this column OR in \"{Col.TIME_ELAPSED_HMS}\" but not in both!"
              ),
             examples=[
                 [td("13:33:02"), td("13:34:07"), td("13:38:37"), td("13:38:53"), td("13:40:43"), td("13:45:43"), td("13:46:54"), td("13:47:16"),],
@@ -151,7 +174,7 @@ RACE = SheetSpec(
             column_width=8,
             help_text=
             ("Elapsed times in any accepted Excel Time format, e.g. HH:MM:SS\n\n"
-             f"Have an entry in this column OR in \"{Col.TIME_FINISH_HMS}\" but not in both!\n"
+             f"Have an entry in this column OR in \"{Col.TIME_FINISH_HMS}\" but not in both!"
              ),
             examples=[
                 [None, None, None, None, None, None, None, None,],
@@ -198,7 +221,7 @@ RACE = SheetSpec(
             f"e.g. {Code.SCORING_PENALTY.value} for failing to Sign On or Off according to Sailing Instructions.\n"
             f"e.g. {Code.REDRESS.value}. For redress, set an appropriate NEGATIVE correction here (e.g. -4.5 to achieve average points).\n"
             "\nPermitted Values:\n"
-            "Leave Blank for no Scoring Penalty or Redress\n OR an appropriate positive Penalty value, e.g. 5.2\n OR an appropriate negative Redress value, e.g. -3.5\n"
+            "Leave Blank for no Scoring Penalty or Redress\n OR an appropriate positive Penalty value, e.g. 5.2\n OR an appropriate negative Redress value, e.g. -3.5"
              ),
             examples=[
                 [None, None, None, None, None, -1.5, None, None,],

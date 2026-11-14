@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: MIT
 # See the LICENSE file in the project root for full license text.
 # https://github.com/neiltemperley/fair-sail-racing
-
 """Master identifiers for column and data names."""
 from enum import StrEnum, unique
 from typing import Literal
@@ -285,6 +284,7 @@ class Col(StrEnum):
     HANDICAP_ESTABLISHMENT_RACES = "Handicap Establishment Races"
     HELM = "Helm"
     HELMS_TEAM = "Helms"
+    IGNORE = "Ignore"  # Yes to ignore a race entry.
     RACE_NAME = "Race Name"  # e.g. MT1. Usually an abbreviation.
     REGISTERED = "Registered"
     PARTICIPANT = "Participant"  # Unexpected competitors (not registered) and registered.

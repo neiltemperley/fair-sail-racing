@@ -12,6 +12,7 @@ from types import CellType
 
 import numpy as np
 import pandas as pd
+from fair_sail_racing.adapters.excel.normalisation import Normalisation
 from fair_sail_racing.domain.competitors.competitor_data import CompetitorData
 from fair_sail_racing.pipeline import (ALL_INPUT_CODE_SPECS,
                                        scoring_codes_selection)
@@ -88,6 +89,8 @@ class RaceSheet(Sheet):
                     index=df.index,
                     dtype="timedelta64[ns]",
                 )
+        # Totally ignored rows are deleted from the raw frame:
+        df = self._remove_ignored_rows(df)
         # ==============================================================
         # Validate raw data:
         df = self.validate_raw_data(df)
@@ -106,6 +109,22 @@ class RaceSheet(Sheet):
         # logger.debug(f'========== RACE NO. {self.race_no}: self.df_validated       \t= \n%s', self.df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug(f"## RACE NO. {self.race_no}: self.df_validated.types\t=\n{self.df_validated.dtypes}") # yapf: disable
         return
+
+    def _remove_ignored_rows(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Rows marked to be ignored are removed as if they were commented out
+        then Col.IGNORE is dropped.
+        This is done early BEFORE data validation for normal columns.
+        :param df: 
+        :returns: df without ignored rows and no Col.IGNORE
+
+        """
+        mask: pd.Series = (
+            df[Col.IGNORE].notna()
+            & df[Col.IGNORE] #
+            .map(lambda value: Normalisation.yes_no_value(value))
+            )                   # type: ignore
+        return df.loc[~mask].drop(columns=[Col.IGNORE]).copy()
+
 
     def _set_competitor_status_column(self, df: pd.DataFrame) -> pd.DataFrame:
         """Add a column indicating audit status
