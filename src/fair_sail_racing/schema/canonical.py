@@ -51,6 +51,7 @@ class TeamScoring(StrEnum):
 class Code(StrEnum):
     """Scoring Codes. See also CodeSpec()"""
     # Special User Codes
+    POINTS_ALLOCATED = "PTS"  # explicitly set race point score.
     DID_NOT_REGISTER = "DNR"
     HANDICAP_ESTABLISHMENT_RACE = "HER"
     # RRS Codes:

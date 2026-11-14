@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 from fair_sail_racing.domain.competitors.competitor_data import CompetitorData
 from fair_sail_racing.pipeline import scoring_codes_selection
-from fair_sail_racing.pipeline.race.code_specs import USER_CODE_SPECS
+from fair_sail_racing.pipeline.race.code_specs import INPUT_USER_CODE_SPECS
 from fair_sail_racing.schema import (YARDSTICK_REFERENCE, Code, Col,
                                      CompetitorStatus)
 from fair_sail_racing.utils import SheetWarning, format_list_wrap, issue_table

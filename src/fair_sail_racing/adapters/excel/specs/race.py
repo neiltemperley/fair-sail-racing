@@ -7,8 +7,8 @@ import re
 
 import pandas as pd
 from fair_sail_racing.pipeline.race.code_specs import (
-    RRS_CODE_SPECS, SCORING_PENALTY_CODES, USER_CODE_SPECS, scoring_codes,
-    scoring_codes_short_help)
+    RRS_CODE_SPECS, SCORING_PENALTY_CODES, INPUT_USER_CODE_SPECS,
+    scoring_codes, scoring_codes_short_help)
 from fair_sail_racing.schema import Code, Col
 
 from ..normalisation import Normalisation
@@ -26,10 +26,10 @@ def sailing_codes_short_help_str():
     """Returns a complete help string.
     :returns: 
     """
-    s1 = "\n".join(scoring_codes_short_help(USER_CODE_SPECS))
+    s1 = "\n".join(scoring_codes_short_help(INPUT_USER_CODE_SPECS))
     s2 = "\n".join(scoring_codes_short_help(RRS_CODE_SPECS))
-    # s = f'\n{"-"*20}\nExtras:\n{s1}\n{"-"*20}\nStandard RRS:\n{s2}'
-    s = f'\n{"-"*20}\nStandard Racing Rules of Sailing codes:\n{s2}'
+    s = f'\n{"-"*20}\nExtras:\n{s1}'
+    s += f'\n{"-"*20}\nStandard Racing Rules of Sailing codes:\n{s2}'
     return s
 
 
