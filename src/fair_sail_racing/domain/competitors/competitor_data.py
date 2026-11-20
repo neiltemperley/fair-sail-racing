@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pandas as pd
 from fair_sail_racing.schema import (UNKNOWN_CLASS, YARDSTICK_REFERENCE, Code,
-                                     Col, Confidence)
+                                     Col, Confidence, Val)
 from fair_sail_racing.utils import FleetType
 
 if TYPE_CHECKING:
@@ -148,7 +148,7 @@ class CompetitorData:
         )
 
         group_cols.append(Col.DIVISION_TYPE_FLEET)
-        df_competitors[Col.DIVISION_TYPE_FLEET] = Col.DIVISION_VALUE_ALL
+        df_competitors[Col.DIVISION_TYPE_FLEET] = Val.DIVISION_VALUE_ALL
 
         if Col.TEAM_NAME in df_competitors:
             # Will add a team column to df_group_counts if present:
@@ -550,7 +550,7 @@ class CompetitorData:
                Col.TIME_PLACING_HANDICAP,
                Col.NOMINAL_HER,
                Col.SCORING_CODE,
-               Col.SCORING_PENALTY_OR_REDRESS,
+               Col.SCORING_ADJUSTMENT,
             ]
         else:
             df_races_for_placing_cols = [
@@ -562,7 +562,7 @@ class CompetitorData:
                 Col.TIME_YARDSTICK_SCRATCH,
                 Col.TIME_PLACING_SCRATCH,
                 Col.SCORING_CODE,
-                Col.SCORING_PENALTY_OR_REDRESS,
+                Col.SCORING_ADJUSTMENT,
             ]
         if not self.df_teams.empty:
             df_races_for_placing_cols.append(Col.TEAM_NAME)

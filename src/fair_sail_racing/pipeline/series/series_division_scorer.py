@@ -161,6 +161,8 @@ class SeriesDivisionScorer(SeriesScorer):
                 points_col]  #
             .rank(method="first", ascending=False))
 
+        logger.debug('df_races_scored \t= \n%s', df_races_scored.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        logger.debug(f'discard_col \t= \n{discard_col}') # yapf: disable
         # Mark discards: Col.DISCARD_ORDER <= n_discards
         df_races_scored[discard_col] = False
         df_races_scored.loc[mask_discard_candidates, discard_col] = (

@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: MIT
 # See the LICENSE file in the project root for full license text.
 # https://github.com/neiltemperley/fair-sail-racing
-
 """Storage for races data."""
 import logging
 import sys
@@ -10,7 +9,7 @@ from dataclasses import dataclass, field
 
 import pandas as pd
 from fair_sail_racing.annotations import NotesCollector
-from fair_sail_racing.schema import Col
+from fair_sail_racing.schema import Col, Val
 from fair_sail_racing.utils import FleetType
 
 # ##############################################################
@@ -160,18 +159,25 @@ class RaceResults:
         e.g. DNC penalty is fleet_size + 1
         :returns: fleet_size
         """
-        fleet_size = (
-            self.scratch.df_for_placing  #
-            .groupby([Col.DIVISION_TYPE, Col.DIVISION
-                      ])[Col.GROUP_SIZE].first().loc[(Col.DIVISION_TYPE_FLEET,
-                                                      Col.DIVISION_VALUE_ALL)])
+        mask = (  #
+            (self.scratch.df_for_placing[Col.DIVISION_TYPE].eq(
+                Val.DIVISION_TYPE_FLEET))
+            & (self.scratch.df_for_placing[Col.DIVISION].eq(
+                Val.DIVISION_VALUE_ALL)))
+        fleet_size = self.scratch.df_for_placing.loc[mask,
+                                                     Col.GROUP_SIZE].iloc[0]
+        # fleet_size = (
+        #     self.scratch.df_for_placing  #
+        #     .groupby([Col.DIVISION_TYPE, Col.DIVISION])[Col.GROUP_SIZE]  #
+        #     .first()  #
+        #     .loc[(Col.DIVISION_TYPE_FLEET, Col.DIVISION_VALUE_ALL)])
         return fleet_size
 
     @property
     def n_races_gross(self) -> int:
         """Total number of races without discards.
         """
-        return int(self.scratch.df_base[Col.RACE_NO].nunique())
+        return int(self.scratch.df_base[Col.RACE_NO].nunique())  # type: ignore
 
     # def __setattr__(self, name, value):
     #     """

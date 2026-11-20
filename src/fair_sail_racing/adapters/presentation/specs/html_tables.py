@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: MIT
 # See the LICENSE file in the project root for full license text.
 # https://github.com/neiltemperley/fair-sail-racing
-
 """Define the different kinds of HTML tables possible."""
 from __future__ import annotations
 
@@ -240,7 +239,7 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
                   competitor_cols=[Col.CLASS, Col.YARDSTICK, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.CLUB],
                   race_cols=[ #
                       Col.FLEET, Col.START_DATE, Col.TIME_START_HMS, Col.TIME_FINISH_HMS, Col.SCORING_CODE,
-                      Col.SCORING_PENALTY_OR_REDRESS],
+                      Col.SCORING_ADJUSTMENT],
                   filename_core="SailWave_Input"),
     # ==============================================================
     Tbl.SIGN_ON_OFF_SHEET:
@@ -267,7 +266,7 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
                       colreq(Col.TIME_ELAPSED_HMS, trnsfrm_key="identity"), # "identity"), # race_cols must be unique so we can't trfrm(Col.TIME_ELAPSED_RAW, "s2hms"),
                       colreq(Col.TIME_YARDSTICK_SCRATCH, trnsfrm_key="s2hms"),
                       Col.SCORING_CODE,
-                      Col.SCORING_PENALTY_OR_REDRESS,
+                      Col.SCORING_ADJUSTMENT,
                       canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=FleetType.SCRATCH),
                       canonical(SemanticCol.RANK_RACE, fleet=FleetType.SCRATCH),
                   ],
@@ -340,7 +339,7 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
             colreq(Col.TIME_YARDSTICK_SCRATCH, "identity"),
             colreq(Col.TIME_PLACING_HANDICAP, "identity"),
             Col.SCORING_CODE,
-            Col.SCORING_PENALTY_OR_REDRESS,
+            Col.SCORING_ADJUSTMENT,
             canonical(SemanticCol.PLACE_RACE, fleet=FleetType.HANDICAP),
             canonical(SemanticCol.POINTS_RACE, fleet=FleetType.HANDICAP),
             canonical(SemanticCol.POINTS_RACE_ADJUSTED, fleet=FleetType.HANDICAP),

@@ -24,7 +24,7 @@ from fair_sail_racing.pipeline import (EventAnalysis, RacePlacings,
                                        SeriesDivisionResults,
                                        SeriesDivisionScorer, SeriesTeamResults,
                                        SeriesTeamScorer)
-from fair_sail_racing.runcontext import RunContext
+from fair_sail_racing.racingcontext import RacingContext
 from fair_sail_racing.schema import Col
 from fair_sail_racing.utils import FleetType
 
@@ -50,7 +50,7 @@ class Series:
     Note: Series focusses on managing drops and proper scoring using RRS A8.
     """
 
-    def __init__(self, race_series_workbook: str, run_context: RunContext):
+    def __init__(self, race_series_workbook: str, run_context: RacingContext):
         """
         To get one race: race1 = self.df_races.loc[2] # Race 2
         # To look at all races:
@@ -59,7 +59,7 @@ class Series:
         
         :param name: series name
         :param race_series_workbook: 
-        :param run_context: overrides etc.
+        :param run_context: 'global' overrides etc.
 
         """
         # self.name = name
@@ -148,7 +148,7 @@ class Series:
                 Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS,
                 Col.TIME_PLACING_HANDICAP,
                 Col.SCORING_CODE,
-                Col.SCORING_PENALTY_OR_REDRESS,
+                Col.SCORING_ADJUSTMENT,
             ]
         else:
             keep = [
@@ -161,7 +161,7 @@ class Series:
                 Col.TIME_YARDSTICK_SCRATCH,
                 Col.TIME_PLACING_SCRATCH,
                 Col.SCORING_CODE,
-                Col.SCORING_PENALTY_OR_REDRESS,
+                Col.SCORING_ADJUSTMENT,
             ]
         return df_races[keep].copy()  # type: ignore
 
@@ -233,7 +233,8 @@ class Series:
                 has_teams=(not self.competitor_data.df_teams.empty),
                 team_size=team_size,
                 teams_max_points=teams_max_points,
-                fleet=FleetType.SCRATCH))
+                fleet=FleetType.SCRATCH,
+                penalty_basis=self.run_context.penalty_basis))
 
         logger.debug('self._race_results.scratch.df_base         \t= \n%s', self._race_results.scratch.df_base.to_string(max_rows=40, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         logger.debug('self._race_results.scratch.df_for_analysis \t= \n%s', self._race_results.scratch.df_for_analysis.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
@@ -281,7 +282,8 @@ class Series:
                 has_teams=(not self.competitor_data.df_teams.empty),
                 team_size=team_size,
                 teams_max_points=teams_max_points,
-                fleet=FleetType.HANDICAP))
+                fleet=FleetType.HANDICAP,
+                penalty_basis=self.run_context.penalty_basis))
         # ==============================================================
         # Make notes:
         self._race_results.scratch.notes.add(

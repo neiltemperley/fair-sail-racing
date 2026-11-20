@@ -12,7 +12,7 @@ from fair_sail_racing.pipeline.race.code_specs import (
 from fair_sail_racing.schema import Code, Col
 
 from ..normalisation import Normalisation
-from .base import (EXAMPLE_COLUMN_PREFIX, InputColumnSpec, SheetSpec,
+from .base import (BULLET, EXAMPLE_COLUMN_PREFIX, InputColumnSpec, SheetSpec,
                    sample_sheet_one_value_help)
 
 td = Normalisation.excel_time_to_timedelta  # method alias
@@ -130,8 +130,9 @@ RACE = SheetSpec(
             pattern=re.compile(r"^(Sail\s*No|Sail\s*Number|Number).*", re.I),
             normalise_data_fn=Normalisation.boat_no,
             help_text=(
-            "Hull, Sail or Bow Number, or a combination.\n"
-            f"Can be anything BUT it must match the \"{Col.ALIASES}\" column in Competitors sheet for this competitor!"),
+            "Sail, Hull or Bow Number, or a combination of those.\n"
+            f"Can be anything BUT it must match one of the values in the \"{Col.ALIASES}\" "
+            "column in the Competitors sheet for this competitor!"),
             examples=[
                 ["IRL 1982", "AUS 98765", "5678", "UK 2000", "1234", "USA 1984", "AUS 1885", "2872",],
                 ["IRL 1982", "AUS 98765", "UK 2000", "1234", "5678", "2872", "AUS 1885", "USA 1984",],
@@ -145,7 +146,6 @@ RACE = SheetSpec(
         Col.TIME_FINISH_HMS: InputColumnSpec(
         name=Col.TIME_FINISH_HMS, # "Finish Time",
             pattern=re.compile(r"^(Fin|Finish)\s*(T|Time).*", re.I),
-            #validate_data_fn=Validator.finish_or_elapsed_time_value, # FIXME: TEST REMOVAL 2026-10-07 10:46
             normalise_data_fn=Normalisation.finish_or_elapsed_time_value,
             is_column_required=False,
             cell_number_format="hh:mm:ss",
@@ -197,7 +197,7 @@ RACE = SheetSpec(
             (
             f"Optional Scoring (finish) Codes {Code.DID_NOT_FINISH.value}, {Code.DID_NOT_COMPETE.value} etc.\n\n"
              f'Valid Scoring Codes are:{sailing_codes_short_help_str()}.\n'
-             f"\nNote: Codes {SCORING_PENALTY_CODES} require an entry in \"{Col.SCORING_PENALTY_OR_REDRESS.value}\"."
+             f"\nNote: Codes {SCORING_PENALTY_CODES} require an entry in \"{Col.SCORING_ADJUSTMENT.value}\"."
              ),
             examples=[
                 ["", "", Code.DISQUALIFIED, "", "", Code.REDRESS, "", "",],
@@ -209,19 +209,22 @@ RACE = SheetSpec(
                 ["", "", "", "", "", "", "", "",],
             ],
         ),
-        Col.SCORING_PENALTY_OR_REDRESS: InputColumnSpec(
-            name=Col.SCORING_PENALTY_OR_REDRESS,
-            pattern=re.compile(r"^(Scoring)\s*(P).*", re.I),
+        Col.SCORING_ADJUSTMENT: InputColumnSpec(
+            name=Col.SCORING_ADJUSTMENT,
+            pattern=re.compile(r"^Scoring\s*(P.*|A.*)", re.I),
             is_column_required=True,
-            column_width=9,
+            column_width=10,
             help_text=
             (
-            f"Optional Scoring Penalties or Redress ADDED to a competitor's score when \"{Col.SCORING_CODE.value}\" is one of {SCORING_PENALTY_CODES}.\n"
-            f"e.g. {Code.Z_FLAG_PENALTY.value} is a Z Flag Penalty usually equal to 20% of DNF score (RRS 44.3c).\n"
-            f"e.g. {Code.SCORING_PENALTY.value} for failing to Sign On or Off according to Sailing Instructions.\n"
-            f"e.g. {Code.REDRESS.value}. For redress, set an appropriate NEGATIVE correction here (e.g. -4.5 to achieve average points).\n"
+            f"Optional scoring adjustment.\n"
+            f"\n{BULLET} Value is ADDED to a competitor's score when \"{Col.SCORING_CODE}\" is one of {SCORING_PENALTY_CODES}.\n"
+            f"e.g. {Code.Z_FLAG_PENALTY} is a Z Flag Penalty usually equal to 20% of DNF score (RRS 44.3c).\n"
+            f"e.g. {Code.SCORING_PENALTY} for failing to Sign On or Off according to Sailing Instructions.\n"
+            f"e.g. {Code.REDRESS}. For redress, set an appropriate NEGATIVE correction here (e.g. -4.5 to achieve average points).\n"
+            f"\n{BULLET} Value is directly USED as a competitor's race score when \"{Col.SCORING_CODE}\" = {Code.POINTS_ALLOCATED}, "
+            "e.g. to allocate average points to a competitor.\n"
             "\nPermitted Values:\n"
-            "Leave Blank for no Scoring Penalty or Redress\n OR an appropriate positive Penalty value, e.g. 5.2\n OR an appropriate negative Redress value, e.g. -3.5"
+            "Leave Blank for no adjustment\n OR an appropriate positive Penalty or PTS value, e.g. 5.2\n OR an appropriate negative Redress value, e.g. -3.5"
              ),
             examples=[
                 [None, None, None, None, None, -1.5, None, None,],

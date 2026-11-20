@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: MIT
 # See the LICENSE file in the project root for full license text.
 # https://github.com/neiltemperley/fair-sail-racing
-
 """Schema"""
 from __future__ import annotations
 
@@ -66,7 +65,7 @@ class CodeSpec:
     full_name: str
     times_req: ValidTimeRequirement
     scoring_penalty_req: ScoringPenaltyRequirement
-    score_code_placer_fn: Callable | None = None  # function to correct placing according to SCORE_CODE.
+    score_code_scoring_fn: Callable | None = None  # function to correct placing according to SCORE_CODE.
     description: Optional[str] = None
     help: Optional[str] = None
     is_RRS: bool = True  # Standard Racing Rules of Sailing code

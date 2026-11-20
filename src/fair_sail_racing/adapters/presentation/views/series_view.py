@@ -652,7 +652,7 @@ class SeriesView:
             Col.TIME_START_HMS: "Start",
             Col.TIME_FINISH_HMS: "Finish",
             Col.SCORING_CODE: "ScoringCode",
-            Col.SCORING_PENALTY_OR_REDRESS: Col.SCORING_PENALTY_OR_REDRESS.value,
+            Col.SCORING_ADJUSTMENT: Col.SCORING_ADJUSTMENT.value,
         } # yapf: disable
 
         df = df.rename(columns=map_columns)
@@ -689,7 +689,7 @@ class SeriesDivisionView(SeriesView):
         #     logger.debug(f'BEFORE: df_races_annotated \t= \n{df_races_annotated}') # yapf: disable
 
         scoring_code_col = Col.SCORING_CODE
-        scoring_pen_col = Col.SCORING_PENALTY_OR_REDRESS
+        scoring_adjust_col = Col.SCORING_ADJUSTMENT
         her_col = Col.NOMINAL_HER
         compact_points_col = canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=fleet)
         points_adjusted_col = canonical(SemanticCol.POINTS_RACE_ADJUSTED, fleet=fleet)
@@ -697,12 +697,12 @@ class SeriesDivisionView(SeriesView):
 
         # Pandas series:
         code = df_races_annotated[scoring_code_col].astype("string")
-        pen = df_races_annotated[scoring_pen_col].astype("string")
+        pen = df_races_annotated[scoring_adjust_col].astype("string")
         # Masks:
         mask_code = pd.notna(df_races_annotated[scoring_code_col])
         mask_spcs = df_races_annotated[scoring_code_col].isin(SCORING_PENALTY_CODES)
         mask_her = pd.Series(False, index=df_races_annotated.index)
-        mask_not_registered = df_races_annotated[Col.REGISTERED] == False
+        mask_not_registered = df_races_annotated[Col.REGISTERED].eq(False)
 
         # Initialise:
         # df_extra_text has extra columns for diagnostics/debugging:
@@ -750,22 +750,22 @@ class SeriesDivisionView(SeriesView):
         # --------------------------------------------------------------
         df_extra_text.loc[mask_redress_her, "EXTRA_TEXT"] = (
             Code.HANDICAP_ESTABLISHMENT_RACE + "<br>" +
-            "[" + code.loc[mask_redress_her] + "<br>= " + pen.loc[mask_redress_her].astype("string") + "]")
+            "[" + code.loc[mask_redress_her] + "<br>=" + pen.loc[mask_redress_her].astype("string") + "]")
         df_extra_text.loc[mask_redress_her, "MASK"] = mask_redress_her
 
         df_extra_text["mask_redress_her_text3"] = (
             Code.HANDICAP_ESTABLISHMENT_RACE + "<br>" +
-            "[" + code.loc[mask_redress_her] + "<br>= " + pen.loc[mask_redress_her].astype("string") + "]"
+            "[" + code.loc[mask_redress_her] + "<br>=" + pen.loc[mask_redress_her].astype("string") + "]"
         )
         df_extra_text["mask_redress_her"] = mask_redress_her
 
         # --------------------------------------------------------------
         df_extra_text.loc[mask_pen_noher, "EXTRA_TEXT"] = (
-            "[" + code.loc[mask_pen_noher] + "<br>= " + pen.loc[mask_pen_noher].astype("string") + "]")
+            "[" + code.loc[mask_pen_noher] + "<br>=" + pen.loc[mask_pen_noher].astype("string") + "]")
         df_extra_text.loc[mask_pen_noher, "MASK"] = mask_pen_noher
 
         df_extra_text["mask_pen_noher_text4"] = (
-            "[" + code.loc[mask_pen_noher] + "<br>= " + pen.loc[mask_pen_noher].astype("string") + "]"
+            "[" + code.loc[mask_pen_noher] + "<br>=" + pen.loc[mask_pen_noher].astype("string") + "]"
         )
         df_extra_text["mask_pen_noher"] = mask_pen_noher
 
@@ -1040,28 +1040,12 @@ class SeriesTeamView(SeriesView):
         """
         # with pd.option_context("display.max_rows", None, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'BEFORE: df_races_annotated \t= \n{df_races_annotated}') # yapf: disable
-
-        # scoring_code_col = Col.SCORING_CODE
-        # scoring_pen_col = Col.SCORING_PENALTY_OR_REDRESS
-        # her_col = Col.NOMINAL_HER
         compact_points_col = canonical(SemanticCol.POINTS_RACE_COMPACT, fleet=fleet)
         points_race_team_col = canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL, fleet=fleet)
-        # time_placing_col = canonical(SemanticCol.TIME_PLACING, fleet=fleet)
-
-        # Pandas series:
-        # code = df_races_annotated[scoring_code_col].astype("string")
-        # pen = df_races_annotated[scoring_pen_col].astype("string")
-        # Masks:
-        # mask_code = pd.notna(df_races_annotated[scoring_code_col])
-        # mask_spcs = df_races_annotated[scoring_code_col].isin(SCORING_PENALTY_CODES)
-        # mask_her = pd.Series(False, index=df_races_annotated.index)
-        # mask_not_registered = df_races_annotated[Col.REGISTERED] == False
 
         # Initialise:
         # df_extra_text has extra columns for diagnostics/debugging:
         cols = [points_race_team_col]
-        # if fleet is FleetType.HANDICAP:
-        #     cols.append(her_col)
         df_extra_text = pd.DataFrame(df_races_annotated[cols].copy())
         df_extra_text["EXTRA_TEXT"] = ""
         df_extra_text["MASK"] = False
@@ -1089,12 +1073,6 @@ class SeriesTeamView(SeriesView):
 
 
         return df_races_annotated
-
-    # def _format_team_points(self, values: list[float]) -> str:
-    #     if pd.isna(values):
-    #         logger.error(f"Can't have an empty list here!") # yapf: disable
-    #         return ""
-    #     return "[" + ", ".join(f"{value:.1f}" for value in values) + "]"
 
     def race_results(self) -> SeriesStyler:  # pd.DataFrame:
         """

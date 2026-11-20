@@ -107,6 +107,14 @@ class Grp(StrEnum):
 
 
 @unique
+class Val(StrEnum):
+    """Cell values."""
+    DIVISION_PREFIX = "Division: "  # canonical prefix
+    DIVISION_TYPE_FLEET = f"{DIVISION_PREFIX}Fleet"  # column name
+    DIVISION_VALUE_ALL = "All"  # not a column name, but a value.
+
+
+@unique
 class Col(StrEnum):
     """Unique identifiers for all DataFrame column types.
     NOTE:
@@ -242,6 +250,7 @@ class Col(StrEnum):
     VALID_COUNT = "Valid Count"  # count of valid races
     NOMINAL_BLEND_FACTOR = "Nominal Blend Factor"  # Nominal value is same for increasing and decreasing performance.
     AVERAGING = "Averaging Handicaps"  # True when using progressive blend factors to obtain an average.
+    PENALTY_BASIS = "_penalty_basis"  # df_races column max_penalty = this + 1
     #
     # VALID_PLACING_TIME NOTES:
     # Scratch:
@@ -295,7 +304,7 @@ class Col(StrEnum):
     DISPLAY_NO = "Display Number"  # For display in tables.
     BOAT_NOS_TEAM = "Team Boat Numbers"
     SCORING_CODE = "Scoring Code"
-    SCORING_PENALTY_OR_REDRESS = "Scoring Penalty (or Redress)"
+    SCORING_ADJUSTMENT = "Scoring Adjustment"
     SIGN_OFF = "Sign Off"
     SIGN_ON = "Sign On"
     START_DATE = "Start Date"
@@ -310,8 +319,8 @@ class Col(StrEnum):
     # --------------------------------------------------------------
     DIVISION = "Div."  # e.g. Masters, Female Helm
     DIVISION_PREFIX = "Division: "  # canonical prefix
-    DIVISION_TYPE_FLEET = f"{DIVISION_PREFIX}Fleet"  # column name
-    DIVISION_VALUE_ALL = "All"  # not a column name, but a value.
+    DIVISION_TYPE_FLEET = Val.DIVISION_TYPE_FLEET.value  # f"{DIVISION_PREFIX}Fleet"  # column name
+    # DIVISION_VALUE_ALL = "All"  # not a column name, but a value.
     GROUP_META_TYPE = "Meta Type"  # = Col.TEAM OR Col.DIVISION
     DIVISION_TYPE = "Div. Type"  # e.g. "Division: Age"
     GROUP_SIZE = "Grp Size"

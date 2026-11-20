@@ -6,9 +6,19 @@
 from dataclasses import dataclass
 from typing import Optional
 
+from enum import StrEnum, auto
+
+
+class PenaltyBasis(StrEnum):
+    """Basis for calculating maximum penalty, e.g. DSQ, NSC.
+    Typical penalty is FLEET_SIZE + 1."""
+    N_STARTERS = auto()  # number of starters
+    FLEET_SIZE = auto()  # number registered
+    DIVISION_SIZE = auto()  # number in each division group
+
 
 @dataclass(frozen=True)
-class RunContext:
+class RacingContext:
     # Super User Boolean override examples:
     # Special configuration.
     # if run_context.special_blend_factor:
@@ -20,6 +30,9 @@ class RunContext:
 
     # Calc validation check:
     is_calc_cross_check: bool = False
+
+    # Max. Penalty Rule, e.g. for DSQ:
+    penalty_basis: PenaltyBasis = PenaltyBasis.FLEET_SIZE
 
     @property
     def is_override_active(self) -> bool:

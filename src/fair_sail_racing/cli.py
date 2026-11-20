@@ -34,7 +34,7 @@ from fair_sail_racing.adapters.excel import (COMPETITORS, EVENT,
 from fair_sail_racing.adapters.presentation import (ExporterKind, Tbl,
                                                     get_exporter)
 from fair_sail_racing.schema import COLUMN_SPECS, check_duplicates
-from fair_sail_racing.runcontext import RunContext  # config info
+from fair_sail_racing.racingcontext import RacingContext  # config info
 from fair_sail_racing.series import Series
 from fair_sail_racing.utils import simple_showwarning
 
@@ -104,7 +104,7 @@ def calc_series(
     #     :param members_only: True if we only include member in results.
     workbook_stem = Path(input).stem
 
-    run_context = RunContext(
+    run_context = RacingContext(
         # allow_invalid_columns=allow_invalid_columns,
         # special_blend_factor=special_blend_factor,
         # dump_intermediate=os.getenv("MYAPP_DUMP_INTERMEDIATE") == "1",
@@ -310,9 +310,9 @@ def doctor(TDB: bool = False
 
 def build_run_context(cli, env):
     if os.getenv("MYAPP_SUPERUSER") != "1":
-        return RunContext()
+        return RacingContext()
 
-    return RunContext(
+    return RacingContext(
         allow_invalid_columns=cli.allow_invalid_columns,
         #dump_intermediate=cli.dump_intermediate,
         # special_blend_factor=env.get("MYAPP_BLEND_FACTOR"),

@@ -253,13 +253,13 @@ class RaceSheet(Sheet):
             ValidationRule(
                 id=Col.SCORING_CODE + " WRONG COLUMN REDRESS",
                 error_mask=lambda df: (
-                    df_types[Col.SCORING_PENALTY_OR_REDRESS].eq(CellType.SCORING_CODE) # type: ignore 
+                    df_types[Col.SCORING_ADJUSTMENT].eq(CellType.SCORING_CODE) # type: ignore 
                 ),
-                issue=f'"{Col.SCORING_CODE}" found in "{Col.SCORING_PENALTY_OR_REDRESS}" column!\n'
+                issue=f'"{Col.SCORING_CODE}" found in "{Col.SCORING_ADJUSTMENT}" column!\n'
                 f'Should be a single code in the "{Col.SCORING_CODE}" column.',
                 report_cols=[
                     Col.BOAT_NO, Col.SCORING_CODE,
-                    Col.SCORING_PENALTY_OR_REDRESS
+                    Col.SCORING_ADJUSTMENT
                 ],
                 severity=Severity.ERROR,
             ),
@@ -416,7 +416,7 @@ class RaceSheet(Sheet):
                 error_mask=lambda df: (
                     ~(df_types[Col.SCORING_CODE].isna() |
                     df_types[Col.SCORING_CODE].eq(CellType.SCORING_CODE))
-                ),
+                ),              # type: ignore 
                 issue=f'Unrecognised value found in "{Col.SCORING_CODE}" column!\n'
                 f'Must be a legitmate "{Col.SCORING_CODE}".',
                 report_cols=[
@@ -425,33 +425,33 @@ class RaceSheet(Sheet):
                 severity=Severity.ERROR,
             ),
             ValidationRule(
-                id=Col.SCORING_PENALTY_OR_REDRESS + " UNRECOGNISED",
+                id=Col.SCORING_ADJUSTMENT + " UNRECOGNISED",
                 error_mask=lambda df: (
-                    ~(df_types[Col.SCORING_PENALTY_OR_REDRESS].isna()
-                      | df_types[Col.SCORING_PENALTY_OR_REDRESS].eq(CellType.FLOAT)
-                      | df_types[Col.SCORING_PENALTY_OR_REDRESS].eq(CellType.FLOAT_STR)
-                      | df_types[Col.SCORING_PENALTY_OR_REDRESS].eq(CellType.INT)
-                      | df_types[Col.SCORING_PENALTY_OR_REDRESS].eq(CellType.INT_STR)
+                    ~(df_types[Col.SCORING_ADJUSTMENT].isna()
+                      | df_types[Col.SCORING_ADJUSTMENT].eq(CellType.FLOAT)
+                      | df_types[Col.SCORING_ADJUSTMENT].eq(CellType.FLOAT_STR)
+                      | df_types[Col.SCORING_ADJUSTMENT].eq(CellType.INT)
+                      | df_types[Col.SCORING_ADJUSTMENT].eq(CellType.INT_STR)
                       # | df_types[Col.SCORING_PENALTY_OR_REDRESS].eq(CellType.FLOAT_STR)
                       )
                 ),
-                issue=f'Unrecognised value found in "{Col.SCORING_PENALTY_OR_REDRESS}" column!\n'
+                issue=f'Unrecognised value found in "{Col.SCORING_ADJUSTMENT}" column!\n'
                 f'Must be a number.',
                 report_cols=[
-                    Col.BOAT_NO, Col.SCORING_PENALTY_OR_REDRESS,
+                    Col.BOAT_NO, Col.SCORING_ADJUSTMENT,
                 ],
                 severity=Severity.ERROR,
             ),
             ValidationRule(
-                id=Col.SCORING_PENALTY_OR_REDRESS + " BLANK_EXPECTED",
+                id=Col.SCORING_ADJUSTMENT + " BLANK_EXPECTED",
                 error_mask=lambda df:
                 (df[Col.SCORING_CODE].isna()
-                 & df[Col.SCORING_PENALTY_OR_REDRESS].notna()),
+                 & df[Col.SCORING_ADJUSTMENT].notna()), # type: ignore 
                 issue=
-                f'If "{Col.SCORING_CODE}" is blank, "{Col.SCORING_PENALTY_OR_REDRESS}" should be blank too!',
+                f'If "{Col.SCORING_CODE}" is blank, "{Col.SCORING_ADJUSTMENT}" should be blank too!',
                 report_cols=[
                     Col.BOAT_NO, Col.SCORING_CODE,
-                    Col.SCORING_PENALTY_OR_REDRESS
+                    Col.SCORING_ADJUSTMENT
                 ],
                 severity=Severity.WARNING,
             ),
@@ -482,8 +482,8 @@ class RaceSheet(Sheet):
         df[Col.TIME_ELAPSED_HMS] = pd.to_timedelta(
             df[Col.TIME_ELAPSED_HMS].astype("string"))  # type: ignore
 
-        df[Col.SCORING_PENALTY_OR_REDRESS] = pd.to_numeric(
-            df[Col.SCORING_PENALTY_OR_REDRESS]).astype("Float64")  # type: ignore # yapf: disable
+        df[Col.SCORING_ADJUSTMENT] = pd.to_numeric(
+            df[Col.SCORING_ADJUSTMENT]).astype("Float64")  # type: ignore # yapf: disable
 
         # logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug(f'df.types \t= \n{df.dtypes}')  # or df.dtypes["A"]
@@ -520,7 +520,7 @@ class RaceSheet(Sheet):
         """Create a cached value using the df."""
         col = "_penalties_num"
         if col not in df:
-            df[col] = pd.to_numeric(df[Col.SCORING_PENALTY_OR_REDRESS],
+            df[col] = pd.to_numeric(df[Col.SCORING_ADJUSTMENT],
                                     errors="coerce")
         return df[col]  # type: ignore
 
@@ -535,7 +535,7 @@ class RaceSheet(Sheet):
 
         mask_code = df[Col.SCORING_CODE] == scoring_code
         p = self._penalties_num(df)
-        pen = df[Col.SCORING_PENALTY_OR_REDRESS]
+        pen = df[Col.SCORING_ADJUSTMENT]
 
         if req == ScoringPenaltyRequirement.NEGATIVE_REQUIRED:
             return mask_code & (p.isna() | (p >= 0))
@@ -554,11 +554,11 @@ class RaceSheet(Sheet):
         :returns: 
         """
         if req == ScoringPenaltyRequirement.NEGATIVE_REQUIRED:
-            return f'"{scoring_code}" requires a negative "{Col.SCORING_PENALTY_OR_REDRESS}" value!'
+            return f'"{scoring_code}" requires a negative "{Col.SCORING_ADJUSTMENT}" value!'
         elif req == ScoringPenaltyRequirement.POSITIVE_REQUIRED:
-            return f'"{scoring_code}" requires a positive "{Col.SCORING_PENALTY_OR_REDRESS}" value!'
+            return f'"{scoring_code}" requires a positive "{Col.SCORING_ADJUSTMENT}" value!'
         elif req == ScoringPenaltyRequirement.NONE_ALLOWED:
-            return f'"{Col.SCORING_PENALTY_OR_REDRESS}" should be empty for "{scoring_code}"!'
+            return f'"{Col.SCORING_ADJUSTMENT}" should be empty for "{scoring_code}"!'
         else:
             raise ValueError(f"Unhandled requirement: {req}")
 
@@ -574,7 +574,7 @@ class RaceSheet(Sheet):
             report_cols=[
                 Col.BOAT_NO,
                 Col.SCORING_CODE,
-                Col.SCORING_PENALTY_OR_REDRESS,
+                Col.SCORING_ADJUSTMENT,
             ],
         )
     def valid_time(self, df):
@@ -648,7 +648,7 @@ class RaceSheet(Sheet):
                 report_cols=[
                     Col.BOAT_NO, Col.TIME_START_HMS, Col.TIME_FINISH_HMS,
                     Col.TIME_ELAPSED_HMS, Col.SCORING_CODE,
-                    Col.SCORING_PENALTY_OR_REDRESS
+                    Col.SCORING_ADJUSTMENT
                 ],
                 severity=Severity.WARNING,
             ))

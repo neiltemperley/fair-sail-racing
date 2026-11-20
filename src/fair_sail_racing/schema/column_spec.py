@@ -184,7 +184,7 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.TIME_START_HMS:                 ColumnSpec(Grp.RACE, Col.TIME_START_HMS,   kind="string", fmt="{}"),
     Col.TIME_FINISH_HMS:                ColumnSpec(Grp.RACE, Col.TIME_FINISH_HMS,  kind="string", fmt="{}"),
     Col.SCORING_CODE:                   ColumnSpec(Grp.RACE, Col.SCORING_CODE,     kind="string", fmt="{}"),
-    Col.SCORING_PENALTY_OR_REDRESS:     ColumnSpec(Grp.RACE, "Penalty (or Redress)", kind="float", fmt="{:.1f}"),
+    Col.SCORING_ADJUSTMENT:             ColumnSpec(Grp.RACE, "Scoring Adjustment", kind="float", fmt="{:.1f}"),
     Col.TIME_ELAPSED_RAW:               ColumnSpec(Grp.RACE, "Elapsed [s]",        kind="float", fmt="{:.1f}"),
     Col.TIME_ELAPSED_HMS:               ColumnSpec(Grp.RACE, "Elapsed [HMS]",      kind="timedelta", fmt=fmt_timedelta),
     Col.TIME_PLACING_HANDICAP:          ColumnSpec(Grp.RACE, "Hcp Corrected Elapsed [s]",       kind="float", fmt="{:.1f}"),
