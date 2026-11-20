@@ -71,15 +71,12 @@ class HTMLTeamEndOfSeriesExporter(Exporter):
 
         # --------------------------------------------------------------
         # Notes:
-        logger.warning('FIXME: Select correct notes.')
         if table_spec.fleet is FleetType.HANDICAP:
             table_spec.table_notes.extend(
                 self.series.race_results.handicap.team_notes)
         else:
             table_spec.table_notes.extend(
                 self.series.race_results.scratch.team_notes)
-        # table_spec.table_notes.add("Discarded results are shown in brackets.",
-        #                            note_type=NoteType.INFO_LEVEL1)
 
         # --------------------------------------------------------------
         # Select scratch or handicap data:

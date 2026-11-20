@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: MIT
 # See the LICENSE file in the project root for full license text.
 # https://github.com/neiltemperley/fair-sail-racing
-
 """Normalisation to make names canonical."""
 from __future__ import annotations
 
@@ -393,8 +392,7 @@ class Normalisation:
         if isinstance(value, int):
             return str(value)
         # everything else -> str
-        return str(
-            value).strip().upper() or pd.NA  # or pd.NA replaces "" with pd.NA
+        return str(value).strip() or pd.NA  # or pd.NA replaces "" with pd.NA
 
     @staticmethod
     def scoring_code(

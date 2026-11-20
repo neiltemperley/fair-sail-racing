@@ -28,7 +28,7 @@ logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 race_cols_order = [
-    Col.RACE_NO, Col.SHEET, Col.RACE_NAME, Col.ID, Col.BOAT_NO, Col.BOAT_NAME,
+    Col.RACE_NO, Col.SHEET, Col.RACE_NAME, Col.ID, Col.BOAT_NO, Col.DISPLAY_NO, Col.BOAT_NAME,
     Col.CLASS, Col.YARDSTICK, Col.REGISTERED, Col.PARTICIPANT,
     Col.DIVISION_TYPE, Col.DIVISION, Col.FLEET,
     Col.START_DATE, Col.TIME_START_HMS, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS,

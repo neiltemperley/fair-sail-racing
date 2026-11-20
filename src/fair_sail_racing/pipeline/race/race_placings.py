@@ -208,7 +208,7 @@ class RacePlacings:
         return df_handicap_base
 
     @staticmethod
-    def _unregistered_penalty(df: pd.DataFrame, mask: pd.Series, pts_col: Col) -> pd.DataFrame:
+    def _apply_unregistered_penalty(df: pd.DataFrame, mask: pd.Series, pts_col: Col) -> pd.DataFrame:
         """Set a penalty for unregisted participants.
         This is usually the maximum penalty.
         :param df:
@@ -401,7 +401,7 @@ class RacePlacings:
 
         # --------------------------------------------------------------
         # Unregistered
-        df = RacePlacings._unregistered_penalty(df, ~mask_registered, pts_col) # type: ignore
+        df = RacePlacings._apply_unregistered_penalty(df, ~mask_registered, pts_col) # type: ignore
         # --------------------------------------------------------------
         # Scoring boats (VALID and not HER and REGISTERED)
         # Calc initial placings and raw points:
@@ -494,10 +494,10 @@ class RacePlacings:
             df_team_races_placed[pts_team_placing_col] = df_team_races_placed[team_rank_col].astype("float64")
             df_team_races_placed[Col.FLEET] = fleet # for clearer diagnostics
 
-            # logger.debug('df_team_races_placed \t= \n%s', df_team_races_placed.to_string(max_rows=999, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+            # logger.debug('TEAM: df_team_races_placed \t= \n%s', df_team_races_placed.to_string(max_rows=999, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         else:
             df_team_races_placed = None
 
-        # logger.debug('AFTER: df \t= \n%s', df.to_string(max_rows=100, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('DIV. AFTER: df \t= \n%s', df.to_string(max_rows=100, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         return df, df_team_races_placed

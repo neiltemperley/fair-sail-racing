@@ -302,7 +302,7 @@ class Col(StrEnum):
     # BOAT_ID = "Boat ID"  # unique identifier for this boat/team, e.g. NTDT2872
     BOAT_NO = "Boat Number"
     DISPLAY_NO = "Display Number"  # For display in tables.
-    BOAT_NOS_TEAM = "Team Boat Numbers"
+    DISPLAY_NOS_TEAM = "Team Display Numbers"
     SCORING_CODE = "Scoring Code"
     SCORING_ADJUSTMENT = "Scoring Adjustment"
     SIGN_OFF = "Sign Off"

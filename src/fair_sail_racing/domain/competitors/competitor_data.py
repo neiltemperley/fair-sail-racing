@@ -106,7 +106,7 @@ class CompetitorData:
                     df_teams[Col.IDS_TEAM]  #
                     .map(lambda ids:
                          [s_competitor_col_by_id.loc[id_] for id_ in ids]))
-            # logger.debug('df_teams \t= \n%s', df_teams.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+            # logger.debug('AFTER: df_teams \t= \n%s', df_teams.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
             return
 
         # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -117,23 +117,20 @@ class CompetitorData:
             df_teams: pd.DataFrame = pd.DataFrame()  # None  # type: ignore
             logger.warning('FIXME: FYI No Team!')
         else:
-            # Index is default, Col.TEAM_NAME is a column;:
+            # NOte: Index is default, Col.TEAM_NAME is a column;:
             df_teams = (
                 df_competitors.dropna(subset=[Col.TEAM_NAME])  #
                 .groupby(Col.TEAM_NAME)[Col.ID]  #
                 .agg(list)  #
-                .to_frame(Col.IDS_TEAM)
-                .reset_index())
+                .to_frame(Col.IDS_TEAM).reset_index())
             _make_team_columns(df_competitors, {
-                Col.BOAT_NO: Col.BOAT_NOS_TEAM,
+                Col.DISPLAY_NO: Col.DISPLAY_NOS_TEAM,
                 Col.BOAT_NAME: Col.BOAT_NAMES_TEAM,
                 Col.HELM: Col.HELMS_TEAM,
                 Col.CREW: Col.CREWS_TEAM,
                 Col.CLUB: Col.CLUBS_TEAM,
             }) # yapf: disable
-        # logger.debug("df_teams[Col.BOAT_NAMES_TEAM]:\n%s", df_teams[Col.BOAT_NAMES_TEAM].map(repr).to_string())
         # logger.debug('Created: df_teams \t= \n%s', df_teams.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-
 
         # ==============================================================
         # Identify group (division and team) columns
@@ -141,11 +138,9 @@ class CompetitorData:
         group_cols = cls._detect_division_columns(df_competitors)
 
         # Clean up contents:
-        df_competitors.loc[mask_registered, group_cols] = (
-            df_competitors.loc[mask_registered, group_cols]
-            .astype("string")
-            .apply(lambda col: col.str.strip())
-        )
+        df_competitors.loc[mask_registered, group_cols] = (df_competitors.loc[
+            mask_registered,
+            group_cols].astype("string").apply(lambda col: col.str.strip()))
 
         group_cols.append(Col.DIVISION_TYPE_FLEET)
         df_competitors[Col.DIVISION_TYPE_FLEET] = Val.DIVISION_VALUE_ALL
@@ -176,18 +171,20 @@ class CompetitorData:
         return cls(df=df_competitors,
                    df_teams=df_teams,
                    df_group_counts=df_group_counts,
-                   map_alias_to_id = cls._build_map_alias_id(df_competitors))
+                   map_alias_to_id=cls._build_map_alias_id(df_competitors))
 
     @classmethod
     def _detect_division_columns(cls, df: pd.DataFrame) -> list[str]:
         """Returns columns whose names start with 'Division' (case-insensitive)."""
-        return [c for c in df.columns
-                if str(c).strip().casefold().startswith("division")]
+        return [
+            c for c in df.columns
+            if str(c).strip().casefold().startswith("division")
+        ]
 
     @classmethod
     def _build_map_alias_id(
-            cls,
-            df_competitors: pd.DataFrame,
+        cls,
+        df_competitors: pd.DataFrame,
     ) -> dict[str, object]:
         """Builds a lookup map from alias to unique competitor ID.
         Note: Registered Competitors should have aliases.

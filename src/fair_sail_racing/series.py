@@ -36,7 +36,7 @@ formatter = logging.Formatter(formatter_str)
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
-#logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
+# logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -408,7 +408,7 @@ class Series:
 
 
 
-        # logger.debug(f'TEAM: ss_scratch \t= \n{ss_scratch}') # yapf: disable
+        logger.debug(f'TEAM: ss_scratch \t= \n{ss_scratch}') # yapf: disable
         # logger.debug(f'TEAM: ss_handicap \t= \n{ss_handicap}') # yapf: disable
 
         series_results = SeriesTeamResults(ss_scratch, ss_handicap,

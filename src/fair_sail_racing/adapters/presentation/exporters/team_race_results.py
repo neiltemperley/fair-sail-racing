@@ -64,8 +64,16 @@ class HTMLTeamRaceResultsExporter(Exporter):
         html_head_extra = html_provenance(__distribution_name__)
         # --------------------------------------------------------------
         table_spec = HTML_TABLES[table_key]
+        fleet = table_spec.fleet
+        if fleet is FleetType.HANDICAP:
+            table_spec.table_notes.extend(self.series.race_results.handicap.team_notes)
+        else:
+            table_spec.table_notes.extend(self.series.race_results.scratch.team_notes)
+            table_spec.table_notes.add("Discarded results are shown in brackets.",
+                                       note_type=NoteType.INFO_LEVEL1)
         filename = self.build_filename(self.filename_stem,
                                        table_spec.filename_core, ".html")
+
         series_results = (self.series.team_series_results.handicap
                           if table_spec.fleet is FleetType.HANDICAP else
                           self.series.team_series_results.scratch)

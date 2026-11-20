@@ -205,31 +205,33 @@ class SeriesView:
         # ==============================================================
         # Re-order columns in desired order:
 
-        # --------------------------------------------------------------
-        def normalise_col(col):
+        # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+        def _normalise_col(col):
             """Helper function to remove np.nan from column labels."""
             return tuple(None if pd.isna(x) else str(x) for x in col)
 
-        # --------------------------------------------------------------
-        df_set = {normalise_col(c) for c in df.columns}
-        new_set = {normalise_col(c) for c in map_cols.keys()}
+        # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+        df_set = {_normalise_col(c) for c in df.columns}
+        new_set = {_normalise_col(c) for c in map_cols.keys()}
         missing = new_set - df_set
         extra = df_set - new_set
+        # from pprint import pformat
+        # logger.debug(f'df_set \t= \n{pformat(df_set, width=140, sort_dicts=False)}') # yapf: disable
+        # logger.debug(f'new_set \t= \n{pformat(new_set, width=140, sort_dicts=False)}') # yapf: disable
         if missing:
             logger.error(f'missing from df \t= \n{pformat(missing, width=140, sort_dicts=False)}') # yapf: disable
-            logger.error('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+            logger.error('df \t= \n%s', df.to_string(max_rows=20, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         if extra:
             logger.error(f'extra in df \t= \n{pformat(extra, width=140, sort_dicts=False)}') # yapf: disable
-            logger.error('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+            logger.error('df \t= \n%s', df.to_string(max_rows=20, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         assert not missing, f"Missing columns: {missing}!"
         assert not extra, f"Extra columns: {extra}!"
         #
         # Reorder columns to match new_cols order:
         df = df.reindex(columns=map_cols.keys())
-        # OR df = df[map_cols.keys()]
 
-        # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
-        #     logger.debug(f'REORDERED df \t= \n{df}') # yapf: disable
+        # logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
         # ==============================================================
         # Reshape and rename from 3 to 2 level columns (assumes columns order matches new_cols):
@@ -392,7 +394,7 @@ class SeriesView:
                 continue
             s_values = df_source[cr.col]
             if cr.fn_transform:
-                logger.debug(f'Transform applied!') # yapf: disable
+                # logger.debug(f'Transform applied!') # yapf: disable
                 s_values = cr.fn_transform(s_values)
             col_key = cr.column_spec.display_name # want a unique key
             if col_key in out:
@@ -1099,9 +1101,9 @@ class SeriesTeamView(SeriesView):
         series_col_requests = ColumnRequest.requests((table_spec.series_cols_lhs or []) + (table_spec.series_cols_rhs or []))
         all_col_requests = ColumnRequest.requests(table_spec.all_mixed_cols)
 
-        # logger.debug('df_races       \t= \n%s', df_races.map(repr).to_string(max_rows=100, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        # logger.debug("df_races[Col.BOAT_NAMES_TEAM]:\n%s", df_races[Col.BOAT_NAMES_TEAM].map(repr).to_string())
-        # logger.debug('self.df_scores \t= \n%s', self.df_scores.to_string(max_rows=20, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_teams \t= \n%s', df_teams.to_string(max_rows=25, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_races       \t= \n%s', df_races.to_string(max_rows=25, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df_scores \t= \n%s', df_scores.to_string(max_rows=25, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         #logger.debug(f'table_spec.race_cols \t= \n{table_spec.race_cols}') # yapf: disable
 
         # --------------------------------------------------------------
@@ -1110,9 +1112,8 @@ class SeriesTeamView(SeriesView):
             if cr.column_spec is None:
                 continue
             if cr.col not in df_races.columns:
-                logger.warning(f'Column {cr.col!r} not found.  Skipping...') # yapf: disable
+                # logger.warning(f'Column {cr.col!r} not found in races.  Skipping...') # yapf: disable
                 continue
-            # transform_specs = COLUMN_TRANSFORM_SPECS.get(req.col)
             if cr.transform_key:
                 # Transform:
                 df_races[cr.col] = TRANSFORMS[cr.transform_key](df_races[cr.col])
@@ -1125,19 +1126,6 @@ class SeriesTeamView(SeriesView):
                 desc = f'"{cr.column_spec.display_name}": {desc}'
                 table_spec.table_notes.add(desc, note_type=NoteType.INFO_LEVEL2)
                 logger.debug(f'Added desc\t= \n{desc}') # yapf: disable
-                # display_name, col_spec, _ = resolve_column_spec(col, all_col_requests)
-                # if cr.description is not None:
-                #     desc = cr.description
-                # elif col_spec is not None:
-                #     desc = col_spec.description # may be None
-                # else:
-                #     desc = None
-                # if desc is not None:
-                #     desc = f'"{display_name}": {desc}'
-                #     table_spec.table_notes.add(desc, note_type=NoteType.INFO_LEVEL2)
-                #     logger.debug(f'Added desc\t= \n{desc}') # yapf: disable
-            # else:
-            #     logger.warning(f'Column {cr.col!r} not found.  Skipping...') # yapf: disable
         # --------------------------------------------------------------
         # Create a new Race NO combining number and RACE_NAME, e.g., R1<br>CC1
         # No dangling <br> if Col.RACE_NAME is empty.
@@ -1181,7 +1169,8 @@ class SeriesTeamView(SeriesView):
         # Tidy for viewing:
         df_race_3level = df_race_3level.sort_index(axis=1, level=[Lvl.GROUP, Lvl.RACE])
 
-        df_teams[Col.TEAM_NAME] = df_teams.index # our index is also an important column
+        # Set index for later join:
+        df_teams = df_teams.set_index(Col.TEAM_NAME, drop=False)
         df_competitor_3level = self._convert_to_three_level_dataframe(
             df_teams, competitor_col_requests)
 
@@ -1245,7 +1234,6 @@ class SeriesTeamView(SeriesView):
 
         # --------------------------------------------------------------
         # Reorder IDs and points list to match IDS_TEAM in df_teams for display:
-        logger.warning('FIXME: 2026-10-18 16:25 ids = df_series_scores.at[team_name, Col.IDS_TEAM] can throw a Col.IDS_TEAM key error!')
         for _, row in df_teams.iterrows():
             team_name = row[Col.TEAM_NAME]
             team_ids = row[Col.IDS_TEAM]

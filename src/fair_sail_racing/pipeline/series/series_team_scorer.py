@@ -165,15 +165,12 @@ class SeriesTeamScorer(SeriesScorer):
         race_nos = df_races_for_team_scoring[Col.RACE_NO].unique()
         if not is_progressive_scores:
             race_nos = [race_nos[-1]]
-        logger.debug(f'TEAMS: ================ fleet = {fleet} ================') # yapf: disable
-        logger.debug(
-            'TEAMS: ================================================================================'
-        )
+        # logger.debug(f'TEAMS: ================ fleet = {fleet} ================') # yapf: disable
         for race_no in sorted(race_nos):
             # Slice up to and including this race
             df_n_races = pd.DataFrame(df_races_for_team_scoring[
                 df_races_for_team_scoring[Col.RACE_NO] <= race_no]).copy()
-            n_races = int(df_n_races[Col.RACE_NO].nunique())
+            n_races = int(df_n_races[Col.RACE_NO].nunique()) # type: ignore
             # Only fleet results:
             # df_n_races = df_n_races.loc[
             #     df_n_races[Col.DIVISION_TYPE].eq(Col.DIVISION_TYPE_FLEET)].copy()

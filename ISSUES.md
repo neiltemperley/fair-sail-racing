@@ -33,53 +33,24 @@
 	If we had more we'd have to decide who to drop per race which is complex.
 
 ## 🐞 Bugs / Checks
-  * [ ] 2026-11-09 15:11: Not recognising competitors in DAC sheet.
   * [ ] 2026-11-09 20:24: Check validation rules on all columns of all sheets.
   * [ ] 2026-11-08 12:17: Check empty race sheet behaviour.
-  * [ ] 2026-11-08 10:43: Crash. Races boat number and time missing but comment.
-  * [ ] 2026-10-26 09:30 Crash if blank line in middle of race.
-  * [ ] 2026-11-07 08:41 Bug Fix.  Missing IDs in races. Move validate_race_competitors() to competitor data. Requires proper Col.ID values.
+  * [x] 2026-11-07 08:41 Bug Fix.  Missing IDs in races. Move validate_race_competitors() to competitor data. Requires proper Col.ID values.
   
   * [ ] 2026-10-23 10:55: Some issue with team scoring. CHECK when teams enabled.
   * [ ] 2026-10-23 09:33: is_column_required should be deprecated or fixed to work. See RACES.
   * [ ] 2026-10-22 12:55: Check Teams.  Getting warning messages.
+  - [ ] 2026-09-09 12:10: Check Usage: POINTS_RACE vs POINTS_RACE_ADUSTED
+  - [ ] 2026-10-07 07:41: Clean/check TODO and FIXME
   
   * [ ] 2026-10-20 18:01: In html_tables.py Need canonical(SemanticCol.RANK_RACE, fleet=FleetType.HANDICAP), for colouring.  Add colreq() is_visible option!
   * [ ] 2026-10-20 18:16: ⚠️ Extra column(s) found that are ignored are: "Division: Other", "2025-26 States Registered", "Division: Helm".
   See sheet 'Competitors' in workbook '20261003 TT1-JBSC-v02.xlsx'.
   ...INCORRECT REPORTING HERE... THESE ARE NOT EXTRA COLUMNS BUT VALID.
-  
-   ```
-   df = self.validate_raw_data(df)
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/neil/Documents/Neils_Creations/Python/FairSailRacing/src/fair_sail_racing/adapters/excel/models/races.py", line 235, in validate_raw_data
-    df_types = df_classify_cell_types(df, self.sheet_spec)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/neil/Documents/Neils_Creations/Python/FairSailRacing/src/fair_sail_racing/adapters/excel/validation/type_classifier.py", line 156, in df_classify_cell_types
-    raise ValueError(f"Columns not found in DataFrame: {missing_columns}")
-ValueError: Columns not found in DataFrame: [<Col.COMMENT: 'Comment'>]
-```
-  
-    * [ ] 2026-10-18 16:16: This
-	```
-	                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/neil/Documents/Neils_Creations/Python/FairSailRacing/src/fair_sail_racing/pipeline/series/series_division_scorer.py", line 186, in compute_progressive_scores
-    df_races_scored.groupby(division_group_cols)[Col.TEAM_NAME]  #
-    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
-  File "/home/neil/.cache/pypoetry/virtualenvs/fair-sail-racing-nBrqJp-v-py3.11/lib/python3.11/site-packages/pandas/core/groupby/generic.py", line 1951, in __getitem__
-    return super().__getitem__(key)
-           ^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/neil/.cache/pypoetry/virtualenvs/fair-sail-racing-nBrqJp-v-py3.11/lib/python3.11/site-packages/pandas/core/base.py", line 245, in __getitem__
-    raise KeyError(f"Column not found: {key}")
-KeyError: 'Column not found: Team Name'
-```
-
 
   
  - [x] 2026-10-07 18:42: Divisions are broken.
  
- - [ ] 2026-09-09 12:10: Check Usage: POINTS_RACE vs POINTS_RACE_ADUSTED
- - [ ] 2026-10-07 07:41: Clean/check TODO and FIXME
  - [x] 2026-10-07 07:48: CHECK: TEAM size hardwired not read sheet.
  - [x] 2026-10-07 07:48: CHECK: Team discards read from settings sheet.
  - [x] 2026-10-07 08:32: Team blue has no dummy extra members in lists. Is this OK?
@@ -125,25 +96,24 @@ t_critical: float = t.ppf(
 )
 ```
 ### General
-- [ ] 2026-11-05 07:06: Ensure add competitor adds a unique ID, and maybe report.
-- [ ] 2026-10-29 07:12: Add Aliases column to competitors, e.g. NTDL2872, 2872, AUS 2903
-- [ ] 2026-10-29 07:12: Add AVE average points Score Code as alternative to DNC.
-- [ ] Maybe use 'Hull/Sail No' instead of 'Sail No'.
 - [ ] Since the terminal is a bit daunting for many; make a very simple GUI:
 	- [ ] To help user select the input Excel sheet.
 	- [ ] View error messages.
 - [ ] Implement PySide6
 - [ ] Check windows version will work.
 - [ ] Gnuplot? graphs of performance, risk.  Maybe performance vs risk.
-- [x] Reindex tidy.
+- [x] 2026-11-05 07:06: Ensure add competitor adds a unique ID, and maybe report.
+- [x] 2026-10-29 07:12: Add Aliases column to competitors, e.g. NTDL2872, 2872, AUS 2903
+- [x] 2026-10-29 07:12: Add AVE average points Score Code as alternative to DNC.
+- [x] Maybe use 'Hull/Sail No' instead of 'Sail No'.
 
 
 ### Teams
 - [ ] 2026-10-17 07:30: TEAMS: Add notes.
 - [ ] 2026-10-17 07:30: TEAMS: Turn on handicapping with Team Totals
 
- - [ ] 2026-10-07 09:07: TEAMS: Do we create dummy competitors to fill small teams! With names like fill in or Make Up.???
- - [ ] 2026-10-07 07:57: TODO: Clean up series team view.
+- [ ] 2026-10-07 09:07: TEAMS: Do we create dummy competitors to fill small teams! With names like fill in or Make Up.???
+- [ ] 2026-10-07 07:57: TODO: Clean up series team view.
 
 - [ ] 2026-09-30 08:12: TEST: Team Settings sheet required IF valid Col.TEAM specified in competitors sheet.
 - [ ] Table to show progressive results.
@@ -158,20 +128,10 @@ NOTE: Each race should only feature members from the relevant teams, e.g. Red vs
 - [ ] Scoring types, e.g. end of series.
 
 
+
 # Project Notes to Self — FairSailRacing
 
 ## Notes on Race Entry Errors
-
-```
-Check if an ID UnregisteredUnKnownThisRace and is found in less than 50% or races.
-If UnregisteredUnKnownSeries 
-	report warning and continue.
-Else 
-	If UnregisteredKnown report warning and continue.
-	If PossibleTypo combine with ExpectedMissing and report error and stop.
-	Else If ExpectedMissing report and continue.
-```
-
 
 ### PossibleTypo, Data Recording Error i.e. Unregistered probably Unknown
 * Probability = HIGH
@@ -220,18 +180,13 @@ Else
 See also pyproject.toml
 
 ``` bash
-
 cd FairSailRacing
-
 poetry env activate
-
 python -m fair_sail_racing.cli calc-series Race_Series-Template.xlsx
 	```
 ## Debugging with emacs
 ```text
-
 M-x dape
-
 then when prompted: adaptor? = fair-sail-racing
 ```
 
@@ -268,12 +223,6 @@ High
 ## Programmer Notes
 
 
-### df_races 
-Contains times.
-Long format.
-
-## df_for_placings
-* Append division counts for placings.
 
 ### df_placings
 * Minimal race data (SCORING_CODES, REDRESS) with placing points

@@ -231,7 +231,7 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
     Col.HELM:                           ColumnSpec(Grp.COMPETITOR, Col.HELM,        kind="string", css_class="left-align"),
     Col.HELMS_TEAM:                     ColumnSpec(Grp.TEAM,       Col.HELMS_TEAM,  kind="string", fmt=fmt_team_list, css_class="left-align"),
     Col.DISPLAY_NO:                     ColumnSpec(Grp.COMPETITOR, "Number",        kind="string"),
-    Col.BOAT_NOS_TEAM:                  ColumnSpec(Grp.TEAM,       "Sail Numbers", kind="string", fmt=fmt_team_list, css_class="left-align"), # Note: the raw data is list[str] not a single string.
+    Col.DISPLAY_NOS_TEAM:               ColumnSpec(Grp.TEAM,       "Numbers",       kind="string", fmt=fmt_team_list, css_class="left-align"), # Note: the raw data is list[str] not a single string.
 
     Col.HANDICAP_PRE_SERIES:            ColumnSpec(Grp.COMPETITOR, "Pre-Series Hcp", kind="float",  fmt=fmt_handicap_pre_series, css_class="highlight_low", description="Performance handicap before the series begins."),
     Col.HANDICAP_CONFIDENCE_PRE_SERIES: ColumnSpec(Grp.COMPETITOR, "Pre-Series Hcp Confidence",  kind="string", fmt="{}",

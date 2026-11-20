@@ -27,6 +27,8 @@ logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
 class RacesData:
     """These are various stages in Race Data for all races
     up to scoring ready data.
+    Holds division and team race data.
+    
     Note:
     * There are separate scratch and handicap versions of this class.
     * All DataFrames are Single RangeIndex (Pandas Default) x (Pandas Default) long format

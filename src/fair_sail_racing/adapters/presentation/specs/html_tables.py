@@ -450,7 +450,7 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
     HtmlTableSpec(
         fleet=FleetType.SCRATCH,
         series_cols_lhs = [canonical(SemanticCol.RANK_SERIES_TEAM_PLACING, fleet=FleetType.SCRATCH)],
-        competitor_cols=[Col.TEAM_NAME, Col.BOAT_NOS_TEAM, Col.BOAT_NAMES_TEAM, Col.HELMS_TEAM, Col.CREWS_TEAM, Col.CLUBS_TEAM], # Col.CLUBS_TEAM],
+        competitor_cols=[Col.TEAM_NAME, Col.DISPLAY_NOS_TEAM, Col.BOAT_NAMES_TEAM, Col.HELMS_TEAM, Col.CREWS_TEAM, Col.CLUBS_TEAM], # Col.CLUBS_TEAM],
         race_cols=[#
             canonical(SemanticCol.DISCARD_RACE_TEAM, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
             Col.RACE_NAME, # MUST BE PRESENT!
@@ -467,7 +467,7 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
     HtmlTableSpec(
         fleet=FleetType.SCRATCH,
         series_cols_lhs = [canonical(SemanticCol.RANK_SERIES_TEAM_TOTAL, fleet=FleetType.SCRATCH)],
-        competitor_cols=[Col.TEAM_NAME, Col.BOAT_NOS_TEAM, Col.BOAT_NAMES_TEAM, Col.HELMS_TEAM, Col.CREWS_TEAM, Col.CLUBS_TEAM], # Col.CLUBS_TEAM],
+        competitor_cols=[Col.TEAM_NAME, Col.DISPLAY_NOS_TEAM, Col.BOAT_NAMES_TEAM, Col.HELMS_TEAM, Col.CREWS_TEAM, Col.CLUBS_TEAM], # Col.CLUBS_TEAM],
         race_cols=[#
             canonical(SemanticCol.DISCARD_RACE_TEAM, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
             Col.RACE_NAME, # MUST BE PRESENT!
@@ -483,7 +483,7 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
     HtmlTableSpec(
         fleet=FleetType.SCRATCH,
         series_cols_lhs = [canonical(SemanticCol.RANK_SERIES_TEAM_EOS, fleet=FleetType.SCRATCH)],
-        competitor_cols=[Col.TEAM_NAME, Col.BOAT_NOS_TEAM, Col.BOAT_NAMES_TEAM, Col.HELMS_TEAM, Col.CREWS_TEAM, Col.CLUBS_TEAM], # Col.CLUBS_TEAM],
+        competitor_cols=[Col.TEAM_NAME, Col.DISPLAY_NOS_TEAM, Col.BOAT_NAMES_TEAM, Col.HELMS_TEAM, Col.CREWS_TEAM, Col.CLUBS_TEAM], # Col.CLUBS_TEAM],
         race_cols=[#
             # canonical(SemanticCol.DISCARD_RACE_TEAM, fleet=FleetType.SCRATCH), # MUST BE PRESENT!
             # Col.RACE_NAME, # MUST BE PRESENT!
