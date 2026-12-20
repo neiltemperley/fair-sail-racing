@@ -36,14 +36,14 @@ transparent way.
 ## What's New Compared to Others
 
 * Introduces a *Universal Sailor Rating* as a measure of competitor
-  performance. [With some caveats this is an international skill
+  performance. [With some caveats this targets an international skill
   rating.]
 * Introduces condifence levels for pre-series handicaps --- from *Zero
   Confidence* for an *Unknown Boat* to 100% Confidence for a *well
   known* boat.
-* Introduces *Handicap Establishment Races* (code HER) as a concept
+* Uses *Handicap Establishment Races* (code HER) as a key concept
   vital to obtaining fair results over a series.  HERs are races that
-  a each boat discards since a valid handicap is not yet established.
+  each boat discards when a valid handicap is not yet established.
 * No inherent bias, minimal randomness.
 * Accurate performance data and risk appetite data for each boat with
   universal applicability.
@@ -52,11 +52,14 @@ transparent way.
 * Assistance to manage handicaps between series.
 * Flexible data entry, e.g. create extra columns for notes and to
   capture copies of conflicting or suspect data.
+* Progressive series scores show how the series lead changes during a
+  series.
+* Calculations are transparent and easy to cross-check.
 	
 ## Technical Features: 
 * Uses *Harmonic Means of Corrected Elapsed Time* as the *Reference
   Elapsed Time* for performance and
-  handicap calculations.  This is the most robust and better than using a
+  handicap calculations.  This is robust and better than using a
   Median for example.  You can safely drop outliers when using this
   technique.
   - It is least affected by *Unbalanced Fleet Mix*, i.e. when all fast
@@ -70,9 +73,8 @@ transparent way.
   Handicapping"*.
   
 * Uses *Exponential Moving Averages* for handicapping similar to RYA.
-  This avoids potential lingering bias of *Moving Averages* is poorly
-  suited to short series and provides more flexibility during
-  *Handicap Establishment*.
+  This avoids potential lingering bias of using *Moving Averages* and
+  provides more flexibility during *Handicap Establishment*.
 
 ## Author
 Neil Temperley (PhD)

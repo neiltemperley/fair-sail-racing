@@ -28,6 +28,7 @@ GTAGS
 *.lnk
 *.tdo
 .dir-locals.el
+.projectile
 
 #========================================
 # Core latex/pdflatex auxiliary files:
@@ -98,12 +99,9 @@ GTAGS
 # Specific to this Project
 /Template*
 /exports/
-/TasarNationals-Wallaroo/
-/TANSW/
-
-Junk/
-Old/
-OLD/
+# Personal folders (Capitals_And_Underscores = non-standard, mine):
+/Events/
+/Scratch_Pad/
 /zDebug.ods
 
 *.blw
@@ -112,6 +110,8 @@ OLD/
 /*shell FairSailRacing*
 
 *.html
+# ...but keep the package's Jinja templates (needed at runtime)
+!src/fair_sail_racing/adapters/presentation/html_templates/*.html
 *.csv
 *.xlsx
 *.xlsx#
