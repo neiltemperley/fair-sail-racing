@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import logging
-import sys
 from dataclasses import dataclass
 
 import pandas as pd
@@ -14,13 +13,6 @@ from fair_sail_racing.schema import Col
 
 # ##############################################################
 logger = logging.getLogger(__name__)
-handler = logging.StreamHandler(sys.stdout)
-formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
-formatter = logging.Formatter(formatter_str)
-handler.setFormatter(formatter)
-logger.addHandler(handler)
-#logger.setLevel(logging.ERROR)  # INFO, DEBUG, WARNING, ERROR
-logger.setLevel(logging.INFO)  # INFO, DEBUG, WARNING, ERROR
 # ##############################################################
 
 

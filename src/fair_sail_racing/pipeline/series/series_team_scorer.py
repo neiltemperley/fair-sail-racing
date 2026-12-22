@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import logging
-import sys
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -16,19 +15,13 @@ from fair_sail_racing.utils import FleetType
 
 from ..series.series_results import ProgressiveTeamScoreStep, ScoreResults
 from .series_scorer import SeriesScorer
+from fair_sail_racing.logging_setup import fixme
 
 if TYPE_CHECKING:
     from fair_sail_racing.series import Series
 
 # ##############################################################
 logger = logging.getLogger(__name__)
-handler = logging.StreamHandler(sys.stdout)
-formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
-formatter = logging.Formatter(formatter_str)
-handler.setFormatter(formatter)
-logger.addHandler(handler)
-#logger.setLevel(logging.ERROR)  # INFO, DEBUG, WARNING, ERROR
-logger.setLevel(logging.DEBUG)  # INFO, DEBUG, WARNING, ERROR
 # ##############################################################
 
 
@@ -156,7 +149,7 @@ class SeriesTeamScorer(SeriesScorer):
         :param df_races_scoring: All race results with race placings and points.
         :param is_progressive_scores: True, do full progressive score calcs. False for debugging with less recomputes and printout.
         """
-        logger.warning('FIXME: Remove or fix is_progressive_scores')
+        fixme('Remove or fix is_progressive_scores')
         if series.competitor_data.df_teams.empty:
             return None
         is_progressive_scores = True

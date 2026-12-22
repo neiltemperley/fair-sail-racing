@@ -5,7 +5,6 @@
 
 import logging
 import math
-import sys
 from datetime import datetime, time, timedelta
 from enum import StrEnum
 from typing import Any
@@ -16,12 +15,6 @@ from fair_sail_racing.pipeline.race.code_specs import scoring_codes
 
 # ##############################################################
 logger = logging.getLogger(__name__)
-handler = logging.StreamHandler(sys.stdout)
-formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
-formatter = logging.Formatter(formatter_str)
-handler.setFormatter(formatter)
-logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 

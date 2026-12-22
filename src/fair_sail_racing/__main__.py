@@ -6,11 +6,11 @@
 # src/fair_sail_racing/dummy_cli.py
 from fair_sail_racing.helpers import greet  # relative import
 from fair_sail_racing import __version__  # optional, just to test import works
-from fair_sail_racing.cli import app  # relative import
+from fair_sail_racing.cli import main as cli_main  # relative import
 
 
 def main():
-    app()
+    cli_main()
 
 
 if __name__ == "__main__":

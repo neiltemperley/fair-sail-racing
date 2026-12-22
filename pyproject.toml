@@ -29,7 +29,7 @@ Repository = "https://github.com/neiltemperley/fair-sail-racing"
 Issues = "https://github.com/neiltemperley/fair-sail-racing/issues"
 
 [project.scripts]
-fair-sail-racing = "fair_sail_racing.cli:app"
+fair-sail-racing = "fair_sail_racing.cli:main"
 
 [tool.poetry]
 packages = [{ include = "fair_sail_racing", from = "src" }]

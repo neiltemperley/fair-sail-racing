@@ -5,7 +5,6 @@
 
 import logging
 import re
-import sys
 import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -17,12 +16,6 @@ from .specs.base import SheetSpec
 
 # ##############################################################
 logger = logging.getLogger(__name__)
-handler = logging.StreamHandler(sys.stdout)
-formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
-formatter = logging.Formatter(formatter_str)
-handler.setFormatter(formatter)
-logger.addHandler(handler)
-logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 

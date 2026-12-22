@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import logging
-import sys
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -15,18 +14,13 @@ import pandas as pd
 from fair_sail_racing.schema import (UNKNOWN_CLASS, YARDSTICK_REFERENCE, Code,
                                      Col, Confidence, Val)
 from fair_sail_racing.utils import FleetType
+from fair_sail_racing.logging_setup import fixme
 
 if TYPE_CHECKING:
     from fair_sail_racing.adapters.excel.models.yardsticks import \
         YardsticksSheet
 # ##############################################################
 logger = logging.getLogger(__name__)
-handler = logging.StreamHandler(sys.stdout)
-formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
-formatter = logging.Formatter(formatter_str)
-handler.setFormatter(formatter)
-logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -115,7 +109,7 @@ class CompetitorData:
         # Ensure teams column exists
         if Col.TEAM_NAME not in df_competitors.columns:
             df_teams: pd.DataFrame = pd.DataFrame()  # None  # type: ignore
-            logger.warning('FIXME: FYI No Team!')
+            fixme('FYI No Team!')
         else:
             # NOte: Index is default, Col.TEAM_NAME is a column;:
             df_teams = (

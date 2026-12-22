@@ -7,7 +7,6 @@
 from __future__ import annotations
 
 import logging
-import sys
 
 import pandas as pd
 from fair_sail_racing.schema import (ColumnSpec, Lvl, SemanticCol,
@@ -17,14 +16,6 @@ from .context import StylerContext
 
 # ##############################################################
 logger = logging.getLogger(__name__)
-handler = logging.StreamHandler(sys.stdout)
-formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
-formatter_str: str = '%(levelname)-8s:%(pathname)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
-formatter = logging.Formatter(formatter_str)
-handler.setFormatter(formatter)
-logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
-
 # ##############################################################
 
 # RowSelector = Callable[[StylerContext, Hashable, object], Optional[pd.Series]]

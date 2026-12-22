@@ -4,7 +4,6 @@
 # https://github.com/neiltemperley/fair-sail-racing
 
 import logging
-import sys
 from dataclasses import dataclass  # , field
 
 import numpy as np
@@ -14,16 +13,10 @@ from fair_sail_racing.domain.handicap.performance_fit import (
     calc_race_competitor_characteristics, linear_fit_race_performances)
 
 from .analysis_results import AnalysisResults
+from fair_sail_racing.logging_setup import fixme
 
 # ##############################################################
 logger = logging.getLogger(__name__)
-handler = logging.StreamHandler(sys.stdout)
-formatter_str: str = '%(levelname)-8s:%(pathname)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
-formatter = logging.Formatter(formatter_str)
-handler.setFormatter(formatter)
-logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
-logger.setLevel(logging.ERROR)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -153,7 +146,7 @@ class EventAnalysis:
         # Compute single series-wide std dev of improvement (on original scale)
         fleet_improvement_std = np.exp(
             df_races[Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG]).std()
-        logger.warning('FIXME: Check Log??')
+        fixme('Check Log??')
         df_races[Col.PERFORMANCE_FLEET_FIT_IMPROVEMENT_LOG_STD_DEV] = np.exp(
             df_races[Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG]).std()
         # Assign the scalar to all rows
@@ -192,7 +185,7 @@ class EventAnalysis:
         total_var = df_races[Col.PERFORMANCE_RACE_SCRATCH_LOG].var()
         residual_var = df_races[Col.PERFORMANCE_FIT_RESIDUAL_LOG].var()
         skill_fraction = 1 - residual_var / total_var
-        logger.warning('FIXME: Implement skill fraction?')
+        fixme('Implement skill fraction?')
         logger.debug(f'skill_fraction \t= {skill_fraction}') # yapf: disable
         luck_std = np.sqrt(residual_var)
 

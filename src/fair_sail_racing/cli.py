@@ -22,9 +22,10 @@ import sys
 import warnings
 from copy import deepcopy
 from pathlib import Path
+from typing import Annotated
 
 import pandas as pd
-from cyclopts import App
+from cyclopts import App, Parameter
 
 from fair_sail_racing.adapters.excel import (COMPETITORS, EVENT,
                                              HANDICAP_SETTINGS, RACE,
@@ -36,18 +37,13 @@ from fair_sail_racing.adapters.presentation import (ExporterKind, Tbl,
 from fair_sail_racing.schema import COLUMN_SPECS, check_duplicates
 from fair_sail_racing.racingcontext import RacingContext  # config info
 from fair_sail_racing.series import Series
+from fair_sail_racing.logging_setup import setup_logging
 from fair_sail_racing.utils import simple_showwarning
 
 #from rich.console import Console
 # sys.path.append(str(Path(__file__).resolve().parents[1]))
 # ##############################################################
 logger = logging.getLogger(__name__)
-handler = logging.StreamHandler(sys.stdout)
-formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
-formatter = logging.Formatter(formatter_str)
-handler.setFormatter(formatter)
-logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 # pd.set_option("future.no_silent_downcasting", True)
 # Pandas special warnings raise an error
@@ -319,5 +315,28 @@ def build_run_context(cli, env):
     )
 
 
+@app.meta.default
+def launcher(
+    *tokens: Annotated[str, Parameter(show=False, allow_leading_hyphen=True)],
+    verbose: Annotated[bool, Parameter(negative=())] = False,
+    quiet: Annotated[bool, Parameter(negative=())] = False,
+):
+    """Global options, given before the command.
+
+    :param verbose: Show debug messages.
+    :param quiet: Only show warnings and errors.
+    """
+    level = (logging.DEBUG if verbose
+             else logging.WARNING if quiet
+             else logging.INFO)
+    setup_logging(level)
+    return app(tokens)
+
+
+def main():
+    """Entry point: parse global options, set up logging, run the command."""
+    app.meta()
+
+
 if __name__ == "__main__":
-    app()
+    main()

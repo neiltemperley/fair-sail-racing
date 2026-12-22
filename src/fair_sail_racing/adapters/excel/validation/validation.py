@@ -11,7 +11,6 @@ Structural errors
 """
 import logging
 import re
-import sys
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -23,18 +22,13 @@ from fair_sail_racing.utils import SheetError
 from ..validation.rules import ValidationRule
 #if TYPE_CHECKING:  # prevent circular reference
 from ..validation.validation_issues import Severity
+from fair_sail_racing.logging_setup import fixme
 
 if TYPE_CHECKING:  # prevent circular reference
     from ..models.sheet import Sheet
 
 # ##############################################################
 logger = logging.getLogger(__name__)
-handler = logging.StreamHandler(sys.stdout)
-formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
-formatter = logging.Formatter(formatter_str)
-handler.setFormatter(formatter)
-logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 FINISH_ELAPSED_TIME_RE = re.compile(
@@ -120,7 +114,7 @@ class Validator:
         :param sheet_name: source
         :returns: string or timedelta
          """
-        logger.warning('FIXME: Testing this code. Do we need it?')
+        fixme('Testing this code. Do we need it?')
         return value  # FIXME Delete
 
         # Ignore empty or " " blank string cells:

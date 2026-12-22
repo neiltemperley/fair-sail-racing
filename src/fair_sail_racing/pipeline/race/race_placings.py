@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import logging
-import sys
 from dataclasses import dataclass
 
 import numpy as np
@@ -15,16 +14,10 @@ from fair_sail_racing.pipeline import scoring_codes_selection, SCORING_PENALTY_C
 from fair_sail_racing.schema import Code, Col, Val, SemanticCol, canonical
 from fair_sail_racing.utils import FleetType, order_columns, race_cols_order
 from fair_sail_racing.racingcontext import PenaltyBasis
+from fair_sail_racing.logging_setup import fixme
 
 # ##############################################################
 logger = logging.getLogger(__name__)
-handler = logging.StreamHandler(sys.stdout)
-formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
-formatter = logging.Formatter(formatter_str)
-handler.setFormatter(formatter)
-logger.addHandler(handler)
-logger.setLevel(logging.ERROR)  # INFO DEBUG, WARNING, ERROR
-logger.setLevel(logging.DEBUG)  # INFO DEBUG, WARNING, ERROR
 # ##############################################################
 
 
@@ -191,7 +184,7 @@ class RacePlacings:
         # logger.warning('FIXME: 2026-11-16 08:14: This looks wrong. .isin(SCORING_PENALTY_CODES) should be REDRESS only?')
         # Time used for handicap placing including redress time correction
         # Set values to np.nan in rare case of not valid, e.g. with DSQ.
-        logger.warning('FIXME: 2026-11-20 11:13: Testing comment out this code...')
+        fixme('2026-11-20 11:13: Testing comment out this code...')
         # df_handicap_base[Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS] = (
         #     df_handicap_base[Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS]
         #     .where(
@@ -439,7 +432,7 @@ class RacePlacings:
             .rank(method="min").astype("Int64"))
         # --------------------------------------------------------------
 
-        logger.warning('FIXME: Move lag calcs to handicapping....')
+        fixme('Move lag calcs to handicapping....')
         # Lag behind best yardstick or handicap elapsed time:
         # df_races.loc[mask_valid, time_lag_col] = (
         #     pd.to_timedelta( #

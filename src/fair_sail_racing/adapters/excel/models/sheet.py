@@ -5,7 +5,6 @@
 
 import logging
 import re
-import sys
 import warnings
 from dataclasses import dataclass, field
 from functools import partial
@@ -19,14 +18,6 @@ from ..validation.validation_issues import ValidationIssues
 
 # ##############################################################
 logger = logging.getLogger(__name__)
-handler = logging.StreamHandler(sys.stdout)
-formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
-formatter = logging.Formatter(formatter_str)
-handler.setFormatter(formatter)
-logger.addHandler(handler)
-logger.setLevel(logging.INFO)  #ERROR)  # DEBUG, INFO, WARNING, ERROR
-#logger.setLevel(logging.ERROR)  #ERROR)  # DEBUG, INFO, WARNING, ERROR
-#logger.setLevel(logging.DEBUG)  #ERROR)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 help_str: str = "Note: Running the program with the option --help will show how to create a working template with correct sheet and column names."

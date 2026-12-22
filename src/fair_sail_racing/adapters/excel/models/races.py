@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import logging
-import sys
 import warnings
 from dataclasses import dataclass, field
 
@@ -26,13 +25,6 @@ from .race import RaceSheet
 
 # ##############################################################
 logger = logging.getLogger(__name__)
-handler = logging.StreamHandler(sys.stdout)
-formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
-formatter = logging.Formatter(formatter_str)
-handler.setFormatter(formatter)
-logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
-#logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 LIST_DISPLAY_COLUMN_WIDTH = 15  # issue display
 
@@ -268,7 +260,7 @@ class RaceSheets:
         cols = [Col.RACES_LIST, Col.SHEETS_LIST]
         df[cols] = df[cols].map(lambda x: format_list_wrap(x, width=LIST_DISPLAY_COLUMN_WIDTH))
         df = df[error_cols].sort_values(by=[Col.BOAT_NO]) # type: ignore yapf: disable
-        #logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+        # logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         return df
 
     def calc_yardstick_times(self, df_races: pd.DataFrame,

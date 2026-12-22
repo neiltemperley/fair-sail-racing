@@ -4,7 +4,6 @@
 # https://github.com/neiltemperley/fair-sail-racing
 
 import logging
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -14,12 +13,6 @@ from .base import Exporter
 
 # ##############################################################
 logger = logging.getLogger(__name__)
-handler = logging.StreamHandler(sys.stdout)
-formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
-formatter = logging.Formatter(formatter_str)
-handler.setFormatter(formatter)
-logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 

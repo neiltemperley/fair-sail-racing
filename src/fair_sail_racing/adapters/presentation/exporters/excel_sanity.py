@@ -5,7 +5,6 @@
 
 import logging
 import os
-import sys
 from dataclasses import dataclass
 
 import pandas as pd
@@ -18,13 +17,6 @@ from .base import Exporter
 
 # ##############################################################
 logger = logging.getLogger(__name__)
-handler = logging.StreamHandler(sys.stdout)
-formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
-formatter = logging.Formatter(formatter_str)
-handler.setFormatter(formatter)
-logger.addHandler(handler)
-logger.setLevel(logging.WARNING)  # DEBUG, INFO, WARNING, ERROR
-# logger.setLevel(logging.INFO)
 # ##############################################################
 
 

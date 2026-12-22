@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import logging
-import sys
 from dataclasses import dataclass
 from datetime import date
 from typing import TYPE_CHECKING
@@ -27,18 +26,13 @@ from ..validation.validation_issues import Severity, ValidationIssues
 from ..workbook import ExcelWorkbook
 from .sheet import Sheet
 from .yardsticks import YardsticksSheet
+from fair_sail_racing.logging_setup import fixme
 
 if TYPE_CHECKING:  # prevent circular reference
     from fair_sail_racing.series import Series
 
 # ##############################################################
 logger = logging.getLogger(__name__)
-handler = logging.StreamHandler(sys.stdout)
-formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
-formatter = logging.Formatter(formatter_str)
-handler.setFormatter(formatter)
-logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -542,7 +536,7 @@ class CompetitorsSheet(Sheet):
         so we don't need to check the data.
             """
         df = df.copy()
-        logger.warning('FIXME: Maybe check for possible incomplete line instead. See races.')
+        fixme('Maybe check for possible incomplete line instead. See races.')
         df = df.dropna(subset=[Col.ID])
 
         #  Initialise SCORING_INCLUDE:

@@ -4,7 +4,6 @@
 # https://github.com/neiltemperley/fair-sail-racing
 
 import logging
-import sys
 from functools import cached_property
 from pathlib import Path
 
@@ -27,16 +26,10 @@ from fair_sail_racing.pipeline import (EventAnalysis, RacePlacings,
 from fair_sail_racing.racingcontext import RacingContext
 from fair_sail_racing.schema import Col
 from fair_sail_racing.utils import FleetType
+from fair_sail_racing.logging_setup import fixme
 
 # ##############################################################
 logger = logging.getLogger(__name__)
-handler = logging.StreamHandler(sys.stdout)
-formatter_str: str = '%(levelname)-8s:%(pathname)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
-formatter = logging.Formatter(formatter_str)
-handler.setFormatter(formatter)
-logger.addHandler(handler)
-logger.setLevel(logging.INFO)  # DEBUG, INFO, WARNING, ERROR
-# logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 
@@ -376,7 +369,7 @@ class Series:
 
         # --------------------------------------------------------------
         # End-of-series scoring for team members combined.
-        logger.warning('FIXME: 2026-10-15 13:12 TEST!!!')
+        fixme('2026-10-15 13:12 TEST!!!')
         df_scratch_eos = sts.compute_end_of_series_scores(
             self,
             self.division_series_results.scratch.final.df_series_scores,

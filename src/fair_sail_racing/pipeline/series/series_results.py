@@ -5,7 +5,6 @@
 
 """Series scoring results including progressive scoring."""
 import logging
-import sys
 from dataclasses import dataclass, field
 
 import pandas as pd
@@ -16,12 +15,6 @@ from ..analysis.analysis_results import AnalysisResults
 
 # ##############################################################
 logger = logging.getLogger(__name__)
-handler = logging.StreamHandler(sys.stdout)
-formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
-formatter = logging.Formatter(formatter_str)
-handler.setFormatter(formatter)
-logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 

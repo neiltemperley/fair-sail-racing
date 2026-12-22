@@ -8,7 +8,6 @@ from __future__ import annotations
 import datetime as dt
 import logging
 import re
-import sys
 import warnings
 from dataclasses import dataclass
 from typing import Any, Sequence
@@ -23,17 +22,12 @@ from .specs.base import InputColumnSpec, GroupInputColumnSpec
 
 # ##############################################################
 logger = logging.getLogger(__name__)
-handler = logging.StreamHandler(sys.stdout)
-formatter_str: str = '%(levelname)-8s:%(filename)-15s:%(lineno)4d: %(funcName)-12s: %(message)s'
-formatter = logging.Formatter(formatter_str)
-handler.setFormatter(formatter)
-logger.addHandler(handler)
-logger.setLevel(logging.DEBUG)  # DEBUG, INFO, WARNING, ERROR
 # ##############################################################
 
 TIME_RE = re.compile(r"^\d+:[0-5]\d:[0-5]\d$")
 
 import datetime
+from fair_sail_racing.logging_setup import fixme
 
 # def classify_time(series: pd.Series) -> pd.Series:
 #     """
@@ -311,7 +305,7 @@ class Normalisation:
             # )
             return Normalisation.excel_time_value(value)
         if isinstance(value, str):
-            logger.warning('FIXME: Maybe in validation? 2026-03-25 11:01')
+            fixme('Maybe in validation? 2026-03-25 11:01')
             return None
             logger.error(
                 f'DEPRECATED: Finish Code in Time value \t= {value!r}')
