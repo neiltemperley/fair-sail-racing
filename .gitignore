@@ -102,6 +102,8 @@ GTAGS
 # Personal folders (Capitals_And_Underscores = non-standard, mine):
 /Events/
 /Scratch_Pad/
+# Private Claude Code instructions
+CLAUDE.local.md
 /zDebug.ods
 
 *.blw
