@@ -21,8 +21,9 @@ logger = logging.getLogger(__name__)
 # ##############################################################
 
 
-def mask_numeric_pre_normalisation(df: pd.DataFrame, numeric_cols: list[Col],
-                                   scoring_codes: list[str]) -> pd.DataFrame:
+def mask_numeric_pre_normalisation_DEPRECATED(
+        df: pd.DataFrame, numeric_cols: list[Col],
+        scoring_codes: list[str]) -> pd.DataFrame:
     """
     Does basic validation tests on a numeric column before proper normalisation
     that might trash information.
@@ -67,7 +68,7 @@ def mask_numeric_pre_normalisation(df: pd.DataFrame, numeric_cols: list[Col],
     return df_mask
 
 
-def mask_timedeltas_pre_normalisation(
+def mask_timedeltas_pre_normalisation_DEPRECATED(
         df: pd.DataFrame, timedelta_cols: list[Col],
         scoring_codes: list[str]) -> pd.DataFrame:
     """

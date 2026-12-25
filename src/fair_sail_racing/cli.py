@@ -12,7 +12,7 @@ And turn on compilation minor mode in realgud buffer.
 OR python -m pdb -m fair_sail_racing.cli calc-series z1Race_Series-Template.xlsx ; if poetry active.
 OR Best Method: M-x dape
 with register e = "calc-series filename.xlsx"
-and directory in (setq my-fair-sail-racing-test-dir '"/home/neil/Documents/Neils_Creations/Python/FairSailRacing/")
+and directory in (setq my-fair-sail-racing-test-dir '"/<full-path>/FairSailRacing/")
 
 Note: This file is an entry point so we need absolute paths for every module.
 """

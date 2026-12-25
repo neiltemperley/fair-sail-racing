@@ -14,47 +14,18 @@ from typing import Any, Sequence
 
 import numpy as np
 import pandas as pd
+from fair_sail_racing.logging_setup import fixme
 from fair_sail_racing.schema import Col, Confidence, HandicapBlendingBalance
 from fair_sail_racing.schema.group_spec import GroupType
 from fair_sail_racing.utils import SheetWarning
 
-from .specs.base import InputColumnSpec, GroupInputColumnSpec
+from .specs.base import GroupInputColumnSpec, InputColumnSpec
 
 # ##############################################################
 logger = logging.getLogger(__name__)
 # ##############################################################
 
 TIME_RE = re.compile(r"^\d+:[0-5]\d:[0-5]\d$")
-
-import datetime
-from fair_sail_racing.logging_setup import fixme
-
-# def classify_time(series: pd.Series) -> pd.Series:
-#     """
-#     Returns a Series of:
-#         "blank" | "valid" | "invalid"
-#     """
-
-#     def classify(x):
-#         if pd.isna(x):
-#             return "blank"
-
-#         if isinstance(x, (pd.Timedelta, datetime.time)):
-#             return "valid"
-
-#         if isinstance(x, (int, float)):
-#             return "valid"  # Excel serial
-
-#         # Safe string parsing
-#         try:
-#             if pd.notna(pd.to_timedelta(str(x), errors="coerce")):
-#                 return "valid"
-#         except Exception:
-#             pass
-
-#         return "invalid"
-
-#     return series.map(classify)
 
 
 @dataclass
