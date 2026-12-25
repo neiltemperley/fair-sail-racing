@@ -37,15 +37,11 @@ class ValidationRule:
 @dataclass
 class FixRule:
     """Rule to fix a problem in a worksheet, e.g. missing data.
-    e.g.
-    #     FixRule(
-    #         mask=lambda df: (
-    #             (df[Col.PRE_SERIES_HANDICAP_CONFIDENCE] == Confidence.ZERO)
-    #             & df[Col.PRE_SERIES_HANDICAP].isna()),
-    #         # Trick to set a value using lambda:
-    #         apply=lambda df, mask: df.loc[mask, Col.PRE_SERIES_HANDICAP
-    #                                       ].__setitem__(slice(None), 1.0),
- 
+    ``apply`` must change df itself, e.g.
+        def set_default_handicap(df, mask):
+            df.loc[mask, Col.HANDICAP_PRE_SERIES] = 1.0
+
+    Beware: df.loc[mask, col].__setitem__(...) only changes a temporary copy.
     """
     mask: Callable[[pd.DataFrame], pd.Series]
     apply: Callable[[pd.DataFrame, pd.Series], None]

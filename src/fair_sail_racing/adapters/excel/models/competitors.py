@@ -333,14 +333,15 @@ class CompetitorsSheet(Sheet):
             ),
         ])
 
+        def set_default_handicap(df: pd.DataFrame, mask: pd.Series) -> None:
+            df.loc[mask, Col.HANDICAP_PRE_SERIES] = 1.0
+
         fixes = [
             FixRule(
                 mask=lambda df: (
                     (df[Col.HANDICAP_CONFIDENCE_PRE_SERIES] == Confidence.ZERO)
                     & df[Col.HANDICAP_PRE_SERIES].isna()),
-                # Trick to set a value using lambda:
-                apply=lambda df, mask: df.loc[mask, Col.HANDICAP_PRE_SERIES
-                                              ].__setitem__(slice(None), 1.0),
+                apply=set_default_handicap,
                 message=
                 f'{Col.HANDICAP_PRE_SERIES} set to 1.0 for ZERO confidence.',
             ),
