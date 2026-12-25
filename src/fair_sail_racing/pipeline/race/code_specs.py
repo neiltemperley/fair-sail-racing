@@ -24,6 +24,15 @@ EXTRA_CODE_SPECS: dict[str, CodeSpec] = {
         description="Handicap Establishment Race.  Race used to establish a handicap where the handicap used is not yet valid.  Scores maximum points.",
         is_RRS=False),
 
+    Code.HANDICAP_EXCLUDED: CodeSpec(
+        Code.HANDICAP_EXCLUDED,
+        full_name="Excluded From Handicapping",
+        times_req=ValidTimeRequirement.OPTIONAL,       # don't care
+        scoring_penalty_req=ScoringPenaltyRequirement.OPTIONAL, # don't care
+        is_points_adjustment=True,
+        description="Excluded From Handicapping.  Unrepresentative result, e.g. gear failure.  Placing and points count as normal, but the result isn't used to calculate handicaps.",
+        is_RRS=False),
+
     Code.DID_NOT_REGISTER: CodeSpec(
         Code.DID_NOT_REGISTER,
         full_name="Did Not Register",

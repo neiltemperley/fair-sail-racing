@@ -21,7 +21,8 @@ from fair_sail_racing.utils import (order_columns, race_cols_order)
 from ..specs.base import ScoringPenaltyRequirement, ValidTimeRequirement
 from ..specs.race import RACE
 from ..validation.engine import run_validation
-from ..validation.rules import ValidationRule, yes_no_rule
+from ..validation.rules import (ValidationRule, handicap_exclude_rule,
+                                yes_no_rule)
 from ..validation.type_classifier import CellType, df_classify_cell_types
 from ..validation.validation_issues import Severity, ValidationIssues
 from .competitors import CompetitorsSheet
@@ -217,6 +218,8 @@ class RaceSheet(Sheet):
                 ],
                 severity=Severity.ERROR,
             ),
+            # --------------------------------------------------------------
+            handicap_exclude_rule(),
             # --------------------------------------------------------------
             # Scoring code found in wrong column:
             ValidationRule(
@@ -507,6 +510,7 @@ class RaceSheet(Sheet):
         df = df.copy()
         #logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         df = self.validate_scoring_codes_penalties_times(df)
+        df = self.validate_handicap_exclude(df)
         df = self.validate_race(df)
         df = self.validate_race_competitors(df)
         return df
@@ -652,6 +656,51 @@ class RaceSheet(Sheet):
 
         return run_validation(self, df_validated, rules)
 
+    def validate_handicap_exclude(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Warn about results excluded from handicapping without a reason
+        or where the exclusion does nothing.
+        :param df: normalised data
+        :returns: df
+        """
+
+        def mask_usable(df: pd.DataFrame) -> pd.Series:
+            """Results that would otherwise be used for handicapping."""
+            return self.valid_time(df) & (
+                df[Col.SCORING_CODE].isna()
+                | df[Col.SCORING_CODE].isin(
+                    scoring_codes_selection(is_points_adjustment=True)))
+
+        def mask_no_reason(df: pd.DataFrame) -> pd.Series:
+            if Col.COMMENT not in df.columns:  # optional column
+                return pd.Series(True, index=df.index)
+            return df[Col.COMMENT].fillna("").str.strip().eq("")
+
+        comment_cols = [Col.COMMENT] if Col.COMMENT in df.columns else []
+        rules = [
+            ValidationRule(
+                id=Col.HANDICAP_EXCLUDE + " NO REASON",
+                error_mask=lambda df: (df[Col.HANDICAP_EXCLUDE].eq(True)
+                                       & mask_usable(df) & mask_no_reason(df)),
+                issue=f'"{Col.HANDICAP_EXCLUDE}" affects every boat\'s handicap.\n'
+                f'Give the reason in the "{Col.COMMENT}" column.',
+                report_cols=[Col.BOAT_NO, Col.HANDICAP_EXCLUDE, *comment_cols],
+                severity=Severity.WARNING,
+            ),
+            ValidationRule(
+                id=Col.HANDICAP_EXCLUDE + " NO EFFECT",
+                error_mask=lambda df: (df[Col.HANDICAP_EXCLUDE].eq(True)
+                                       & df[Col.BOAT_NO].notna()
+                                       & ~mask_usable(df)),
+                issue=f'"{Col.HANDICAP_EXCLUDE}" has no effect here: '
+                'this result isn\'t used for handicapping anyway.',
+                report_cols=[
+                    Col.BOAT_NO, Col.HANDICAP_EXCLUDE, Col.SCORING_CODE
+                ],
+                severity=Severity.WARNING,
+            ),
+        ]
+        return run_validation(self, df, rules)
+
     def validate_race(self, df_validated: pd.DataFrame):
         """Calc and validate complex time relationships.
         Fixes types.
@@ -772,6 +821,7 @@ class RaceSheet(Sheet):
                     Col.TIME_ELAPSED_HMS: pd.Series([pd.NaT] * len(missing_ids),
                               dtype="timedelta64[ns]"),  # trick to get timedelta NaTs.
                     Col.SCORING_CODE: Code.DID_NOT_COMPETE,
+                    Col.HANDICAP_EXCLUDE: False,
                     Col.TIME_ELAPSED_RAW: np.nan,
                     Col.COMMENT: "Missing race entry for this competitor added!",
                     Col.EXCEL_ROW_NO: pd.NA,

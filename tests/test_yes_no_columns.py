@@ -14,7 +14,8 @@ from fair_sail_racing.adapters.excel import (COMPETITORS, EVENT,
                                              SCRATCH_SETTINGS, TEAM_SETTINGS,
                                              YARDSTICKS)
 from fair_sail_racing.adapters.excel.normalisation import Normalisation
-from fair_sail_racing.adapters.excel.validation.rules import yes_no_rule
+from fair_sail_racing.adapters.excel.validation.rules import (
+    handicap_exclude_rule, yes_no_rule)
 from fair_sail_racing.adapters.excel.writers.template import \
     WorkbookTemplateWriter
 from fair_sail_racing.racingcontext import RacingContext
@@ -28,6 +29,7 @@ BAD = ["Yep", "Nope", "Yes - gear", "Not sure", "Maybe", "x", 1, 0, 1.0, "1"]
 RULES = [
     yes_no_rule(Col.IGNORE, [Col.IGNORE]),
     yes_no_rule(Col.REGISTERED, [Col.REGISTERED]),
+    handicap_exclude_rule(),
 ]
 BOAT = "2872"
 BOAT_ID = "HNTH2872"
@@ -114,6 +116,7 @@ def test_registered_errors(read_with, value, message):
 
 @pytest.mark.parametrize("sheet, col", [
     ("Race 5", Col.IGNORE),
+    ("Race 5", Col.HANDICAP_EXCLUDE),
     ("Competitors", Col.REGISTERED),
 ])
 def test_bad_input_never_reaches_normalisation(read_with, caplog, sheet, col):
@@ -124,7 +127,8 @@ def test_bad_input_never_reaches_normalisation(read_with, caplog, sheet, col):
 
 def test_raw_errors_are_reported_together(read_with):
     with pytest.raises(SheetError) as exc:
-        read_with("Race 5", Col.SCORING_CODE, "rubbish",
-                  SCORING_ADJUSTMENT="DSQ")
+        read_with("Race 5", Col.HANDICAP_EXCLUDE, "Maybe",
+                  SCORING_CODE="rubbish")
     message = " ".join(str(exc.value).split())
-    assert message.count("Error") >= 2
+    assert 'Unrecognised "Handicap Exclude"' in message
+    assert message.count("Error") == 2

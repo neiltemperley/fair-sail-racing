@@ -259,7 +259,13 @@ class ProgressiveEMAHandicap(HandicapModel):
             # logger.debug('df_race \t= \n%s', df_race.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
             mask_valid = df_race[Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS].notna()
-            mask_invalid = ~mask_valid
+            # Excluded results are still placed, but don't affect any handicap:
+            mask_excluded = mask_valid & df_race[Col.HANDICAP_EXCLUDE]
+            mask_used = mask_valid & ~mask_excluded
+            if mask_valid.any() and not mask_used.any():
+                logger.warning(
+                    f'Race {race_n}: every result is marked "{Col.HANDICAP_EXCLUDE}" '
+                    "so there is no reference time. Handicaps are unchanged by this race.")
             # Pre-extract columns (series):
             # Has redress time correction:
             s_time_yardstick_elapsed_redress = df_race[Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS]
@@ -270,7 +276,7 @@ class ProgressiveEMAHandicap(HandicapModel):
 
             # Harmonic mean
             # Note:dropna() not needed because valid covers it....
-            s_time_handicap_valid = s_time_handicap[mask_valid].dropna()
+            s_time_handicap_valid = s_time_handicap[mask_used].dropna()
             #logger.debug(f'corrected_valid \t= \n{corrected_valid}')
             time_harmonic_mean = (hmean(s_time_handicap_valid) if not s_time_handicap_valid.empty else np.nan)
             s_time_harmonic_mean = pd.Series(time_harmonic_mean, index=df_race.index)
@@ -283,22 +289,23 @@ class ProgressiveEMAHandicap(HandicapModel):
             s_averaging = df_race[Col.AVERAGING]
 
             blend_adjustment = self._blend_adjustment_factor_vector(
-                s_race_performance[mask_valid],
-                s_pre_race_handicap[mask_valid],
-                s_averaging[mask_valid]
+                s_race_performance[mask_used],
+                s_pre_race_handicap[mask_used],
+                s_averaging[mask_used]
             )
 
             s_blend_factor = pd.Series(np.nan, index=df_race.index) # initialise
-            s_blend_factor.loc[mask_valid] = s_nominal_blend_factor[mask_valid] * blend_adjustment
+            s_blend_factor.loc[mask_used] = s_nominal_blend_factor[mask_used] * blend_adjustment
+            s_blend_factor.loc[mask_excluded] = 0.0  # shows why handicap is unchanged.
 
             s_post_race_handicap = pd.Series(index=df_race.index, dtype=float)
-            s_post_race_handicap.loc[mask_valid] = (
-                s_pre_race_handicap[mask_valid] * (1 - s_blend_factor.loc[mask_valid]) +
-                s_race_performance[mask_valid] * s_blend_factor.loc[mask_valid]
+            s_post_race_handicap.loc[mask_used] = (
+                s_pre_race_handicap[mask_used] * (1 - s_blend_factor.loc[mask_used]) +
+                s_race_performance[mask_used] * s_blend_factor.loc[mask_used]
             )
 
-            # Invalid so copy through:
-            s_post_race_handicap.loc[mask_invalid] = s_pre_race_handicap[mask_invalid]
+            # Invalid or excluded so copy through:
+            s_post_race_handicap.loc[~mask_used] = s_pre_race_handicap[~mask_used]
 
             # Post to Pre handicap/performance increase.
             s_perf_increase = (s_post_race_handicap - s_pre_race_handicap).where(mask_valid)
@@ -409,7 +416,9 @@ class ProgressiveEMAHandicap(HandicapModel):
 
 
         s_time_harmonic_mean_recovered = (
-            s_time_handicap_recovered.groupby(df_races[Col.RACE_NO])
+            s_time_handicap_recovered
+            .where(~df_races[Col.HANDICAP_EXCLUDE])  # not in the harmonic mean
+            .groupby(df_races[Col.RACE_NO])
             .transform(lambda s: s.count() / (1 / s).sum())
             .astype("Float64")
         )

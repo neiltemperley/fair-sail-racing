@@ -656,6 +656,13 @@ class SeriesView:
 
 
 
+def _mask_marked_excluded(df_races: pd.DataFrame) -> pd.Series:
+    """Handicap results to mark as Code.HANDICAP_EXCLUDED.
+    Results without a valid time never affect handicaps so aren't marked."""
+    return (df_races[Col.HANDICAP_EXCLUDE]
+            & df_races[Col.TIME_PLACING_HANDICAP].notna())
+
+
 @dataclass
 class SeriesDivisionView(SeriesView):
     """
@@ -764,6 +771,14 @@ class SeriesDivisionView(SeriesView):
         df_extra_text["mask_pen_noher"] = mask_pen_noher
 
         # --------------------------------------------------------------
+        # Append Code.HANDICAP_EXCLUDED where applicable:
+        if fleet is FleetType.HANDICAP:
+            mask_excluded = _mask_marked_excluded(df_races_annotated)
+            text = df_extra_text.loc[mask_excluded, "EXTRA_TEXT"]
+            df_extra_text.loc[mask_excluded, "EXTRA_TEXT"] = (
+                text.where(text.eq(""), text + "<br>") + Code.HANDICAP_EXCLUDED)
+
+        # --------------------------------------------------------------
         # Append Code.DID_NOT_REGISTER where applicable:
         # Note: Different/opposite args to np.where()!
         df_extra_text.loc[mask_not_registered, "EXTRA_TEXT"] = (
@@ -830,6 +845,9 @@ class SeriesDivisionView(SeriesView):
         if (table_spec.fleet is FleetType.HANDICAP
             and bool(self.df_races_scored[Col.NOMINAL_HER].any())):
             scoring_codes.add(Code.HANDICAP_ESTABLISHMENT_RACE)
+        if (table_spec.fleet is FleetType.HANDICAP
+            and bool(_mask_marked_excluded(self.df_races_scored).any())):
+            scoring_codes.add(Code.HANDICAP_EXCLUDED)
         if  bool(self.df_races_scored[Col.REGISTERED].eq(False).any()):
             scoring_codes.add(Code.DID_NOT_REGISTER)
         if scoring_codes:

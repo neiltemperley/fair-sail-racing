@@ -289,7 +289,7 @@ class ExcelSanityExporter(Exporter):
                          },
                 "bool": {"fmt": "",
                          "cols": [
-                             Col.NOMINAL_HER, Col.FIRST_VALID_PRE_RACE_HANDICAP,
+                             Col.NOMINAL_HER, Col.HANDICAP_EXCLUDE, Col.FIRST_VALID_PRE_RACE_HANDICAP,
                              Col.DISCARD_SCRATCH, Col.DISCARD_HANDICAP, Col.DISCARD_TEAM_SCRATCH, Col.DISCARD_TEAM_HANDICAP,
                              Col.AVERAGING, Col.REGISTERED, Col.PARTICIPANT],
                 },

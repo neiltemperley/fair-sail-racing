@@ -54,6 +54,7 @@ class Code(StrEnum):
     POINTS_ALLOCATED = "PTS"  # explicitly set race point score.
     DID_NOT_REGISTER = "DNR"
     HANDICAP_ESTABLISHMENT_RACE = "HER"
+    HANDICAP_EXCLUDED = "HCX"
     # RRS Codes:
     BLACK_FLAG_DISQUALIFIED = "BFD"
     DID_NOT_COMPETE = "DNC"
@@ -292,6 +293,7 @@ class Col(StrEnum):
     EVENT_VENUE = "Venue"
     HANDICAP_BLENDING_BALANCE = "Handicap Blending Balance"
     HANDICAP_ESTABLISHMENT_RACES = "Handicap Establishment Races"
+    HANDICAP_EXCLUDE = "Handicap Exclude"  # Yes to leave a result out of handicap calcs.
     HELM = "Helm"
     HELMS_TEAM = "Helms"
     IGNORE = "Ignore"  # Yes to ignore a race entry.

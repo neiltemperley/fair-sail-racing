@@ -20,6 +20,19 @@ logger = logging.getLogger(__name__)
 # ##############################################################
 
 
+def _performance_used_for_handicaps(df_races: pd.DataFrame) -> pd.DataFrame:
+    """Blank the performances of results excluded from handicapping, so one
+    unrepresentative result doesn't distort the statistics.
+    :param df_races: long form races
+    :returns: copy of df_races
+    """
+    df_races = df_races.copy()
+    df_races.loc[
+        df_races[Col.HANDICAP_EXCLUDE],
+        [Col.PERFORMANCE_RACE_SCRATCH, Col.PERFORMANCE_RACE_HANDICAP]] = np.nan
+    return df_races
+
+
 @dataclass
 class EventAnalysis:
 
@@ -39,7 +52,7 @@ class EventAnalysis:
 
         # I'd think I want this (non-valid should safely be NAs)
         #df_races = df_races_analysis.loc[df_races_analysis[Col.VALID]].copy()
-        df_races = df_races_analysis.copy()
+        df_races = _performance_used_for_handicaps(df_races_analysis)
 
         df_stats = (
             df_races # 
@@ -76,7 +89,7 @@ class EventAnalysis:
 
         # I'd think I want this (non-valid should safely be NAs)
         #df_races = df_races_analysis.loc[df_races_analysis[Col.VALID]].copy()
-        df_races = df_races_analysis.copy()
+        df_races = _performance_used_for_handicaps(df_races_analysis)
         df_races["_deviation"] = (df_races[Col.PERFORMANCE_RACE_SCRATCH] - df_races[Col.HANDICAP_PRE_RACE])
 
         df_series_stats = (
@@ -122,7 +135,7 @@ class EventAnalysis:
         """
         # logger.debug('df_races_analytics \t= \n%s', df_races_analytics.to_string(max_rows=40, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
-        df_races_analytics = df_races_analytics.copy()
+        df_races_analytics = _performance_used_for_handicaps(df_races_analytics)
         df_races_analytics[Col.PERFORMANCE_RACE_SCRATCH_LOG] = np.log(
             df_races_analytics[Col.PERFORMANCE_RACE_SCRATCH])
 

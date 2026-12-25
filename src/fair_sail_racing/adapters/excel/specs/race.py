@@ -125,6 +125,35 @@ RACE = SheetSpec(
                 ["No", "No", "No", "No", "No", "No", "No", "No",],
             ],
         ),
+        Col.HANDICAP_EXCLUDE: InputColumnSpec(
+            name=Col.HANDICAP_EXCLUDE,
+            pattern=re.compile(r"^(Handicap|Hcp)\s*Exclu.*", re.I),
+            normalise_data_fn=Normalisation.yes_no_value,
+            template_col_prefix=EXAMPLE_COLUMN_PREFIX,
+            column_width=10,
+            is_column_required=False,
+            create_missing_col_fn=lambda df: df.assign(
+                **{Col.HANDICAP_EXCLUDE: pd.Series("No", index=df.index, dtype="string",)}),
+            help_text=(
+            "Optional column to leave an unrepresentative result out of the handicap calculations, "
+            "e.g. after gear failure or stopping to help another boat.\n\n"
+            "The boat keeps its place and points for this race, but the result isn't used in the "
+            "race's reference time and the boat's handicap doesn't change.\n"
+            f"Give the reason in the \"{Col.COMMENT}\" column.\n"
+            "Decide before publishing the next race: this affects every boat's later handicaps.\n\n"
+            "Permitted Values:\nYes OR No.\n"
+            "Remove the \"#\" from the column heading to use this column. "
+            "You can safely delete this column if you don't need it."),
+            examples=[
+                ["No", "No", "No", "No", "No", "No", "No", "No",],
+                ["No", "No", "No", "No", "No", "No", "No", "No",],
+                ["No", "No", "No", "No", "No", "No", "No", "No",],
+                ["No", "No", "No", "No", "No", "No", "No", "No",],
+                ["No", "No", "No", "No", "No", "No", "No", "No",],
+                ["No", "No", "No", "No", "No", "No", "No", "No",],
+                ["No", "No", "No", "No", "No", "No", "No", "No",],
+            ],
+        ),
         Col.BOAT_NO: InputColumnSpec(
             name=Col.BOAT_NO,
             pattern=re.compile(r"^(Sail\s*No|Sail\s*Number|Number).*", re.I),

@@ -41,6 +41,8 @@ class HandicapModel:
         """
         Calculate which races will be Handicap Establishment Races.
         For each boat, these are the first n_her_required races that have valid finishes.
+        Results marked Col.HANDICAP_EXCLUDE don't help establish a handicap, so
+        they are neither counted nor made HERs; they are scored normally.
         Updates df_races with extra columns indicating HER status.
         _, n_her_required = self.series.handicap_settings.get_discards_allowed(race_count=len(self.series.df_races))
      
@@ -59,16 +61,16 @@ class HandicapModel:
 
         # --------------------------------------------------------------
         valid_time = df_work[Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS].notna()
-        df_work[Col.VALID_COUNT] = (valid_time.groupby(
+        excluded = valid_time & df_work[Col.HANDICAP_EXCLUDE]
+        used_for_handicap = valid_time & ~excluded
+        df_work[Col.VALID_COUNT] = (used_for_handicap.groupby(
             df_work[Col.ID]).cumsum())
 
         # --------------------------------------------------------------
         # Any result with a valid Col.TIME_YARDSTICK_HANDICAP_REDRESS can be used
-        # as a Handicap Establishment Race!
-        is_valid_for_her = df_work[
-            Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS].notna()
+        # as a Handicap Establishment Race, unless excluded from handicapping!
         df_work[Col.NOMINAL_HER] = (
-            is_valid_for_her
+            used_for_handicap
             & (df_work[Col.VALID_COUNT] <= n_her_required))
 
         # --------------------------------------------------------------
@@ -80,6 +82,16 @@ class HandicapModel:
             df_work.groupby(Col.ID)[Col.NOMINAL_HER].sum())
         assert her_counts.le(
             n_her_required).all(), "A boat has more HERs scored than allowed"
+
+        # --------------------------------------------------------------
+        # Scored using a handicap that isn't established yet:
+        mask_early = excluded & (df_work[Col.VALID_COUNT] < n_her_required)
+        for _, row in df_work.loc[mask_early].iterrows():
+            logger.warning(
+                f'Race {row[Col.RACE_NO]}, boat "{row[Col.BOAT_NO]}": '
+                f'"{Col.HANDICAP_EXCLUDE}" is set before this boat\'s handicap is '
+                "established. The race is scored normally and doesn't count as a "
+                f"Handicap Establishment Race ({Code.HANDICAP_ESTABLISHMENT_RACE}).")
 
         # df_placings = pd.DataFrame(index=df_work.index)
         # df_placings[Col.NOMINAL_HER] = df_work[Col.NOMINAL_HER]

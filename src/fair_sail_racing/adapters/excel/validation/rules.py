@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Callable
 
 import pandas as pd
+from fair_sail_racing.schema import Col
 
 from ..normalisation import Normalisation
 from .validation_issues import Severity
@@ -82,5 +83,19 @@ def yes_no_rule(col: str, report_cols: list[str]) -> ValidationRule:
         error_mask=lambda df: _mask_not_yes_no(df, col),
         issue=f'Unrecognised "{col}".\nValue should be "Yes" or "No".',
         report_cols=report_cols,
+        severity=Severity.ERROR,
+    )
+
+
+def handicap_exclude_rule() -> ValidationRule:
+    """Rule for Col.HANDICAP_EXCLUDE.
+    Separate from yes_no_rule() so its permitted values can differ.
+    """
+    return ValidationRule(
+        id=Col.HANDICAP_EXCLUDE + " UNRECOGNISED",
+        error_mask=lambda df: _mask_not_yes_no(df, Col.HANDICAP_EXCLUDE),
+        issue=f'Unrecognised "{Col.HANDICAP_EXCLUDE}".\n'
+        'Value should be "Yes" or "No".',
+        report_cols=[Col.BOAT_NO, Col.HANDICAP_EXCLUDE],
         severity=Severity.ERROR,
     )

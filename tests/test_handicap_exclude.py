@@ -1,0 +1,177 @@
+"""Tests for the "Handicap Exclude" column in race sheets.
+
+Workbooks come from the program's own template, so all data is invented.
+"""
+import logging
+
+import pandas as pd
+import pytest
+from openpyxl import load_workbook
+
+from fair_sail_racing.adapters.excel import (COMPETITORS, EVENT,
+                                             HANDICAP_SETTINGS, RACE,
+                                             SCRATCH_SETTINGS, TEAM_SETTINGS,
+                                             YARDSTICKS)
+from fair_sail_racing.adapters.excel.writers.template import \
+    WorkbookTemplateWriter
+from fair_sail_racing.cli import calc_series
+from fair_sail_racing.domain.handicap.ema_handicap import \
+    ProgressiveEMAHandicap
+from fair_sail_racing.racingcontext import RacingContext
+from fair_sail_racing.schema import Col
+from fair_sail_racing.series import Series
+from fair_sail_racing.utils import SheetError
+
+BOAT = "2872"  # High confidence
+BOAT_ID = "HNTH2872"
+SPECS = [EVENT, SCRATCH_SETTINGS, HANDICAP_SETTINGS, TEAM_SETTINGS,
+         YARDSTICKS, COMPETITORS, RACE]
+
+
+@pytest.fixture
+def make_workbook(tmp_path, monkeypatch):
+    """Returns a function that writes a workbook with results tagged.
+    tags = {(race_no, boat_no or None for all): (tag, comment)}"""
+    monkeypatch.chdir(tmp_path)  # outputs are written here
+
+    def _make(tags=None, name="series.xlsx", heading=Col.HANDICAP_EXCLUDE.value):
+        path = tmp_path / name
+        WorkbookTemplateWriter.write_workbook(path, SPECS)
+        wb = load_workbook(path)
+        for race_no in range(1, 8):
+            ws = wb[f"Race {race_no}"]
+            headings = {str(c.value).lstrip("# "): c.column for c in ws[1]}
+            col = headings[Col.HANDICAP_EXCLUDE]
+            ws.cell(1, col).value = heading
+            for (tag_race, boat), (tag, comment) in (tags or {}).items():
+                for row in range(2, 10):
+                    boat_no = ws.cell(row, headings[Col.BOAT_NO]).value
+                    if tag_race == race_no and boat in (None, boat_no):
+                        ws.cell(row, col).value = tag
+                        ws.cell(row, headings[Col.COMMENT]).value = comment
+        wb.save(path)
+        return path
+
+    return _make
+
+
+def analyse(path) -> pd.DataFrame:
+    series = Series(race_series_workbook=str(path), run_context=RacingContext())
+    df = series.race_results.handicap.df_for_analysis
+    return df.set_index([Col.RACE_NO, Col.ID]).sort_index()
+
+
+def scored(path) -> pd.DataFrame:
+    series = Series(race_series_workbook=str(path), run_context=RacingContext())
+    df = series.race_results.handicap.df_for_series_scoring
+    df = df[df[Col.DIVISION].eq("All")]
+    return df.set_index([Col.RACE_NO, Col.ID]).sort_index()
+
+
+def test_untagged_matches_missing_column(make_workbook):
+    df_no = analyse(make_workbook())
+    df_missing = analyse(make_workbook(heading="# Not used"))
+    pd.testing.assert_series_equal(df_no[Col.HANDICAP_POST_RACE],
+                                   df_missing[Col.HANDICAP_POST_RACE])
+
+
+def test_excluded_result_leaves_handicaps_alone(make_workbook):
+    df_base = analyse(make_workbook())
+    df = analyse(make_workbook({(5, BOAT): ("Yes", "Broken tiller")}))
+    row = df.loc[(5, BOAT_ID)]
+
+    # This boat: handicap unchanged, but its performance is still shown.
+    assert row[Col.HANDICAP_POST_RACE] == row[Col.HANDICAP_PRE_RACE]
+    assert row[Col.BLEND_FACTOR] == 0
+    assert row[Col.PERFORMANCE_INCREASE] == 0
+    assert pd.notna(row[Col.PERFORMANCE_RACE_SCRATCH])
+    assert df.loc[(6, BOAT_ID), Col.HANDICAP_PRE_RACE] == row[Col.HANDICAP_PRE_RACE]
+
+    # Reference time is the harmonic mean of the other boats:
+    times = df.loc[5, Col.TIME_PLACING_HANDICAP].drop(BOAT_ID).dropna()
+    expected = len(times) / (1 / times).sum()
+    assert row[Col.TIME_HANDICAP_HARMONIC_MEAN] == pytest.approx(expected)
+    assert expected != pytest.approx(
+        df_base.loc[(5, BOAT_ID), Col.TIME_HANDICAP_HARMONIC_MEAN])
+
+    # Earlier races are unaffected and the race isn't counted as valid:
+    pd.testing.assert_series_equal(df.loc[1:4, Col.HANDICAP_POST_RACE],
+                                   df_base.loc[1:4, Col.HANDICAP_POST_RACE])
+    assert (row[Col.VALID_COUNT]
+            == df_base.loc[(5, BOAT_ID), Col.VALID_COUNT] - 1)
+
+
+def test_place_and_points_kept(make_workbook):
+    cols = [Col.PLACE_RACE_HANDICAP, Col.POINTS_RACE_HANDICAP_ADJUSTED]
+    df_base = scored(make_workbook())
+    df = scored(make_workbook({(5, BOAT): ("Yes", "Broken tiller")}))
+    pd.testing.assert_frame_equal(df.loc[5, cols], df_base.loc[5, cols])
+    assert pd.notna(df.loc[(5, BOAT_ID), Col.PLACE_RACE_HANDICAP])
+
+
+def test_not_used_as_establishment_race(make_workbook, caplog):
+    df_base = scored(make_workbook())
+    assert df_base.loc[(1, BOAT_ID), Col.NOMINAL_HER]
+    with caplog.at_level(logging.WARNING):
+        df = scored(make_workbook({(1, BOAT): ("Yes", "Broken tiller")}))
+    assert not df.loc[(1, BOAT_ID), Col.NOMINAL_HER]
+    assert pd.notna(df.loc[(1, BOAT_ID), Col.PLACE_RACE_HANDICAP])
+    # Establishment moves back one race; the number of HERs is the same:
+    her = df.xs(BOAT_ID, level=Col.ID)[Col.NOMINAL_HER]
+    her_base = df_base.xs(BOAT_ID, level=Col.ID)[Col.NOMINAL_HER]
+    assert her.sum() == her_base.sum()
+    assert "before this boat's handicap is established" in caplog.text
+
+
+def test_whole_race_excluded(make_workbook, caplog):
+    path = make_workbook({(5, None): ("Yes", "Course shortened twice")})
+    with caplog.at_level(logging.WARNING):
+        df = analyse(path)
+    race = df.loc[5]
+    pd.testing.assert_series_equal(race[Col.HANDICAP_POST_RACE],
+                                   race[Col.HANDICAP_PRE_RACE],
+                                   check_names=False)
+    assert df.loc[7, Col.HANDICAP_POST_RACE].notna().all()
+    assert "no reference time" in caplog.text
+    assert calc_series(str(path))  # exports still work
+
+
+def test_statistics_ignore_excluded(make_workbook):
+    path = make_workbook({(5, BOAT): ("Yes", "Broken tiller")})
+    series = Series(race_series_workbook=str(path), run_context=RacingContext())
+    stats = series.division_series_results.df_event_stats_by_competitor
+    perf = analyse(path).xs(BOAT_ID, level=Col.ID)[Col.PERFORMANCE_RACE_SCRATCH]
+    assert stats.loc[BOAT_ID, Col.PERFORMANCE_RACE_SCRATCH_MEAN] == pytest.approx(
+        perf.drop(5).mean())
+
+
+def test_cross_check_passes(make_workbook, caplog):
+    df = analyse(make_workbook({(5, BOAT): ("Yes", "Broken tiller")}))
+    with caplog.at_level(logging.ERROR):
+        ProgressiveEMAHandicap.validate_calculations(df.reset_index())
+    assert "large calculation errors" not in caplog.text
+
+
+def test_unrecognised_value_is_an_error(make_workbook):
+    with pytest.raises(SheetError, match="Unrecognised"):
+        analyse(make_workbook({(5, BOAT): ("Maybe", "Broken tiller")}))
+
+
+@pytest.mark.parametrize("tags, expected", [
+    ({(5, BOAT): ("Yes", None)}, "Give the reason"),
+    ({(1, "5678"): ("Yes", "Broke rule 42.")}, "has no effect"),  # DSQ
+])
+def test_warnings(make_workbook, caplog, tags, expected):
+    with caplog.at_level(logging.WARNING):
+        analyse(make_workbook(tags))
+    assert expected in " ".join(caplog.text.split())
+
+
+def test_marked_in_handicap_tables_only(make_workbook, tmp_path):
+    path = make_workbook({(5, BOAT): ("Yes", "Broken tiller")})
+    assert calc_series(str(path), cross_check=True)
+    files = list((tmp_path / "exports").glob("Fleet_All*Results*.html"))
+    assert files
+    for file in files:
+        html = file.read_text()
+        assert ("HCX: Excluded" in html) == ("Handicap_Results" in file.name)

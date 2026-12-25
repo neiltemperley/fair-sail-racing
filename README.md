@@ -64,6 +64,10 @@ transparent way.
   technique.
   - It is least affected by *Unbalanced Fleet Mix*, i.e. when all fast
     boats are away.
+  - Mark an unrepresentative result, e.g. after gear failure, with
+    *Handicap Exclude* in the race sheet.  The boat keeps its place and
+    points, but the result doesn't affect any handicap.  It is shown
+    with the code HCX.
 	
 * Eliminates common *Fast Boat Bias* at the beginning of a series due
   to starting all boats on the same handicap; or
