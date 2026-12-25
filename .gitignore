@@ -99,7 +99,7 @@ GTAGS
 # Specific to this Project
 /Template*
 /exports/
-# Personal folders (Capitals_And_Underscores = non-standard, mine):
+# Personal folders (list each one here):
 /Events/
 /Scratch_Pad/
 # Private Claude Code instructions

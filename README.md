@@ -4,6 +4,8 @@
 * Takes Excel files as input and creates extensive HTML tables of
   results and performance metrics that can be published to the web or
   "printed" as PDF.
+* See the [Scorer's Guide](docs/Scorers_Guide.md) for how to run a
+  series.
 
 
 ## Benefits:
@@ -64,10 +66,8 @@ transparent way.
   technique.
   - It is least affected by *Unbalanced Fleet Mix*, i.e. when all fast
     boats are away.
-  - Mark an unrepresentative result, e.g. after gear failure, with
-    *Handicap Exclude* in the race sheet.  The boat keeps its place and
-    points, but the result doesn't affect any handicap.  It is shown
-    with the code HCX.
+  - Unrepresentative results, e.g. after gear failure, can be left out
+    of the handicap calculations with *Handicap Exclude* (code HCX).
 	
 * Eliminates common *Fast Boat Bias* at the beginning of a series due
   to starting all boats on the same handicap; or
