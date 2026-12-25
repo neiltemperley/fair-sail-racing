@@ -21,7 +21,7 @@ from openpyxl.utils import get_column_letter
 from ..normalisation import Normalisation
 from ..specs.competitors import COMPETITORS
 from ..validation.engine import run_validation
-from ..validation.rules import FixRule, ValidationRule
+from ..validation.rules import FixRule, ValidationRule, yes_no_rule
 from ..validation.validation_issues import Severity, ValidationIssues
 from ..workbook import ExcelWorkbook
 from .sheet import Sheet
@@ -145,23 +145,12 @@ class CompetitorsSheet(Sheet):
                 ],
                 severity=Severity.ERROR,
             ),
-            ValidationRule(
-                id=Col.REGISTERED + " UNRECOGNISED",
-                error_mask=lambda df: ( #
-                    df[Col.REGISTERED].notna()
-                    & ~df[Col.REGISTERED]
-                    .astype("string") #
-                    .str.upper()
-                    .isin(["YES", "NO"])), # type: ignore 
-                issue=
-                f'Unrecognised "{Col.REGISTERED}".\n'
-                f'Value should be "Yes" or "No".',
+            yes_no_rule(
+                Col.REGISTERED,
                 report_cols=[
                     Col.ID, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, # Col.CREW, Col.CLUB,
                     Col.REGISTERED,
-                ],
-                severity=Severity.ERROR,
-            ),
+                ]),
             # Pre-Series Handicap:
             ValidationRule(
                 id=Col.HANDICAP_PRE_SERIES + " MISSING",

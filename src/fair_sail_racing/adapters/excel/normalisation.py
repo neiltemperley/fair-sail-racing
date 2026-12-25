@@ -27,6 +27,17 @@ logger = logging.getLogger(__name__)
 
 TIME_RE = re.compile(r"^\d+:[0-5]\d:[0-5]\d$")
 
+# Permitted in Yes/No columns, ignoring case and surrounding spaces.
+# Excel TRUE and FALSE are read as bools.
+YES_NO_VALUES = {
+    "YES": True,
+    "Y": True,
+    "TRUE": True,
+    "NO": False,
+    "N": False,
+    "FALSE": False,
+}
+
 
 @dataclass
 class Normalisation:
@@ -169,6 +180,15 @@ class Normalisation:
         return None
 
     @staticmethod
+    def is_yes_no(value: object) -> bool:
+        """Whether a value is permitted in a Yes/No column.
+        Used by validation so it always agrees with yes_no_value().
+        :param value: raw value read by pandas from Excel sheet.
+        :returns: False for anything else including an empty cell.
+        """
+        return str(value).strip().upper() in YES_NO_VALUES
+
+    @staticmethod
     def yes_no_value(
         value: object,
         *,  # means keyword only parameters follow.
@@ -184,21 +204,12 @@ class Normalisation:
         :param sheet_name: source
         returns: True for Yes, else False for No or empty.
         """
-        patterns = [
-            (re.compile(r"^(Yes|Y)", re.I), "Yes"),
-            (re.compile(r"^(No|N)", re.I), "No"),
-        ]
         # logger.debug(f'value \t= \n{value} in {sheet_name}')
         # Is empty cell?
         if pd.isna(value):  # type: ignore
             return False
-        if isinstance(value, (bool, np.bool_)):
-            return bool(value)
-        if isinstance(value, str):
-            text = str(value).strip()
-            for regex, canonical in patterns:
-                if regex.match(text):
-                    return (canonical == "Yes")
+        if Normalisation.is_yes_no(value):
+            return YES_NO_VALUES[str(value).strip().upper()]
         logger.error(f"Unrecognised value \"{value!r}\".\n"
             f'Use "Yes" OR "No" instead.\n'
             f"See sheet '{sheet_name}' in workbook '{workbook_name}'.") # yapf: disable
@@ -206,6 +217,7 @@ class Normalisation:
         #     f"Unrecognised value \"{value!r}\".\n"
         #     f'Use "Yes" OR "No" instead.\n'
         #     f"See sheet '{sheet_name}' in workbook '{workbook_name}'.")
+        return False  # validation reports this and stops
 
     @staticmethod
     def excel_date_value(

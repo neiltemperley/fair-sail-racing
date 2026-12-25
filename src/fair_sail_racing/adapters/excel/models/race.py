@@ -21,7 +21,7 @@ from fair_sail_racing.utils import (order_columns, race_cols_order)
 from ..specs.base import ScoringPenaltyRequirement, ValidTimeRequirement
 from ..specs.race import RACE
 from ..validation.engine import run_validation
-from ..validation.rules import ValidationRule
+from ..validation.rules import ValidationRule, yes_no_rule
 from ..validation.type_classifier import CellType, df_classify_cell_types
 from ..validation.validation_issues import Severity, ValidationIssues
 from .competitors import CompetitorsSheet
@@ -106,15 +106,18 @@ class RaceSheet(Sheet):
         """Rows marked to be ignored are removed as if they were commented out
         then Col.IGNORE is dropped.
         This is done early BEFORE data validation for normal columns.
+        Rows with an unrecognised value are reported as errors, and removed
+        so that their other data isn't reported as well.
         :param df: 
         :returns: df without ignored rows and no Col.IGNORE
 
         """
-        mask: pd.Series = (
-            df[Col.IGNORE].notna()
-            & df[Col.IGNORE] #
-            .map(lambda value: Normalisation.yes_no_value(value))
-            )                   # type: ignore
+        rule = yes_no_rule(Col.IGNORE, report_cols=[Col.BOAT_NO, Col.IGNORE])
+        run_validation(self, self.df_data_rows(df), [rule])
+        mask_bad = rule.error_mask(df)
+        mask_ignore = (df[Col.IGNORE].where(~mask_bad)
+                       .map(Normalisation.yes_no_value).astype(bool))
+        mask: pd.Series = mask_bad | mask_ignore  # type: ignore
         return df.loc[~mask].drop(columns=[Col.IGNORE]).copy()
 
 

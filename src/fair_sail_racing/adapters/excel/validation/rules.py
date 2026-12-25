@@ -9,6 +9,7 @@ from typing import Callable
 
 import pandas as pd
 
+from ..normalisation import Normalisation
 from .validation_issues import Severity
 
 # ##############################################################
@@ -59,3 +60,27 @@ class CrossRule:
     check: Callable[..., pd.DataFrame | None]
     issue: str
     severity: Severity = Severity.ERROR
+
+
+# ##############################################################
+# Rules shared by worksheets.  Apply these to raw data.
+
+
+def _mask_not_yes_no(df: pd.DataFrame, col: str) -> pd.Series:
+    """Mask non-empty cells that aren't Yes or No."""
+    return df[col].notna() & ~df[col].map(Normalisation.is_yes_no).astype(bool)
+
+
+def yes_no_rule(col: str, report_cols: list[str]) -> ValidationRule:
+    """Rule for ordinary Yes/No columns, e.g. Col.IGNORE, Col.REGISTERED.
+    An empty cell is not reported.
+    :param col: column to check
+    :param report_cols: columns to show with the issue
+    """
+    return ValidationRule(
+        id=col + " UNRECOGNISED",
+        error_mask=lambda df: _mask_not_yes_no(df, col),
+        issue=f'Unrecognised "{col}".\nValue should be "Yes" or "No".',
+        report_cols=report_cols,
+        severity=Severity.ERROR,
+    )

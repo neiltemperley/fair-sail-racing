@@ -126,6 +126,17 @@ class ValidationIssues:
                 f'\n  See sheet \'{self.sheet_name}\' in workbook \'{self.workbook_name}\'.'
             )
 
+    def report_if_errors(self) -> None:
+        """Report everything found so far, but only if there are errors.
+        Warnings alone are left for the final report().
+        :returns: N/A
+        """
+        if self.df_invalid.empty:
+            return
+        if any(rule.severity == Severity.ERROR
+               for rule in self.df_invalid["Rule"]):
+            self.report()
+
     def add_issue(self, df_issue: pd.DataFrame) -> None:
         """Appends issue DataFrame to self.df_invalid
         :param df_issue: issue concerning data in a row

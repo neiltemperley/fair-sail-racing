@@ -228,7 +228,11 @@ class Sheet:
         """Normalise column data if a function is provided in the specification.
         This stage converts "Yes/No" to booleans for example
         Do this before more complex validation.
+        Errors found in the raw data are reported first, so invalid user input
+        is never normalised.  Error messages from Normalisation are only a
+        safety check.
         """
+        self.issues.report_if_errors()
         df_normalised = df.copy()
         for spec in self.sheet_spec.columns.values():
             if not spec.normalise_data_fn:
