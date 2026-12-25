@@ -845,7 +845,10 @@ class SeriesDivisionView(SeriesView):
         if (table_spec.fleet is FleetType.HANDICAP
             and bool(self.df_races_scored[Col.NOMINAL_HER].any())):
             scoring_codes.add(Code.HANDICAP_ESTABLISHMENT_RACE)
+        # Only explain this code where results are marked with it:
         if (table_spec.fleet is FleetType.HANDICAP
+            and Col.POINTS_RACE_HANDICAP_COMPACT in
+            [cr.col for cr in race_col_requests.values()]
             and bool(_mask_marked_excluded(self.df_races_scored).any())):
             scoring_codes.add(Code.HANDICAP_EXCLUDED)
         if  bool(self.df_races_scored[Col.REGISTERED].eq(False).any()):

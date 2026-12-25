@@ -12,7 +12,7 @@ from fair_sail_racing.pipeline.race.code_specs import (
 from fair_sail_racing.schema import Code, Col
 
 from ..normalisation import Normalisation
-from .base import (BULLET, EXAMPLE_COLUMN_PREFIX, InputColumnSpec, SheetSpec,
+from .base import (BULLET, InputColumnSpec, SheetSpec,
                    sample_sheet_one_value_help)
 
 td = Normalisation.excel_time_to_timedelta  # method alias
@@ -104,7 +104,6 @@ RACE = SheetSpec(
             name=Col.IGNORE,
             pattern=re.compile(r"^Ignore.*", re.I),
             normalise_data_fn=Normalisation.yes_no_value,
-            template_col_prefix=EXAMPLE_COLUMN_PREFIX,
             column_width=8,
             is_column_required=False,
             create_missing_col_fn=lambda df: df.assign(
@@ -114,6 +113,7 @@ RACE = SheetSpec(
             "This enables you to temporarily ignore rather than delete a suspect result "
             "(that may be a recording error) and still keep it for discussion.\n\n"
             "Permitted Values:\nYes OR No.\n"
+            "To switch this column off start its heading with \"#\". "
             "You can safely delete this column if you don't need it."),
             examples=[
                 ["No", "No", "No", "No", "No", "No", "No", "No",],
@@ -129,7 +129,6 @@ RACE = SheetSpec(
             name=Col.HANDICAP_EXCLUDE,
             pattern=re.compile(r"^(Handicap|Hcp)\s*Exclu.*", re.I),
             normalise_data_fn=Normalisation.yes_no_value,
-            template_col_prefix=EXAMPLE_COLUMN_PREFIX,
             column_width=10,
             is_column_required=False,
             create_missing_col_fn=lambda df: df.assign(
@@ -142,7 +141,7 @@ RACE = SheetSpec(
             f"Give the reason in the \"{Col.COMMENT}\" column.\n"
             "Decide before publishing the next race: this affects every boat's later handicaps.\n\n"
             "Permitted Values:\nYes OR No.\n"
-            "Remove the \"#\" from the column heading to use this column. "
+            "To switch this column off start its heading with \"#\". "
             "You can safely delete this column if you don't need it."),
             examples=[
                 ["No", "No", "No", "No", "No", "No", "No", "No",],

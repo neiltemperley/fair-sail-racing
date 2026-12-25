@@ -175,3 +175,10 @@ def test_marked_in_handicap_tables_only(make_workbook, tmp_path):
     for file in files:
         html = file.read_text()
         assert ("HCX: Excluded" in html) == ("Handicap_Results" in file.name)
+        assert ("<br>HCX</td>" in html) == ("Handicap_Results" in file.name)
+
+    # Handicaps are shown here but results aren't marked, so no explanation:
+    files = list((tmp_path / "exports").glob("*Competitor_Performance_By_Race*"))
+    assert files
+    assert all("HCX" not in file.read_text() for file in files
+               if file.suffix == ".html")

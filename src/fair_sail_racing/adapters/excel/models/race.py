@@ -15,7 +15,8 @@ from fair_sail_racing.adapters.excel.normalisation import Normalisation
 from fair_sail_racing.domain.competitors.competitor_data import CompetitorData
 from fair_sail_racing.pipeline import (ALL_INPUT_CODE_SPECS,
                                        scoring_codes_selection)
-from fair_sail_racing.schema import Code, Col, CompetitorStatus, canonical
+from fair_sail_racing.schema import (COMMENT_CHAR, Code, Col, CompetitorStatus,
+                                     canonical)
 from fair_sail_racing.utils import (order_columns, race_cols_order)
 
 from ..specs.base import ScoringPenaltyRequirement, ValidTimeRequirement
@@ -55,6 +56,7 @@ class RaceSheet(Sheet):
         # Check columns:
         df = self.normalise_to_canonical_column_names(df)
         df = self.validate_column_schema(df)
+        self._warn_switched_off_columns(df)
         # ==============================================================
         # Add required data:
         # For later audit indicate not added by software.
@@ -102,6 +104,34 @@ class RaceSheet(Sheet):
         # logger.debug(f'========== RACE NO. {self.race_no}: self.df_validated       \t= \n%s', self.df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug(f"## RACE NO. {self.race_no}: self.df_validated.types\t=\n{self.df_validated.dtypes}") # yapf: disable
         return
+
+    def _warn_switched_off_columns(self, df: pd.DataFrame) -> None:
+        """Warn when "Yes" is entered in a column that is switched off by a
+        heading beginning with COMMENT_CHAR, e.g. "# Ignore".
+        :param df: data with canonical column names
+        """
+        for col in (Col.IGNORE, Col.HANDICAP_EXCLUDE):
+            if col in df.columns:
+                continue  # in use, so the other column is a deliberate copy
+            pattern = self.sheet_spec.columns[col].pattern
+            for raw_col in df.columns:
+                heading = str(raw_col).strip()
+                if not (heading.startswith(COMMENT_CHAR) and pattern.fullmatch(
+                        heading.lstrip(COMMENT_CHAR).strip())):
+                    continue
+                mask_yes = df[raw_col].map(
+                    lambda value: Normalisation.is_yes_no(value)
+                    and Normalisation.yes_no_value(value)).astype(bool)
+                if not mask_yes.any():
+                    continue
+                rows = ", ".join(
+                    str(row) for row in df.loc[mask_yes, Col.EXCEL_ROW_NO])
+                logger.warning(
+                    f'"Yes" has no effect in column "{heading}" (row {rows}) '
+                    f'because "{COMMENT_CHAR}" switches the column off.\n'
+                    f'  To use it, change the heading to "{col}".\n'
+                    f"  See sheet '{self.sheet_name}' in workbook '{self.workbook_name}'."
+                )
 
     def _remove_ignored_rows(self, df: pd.DataFrame) -> pd.DataFrame:
         """Rows marked to be ignored are removed as if they were commented out

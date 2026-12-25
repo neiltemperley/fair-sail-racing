@@ -56,7 +56,7 @@ def read_with(tmp_path, monkeypatch):
     """Returns a function that reads a series with one Yes/No cell changed."""
     monkeypatch.chdir(tmp_path)
 
-    def _read(sheet, col, value, **others):
+    def _read(sheet, col, value, heading=None, **others):
         path = tmp_path / "series.xlsx"
         WorkbookTemplateWriter.write_workbook(path, [
             EVENT, SCRATCH_SETTINGS, HANDICAP_SETTINGS, TEAM_SETTINGS,
@@ -64,7 +64,7 @@ def read_with(tmp_path, monkeypatch):
         wb = load_workbook(path)
         ws = wb[sheet]
         headings = {str(c.value).lstrip("# "): c.column for c in ws[1]}
-        ws.cell(1, headings[col]).value = col  # uncomment
+        ws.cell(1, headings[col]).value = heading or col
         key = Col.BOAT_NO if sheet.startswith("Race") else Col.ID
         boat = BOAT if key == Col.BOAT_NO else BOAT_ID
         rows = [r for r in range(2, ws.max_row + 1)
@@ -123,6 +123,22 @@ def test_bad_input_never_reaches_normalisation(read_with, caplog, sheet, col):
     with caplog.at_level(logging.ERROR), pytest.raises(SheetError):
         read_with(sheet, col, "Maybe")
     assert not [r for r in caplog.records if r.module == "normalisation"]
+
+
+@pytest.mark.parametrize("col", [Col.IGNORE, Col.HANDICAP_EXCLUDE])
+@pytest.mark.parametrize("value, is_warned", [("Yes", True), ("No", False)])
+def test_yes_in_switched_off_column_is_warned(read_with, caplog, col, value,
+                                              is_warned):
+    with caplog.at_level(logging.WARNING):
+        read_with("Race 5", col, value, heading=f"# {col}")
+    assert (f'has no effect in column "# {col}"' in caplog.text) == is_warned
+
+
+def test_template_columns_are_switched_on(tmp_path):
+    path = tmp_path / "series.xlsx"
+    WorkbookTemplateWriter.write_workbook(path, [RACE])
+    headings = [c.value for c in load_workbook(path)["Race 1"][1]]
+    assert Col.IGNORE in headings and Col.HANDICAP_EXCLUDE in headings
 
 
 def test_raw_errors_are_reported_together(read_with):
