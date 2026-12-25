@@ -131,7 +131,33 @@ class ProgressiveEMAHandicap(HandicapModel):
         # logger.debug(f'self.competitors \t= \n{self.competitors}')
 
         # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-        # Embedded helper method:
+        # Embedded helper methods:
+        def _warn_low_confidence(df_boat: pd.DataFrame,
+                                 n_blend_factors: int) -> None:
+            """Warn if excluded results leave a boat with Low or Zero confidence
+            in its handicap when its Handicap Establishment Races are complete.
+            Each result used raises confidence by one level.
+            """
+            is_her = df_boat[Col.NOMINAL_HER].astype(bool)
+            n_excluded = int((is_her & df_boat[Col.HANDICAP_EXCLUDE]).sum())
+            if n_excluded == 0 or is_her.sum() < n_her_required:
+                return
+            n_used = n_her_required - n_excluded
+            # The number of blend factors identifies the confidence level:
+            level = next(
+                (key for key, value in self.BLEND_FACTOR_CONFIDENCES.items()
+                 if len(value["pattern"]) == n_blend_factors - n_used), None)
+            if level not in (BlendFactorConfidenceKey.ZERO,
+                             BlendFactorConfidenceKey.LOW):
+                return
+            last_her = df_boat.loc[is_her, Col.RACE_NO].max()
+            logger.warning(
+                f'Boat "{df_boat[Col.BOAT_NO].iloc[0]}" is scored on its handicap '
+                f"placings after Race {last_her} with only {level.capitalize()} "
+                f"confidence in its handicap. Results excluded by "
+                f'"{Col.HANDICAP_EXCLUDE}" during its Handicap Establishment '
+                f"Races: {n_excluded} of {n_her_required}.")
+
         def _assign_boat_factors(df_boat: pd.DataFrame) -> pd.DataFrame:
             """Given a list of a boat's race results work out blend factors to apply and
             which races are Handicap Establishment Races (HERs)
@@ -189,6 +215,8 @@ class ProgressiveEMAHandicap(HandicapModel):
             df_boat[Col.AVERAGING] = (
                 (df_boat[Col.VALID_COUNT] > 0) &
                 (df_boat[Col.VALID_COUNT] < len(blend_factors)))
+
+            _warn_low_confidence(df_boat, len(blend_factors))
 
             # logger.debug('df_boat \t= \n%s', df_boat.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
             return df_boat

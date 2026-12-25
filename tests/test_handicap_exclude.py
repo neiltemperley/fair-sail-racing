@@ -109,18 +109,70 @@ def test_place_and_points_kept(make_workbook):
     assert pd.notna(df.loc[(5, BOAT_ID), Col.PLACE_RACE_HANDICAP])
 
 
-def test_not_used_as_establishment_race(make_workbook, caplog):
+def test_excluded_during_establishment(make_workbook):
+    """Uses up a Handicap Establishment Race: scores maximum points without a
+    place, but the boat doesn't need an extra one.  Confidence doesn't build."""
+    pts = Col.POINTS_RACE_HANDICAP_ADJUSTED
     df_base = scored(make_workbook())
     assert df_base.loc[(1, BOAT_ID), Col.NOMINAL_HER]
+    df = scored(make_workbook({(1, BOAT): ("Yes", "Broken tiller")}))
+
+    pd.testing.assert_series_equal(df[Col.NOMINAL_HER], df_base[Col.NOMINAL_HER])
+    assert pd.isna(df.loc[(1, BOAT_ID), Col.PLACE_RACE_HANDICAP])
+    assert df.loc[(1, BOAT_ID), pts] == df.loc[(1, BOAT_ID), Col.PENALTY_BASIS]
+    assert pd.notna(df.loc[(4, BOAT_ID), Col.PLACE_RACE_HANDICAP])
+    # Nobody's race 1 results change:
+    cols = [Col.PLACE_RACE_HANDICAP, pts]
+    pd.testing.assert_frame_equal(df.loc[1, cols], df_base.loc[1, cols])
+
+
+# The template has 3 Handicap Establishment Races.
+@pytest.mark.parametrize("start, n_excluded, expected", [
+    ("Zero", 1, None),  # reaches Medium
+    ("Zero", 2, "Low"),
+    ("Zero", 3, "Zero"),
+    ("Low", 2, None),
+    ("Low", 3, "Low"),
+    ("Medium", 3, None),
+    ("High", 3, None),
+])
+def test_low_confidence_warning(make_workbook, caplog, start, n_excluded,
+                                expected):
+    path = make_workbook({(n, BOAT): ("Yes", "Broken tiller")
+                          for n in range(1, n_excluded + 1)})
+    wb = load_workbook(path)
+    ws = wb["Competitors"]
+    headings = {str(c.value).lstrip("# "): c.column for c in ws[1]}
+    rows = [r for r in range(2, ws.max_row + 1)
+            if ws.cell(r, headings[Col.ID]).value == BOAT_ID]
+    assert len(rows) == 1
+    ws.cell(rows[0], headings[Col.HANDICAP_CONFIDENCE_PRE_SERIES]).value = start
+    if start == "Zero":  # the only handicap allowed
+        ws.cell(rows[0], headings[Col.HANDICAP_PRE_SERIES]).value = 1.0
+    wb.save(path)
+
     with caplog.at_level(logging.WARNING):
-        df = scored(make_workbook({(1, BOAT): ("Yes", "Broken tiller")}))
-    assert not df.loc[(1, BOAT_ID), Col.NOMINAL_HER]
-    assert pd.notna(df.loc[(1, BOAT_ID), Col.PLACE_RACE_HANDICAP])
-    # Establishment moves back one race; the number of HERs is the same:
-    her = df.xs(BOAT_ID, level=Col.ID)[Col.NOMINAL_HER]
-    her_base = df_base.xs(BOAT_ID, level=Col.ID)[Col.NOMINAL_HER]
-    assert her.sum() == her_base.sum()
-    assert "before this boat's handicap is established" in caplog.text
+        analyse(path)
+    messages = [r.getMessage() for r in caplog.records
+                if "confidence in its handicap" in r.getMessage()]
+    if expected is None:
+        assert not messages
+    else:
+        assert len(messages) == 1
+        assert f'Boat "{BOAT}"' in messages[0]
+        assert "after Race 3" in messages[0]
+        assert f"only {expected} confidence" in messages[0]
+
+
+def test_early_disqualification_keeps_penalty(make_workbook):
+    """DSQ scores penalty points whether or not it is excluded."""
+    pts = Col.POINTS_RACE_HANDICAP_ADJUSTED
+    df_base = scored(make_workbook())
+    df = scored(make_workbook({(1, "5678"): ("Yes", "Broke rule 42.")}))
+    dsq = df_base.loc[1][df_base.loc[1, Col.SCORING_CODE].eq("DSQ")].index
+    assert len(dsq) == 1
+    assert df.loc[(1, dsq[0]), pts] == df_base.loc[(1, dsq[0]), pts]
+    assert df.loc[(1, dsq[0]), pts] > df.loc[(1, dsq[0]), Col.PENALTY_BASIS]
 
 
 def test_whole_race_excluded(make_workbook, caplog):

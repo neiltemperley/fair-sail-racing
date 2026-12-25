@@ -30,7 +30,7 @@ EXTRA_CODE_SPECS: dict[str, CodeSpec] = {
         times_req=ValidTimeRequirement.OPTIONAL,       # don't care
         scoring_penalty_req=ScoringPenaltyRequirement.OPTIONAL, # don't care
         is_points_adjustment=True,
-        description="Excluded From Handicapping.  Unrepresentative result, e.g. gear failure.  Placing and points count as normal, but the result isn't used to calculate handicaps.",
+        description="Excluded From Handicapping.  Unrepresentative result, e.g. gear failure.  The result isn't used to calculate handicaps.  Placing and points count as normal, or maximum points in a Handicap Establishment Race (HER).",
         is_RRS=False),
 
     Code.DID_NOT_REGISTER: CodeSpec(

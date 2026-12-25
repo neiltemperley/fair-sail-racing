@@ -138,6 +138,8 @@ RACE = SheetSpec(
             "e.g. after gear failure or stopping to help another boat.\n\n"
             "The boat keeps its place and points for this race, but the result isn't used in the "
             "race's reference time and the boat's handicap doesn't change.\n"
+            "A Handicap Establishment Race (HER) still scores maximum points, "
+            "and still counts as one of the boat's HERs.\n"
             f"Give the reason in the \"{Col.COMMENT}\" column.\n"
             "Decide before publishing the next race: this affects every boat's later handicaps.\n\n"
             "Permitted Values:\nYes OR No.\n"

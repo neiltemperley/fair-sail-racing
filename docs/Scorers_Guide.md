@@ -55,8 +55,29 @@ starts to be scored on its handicap placings.
 
 ## 5. When Something Goes Wrong
 
-*To be written: Handicap Exclude early in a series, redress, and why not to
-back handicap.*
+### Handicap Exclude Early in a Series
+
+A result marked *Handicap Exclude* (HCX) during a boat's Handicap
+Establishment Races:
+
+* scores maximum points, like any other HER,
+* still counts as one of the boat's HERs, so there is no extra penalty,
+* doesn't build confidence in the boat's handicap.
+
+So the boat may start being scored on its placings with less confidence in its
+handicap.  For example, with three HERs:
+
+| Starting confidence | No HCX | 1 HCX  | 2 HCX  | 3 HCX  |
+|---------------------|--------|--------|--------|--------|
+| Zero                | High   | Medium | Low    | Zero   |
+| Low                 | High   | High   | Medium | Low    |
+| Medium              | High   | High   | High   | Medium |
+| High                | High   | High   | High   | High   |
+
+The program warns you if a boat is left with Low or Zero confidence.  Usually
+nothing needs to be done: confidence keeps building with each usable result.
+
+*To be written: redress, and why not to back handicap.*
 
 ## 6. Between Series
 
