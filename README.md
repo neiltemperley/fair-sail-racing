@@ -1,85 +1,161 @@
-# Fair Sail Racing - Code to Calculate Handicaps and Performance for Racing Sailors #
+# Fair Sail Racing
 
-## Usage:
-* Takes Excel files as input and creates extensive HTML tables of
-  results and performance metrics that can be published to the web or
-  "printed" as PDF.
-* See the [Scorer's Guide](docs/Scorers_Guide.md) for how to run a
-  series.
+Handicaps, results and performance metrics for sailing races.
 
+* Takes an Excel workbook of race results as input and creates web pages
+  of results and performance metrics that you can publish or "print" as
+  PDF.
+* Calculates scratch and handicap results for a whole fleet, for divisions
+  and for teams.
+* Aims to be fairer than existing handicapping, particularly for short
+  series and unknown boats.
 
-## Benefits:
+**Status:** in development.  Check results before you publish them.
+
+## Quick Start
+
+You need [Python](https://www.python.org/downloads/) 3.11 to 3.14 and a
+spreadsheet program that can save `.xlsx` files, such as Excel or
+LibreOffice.  Type the commands below in a terminal.
+
+### 1. Install
+
+[pipx](https://pipx.pypa.io/) installs the program separately from your
+other Python software:
+
+```
+pipx install https://github.com/neiltemperley/fair-sail-racing/archive/refs/heads/main.zip
+```
+
+### 2. Make a Workbook
+
+Go to the folder where you want to keep your results, then:
+
+```
+fair-sail-racing make-template --output My_Series.xlsx
+```
+
+**Beware:** this replaces any existing file with the same name.
+
+The new workbook contains an example series with invented boats.  Point at
+a column heading to see help for that column.
+
+### 3. Calculate the Results
+
+```
+fair-sail-racing calc-series My_Series.xlsx
+```
+
+The results are written to a folder named `exports`.  Open any of the
+`.html` files in your web browser.
+
+### 4. Enter Your Own Series
+
+Replace the example data with your own:
+
+1. *Event*, *Scratch Settings* and *Handicap Settings* sheets: describe
+   the event and how it is scored.
+2. *Competitors* sheet: list the boats and mark those competing as
+   *Registered*.
+3. *Race 1*, *Race 2* ... sheets: enter each race.  Delete the ones you
+   don't need.
+
+Then calculate the results again.  If there is a mistake in the workbook the
+program shows a table with the sheet and row to fix.
+
+See the [Scorer's Guide](docs/Scorers_Guide.md) for how handicaps work and
+what to do about unusual results.  For all options:
+
+```
+fair-sail-racing --help
+fair-sail-racing calc-series --help
+```
+
+## Benefits
+
 Produces clear and fairer performance handicapping as well as accurate
-performance and risk appetite data for each boat in an open,
-transparent way.
+performance and risk appetite data for each boat in an open, transparent
+way.
 
-* Proper handling of handicaps for difficult scenarios such as short
-  series and for Unknown boats.  In particular avoids the problems of most
-  software in current use such as obvious *bias and (less obvious)
-  random results*.
-* Also calculates performance metrics, including comparitive consistency or
+* Proper handling of handicaps for difficult scenarios such as short series
+  and unknown boats.  In particular it avoids the problems of most software
+  in current use such as obvious *bias* and (less obvious) *random results*.
+* Also calculates performance metrics, including comparative consistency or
   risk appetite.
-* Handles any number of Divisions or Teams.
+* Handles any number of divisions or teams.
 * Uses Excel for input.
-      * This is fast and flexible.  Enabling cut-and-paste and using Excel features to
-    	ease data entry.
-	  * This mirrors how Race Officers deal with results data.
-      * Option to create template files to get started.
-      * Easy to keep track of historical performance/handicap data for all
-		boats, including those not competing in the current series.
-	  * Lets the scorer focus on managing results and not on learning
-        software.
-	  * Flexible competitor data management.
-* Open approach. Data and interimim calculations are provided for
-  examination.
-* Export-ready data; for export results to other systems for
-  publishing, e.g. SailWave. 
-  
+  * This is fast and flexible, with cut-and-paste and other Excel features to
+    ease data entry.
+  * This mirrors how Race Officers deal with results data.
+  * It can create a template workbook to get you started.
+  * Easy to keep track of historical performance and handicap data for all
+    boats, including those not competing in the current series.
+  * Lets the scorer focus on managing results and not on learning software.
+  * Flexible competitor data management.
+* Open approach.  Data and interim calculations are provided for examination.
+* Exports results for publishing with other systems, e.g. SailWave.
+
 ## What's New Compared to Others
 
 * Introduces a *Universal Sailor Rating* as a measure of competitor
-  performance. [With some caveats this targets an international skill
-  rating.]
-* Introduces condifence levels for pre-series handicaps --- from *Zero
-  Confidence* for an *Unknown Boat* to 100% Confidence for a *well
-  known* boat.
-* Uses *Handicap Establishment Races* (code HER) as a key concept
-  vital to obtaining fair results over a series.  HERs are races that
-  each boat discards when a valid handicap is not yet established.
+  performance.  (With some caveats this targets an international skill
+  rating.)
+* Introduces confidence levels for pre-series handicaps, from *Zero*
+  confidence for an unknown boat to *High* confidence for a well known boat.
+* Uses *Handicap Establishment Races* (code HER) as a key concept vital to
+  obtaining fair results over a series.  HERs are races that each boat
+  discards when a valid handicap is not yet established.
 * No inherent bias, minimal randomness.
 * Accurate performance data and risk appetite data for each boat with
   universal applicability.
 * Provides extensive performance metrics at competitor and fleet level.
 * Very few software options and quirks to learn.
 * Assistance to manage handicaps between series.
-* Flexible data entry, e.g. create extra columns for notes and to
-  capture copies of conflicting or suspect data.
-* Progressive series scores show how the series lead changes during a
-  series.
+* Flexible data entry, e.g. create extra columns for notes and to capture
+  copies of conflicting or suspect data.
+* Progressive series scores show how the series lead changes during a series.
 * Calculations are transparent and easy to cross-check.
-	
-## Technical Features: 
-* Uses *Harmonic Means of Corrected Elapsed Time* as the *Reference
-  Elapsed Time* for performance and
-  handicap calculations.  This is robust and better than using a
-  Median for example.  You can safely drop outliers when using this
-  technique.
-  - It is least affected by *Unbalanced Fleet Mix*, i.e. when all fast
-    boats are away.
-  - Unrepresentative results, e.g. after gear failure, can be left out
-    of the handicap calculations with *Handicap Exclude* (code HCX).
-	
-* Eliminates common *Fast Boat Bias* at the beginning of a series due
-  to starting all boats on the same handicap; or
-  when the fleet mix is unbalanced.
-  
-* Based on Neil Temperley's handbook *"Sailing Peformance and
-  Handicapping"*.
-  
-* Uses *Exponential Moving Averages* for handicapping similar to RYA.
-  This avoids potential lingering bias of using *Moving Averages* and
-  provides more flexibility during *Handicap Establishment*.
+
+## Technical Features
+
+* Uses the *Harmonic Mean of Corrected Elapsed Times* as the *Reference
+  Elapsed Time* for performance and handicap calculations.  This is robust
+  and better than using a median, for example.  You can safely drop outliers
+  when using this technique.
+  * It is least affected by *Unbalanced Fleet Mix*, i.e. when all fast boats
+    are away.
+  * Unrepresentative results, e.g. after gear failure, can be left out of the
+    handicap calculations with *Handicap Exclude* (code HCX).  The program can
+    check whether a result is unusual for that boat.
+* Eliminates common *Fast Boat Bias* at the beginning of a series due to
+  starting all boats on the same handicap, or when the fleet mix is
+  unbalanced.
+* Uses *Exponential Moving Averages* for handicapping, similar to RYA.  This
+  avoids the potential lingering bias of *Moving Averages* and provides more
+  flexibility during *Handicap Establishment*.
+* Based on Neil Temperley's handbook *"Sailing Performance and Handicapping"*.
+
+## For Developers
+
+The project uses [Poetry](https://python-poetry.org/):
+
+```
+git clone https://github.com/neiltemperley/fair-sail-racing.git
+cd fair-sail-racing
+poetry install
+poetry run pytest
+poetry run fair-sail-racing --help
+```
+
+Design notes are in [docs](docs/).  Please report problems on the
+[issues page](https://github.com/neiltemperley/fair-sail-racing/issues), but
+never attach a workbook containing real names.
 
 ## Author
-Neil Temperley (PhD)
-Neil has a background in measurement science and a PhD in Fluid Dynamics.
+
+Neil Temperley (PhD) has a background in measurement science and a PhD in
+Fluid Dynamics.
+
+## Licence
+
+[MIT](LICENSE)
