@@ -128,7 +128,7 @@ RACE = SheetSpec(
         Col.HANDICAP_EXCLUDE: InputColumnSpec(
             name=Col.HANDICAP_EXCLUDE,
             pattern=re.compile(r"^(Handicap|Hcp)\s*Exclu.*", re.I),
-            normalise_data_fn=Normalisation.yes_no_value,
+            normalise_data_fn=Normalisation.handicap_exclude_value,
             column_width=10,
             is_column_required=False,
             create_missing_col_fn=lambda df: df.assign(
@@ -142,7 +142,9 @@ RACE = SheetSpec(
             "and still counts as one of the boat's HERs.\n"
             f"Give the reason in the \"{Col.COMMENT}\" column.\n"
             "Decide before publishing the next race: this affects every boat's later handicaps.\n\n"
-            "Permitted Values:\nYes OR No.\n"
+            "Permitted Values:\nYes OR No OR Check.\n"
+            "Check: the program tells you whether the result is unusual for this boat. "
+            "The result counts as normal until you enter Yes.\n"
             "To switch this column off start its heading with \"#\". "
             "You can safely delete this column if you don't need it."),
             examples=[

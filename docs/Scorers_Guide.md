@@ -55,6 +55,33 @@ starts to be scored on its handicap placings.
 
 ## 5. When Something Goes Wrong
 
+### Checking an Unusual Result
+
+If a result looks wrong, enter `Check` in the *Handicap Exclude* column and run
+the program.  A table lists each result you marked with its sheet and row.  It
+tells you whether the result is unusual for that boat and how much it changes the
+boat's handicap.  It only advises: the result counts as
+normal until you enter `Yes`.
+
+First check that the time is recorded correctly.
+
+An unusual result isn't a reason to exclude it.  Sometimes a crew just sails
+badly, or well.  Enter `Yes` only if there was a cause, such as gear failure, and
+give the reason in the *Comment* column.  Otherwise enter `No`.
+
+How it decides:
+
+* A boat that sails exactly to its handicap has a *handicap performance* of 1.0.
+  The further from 1.0, the more unusual the result.
+* Even when nothing goes wrong this varies from race to race.  The typical
+  standard deviation is 0.035, or about 2 minutes in an hour's race.  This was
+  measured for Tasars, so it is only a guide for other classes.
+* A result more than 2 standard deviations from 1.0 is called unusual.  By chance
+  alone that happens to about 1 normal result in 20.
+* The advice is less certain before a boat's handicap is established.  The first
+  result of a Zero confidence boat can't be checked because nothing is known
+  about the boat yet.
+
 ### Handicap Exclude Early in a Series
 
 A result marked *Handicap Exclude* (HCX) during a boat's Handicap

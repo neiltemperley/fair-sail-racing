@@ -89,6 +89,9 @@ class RaceSheet(Sheet):
         # ==============================================================
         # Validate raw data:
         df = self.validate_raw_data(df)
+        # Keep "Check" because normalising leaves only True or False:
+        df[Col.HANDICAP_CHECK] = df[Col.HANDICAP_EXCLUDE].map(
+            Normalisation.is_handicap_check).astype(bool)
         df = self.run_raw_data_normalisation_fns(df)  # normalise
         # --------------------------------------------------------------
         # More complex cross-column validation:
@@ -106,7 +109,7 @@ class RaceSheet(Sheet):
         return
 
     def _warn_switched_off_columns(self, df: pd.DataFrame) -> None:
-        """Warn when "Yes" is entered in a column that is switched off by a
+        """Warn when "Yes" or "Check" is entered in a column that is switched off by a
         heading beginning with COMMENT_CHAR, e.g. "# Ignore".
         :param df: data with canonical column names
         """
@@ -122,12 +125,17 @@ class RaceSheet(Sheet):
                 mask_yes = df[raw_col].map(
                     lambda value: Normalisation.is_yes_no(value)
                     and Normalisation.yes_no_value(value)).astype(bool)
+                entry = '"Yes"'
+                if col == Col.HANDICAP_EXCLUDE:
+                    mask_yes |= df[raw_col].map(
+                        Normalisation.is_handicap_check).astype(bool)
+                    entry = '"Yes" or "Check"'
                 if not mask_yes.any():
                     continue
                 rows = ", ".join(
                     str(row) for row in df.loc[mask_yes, Col.EXCEL_ROW_NO])
                 logger.warning(
-                    f'"Yes" has no effect in column "{heading}" (row {rows}) '
+                    f'{entry} has no effect in column "{heading}" (row {rows}) '
                     f'because "{COMMENT_CHAR}" switches the column off.\n'
                     f'  To use it, change the heading to "{col}".\n'
                     f"  See sheet '{self.sheet_name}' in workbook '{self.workbook_name}'."
@@ -718,7 +726,8 @@ class RaceSheet(Sheet):
             ),
             ValidationRule(
                 id=Col.HANDICAP_EXCLUDE + " NO EFFECT",
-                error_mask=lambda df: (df[Col.HANDICAP_EXCLUDE].eq(True)
+                error_mask=lambda df: ((df[Col.HANDICAP_EXCLUDE].eq(True)
+                                        | df[Col.HANDICAP_CHECK])
                                        & df[Col.BOAT_NO].notna()
                                        & ~mask_usable(df)),
                 issue=f'"{Col.HANDICAP_EXCLUDE}" has no effect here: '
@@ -852,6 +861,7 @@ class RaceSheet(Sheet):
                               dtype="timedelta64[ns]"),  # trick to get timedelta NaTs.
                     Col.SCORING_CODE: Code.DID_NOT_COMPETE,
                     Col.HANDICAP_EXCLUDE: False,
+                    Col.HANDICAP_CHECK: False,
                     Col.TIME_ELAPSED_RAW: np.nan,
                     Col.COMMENT: "Missing race entry for this competitor added!",
                     Col.EXCEL_ROW_NO: pd.NA,

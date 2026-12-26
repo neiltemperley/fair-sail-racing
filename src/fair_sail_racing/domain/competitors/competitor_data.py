@@ -448,6 +448,7 @@ class CompetitorData:
         df_missing[Col.SCORING_CODE] = Code.DID_NOT_COMPETE
         df_missing[Col.TIME_ELAPSED_RAW] = np.nan
         df_missing[Col.HANDICAP_EXCLUDE] = False
+        df_missing[Col.HANDICAP_CHECK] = False
         df_missing[Col.COMMENT] = (
             "Missing race entry for this unregistered participant added!")
         df_missing[Col.EXCEL_ROW_NO] = pd.NA

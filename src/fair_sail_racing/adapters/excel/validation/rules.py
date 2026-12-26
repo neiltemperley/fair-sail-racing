@@ -85,13 +85,16 @@ def yes_no_rule(col: str, report_cols: list[str]) -> ValidationRule:
 
 def handicap_exclude_rule() -> ValidationRule:
     """Rule for Col.HANDICAP_EXCLUDE.
-    Separate from yes_no_rule() so its permitted values can differ.
+    Like yes_no_rule() but "Check" is permitted too.
     """
     return ValidationRule(
         id=Col.HANDICAP_EXCLUDE + " UNRECOGNISED",
-        error_mask=lambda df: _mask_not_yes_no(df, Col.HANDICAP_EXCLUDE),
+        error_mask=lambda df: (
+            _mask_not_yes_no(df, Col.HANDICAP_EXCLUDE)
+            & ~df[Col.HANDICAP_EXCLUDE].map(
+                Normalisation.is_handicap_check).astype(bool)),
         issue=f'Unrecognised "{Col.HANDICAP_EXCLUDE}".\n'
-        'Value should be "Yes" or "No".',
+        'Value should be "Yes", "No" or "Check".',
         report_cols=[Col.BOAT_NO, Col.HANDICAP_EXCLUDE],
         severity=Severity.ERROR,
     )

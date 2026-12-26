@@ -272,11 +272,13 @@ def format_list_wrap(value: object, width: int = 15) -> str:
     return textwrap.fill(line, width=width) if line else ""
 
 
-def issue_table(df_errors: pd.DataFrame) -> tuple[str, int]:
+def issue_table(df_errors: pd.DataFrame,
+                text_cols: tuple[str, ...] = ()) -> tuple[str, int]:
     """Create a nice ascii table to show errors from a DataFrame.
     We the data in the df is raw data which we must convert to
     a string for display.
     :param df_errors: All errors in neat dataframe
+    :param text_cols: numbers to show exactly as formatted, e.g. "1.000" not "1"
     :returns: ascii table as string
     """
     ISSUE_WIDTH = 60
@@ -296,6 +298,7 @@ def issue_table(df_errors: pd.DataFrame) -> tuple[str, int]:
         df_display,
         headers="keys",  # use column names
         tablefmt="mixed_grid",  # "grid",  # grid style with lines
-        showindex=False)  # include row index
+        showindex=False,  # include row index
+        disable_numparse=[df_errors.columns.get_loc(c) for c in text_cols])
     table_str = "\n".join("  " + line for line in table_str.splitlines())
     return table_str, len(df_errors)

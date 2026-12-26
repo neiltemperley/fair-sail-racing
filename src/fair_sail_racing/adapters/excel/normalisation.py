@@ -220,6 +220,22 @@ class Normalisation:
         return False  # validation reports this and stops
 
     @staticmethod
+    def is_handicap_check(value: object) -> bool:
+        """Whether the scorer asks for a result to be checked as an outlier.
+        :param value: raw value from the Col.HANDICAP_EXCLUDE column.
+        """
+        return str(value).strip().upper() == "CHECK"
+
+    @staticmethod
+    def handicap_exclude_value(value: object, **kwargs) -> bool:
+        """Like yes_no_value() but also permits "Check".
+        A result being checked isn't excluded.
+        """
+        if Normalisation.is_handicap_check(value):
+            return False
+        return Normalisation.yes_no_value(value, **kwargs)
+
+    @staticmethod
     def excel_date_value(
         value: object,
         *,

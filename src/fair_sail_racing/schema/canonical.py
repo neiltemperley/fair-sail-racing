@@ -294,6 +294,7 @@ class Col(StrEnum):
     HANDICAP_BLENDING_BALANCE = "Handicap Blending Balance"
     HANDICAP_ESTABLISHMENT_RACES = "Handicap Establishment Races"
     HANDICAP_EXCLUDE = "Handicap Exclude"  # Yes to leave a result out of handicap calcs.
+    HANDICAP_CHECK = "Handicap Check"  # Not an input column: True where HANDICAP_EXCLUDE is "Check".
     HELM = "Helm"
     HELMS_TEAM = "Helms"
     IGNORE = "Ignore"  # Yes to ignore a race entry.

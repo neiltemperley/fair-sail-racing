@@ -18,6 +18,7 @@ from fair_sail_racing.adapters.excel import (
 from fair_sail_racing.annotations import NoteType
 from fair_sail_racing.domain import (CompetitorData, HandicapModel,
                                      ProgressiveEMAHandicap)
+from fair_sail_racing.domain.handicap.outlier_check import report_outliers
 from fair_sail_racing.pipeline import (EventAnalysis, RacePlacings,
                                        RaceResults, RacesData,
                                        SeriesDivisionResults,
@@ -257,6 +258,11 @@ class Series:
                     self.handicap_settings.df_validated[
                         Col.HANDICAP_BLENDING_BALANCE].iloc[0])),
             fleet=FleetType.HANDICAP)
+
+        # Advise about results marked "Check".  Doesn't change any results.
+        # Do this here, not in the progressive scorers, so it's done once.
+        report_outliers(self._race_results.handicap.df_for_analysis,
+                        workbook_name=str(self.race_series_workbook))
 
         self._race_results.handicap.set_for_placing(
             self.competitor_data.races_for_placing_with_divisions(
