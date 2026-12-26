@@ -134,7 +134,8 @@ way.
 * Uses *Exponential Moving Averages* for handicapping, similar to RYA.  This
   avoids the potential lingering bias of *Moving Averages* and provides more
   flexibility during *Handicap Establishment*.
-* Based on Neil Temperley's handbook *"Sailing Performance and Handicapping"*.
+* Based on methods developed by Neil Temperley, to be described in a handbook,
+  *"Sailing Performance and Handicapping"* (in preparation).
 
 ## For Developers
 

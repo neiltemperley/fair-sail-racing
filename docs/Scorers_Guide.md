@@ -3,8 +3,8 @@
 How to run a series with Fair Sail Racing: what to do, and when.
 
 * For features see the [README](../README.md).
-* For the theory see Neil Temperley's handbook *"Sailing Performance and
-  Handicapping"*.
+* The theory will be covered in Neil Temperley's handbook *"Sailing
+  Performance and Handicapping"* (in preparation).
 
 ## 1. Setting Up a Series
 
