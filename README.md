@@ -35,7 +35,8 @@ Go to the folder where you want to keep your results, then:
 fair-sail-racing make-template --output My_Series.xlsx
 ```
 
-**Beware:** this replaces any existing file with the same name.
+If the file already exists it is left alone and you are asked to choose
+another name.
 
 The new workbook contains an example series with invented boats.  Point at
 a column heading to see help for that column.

@@ -1,6 +1,6 @@
 import pytest
 from pathlib import Path
-from fair_sail_racing.cli import calc_series
+from fair_sail_racing.cli import app, calc_series, make_template
 
 
 def test_all_input_samples():
@@ -26,3 +26,26 @@ def test_all_input_samples():
         # Print for manual inspection if needed
         print(f"{input_file.name} -> {output_file}")
         print(output_file.read_text())
+
+
+def test_make_template_writes_new_file(tmp_path):
+    path = tmp_path / "series.xlsx"
+    make_template(output=str(path))
+    assert path.stat().st_size > 0
+
+
+def test_make_template_never_replaces_a_file(tmp_path, capsys):
+    path = tmp_path / "series.xlsx"
+    path.write_text("my results")
+    with pytest.raises(SystemExit) as exc:
+        make_template(output=str(path))
+    assert exc.value.code == 1
+    assert path.read_text() == "my results"
+    assert "already exists" in capsys.readouterr().err
+
+
+def test_help_names_the_template_command(capsys):
+    app(["calc-series", "--help"], result_action="return_value")
+    text = capsys.readouterr().out
+    assert "make-template" in text
+    assert "create-template" not in text

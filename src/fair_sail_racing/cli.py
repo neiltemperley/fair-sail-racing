@@ -92,7 +92,7 @@ def calc_series(
     # NOTE: Carefully formatted for cyclopts help:..
     """Calculate series results (use with --help for options).
     
-    :param input: Excel input file of Race Series.  Use option "create-template" to make an example to copy and edit.
+    :param input: Excel input file of Race Series.  Use command "make-template" to make an example to copy and edit.
     :param write_back: Set True to write final handicap results back to Competitors sheet.
     :param cross_check: Set True to cross check and validate handicap calculations.
     
@@ -258,8 +258,17 @@ def make_template(test_raw: bool = False,
                   output: str = "Race_Series-Template.xlsx"):
     """Create an empty input Race Series template workbook with sheets for Competitors and Races.
     
+    An existing file is never replaced.
+
     :param output: "Race_Series-Template.xlsx"
     """
+    if Path(output).exists():
+        print(
+            f"❌ '{output}' already exists, so no template was written.\n"
+            "   Choose another name with --output, or rename or delete the "
+            "existing file first.",
+            file=sys.stderr)
+        sys.exit(1)
     race_sheet = deepcopy(RACE)
     WorkbookTemplateWriter.write_workbook(
         Path(output),
