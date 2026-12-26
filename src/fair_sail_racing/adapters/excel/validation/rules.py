@@ -2,10 +2,9 @@
 # SPDX-License-Identifier: MIT
 # See the LICENSE file in the project root for full license text.
 # https://github.com/neiltemperley/fair-sail-racing
-
 """Rules to validate and fix worksheet data."""
 from dataclasses import dataclass
-from typing import Callable
+from typing import Callable, Any
 
 import pandas as pd
 from fair_sail_racing.schema import Col
@@ -20,7 +19,7 @@ from .validation_issues import Severity
 #     ERROR = auto()  # report and stop
 #     WARNING = auto()  # continue with warning.
 
-Mask = Callable[[pd.DataFrame], pd.Series | bool]  # pyright: ignore
+Mask = Callable[[pd.DataFrame], Any]  # a boolean Series, or a single bool
 
 
 @dataclass
@@ -43,7 +42,7 @@ class FixRule:
 
     Beware: df.loc[mask, col].__setitem__(...) only changes a temporary copy.
     """
-    mask: Callable[[pd.DataFrame], pd.Series]
+    mask: Mask
     apply: Callable[[pd.DataFrame, pd.Series], None]
     message: str | None = None
 
@@ -89,10 +88,10 @@ def handicap_exclude_rule() -> ValidationRule:
     """
     return ValidationRule(
         id=Col.HANDICAP_EXCLUDE + " UNRECOGNISED",
-        error_mask=lambda df: (
-            _mask_not_yes_no(df, Col.HANDICAP_EXCLUDE)
-            & ~df[Col.HANDICAP_EXCLUDE].map(
-                Normalisation.is_handicap_check).astype(bool)),
+        error_mask=lambda df:
+        (_mask_not_yes_no(df, Col.HANDICAP_EXCLUDE)
+         & ~df[Col.HANDICAP_EXCLUDE].map(Normalisation.is_handicap_check).
+         astype(bool)),
         issue=f'Unrecognised "{Col.HANDICAP_EXCLUDE}".\n'
         'Value should be "Yes", "No" or "Check".',
         report_cols=[Col.BOAT_NO, Col.HANDICAP_EXCLUDE],

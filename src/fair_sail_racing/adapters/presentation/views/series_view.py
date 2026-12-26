@@ -333,7 +333,7 @@ class SeriesView:
             s_values = df_source[cr.col]
             if cr.fn_transform:
                 s_values = cr.fn_transform(s_values)
-            col_key = (group, cr.column_spec.display_name) # type: ignore want a unique key
+            col_key = (group, cr.column_spec.display_name) # want a unique key
             if col_key in out:
                 raise ValueError(f"Duplicate column key: {col_key}.")
             #  Rename:

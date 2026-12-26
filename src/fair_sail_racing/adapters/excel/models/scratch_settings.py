@@ -15,7 +15,6 @@ from fair_sail_racing.utils import SheetError
 from ..specs.scratch_settings import SCRATCH_SETTINGS
 from ..validation.engine import run_validation
 from ..validation.rules import Severity, ValidationRule
-from ..validation.type_classifier import CellType, df_classify_cell_types
 from ..workbook import ExcelWorkbook
 from .sheet import Sheet
 
@@ -148,7 +147,7 @@ class ScratchSettingsSheet(Sheet):
         # logger.debug(f'race_count \t= {race_count} [-]')
         # logger.debug(f'df_sorted \t= \n{df_sorted}')
         # logger.debug(f'mask \t=\n{mask}')
-        if not mask.any():
+        if not bool(mask.any()):
             raise SheetError(
                 f"Problem looking up matching number of discards in column \"{Col.DISCARDS}\"\n"
                 f"when number of races is {race_count} in column \"{Col.UP_TO_INCLUDING_RACE}\".",
@@ -171,7 +170,7 @@ class ScratchSettingsSheet(Sheet):
         lines.append(f'{"N Races":>7}\t{"N Discards":>10}')
         # Print up to 12 values:
         max = min(12, self.df_validated[Col.UP_TO_INCLUDING_RACE].max())
-        for n in range(1, max + 1):
+        for n in range(1, max + 1):  # pyright: ignore
             n_discards = self.get_discards_allowed(n)
             line = f'{n:7d}\t{n_discards:10d}'
             lines.append(line)

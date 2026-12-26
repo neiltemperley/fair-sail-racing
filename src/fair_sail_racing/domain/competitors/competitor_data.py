@@ -108,7 +108,7 @@ class CompetitorData:
         # Create df_teams:
         # Ensure teams column exists
         if Col.TEAM_NAME not in df_competitors.columns:
-            df_teams: pd.DataFrame = pd.DataFrame()  # None  # type: ignore
+            df_teams: pd.DataFrame = pd.DataFrame()  # None
             fixme('FYI No Team!')
         else:
             # NOte: Index is default, Col.TEAM_NAME is a column;:
@@ -157,7 +157,7 @@ class CompetitorData:
             })
             .groupby([Col.GROUP_META_TYPE, Col.DIVISION_TYPE, Col.DIVISION], as_index=False)
             .size()
-            .rename(columns={"size": Col.GROUP_SIZE}) # pyright: ignore 
+            .rename(columns={"size": Col.GROUP_SIZE})
         ) # yapf: disable
 
         df_competitors = cls._add_yardsticks(df_competitors, yardsticks)

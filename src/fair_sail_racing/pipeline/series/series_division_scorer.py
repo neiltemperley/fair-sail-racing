@@ -210,7 +210,7 @@ class SeriesDivisionScorer(SeriesScorer):
             a81_tie_break_col: a81_tie_break,
             a82_tie_break_col: a82_tie_break,
             # canonical(SemanticCol.A81_SAILBOARD_TIE_BREAK, fleet=fleet):
-            #  [tuple(discarded_scores_best_to_worst.get(i, [])) for i in total_points.index],  # type: ignore
+            #  [tuple(discarded_scores_best_to_worst.get(i, [])) for i in total_points.index],
         }) # yapf: disable
         if team_by_group is not None:
             # We have teams, so provide team data for end-of-series scoring:

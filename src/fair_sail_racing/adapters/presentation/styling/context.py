@@ -176,7 +176,7 @@ class StylerContext:
                 self.styler.format(fmt,
                                    subset=pd.IndexSlice[:, label],
                                    **kwargs,) # type: ignore
-            # self.styler.format(self.formatters, na_rep="")  # type: ignore
+            # self.styler.format(self.formatters, na_rep="")
         else:  # rows:
             idx = pd.IndexSlice
             # The first column in the row is the row heading so skip it for formatting:
@@ -200,5 +200,5 @@ class StylerContext:
 
         # It's probably best to set table styles in each template
         # instead of this alternative...
-        # self.styler.set_table_styles(TABLE_STYLES)  # type: ignore
+        # self.styler.set_table_styles(TABLE_STYLES)
         return

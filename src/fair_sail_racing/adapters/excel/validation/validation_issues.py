@@ -107,9 +107,9 @@ class ValidationIssues:
         # Move Col.EXCEL_ROW_NO to LHS:
         df_invalid.insert(0, Col.EXCEL_ROW_NO,
                           df_invalid.pop(Col.EXCEL_ROW_NO))
-        df_invalid = df_invalid.sort_values([Col.EXCEL_ROW_NO, Col.ISSUE])  # pyright: ignore yapf: disable
+        df_invalid = df_invalid.sort_values([Col.EXCEL_ROW_NO, Col.ISSUE])  # yapf: disable
 
-        table_str, _ = issue_table(df_invalid)  # type: ignore
+        table_str, _ = issue_table(df_invalid)
         mask_fatal = df_invalid[Col.SEVERITY].eq(Severity.ERROR)
         if bool(mask_fatal.any()):
             logger.debug('Error trace: ', stack_info=True)

@@ -74,7 +74,7 @@ class SeriesScorer:
         # This list includes excluded and discarded races!
         s_all_scores_last_to_first = (
             df_races_scored
-            .sort_values(  # type: ignore
+            .sort_values(
                 by=[*group_cols, Col.RACE_NO, points_col],
                 ascending=[*group_sort_ascending, False, True]) # False on Col.RACE_NO
             .groupby(group_cols)[points_col] #

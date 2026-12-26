@@ -14,7 +14,6 @@ from fair_sail_racing.schema import Col
 from ..specs.yardsticks import YARDSTICKS
 from ..validation.engine import run_validation
 from ..validation.rules import Severity, ValidationRule
-from ..validation.type_classifier import df_classify_cell_types
 from ..workbook import ExcelWorkbook
 from .sheet import Sheet
 
@@ -94,9 +93,9 @@ class YardsticksSheet(Sheet):
             # Must have matching entries for these columns.
             ValidationRule(
                 id=Col.CLASS + " MISSING",
-                error_mask=lambda df:
-                (df[Col.CLASS].isna() &
-                 df[Col.YARDSTICK].notna()),
+                error_mask=lambda df: (
+                    df[Col.CLASS].isna() &
+                    df[Col.YARDSTICK].notna()),
                 issue=f'"{Col.CLASS}" value missing.',
                 report_cols=[
                     Col.CLASS,
@@ -106,9 +105,9 @@ class YardsticksSheet(Sheet):
             ),
             ValidationRule(
                 id=Col.YARDSTICK + " MISSING",
-                error_mask=lambda df:
-                (df[Col.YARDSTICK].isna() &
-                 df[Col.CLASS].notna()),
+                error_mask=lambda df: (
+                    df[Col.YARDSTICK].isna() &
+                    df[Col.CLASS].notna()),
                 issue=f'"{Col.YARDSTICK}" value missing.',
                 report_cols=[
                     Col.CLASS,

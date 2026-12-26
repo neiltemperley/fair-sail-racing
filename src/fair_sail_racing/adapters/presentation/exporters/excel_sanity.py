@@ -141,8 +141,8 @@ class ExcelSanityExporter(Exporter):
             series_team_handicap_scores = None
             df_races_scratch_team_scored = None
         else:
-            series_team_scratch_scores = self.series.team_series_results.scratch.final # type: ignore
-            series_team_handicap_scores = self.series.team_series_results.handicap.final # type: ignore
+            series_team_scratch_scores = self.series.team_series_results.scratch.final
+            series_team_handicap_scores = self.series.team_series_results.handicap.final
             df_races_scratch_team_scored = self.series.race_results.scratch.df_for_team_series_scoring.copy() # type: ignore
             # logger.warning('df_races_scratch_team_scored \t= \n%s', df_races_scratch_team_scored.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
@@ -310,7 +310,7 @@ class ExcelSanityExporter(Exporter):
             } # yapf: disable
             all_wsheets = { # These get data formatting:
                "c": {"ws": writer.sheets[COMPETITORS],
-                     "df": df_competitors, # pyright: ignore 
+                     "df": df_competitors,
                      "offset": 1,
                      },
                 **race_wsheets,
@@ -376,7 +376,7 @@ class ExcelSanityExporter(Exporter):
             # --------------------------------------------------------------
             # Colour bands by Race No:
             for id, sheet in race_wsheets.items():
-                N = len(df_competitors) # pyright: ignore
+                N = len(df_competitors)
                 max_row = sheet["ws"].max_row
                 for row in range(2, max_row + 1):  # skip header row
                     band = (row - 2) // N

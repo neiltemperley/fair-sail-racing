@@ -77,7 +77,7 @@ class InputColumnSpec:
     # Set this to EXAMPLE_COLUMN_PREFIX to have column ignored in template:
     template_col_prefix: str = ""
     # Normalise: e.g. convert yes/no to boolean:
-    normalise_data_fn: Callable[[object], object | None] | None = None
+    normalise_data_fn: Callable[..., object | None] | None = None
     # Create column if not present:
     create_missing_col_fn: Callable[[pd.DataFrame], pd.DataFrame] | None = None  # e.g. = lambda df: df.assign(**{Col.RACE_NAME: pd.NA}) # yapf: disable
     value_range: tuple = None  # type: ignore range of valid values, e.g. ("Recommended", "Identical") or (0, 1.00) # yapf: disable
