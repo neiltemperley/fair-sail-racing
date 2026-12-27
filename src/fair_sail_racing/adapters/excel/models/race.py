@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from types import CellType
 
 import numpy as np
 import pandas as pd
@@ -793,8 +792,6 @@ class RaceSheet(Sheet):
         # FIXME:
         #  2026-08-24 08:02: Putting Code.DID_NOT_REGISTER in a column is DEPRECATED.
         #  2026-11-06 10:17: is it???
-        mask_not_registered = (
-            df_validated[Col.SCORING_CODE] == Code.DID_NOT_REGISTER)
         # df_validated.loc[mask_not_registered, Col.VALID_PLACING_TIME] = False
 
         # ==============================================================

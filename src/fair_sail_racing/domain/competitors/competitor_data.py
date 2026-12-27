@@ -216,20 +216,6 @@ class CompetitorData:
 
 
 
-    def get_division_counts_lookup_DEPRECATED(self) -> dict[str, pd.Series]:
-        """
-        Optional: returns a dict of Series for fast .map() lookups:
-            {division_type: Series(division -> fleet_size)}
-        FIXME: 2026-08-25 12:52 Not Used??
-        """
-        return {  # type: ignore 
-            dtype: grp.set_index(Col.DIVISION)[Col.GROUP_SIZE]
-            for dtype, grp in self.df_group_counts.groupby(Col.DIVISION_TYPE)
-        }
-
-
-
-
     def _add_unknown_competitors(
         self,
         df_races: pd.DataFrame,
@@ -264,7 +250,6 @@ class CompetitorData:
 
         df_new_competitors = pd.DataFrame(
             {
-                Col.ID: ids,
                 Col.ID: ids,
                 # Empty tuple per competitor:
                 Col.ALIASES: pd.Series([()] * len(ids), dtype=object),

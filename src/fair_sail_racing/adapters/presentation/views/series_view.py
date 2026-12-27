@@ -102,7 +102,7 @@ class SeriesView:
         df_subset = df.loc[:, cols_in_df]
 
         if df_subset.empty:
-            logger.error(f'No columns found!') # yapf: disable
+            logger.error('No columns found!') # yapf: disable
             logger.error(f'col_requests \t= \n{col_requests}') # yapf: disable
             logger.error('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
 
@@ -832,7 +832,6 @@ class SeriesDivisionView(SeriesView):
         competitor_col_requests = ColumnRequest.requests(table_spec.competitor_cols or [], df=df_registered_competitors)
         race_col_requests = ColumnRequest.requests(table_spec.race_cols or [])
         series_col_requests = ColumnRequest.requests((table_spec.series_cols_lhs or []) + (table_spec.series_cols_rhs or []))
-        all_col_requests = ColumnRequest.requests(table_spec.all_mixed_cols)
 
         df_races = self._find_missing_requested_columns(race_col_requests, df_races,
                                      [self.series.race_results.handicap.df_for_analysis])

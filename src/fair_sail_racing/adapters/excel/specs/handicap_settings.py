@@ -9,7 +9,6 @@ import re
 from fair_sail_racing.schema import Col, HandicapBlendingBalance
 
 from ..normalisation import Normalisation
-from ..validation.validation import Validator
 from .base import (LEFT_ARROW, InputColumnSpec, SheetSpec,
                    sample_sheet_one_value_help)
 
@@ -31,7 +30,6 @@ HANDICAP_SETTINGS = SheetSpec(
         Col.HANDICAP_ESTABLISHMENT_RACES: InputColumnSpec(
             name=Col.HANDICAP_ESTABLISHMENT_RACES,
             pattern=re.compile(r"^Handicap\s*Establish.*", re.I),
-            # validate_data_fn=Validator.integer_not_string,
             column_width=12,
             help_text=
             "No. of handicap races to discard or drop when establishing a valid handicap.  Usually 1-3.",

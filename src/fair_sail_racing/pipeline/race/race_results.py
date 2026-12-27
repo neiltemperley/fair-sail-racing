@@ -45,9 +45,6 @@ class RacesData:
     # If teams exist the team races data is here:
     df_for_team_series_scoring: pd.DataFrame | None = None
 
-    # Safety. When True DataFrame is read-only.
-    _frozen: bool = field(default=False, init=False, repr=False)
-
     # Keep track race-related notes specific to scratch or handicap.
     notes: NotesCollector = field(default_factory=NotesCollector)
     team_notes: NotesCollector = field(default_factory=NotesCollector)
@@ -76,8 +73,6 @@ class RacesData:
         :returns: 
 
         """
-        if self._frozen:
-            raise RuntimeError("Cannot modify frozen RacesData!")
         if self.df_base is None:
             raise ValueError(
                 "Cannot add divisions and set df_core without raw data!")
@@ -97,8 +92,6 @@ class RacesData:
         :returns: self
 
         """
-        if self._frozen:
-            raise RuntimeError("Cannot modify frozen RacesData!")
         if self.df_for_analysis is None:
             raise ValueError(
                 "Cannot add divisions and set df_placing without core data!")
@@ -112,8 +105,6 @@ class RacesData:
         :param race_data: (df_for_series_scoring, df_for_team_series_scoring) Essentials for series scoring all races. Has all placings. Index levels (Pandas Integers) x (Pandas Default)
         :returns: self
         """
-        if self._frozen:
-            raise RuntimeError("Cannot modify frozen RacesData!")
         if self.df_for_placing is None:
             raise ValueError("Cannot set df_for_scoring before df_placing!")
 
@@ -122,13 +113,6 @@ class RacesData:
         logger.debug('SETTING: df_for_series_scoring \t= \n%s', self.df_for_series_scoring.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         if self.df_for_team_series_scoring is not None:
             logger.debug('SETTING: self.df_for_team_series_scoring \t= \n%s', self.df_for_team_series_scoring.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        return self
-
-    def freeze(self):
-        """Call this to make this class data read only
-        :returns: RacesData
-        """
-        self._frozen = True
         return self
 
 

@@ -196,28 +196,6 @@ def scoring_codes(is_RRS_only: bool = False) -> list[str]:
         return [codespec.code for codespec in ALL_INPUT_CODE_SPECS.values()]
 
 
-def scoring_code_help(cs: CodeSpec) -> str:
-    return f'{cs.code} = {cs.full_name}. {cs.description}'
-
-
-def scoring_codes_short_help_OLD(is_RRS_only: bool = False) -> list[str]:
-    """
-    List of abbrev = full_name for scoring codes.
-    :param is_RRS_only: If True only Racing Rules of Sailing standard codes.
-    :returns: List of abbrev = full_name for scoring codes.
-    """
-    if is_RRS_only:
-        return [
-            f'{codespec.code} = {codespec.full_name}'
-            for codespec in RRS_CODE_SPECS.values() if codespec.is_RRS
-        ]
-    else:  # all
-        return [
-            f'{codespec.code} = {codespec.full_name}'
-            for codespec in RRS_CODE_SPECS.values()
-        ]
-
-
 def scoring_codes_short_help(CODE_SPECS: dict[str, CodeSpec]) -> list[str]:
     """
     List of abbrev = full_name for scoring codes.

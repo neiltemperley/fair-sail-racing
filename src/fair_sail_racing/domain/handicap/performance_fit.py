@@ -16,23 +16,6 @@ logger = logging.getLogger(__name__)
 # ##############################################################
 
 
-def performance_mean_abs_deviation(df_race: pd.DataFrame):
-    """Mean Absolute Deviation.
-    Shows how well handicapping is working.
-    Absolute Deviation is less liable to be affected by outliers than a variance-style residual.
-    :param df_race: 
-    :returns: 
-    """
-    # Expected vs Predicted
-    deviations = df_race[Col.PERFORMANCE_RACE_SCRATCH] - df_race[
-        Col.HANDICAP_PRE_RACE]
-    mad = deviations.abs().mean()
-    # Alternative [more robust in large fleets.]
-    #median_residual = deviations.median()
-    #mad = (deviations - median_residual).abs().median()
-    return mad
-
-
 def residual_std_error(x, n_fit_params: int):
     """Residual Standard Error
     Equivalent to Standard Deviation for a curve fit.

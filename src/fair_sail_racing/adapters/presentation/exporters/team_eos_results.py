@@ -10,7 +10,6 @@ from pathlib import Path
 
 import pandas as pd
 from fair_sail_racing import __distribution_name__
-from fair_sail_racing.annotations import NoteType
 from fair_sail_racing.schema import Col
 from fair_sail_racing.utils import FleetType
 from jinja2 import Environment, FileSystemLoader, Template

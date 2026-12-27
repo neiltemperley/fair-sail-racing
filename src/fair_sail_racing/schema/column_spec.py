@@ -42,22 +42,6 @@ def fmt_team_list(values) -> str:
                               for value in values) + "]"
 
 
-def fmt_team_list_OLD(values: list[str]) -> str:
-    """Convert a list of strings, e.g. Sail Nos, into a string for HTML display.
-    :param values: List of strings.
-    :returns: Display string.
-    """
-    if pd.isna(values).all():
-        logger.debug(f'No list!') # yapf: disable
-        return ""
-    if not values:
-        logger.error("Can't have an empty list here!")
-        return ""
-    logger.debug("fmt_team_list: type=%s value=%r", type(values), values,) # yapf: disable
-    return "[" + ",<br>".join(UNKNOWN if pd.isna(value) else str(value)
-                              for value in values) + "]"
-
-
 def fmt_handicap_pre_series(value) -> str:
     """Convert a float or pd.NA into display string.
     pd.NA indicates a value with Confidence.ZERO.
@@ -282,11 +266,6 @@ COLUMN_TRANSFORM_SPECS: dict[Col, dict[TransformKey, ColumnSpec]] = {
             "log2exp":  ColumnSpec(Grp.METRIC, "Perf. Initial Capability",     kind="float", fmt="{:.4f}"),
             "log2pct":  ColumnSpec(Grp.METRIC, "Perf. Initial Capability %",   kind="float", fmt="{:.2f}"),
     },
-    Col.PERFORMANCE_FIT_INITIAL_CAPABILITY_LOG: {#
-            "identity": ColumnSpec(Grp.METRIC, "Log Perf. Initial Capability", kind="float", fmt="{:.4f}"),
-            "log2exp":  ColumnSpec(Grp.METRIC, "Perf. Initial Capability",     kind="float", fmt="{:.4f}"),
-            "log2pct":  ColumnSpec(Grp.METRIC, "Perf. Initial Capability %",   kind="float", fmt="{:.2f}"),
-    },
     Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG: { #
             "identity": ColumnSpec(Grp.METRIC, "Log Perf. Improvement per Race", kind="float", fmt="{:.4f}"),
             "log2exp":  ColumnSpec(Grp.METRIC, "Perf. Improvement per Race",     kind="float", fmt="{:.4f}"),
@@ -342,13 +321,6 @@ COLUMN_TRANSFORM_SPECS: dict[Col, dict[TransformKey, ColumnSpec]] = {
 
 } # yapf: disable
 # ==============================================================
-
-
-def get_discard_cols() -> list[Col]:
-    """Get a list of columns that use discard formatting.
-    :returns: list of discard colums
-    """
-    return [col for col, cs in COLUMN_SPECS.items() if cs.is_discard_fmt]
 
 
 def resolve_semantic_col(col: SemanticCol | Col,

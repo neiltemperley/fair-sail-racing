@@ -60,16 +60,6 @@ class SeriesScorer:
             .agg(lambda s: list(map(float, s)))
         )                           # yapf: disable
 
-        s_discarded_scores_best_to_worst = (
-            df_races_scored[
-                df_races_scored[discard_col]] #
-            .sort_values(                          # type: ignore
-                    by=[*group_cols, points_col, Col.RACE_NO], # 
-                    ascending=[*group_sort_ascending, True, True]) #
-            .groupby(group_cols)[points_col] #
-            .agg(lambda s: list(map(float, s))) # lambda cleans "Float64" from debug printouts
-        )  # yapf: disable
-
 
         # This list includes excluded and discarded races!
         s_all_scores_last_to_first = (

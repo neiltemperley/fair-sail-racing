@@ -4,10 +4,8 @@
 # https://github.com/neiltemperley/fair-sail-racing
 
 import logging
-import re
 import sys
 import textwrap
-import warnings
 from datetime import date, datetime, timedelta
 from enum import StrEnum
 
