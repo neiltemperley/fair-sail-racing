@@ -44,7 +44,7 @@ HANDICAP_SETTINGS = SheetSpec(
             help_text=f"Extra discards to apply over and above number of \"{Col.HANDICAP_ESTABLISHMENT_RACES}\".\n"
             f"Total number of discards will be \"{Col.HANDICAP_ESTABLISHMENT_RACES}\" + \"{Col.ADDITIONAL_DISCARDS}\".",
             # f"Should be GREATER THAN OR EQUAL TO the number of \"{Col.HANDICAP_ESTABLISHMENT_RACES}\" and LESS THAN the number of races in the series.",
-        examples=[0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 2],
+        examples=[0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 2, 2],
         ),
         Col.COMMENT_DISCARDS: InputColumnSpec(
             name=Col.COMMENT_DISCARDS,
