@@ -92,7 +92,7 @@ class RacePlacings:
         Based on scratch results after redress calculates a "redress equivalent elapsed time" that can be used on handicap placing.
         Note: We can't simply make a points correction to handicap results.
         
-        A Redress RDG (``Col.SCORING_ADJUSTMENT`` < 0) means a boat finished with a larger elapsed time
+        A Redress RDG (always ``Col.SCORING_ADJUSTMENT`` < 0) means a boat finished with a larger elapsed time
         ``Col.TIME_YARDSTICK`` than expected.  So in that case, for handicapping, we want to calculate a better estimate
         of ``Col.TIME_YARDSTICK`` to use to calculate handicap placing.
 
@@ -100,11 +100,15 @@ class RacePlacings:
         equally applied to handicap as to scratch.
 
         This method takes each boat's ``Col.POINTS_RACE_SCRATCH_ADJUSTED`` which is adjusted for Redress and converts
-        this to an equivalent ``Col.TIME_YARDSTICK`` finishing time.
+        this to an equivalent ``Col.TIME_YARDSTICK`` finishing time.  It interpolates between the points and times
+        of the other finishers in the same race.  The original time of a boat with Redress isn't valid, so it's never
+        used to estimate a time for any boat.  It's only a limit: Redress can't make a boat slower.
+
+        The new time is valid.  It's used for the boat's performance and handicap and in the race's harmonic mean.
 
         We can only run this method AFTER the scratch placing step, then we can do the handicap calculation.
 
-        This method is stable at fleet boundaries and vectorised.
+        This method is stable at fleet boundaries.
         Note: With Divisions, default indexes of ``df_scratch_scoring`` and ``df_handicap_placing`` don't match!
         
         :param df_scratch_scoring: has all placing results.
@@ -119,8 +123,8 @@ class RacePlacings:
         df_scratch_scoring = df_scratch_scoring.copy().set_index(idx_cols)
 
         # Columns of interest:
-        adjustment_col = Col.SCORING_ADJUSTMENT
-        points_col = Col.POINTS_RACE_SCRATCH  # not adjusted!
+        points_col = Col.POINTS_RACE_SCRATCH  # not adjusted, for the reference curve
+        points_adjusted_col = Col.POINTS_RACE_SCRATCH_ADJUSTED  # after redress
         time_col = Col.TIME_PLACING_SCRATCH
 
         # Only all-of-fleet data. Don't need all other division info!
@@ -134,46 +138,32 @@ class RacePlacings:
         df_scratch_scoring = df_scratch_scoring.loc[mask_valid_fleet_all].copy()
 
         # ==============================================================
-        # Reference curve:
-        df_ref = df_scratch_scoring.sort_values(points_col)
-        x_ref = df_ref[points_col].to_numpy(float)
-        t_ref = df_ref[time_col].to_numpy(float)
-
         # Initialise result:
         df_scratch_scoring[Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS] = df_scratch_scoring[time_col]
 
-        # Reference curve (yardstick):
-        df_ref = df_scratch_scoring.sort_values(points_col)
-        x_ref = df_ref[points_col].to_numpy(float)
-        t_ref = df_ref[time_col].to_numpy(float)
+        mask_redress = (df_scratch_scoring[Col.SCORING_CODE]
+                        .eq(Code.REDRESS).fillna(False).astype(bool))
+        s_race_no = df_scratch_scoring.index.get_level_values(Col.RACE_NO)
 
-        # RDG mask ----
-        mask = df_scratch_scoring[adjustment_col] < 0
-        # if not mask.any():
-        #     return df_handicap
-
-        x = df_scratch_scoring.loc[mask, points_col].to_numpy(float)
-
-        # CLAMP (important for scoring stability)
-        x = np.clip(x, x_ref[0], x_ref[-1])
-
-        # Interval search:
-        j = np.searchsorted(x_ref, x, side="right")
-        i = np.clip(j - 1, 0, len(x_ref) - 2)
-        j = i + 1
-
-        x0 = x_ref[i]
-        x1 = x_ref[j]
-        t0 = t_ref[i]
-        t1 = t_ref[j]
-
-        denom = (x1 - x0)
-        denom = np.where(denom == 0, 1.0, denom)
-        slope = (x - x0) / denom
-        time_yardstick_corrected = t0 + slope * (t1 - t0)
-
-        df_scratch_scoring.loc[
-            mask, Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS] = time_yardstick_corrected
+        # Only compare with boats in the same race:
+        for race_no in s_race_no[mask_redress].unique():
+            mask_race = s_race_no == race_no
+            mask = mask_race & mask_redress
+            # Reference curve (yardstick) of boats with valid times:
+            df_ref = df_scratch_scoring.loc[mask_race & ~mask_redress].sort_values(points_col)
+            if df_ref.empty:
+                logger.warning(
+                    f'Race {race_no}: every finisher has Scoring Code "{Code.REDRESS}" so there are '
+                    "no other times to compare with. Their original times are used for handicaps.")
+                continue
+            # Note: np.interp() clamps to the first and last times.
+            time_estimated = np.interp(
+                df_scratch_scoring.loc[mask, points_adjusted_col].to_numpy(float),
+                df_ref[points_col].to_numpy(float),
+                df_ref[time_col].to_numpy(float))
+            # Redress never makes a boat slower:
+            df_scratch_scoring.loc[mask, Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS] = np.minimum(
+                time_estimated, df_scratch_scoring.loc[mask, time_col].to_numpy(float))
 
         df_handicap_base = df_handicap_base.join(
             df_scratch_scoring[Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS], how="left")
