@@ -156,7 +156,7 @@ class RaceSheet(Sheet):
         mask_bad = rule.error_mask(df)
         mask_ignore = (df[Col.IGNORE].where(~mask_bad)
                        .map(Normalisation.yes_no_value).astype(bool))
-        mask: pd.Series = mask_bad | mask_ignore  # type: ignore
+        mask: pd.Series = mask_bad | mask_ignore
         return df.loc[~mask].drop(columns=[Col.IGNORE]).copy()
 
 
@@ -263,7 +263,7 @@ class RaceSheet(Sheet):
             ValidationRule(
                 id=Col.SCORING_CODE + " WRONG COLUMN FINISH",
                 error_mask=lambda df: (
-                    df_types[Col.TIME_FINISH_HMS].eq(CellType.SCORING_CODE) # type: ignore 
+                    df_types[Col.TIME_FINISH_HMS].eq(CellType.SCORING_CODE)
                 ),
                 issue=f'"{Col.SCORING_CODE}" found in "{Col.TIME_FINISH_HMS}" column!\n'
                 f'Should be a single code in the "{Col.SCORING_CODE}" column.',
@@ -276,7 +276,7 @@ class RaceSheet(Sheet):
             ValidationRule(
                 id=Col.SCORING_CODE + " WRONG COLUMN ELAPSED",
                 error_mask=lambda df: (
-                    df_types[Col.TIME_ELAPSED_HMS].eq(CellType.SCORING_CODE) # type: ignore 
+                    df_types[Col.TIME_ELAPSED_HMS].eq(CellType.SCORING_CODE)
                 ),
                 issue=f'"{Col.SCORING_CODE}" found in "{Col.TIME_ELAPSED_HMS}" column!\n'
                 f'Should be a single code in the "{Col.SCORING_CODE}" column.',
@@ -289,7 +289,7 @@ class RaceSheet(Sheet):
             ValidationRule(
                 id=Col.SCORING_CODE + " WRONG COLUMN REDRESS",
                 error_mask=lambda df: (
-                    df_types[Col.SCORING_ADJUSTMENT].eq(CellType.SCORING_CODE) # type: ignore 
+                    df_types[Col.SCORING_ADJUSTMENT].eq(CellType.SCORING_CODE)
                 ),
                 issue=f'"{Col.SCORING_CODE}" found in "{Col.SCORING_ADJUSTMENT}" column!\n'
                 f'Should be a single code in the "{Col.SCORING_CODE}" column.',
@@ -452,7 +452,7 @@ class RaceSheet(Sheet):
                 error_mask=lambda df: (
                     ~(df_types[Col.SCORING_CODE].isna() |
                     df_types[Col.SCORING_CODE].eq(CellType.SCORING_CODE))
-                ),              # type: ignore 
+                ),
                 issue=f'Unrecognised value found in "{Col.SCORING_CODE}" column!\n'
                 f'Must be a legitmate "{Col.SCORING_CODE}".',
                 report_cols=[
@@ -482,7 +482,7 @@ class RaceSheet(Sheet):
                 id=Col.SCORING_ADJUSTMENT + " BLANK_EXPECTED",
                 error_mask=lambda df:
                 (df[Col.SCORING_CODE].isna()
-                 & df[Col.SCORING_ADJUSTMENT].notna()), # type: ignore 
+                 & df[Col.SCORING_ADJUSTMENT].notna()),
                 issue=
                 f'If "{Col.SCORING_CODE}" is blank, "{Col.SCORING_ADJUSTMENT}" should be blank too!',
                 report_cols=[

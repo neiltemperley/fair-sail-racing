@@ -71,7 +71,7 @@ class EventAnalysis:
 
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df _stats\t= \n{df_stats}') # yapf: disable
-        return df_stats # type: ignore
+        return df_stats
 
     def compute_series_statistics(
         self,
@@ -112,7 +112,7 @@ class EventAnalysis:
 
         # with pd.option_context("display.max_rows", 10, "display.max_columns", None, "display.width", 0, "display.max_colwidth", None, "display.precision", 3, "display.expand_frame_repr", False): # yapf: disable
         #     logger.debug(f'df_series_stats \t= \n{df_series_stats}') # yapf: disable
-        return df_series_stats # type: ignore
+        return df_series_stats
 
 
     def log_performance_to_performance(self, log_performance):
@@ -184,7 +184,7 @@ class EventAnalysis:
         # Race randomness (scatter of boats)
         race_variance = (df_races.groupby(Col.RACE_NO)[Col.PERFORMANCE_FIT_RESIDUAL_LOG].var(ddof=1))
         race_randomness = np.sqrt(race_variance)
-        df_races[Col.RACE_RANDOMNESS] = (df_races[Col.RACE_NO].map(race_randomness)) # type: ignore
+        df_races[Col.RACE_RANDOMNESS] = (df_races[Col.RACE_NO].map(race_randomness))
 
         # --------------------------------------------------------------
         df_races = calc_race_competitor_characteristics(df_races)
@@ -212,7 +212,7 @@ class EventAnalysis:
         df_fleet_metrics_event = pd.DataFrame.from_dict(
             event_data,
             orient="index",
-            columns=["Value"]  # type: ignore 
+            columns=["Value"]
         )
         df_fleet_metrics_event.index.name = "Metric"
         # --------------------------------------------------------------

@@ -59,7 +59,7 @@ class Sheet:
         df = self.df_raw.copy()
         df = df.replace(r"^\s*$", pd.NA, regex=True)  # tidy empty strings
         mask_empty_rows: pd.Series = df.drop(
-            columns=[Col.EXCEL_ROW_NO]).isna().all(axis=1)  # type: ignore
+            columns=[Col.EXCEL_ROW_NO]).isna().all(axis=1)
         df = df.loc[~mask_empty_rows].copy()
         return df
 
@@ -83,6 +83,7 @@ class Sheet:
 
         rename_map = {}  # {OldName: NewName}
 
+        raw_col = ""
         for col, col_spec in col_specs.items():
             try:
                 for raw_col in df.columns:
@@ -107,8 +108,8 @@ class Sheet:
                 raise TypeError(
                     f"Failed to normalise column name:\n"
                     f"  col_spec\t= {col_spec}\n"
-                    f"  value   \t= {raw_col!r}\n"  # pyright: ignore
-                    f"  type    \t= {type(raw_col).__name__}\n"  # pyright: ignore
+                    f"  value   \t= {raw_col!r}\n"
+                    f"  type    \t= {type(raw_col).__name__}\n"
                     f"  columns \t= {list(df.columns)!r}") from exc
         return df.rename(columns=rename_map)
 
@@ -243,9 +244,9 @@ class Sheet:
                     df_normalised[spec.name] = df_normalised[spec.name].map(
                         partial(
                             spec.normalise_data_fn,
-                            column_name=spec.name,                 # pyright: ignore
-                            workbook_name=self.workbook_name,  # pyright: ignore
-                            sheet_name=self.sheet_name))  # pyright: ignore yapf: disable
+                            column_name=spec.name,
+                            workbook_name=self.workbook_name,
+                            sheet_name=self.sheet_name))  # yapf: disable
             except Exception as exc:
                 raise SheetError(
                     f"Suspect bad data or value in column \"{spec.name}\"!",

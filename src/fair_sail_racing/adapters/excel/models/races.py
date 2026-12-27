@@ -235,7 +235,7 @@ class RaceSheets:
         df: pd.DataFrame = df_races_unknown.loc[df_races_unknown[Col.FEW_RACES_FOUND].eq(False)].copy()
 
         # Add summary column:
-        df = (df.groupby(Col.ID, as_index=False) # type: ignore 
+        df = (df.groupby(Col.ID, as_index=False)
               .agg(
                   **{
                       Col.BOAT_NO: (Col.BOAT_NO, "first"),

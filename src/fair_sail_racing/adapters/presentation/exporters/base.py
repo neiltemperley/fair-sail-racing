@@ -27,8 +27,8 @@ class Exporter:
 
     def export(
             self,
-            table_key: str,  # pyright: ignore 
-            is_copy_to_excel: bool = False,  # pyright: ignore 
+            table_key: str,
+            is_copy_to_excel: bool = False,
     ):
         raise NotImplementedError("Subclasses must implement export()")
 

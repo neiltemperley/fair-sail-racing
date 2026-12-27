@@ -424,7 +424,7 @@ def apply_race_positions(ctx: StylerContext) -> None:
     if ctx.axis == "columns":
         placing_css_classes: list[str] = ["race-1st", "race-2nd", "race-3rd"]
         for i, place in enumerate(placing_css_classes):
-            df_mask_per_race = rank_race_cell_mask(ctx, placing=i+1) # pyright: ignore
+            df_mask_per_race = rank_race_cell_mask(ctx, placing=i+1)
             ctx.df_td_classes = ctx.df_td_classes.where(
                 ~df_mask_per_race, ctx.df_td_classes + " " + place)
     # logger.debug('ctx.df_td_classes \t= \n%s', ctx.df_td_classes.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable

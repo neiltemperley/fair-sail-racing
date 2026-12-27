@@ -39,7 +39,7 @@ def mask_numeric_pre_normalisation_DEPRECATED(
     """
     # Aligned to original dataframe:
     df_mask = pd.DataFrame(index=df.index,
-                           columns=numeric_cols)  # type: ignore
+                           columns=numeric_cols)
 
     # Normalise scoring codes once
     scoring_codes_upper = {c.upper() for c in scoring_codes}
@@ -90,7 +90,7 @@ def mask_timedeltas_pre_normalisation_DEPRECATED(
     """
     # Aligned to original dataframe:
     df_mask = pd.DataFrame(index=df.index,
-                           columns=timedelta_cols)  # type: ignore
+                           columns=timedelta_cols)
 
     # Normalise scoring codes once
     scoring_codes_upper = {c.upper() for c in scoring_codes}
@@ -239,7 +239,7 @@ def run_validation(sheet: "Sheet",
     #     if Col.ISSUE in df_warn.columns:
     #         ordered_cols.append(Col.ISSUE)
     #     df_warn = df_warn[ordered_cols]
-    #     table_str, _ = issue_table(df_warn)  # type: ignore
+    #     table_str, _ = issue_table(df_warn)
     #     logger.warning(
     #         "Warnings found:\n" + table_str +
     #         f'\n  See sheet \'{sheet.sheet_name}\' in workbook \'{sheet.workbook_name}\'.'
@@ -253,7 +253,7 @@ def run_validation(sheet: "Sheet",
     #     if Col.ISSUE in df_errors.columns:
     #         ordered_cols.append(Col.ISSUE)
     #     df_errors = df_errors[ordered_cols]
-    #     table_str, _ = issue_table(df_errors)  # type: ignore
+    #     table_str, _ = issue_table(df_errors)
     #     raise SheetError(
     #         "Probable incorrect or conflicting entry data:\n"
     #         "  Please fix and try again.\n" + table_str,
@@ -291,9 +291,9 @@ def run_cross_validation_DEPRECATED(
     # Handle errors
     if error_dfs:
         df_errors = pd.concat(error_dfs, ignore_index=True)
-        table_str, _ = issue_table(df_errors)  # type: ignore
+        table_str, _ = issue_table(df_errors)
         logger.error("Cross-sheet validation failed:\n" + table_str)
-        raise SheetError(  # pyright: ignore 
+        raise SheetError(
             "Probable incorrect or conflicting competitor entry data:\n"
             "  Please fix and try again.\n" + table_str,
             # workbook_name=sheet.workbook_name,

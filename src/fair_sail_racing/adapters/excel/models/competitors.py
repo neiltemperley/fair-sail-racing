@@ -119,7 +119,7 @@ class CompetitorsSheet(Sheet):
             # --------------------------------------------------------------
             ValidationRule(
                 id=Col.ID + " MISSING",
-                error_mask=lambda df: ( # type: ignore 
+                error_mask=lambda df: (
                     df[Col.ID].isna()),
                 issue=(f'"{Col.ID}" value missing.\n'
                        "Create a unique id, e.g. from helm and crew intials, and sail number thus - "
@@ -197,14 +197,14 @@ class CompetitorsSheet(Sheet):
             # Cross-check against valid CLASS in yardsticks sheet:
             col = df_validated[Col.CLASS]
             valid_classes = set(self.yardsticks.df_validated[Col.CLASS])
-            # mask = col.notna() & ~col.isin(valid_classes) # type: ignore
+            # mask = col.notna() & ~col.isin(valid_classes)
             mask = pd.Series(~col.isin(valid_classes))  # type: ignore
             if mask.any():
                 # Check competitor and yardstick data is consistent.
                 rules.append(
                     ValidationRule(
                         id="MISSING_YARDSTICK",
-                        error_mask=lambda df: mask,  # pyright: ignore 
+                        error_mask=lambda df: mask,
                         issue=
                         f'No yardstick found matching "{Col.CLASS}"\nin sheet "{self.yardsticks.sheet_name}".',
                         report_cols=[Col.CLASS, Col.DISPLAY_NO, Col.BOAT_NAME],
@@ -242,9 +242,8 @@ class CompetitorsSheet(Sheet):
             ),
             ValidationRule(
                 id=Col.ALIASES + " MISSING",
-                error_mask=lambda df: (
-                    (df[Col.ALIASES] == ())
-                    & df[Col.REGISTERED].eq(True)),
+                error_mask=lambda df: ((df[Col.ALIASES] == ())
+                                       & df[Col.REGISTERED].eq(True)),
                 issue=(f'"{Col.ALIASES}" value missing.\n'
                 'Must have at least one valid alias per registered competitor. '
                 'One alias must match the competitor\'s sail/bow/etc number used in race sheets.'),
@@ -281,9 +280,8 @@ class CompetitorsSheet(Sheet):
             ),
             ValidationRule(
                 id=Col.HANDICAP_PRE_SERIES + " MISSING",
-                error_mask=lambda df:
-                (df[Col.HANDICAP_PRE_SERIES].isna() &
-                 (df[Col.HANDICAP_CONFIDENCE_PRE_SERIES] != Confidence.ZERO)),
+                error_mask=lambda df: (df[Col.HANDICAP_PRE_SERIES].isna()
+                                       & (df[Col.HANDICAP_CONFIDENCE_PRE_SERIES].ne(Confidence.ZERO))),
                 issue=f'Missing "{Col.HANDICAP_PRE_SERIES}".\n'
                 f'This is your confidence in the validity of "{Col.HANDICAP_PRE_SERIES}".\n'
                 'If boat is unknown:\n'
@@ -296,8 +294,8 @@ class CompetitorsSheet(Sheet):
             ),
             ValidationRule(
                 id=Confidence.ZERO,
-                error_mask=lambda df:
-                ((df[Col.HANDICAP_CONFIDENCE_PRE_SERIES] == Confidence.ZERO)
+                error_mask=lambda df: (
+                    (df[Col.HANDICAP_CONFIDENCE_PRE_SERIES].eq(Confidence.ZERO))
                  & df[Col.HANDICAP_PRE_SERIES].notna()
                  & (df[Col.HANDICAP_PRE_SERIES] != 1.0)),
                 issue=
@@ -339,7 +337,7 @@ class CompetitorsSheet(Sheet):
         fixes = [
             FixRule(
                 mask=lambda df: (
-                    (df[Col.HANDICAP_CONFIDENCE_PRE_SERIES] == Confidence.ZERO)
+                    (df[Col.HANDICAP_CONFIDENCE_PRE_SERIES].eq(Confidence.ZERO))
                     & df[Col.HANDICAP_PRE_SERIES].isna()),
                 apply=set_default_handicap,
                 message=

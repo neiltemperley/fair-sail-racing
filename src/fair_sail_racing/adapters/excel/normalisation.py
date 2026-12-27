@@ -86,8 +86,8 @@ class Normalisation:
                 raise TypeError(
                     f"Failed to normalise column name \"{raw_col}\":\n"
                     f"  col_spec\t= {group_col_spec}\n"
-                    f"  value   \t= {raw_col!r}\n"  # pyright: ignore
-                    f"  type    \t= {type(raw_col).__name__}\n"  # pyright: ignore
+                    f"  value   \t= {raw_col!r}\n"
+                    f"  type    \t= {type(raw_col).__name__}\n"
                     f"  columns \t= {list(df.columns)!r}") from exc
         return df.rename(columns=rename_map)
 
@@ -109,6 +109,7 @@ class Normalisation:
         df = df.copy()
         rename_map = {}  # {OldName: NewName}
 
+        raw_col = ""
         for col, col_spec in specs.items():
             try:
                 for raw_col in df.columns:
@@ -133,8 +134,8 @@ class Normalisation:
                 raise TypeError(
                     f"Failed to normalise column name:\n"
                     f"  col_spec\t= {col_spec}\n"
-                    f"  value   \t= {raw_col!r}\n"  # pyright: ignore
-                    f"  type    \t= {type(raw_col).__name__}\n"  # pyright: ignore
+                    f"  value   \t= {raw_col!r}\n"
+                    f"  type    \t= {type(raw_col).__name__}\n"
                     f"  columns \t= {list(df.columns)!r}") from exc
         return df.rename(columns=rename_map)
 

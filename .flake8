@@ -1,0 +1,4 @@
+[flake8]
+max-line-length = 120
+# Layout is yapf's job, including blocks marked "yapf: disable"
+extend-ignore = E122,E124,E127,E128,E131,E203,E251,E261

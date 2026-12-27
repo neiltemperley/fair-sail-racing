@@ -15,7 +15,6 @@ from fair_sail_racing.utils import SheetError
 from ..specs.handicap_settings import HANDICAP_SETTINGS
 from ..validation.engine import run_validation
 from ..validation.rules import Severity, ValidationRule
-from ..validation.type_classifier import CellType, df_classify_cell_types
 from ..workbook import ExcelWorkbook
 from .sheet import Sheet
 
@@ -245,7 +244,7 @@ class HandicapSettingsSheet(Sheet):
             #     logger.debug(f'race_count \t= {race_count} [-]')
             #     logger.debug(f'df_sorted \t= \n{df_sorted}')
             #     logger.debug(f'mask \t=\n{mask}')
-            if not mask.any():
+            if not bool(mask.any()):
                 raise SheetError(
                     f"Problem looking up matching number of discards in column \"Discards\"\n"
                     f"when number of races is {race_count} in column \"Up to and including Race\".",
@@ -271,7 +270,7 @@ class HandicapSettingsSheet(Sheet):
         lines.append(f'{"N Races":>12}\t{"N HERs":>10}\t{"N Total Discards":>16}')
         # Print up to 12 values:
         max = min(12, self.df_validated[Col.UP_TO_INCLUDING_RACE].max())
-        for n in range(1, max + 1):
+        for n in range(1, max + 1):  # pyright: ignore
             n_total_discards, n_her_required = self.get_discards_allowed(n)
             line = f'{n:12d}\t{n_her_required:10d}\t{n_total_discards:16d}'
             lines.append(line)

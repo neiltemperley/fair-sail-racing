@@ -366,7 +366,7 @@ class ProgressiveEMAHandicap(HandicapModel):
         )
 
         df_races[Col.HANDICAP_POST_SERIES] = (
-            df_races[Col.ID].map(final_handicap) # type: ignore 
+            df_races[Col.ID].map(final_handicap)
         )
 
         # logger.debug('AFTER: df_races \t= \n%s', df_races.to_string(max_rows=60, float_format=lambda x: f"{x:.3f}")) # yapf: disable

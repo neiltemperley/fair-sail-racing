@@ -196,7 +196,7 @@ def calc_race_competitor_characteristics(df_races: pd.DataFrame, ):
     # we have an expected fleet performance for each race.
     # Fleet-average performance per race compared to expected.
     s_fleet_performance: pd.Series = df_residuals.mean(
-        axis=0, skipna=True)  # type: ignore Series: index=races, values=D_j
+        axis=0, skipna=True)  # Series: index=races, values=D_j
 
     # Center by race
     df_residuals_centred = df_residuals - s_fleet_performance  # E.mean(axis=0)
