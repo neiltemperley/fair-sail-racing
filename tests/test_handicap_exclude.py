@@ -204,6 +204,15 @@ def test_cross_check_passes(make_workbook, caplog):
     assert "large calculation errors" not in caplog.text
 
 
+def test_cross_check_finds_handicap_not_matching_time(make_workbook, caplog):
+    """The pre-race handicap must agree with the time it was applied to."""
+    df = analyse(make_workbook())
+    df.loc[(5, BOAT_ID), Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS] *= 1.01
+    with caplog.at_level(logging.ERROR):
+        ProgressiveEMAHandicap.validate_calculations(df.reset_index())
+    assert "Found 1 rows with large calculation errors" in caplog.text
+
+
 def test_unrecognised_value_is_an_error(make_workbook):
     with pytest.raises(SheetError, match="Unrecognised"):
         analyse(make_workbook({(5, BOAT): ("Maybe", "Broken tiller")}))

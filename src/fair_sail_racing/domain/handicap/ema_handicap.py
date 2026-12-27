@@ -463,7 +463,7 @@ class ProgressiveEMAHandicap(HandicapModel):
         df_races[Col.TIME_HANDICAP_HARMONIC_MEAN_ERROR] = (
             (s_time_harmonic_mean_recovered - s_time_handicap_harmonic_mean_ref)
         .astype("Float64"))
-        df_races[Col.HANDICAP_PRE_RACE_ERROR] = (
+        df_races[Col.HANDICAP_PRE_RACE_CALC_ERROR] = (
             (s_pre_race_handicap_recovered - s_pre_race_handicap_ref)
             .astype("Float64"))
         df_races[Col.BLEND_FACTOR_ERROR] = (
@@ -488,6 +488,7 @@ class ProgressiveEMAHandicap(HandicapModel):
             Col.BLEND_FACTOR_ERROR,
             Col.PERFORMANCE_RACE_SCRATCH_ERROR,
             Col.TIME_HANDICAP_HARMONIC_MEAN_ERROR,
+            Col.HANDICAP_PRE_RACE_CALC_ERROR,
             Col.HANDICAP_PRE_RACE_ERROR,
         ]
 
@@ -496,6 +497,7 @@ class ProgressiveEMAHandicap(HandicapModel):
             Col.BLEND_FACTOR_ERROR: 1e-6,
             Col.PERFORMANCE_RACE_SCRATCH_ERROR: 1e-6,
             Col.TIME_HANDICAP_HARMONIC_MEAN_ERROR: 1e-6,
+            Col.HANDICAP_PRE_RACE_CALC_ERROR: 1e-6,
             Col.HANDICAP_PRE_RACE_ERROR: 1e-9,
         }
 

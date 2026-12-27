@@ -190,6 +190,7 @@ class Col(StrEnum):
     HANDICAP_POST_SERIES_MEAN = "Post-Series Handicap Mean"
     HANDICAP_POST_SERIES_STD_DEVN = "Post-Series Handicap Std Devn"
     HANDICAP_PRE_RACE = "Pre-Race Handicap"
+    HANDICAP_PRE_RACE_CALC_ERROR = "Pre-Race Hcp Calc Error"
     HANDICAP_PRE_RACE_ERROR = "Pre-Race Hcp Copy Error"
     HANDICAP_PRE_RACE_MEAN = "Pre-Race Handicap Mean"
     HANDICAP_PRE_RACE_STD_DEV = "Pre-Race Handicap Std Devn"
