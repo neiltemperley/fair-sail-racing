@@ -10,6 +10,7 @@ TODO: Describe the purpose of the `docs` directory.
 
 ### Files
 
+- [`Installation_Guide.md`](Installation_Guide.md) — how to install the program, for beginners
 - [`Scorers_Guide.md`](Scorers_Guide.md) — how to run a series, for scorers
 - `20260320 Pre-Series Confidence Descriptions-NCT.ods` — TODO: describe
 - `20260800 Test Input-Race Data-NCT-v02.ods` — TODO: describe

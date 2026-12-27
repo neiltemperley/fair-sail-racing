@@ -14,18 +14,22 @@ Handicaps, results and performance metrics for sailing races.
 
 ## Quick Start
 
-You need [Python](https://www.python.org/downloads/) 3.11 to 3.14 and a
-spreadsheet program that can save `.xlsx` files, such as Excel or
+You need a spreadsheet program that can save `.xlsx` files, such as Excel or
 LibreOffice.  Type the commands below in a terminal.
 
 ### 1. Install
 
-[pipx](https://pipx.pypa.io/) installs the program separately from your
-other Python software:
+**New to Python or GitHub?**  Follow the [Installation
+Guide](docs/Installation_Guide.md), which explains each step.
+
+Otherwise, install [uv](https://docs.astral.sh/uv/getting-started/installation/),
+then:
 
 ```
-pipx install https://github.com/neiltemperley/fair-sail-racing/archive/refs/heads/main.zip
+uv tool install --python 3.14 https://github.com/neiltemperley/fair-sail-racing/archive/refs/heads/main.zip
 ```
+
+uv gets the right version of Python for you.
 
 ### 2. Make a Workbook
 
