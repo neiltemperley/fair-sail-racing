@@ -510,14 +510,6 @@ class CompetitorsSheet(Sheet):
         f"❗ Reload \"{new_file}\" to see the changes!")
         return
 
-    # def validate_ID_DEPRECATED(self, df_validated: pd.DataFrame) -> pd.DataFrame:
-    #     """Must be done AFTER ID is created.
-    #     :returns: N/A
-    #     """
-    #     logger.warning('FIXME: Check needed!')
-    #     rules = validate_ID_rules()
-    #     return run_validation(self, df_validated, rules)
-
     def process(self, df: pd.DataFrame) -> pd.DataFrame:
         """Create index ready for matching to Race Sheets
         This is called after complete normalisation and validation
