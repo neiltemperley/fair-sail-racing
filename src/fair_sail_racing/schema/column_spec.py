@@ -266,11 +266,6 @@ COLUMN_TRANSFORM_SPECS: dict[Col, dict[TransformKey, ColumnSpec]] = {
             "log2exp":  ColumnSpec(Grp.METRIC, "Perf. Initial Capability",     kind="float", fmt="{:.4f}"),
             "log2pct":  ColumnSpec(Grp.METRIC, "Perf. Initial Capability %",   kind="float", fmt="{:.2f}"),
     },
-    Col.PERFORMANCE_FIT_INITIAL_CAPABILITY_LOG: {#
-            "identity": ColumnSpec(Grp.METRIC, "Log Perf. Initial Capability", kind="float", fmt="{:.4f}"),
-            "log2exp":  ColumnSpec(Grp.METRIC, "Perf. Initial Capability",     kind="float", fmt="{:.4f}"),
-            "log2pct":  ColumnSpec(Grp.METRIC, "Perf. Initial Capability %",   kind="float", fmt="{:.2f}"),
-    },
     Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG: { #
             "identity": ColumnSpec(Grp.METRIC, "Log Perf. Improvement per Race", kind="float", fmt="{:.4f}"),
             "log2exp":  ColumnSpec(Grp.METRIC, "Perf. Improvement per Race",     kind="float", fmt="{:.4f}"),

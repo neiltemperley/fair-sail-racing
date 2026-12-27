@@ -251,7 +251,6 @@ class CompetitorData:
         df_new_competitors = pd.DataFrame(
             {
                 Col.ID: ids,
-                Col.ID: ids,
                 # Empty tuple per competitor:
                 Col.ALIASES: pd.Series([()] * len(ids), dtype=object),
                 Col.CLASS: UNKNOWN_CLASS,
