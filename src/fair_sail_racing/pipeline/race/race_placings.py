@@ -128,12 +128,14 @@ class RacePlacings:
         time_col = Col.TIME_PLACING_SCRATCH
 
         # Only all-of-fleet data. Don't need all other division info!
+        # Boats that aren't registered get no time, so they never affect handicaps:
         mask_valid_fleet_all = (
             (df_scratch_scoring[Col.DIVISION_TYPE].eq(Val.DIVISION_TYPE_FLEET))
             &  #
             (df_scratch_scoring[Col.DIVISION].eq(Val.DIVISION_VALUE_ALL))
             & (df_scratch_scoring[points_col].notna())
             & (df_scratch_scoring[time_col].notna())
+            & (df_scratch_scoring[Col.REGISTERED].eq(True))
         )
         df_scratch_scoring = df_scratch_scoring.loc[mask_valid_fleet_all].copy()
 
