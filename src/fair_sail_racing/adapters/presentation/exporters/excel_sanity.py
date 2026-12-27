@@ -92,7 +92,7 @@ def format_ws_columns(ws,
             logger.debug(f'Sheet: "{ws.title}": \tCol "{col}". Not found!') # yapf: disable
             continue
         elif group == "bool":
-            logger.info(f'Sheet: "{ws.title}": \tCol "{col}": \t\t'
+            logger.debug(f'Sheet: "{ws.title}": \tCol "{col}": \t\t'
             f'Excel col = "{map_cols_to_excel[col]}", boolean.') # yapf: disable
             c = map_cols_to_excel[col]
             rng = f"{c}2:{c}{max_row}"
@@ -107,7 +107,7 @@ def format_ws_columns(ws,
                     f'Sheet: "{ws.title}": Col "{col}" not found in race_number_fmts!'
                 )
                 continue
-            logger.info(f'Sheet: "{ws.title}": \tCol name "{col}": \t\t'
+            logger.debug(f'Sheet: "{ws.title}": \tCol name "{col}": \t\t'
             f'Excel col = "{map_cols_to_excel[col]}", fmt = "{fmt}"') # yapf: disable
             for row in range(2, ws.max_row + 1):
                 cell = ws[f"{map_cols_to_excel[col]}{row}"]
@@ -391,6 +391,5 @@ class ExcelSanityExporter(Exporter):
                                          bold=False,
                                          color=colour)
 
-            logger.info(
-                f"✅ DataFrame written to {path} using engine '{engine}'")
+            logger.debug(f'✅ Table written to "{path}".')
         return path

@@ -89,7 +89,7 @@ def run_validation(sheet: "Sheet",
     if warning_messages:
         msg = "\n".join(f"⚠️ {m}" for m in warning_messages)
         logger.warning(
-            f"Warnings:\n{msg}\n"
+            f"{msg}\n"
             f"  See sheet '{sheet.sheet_name}' in workbook '{sheet.workbook_name}'."
         )
 

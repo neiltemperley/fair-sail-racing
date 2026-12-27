@@ -362,7 +362,7 @@ def check_duplicates(obj_dict: dict):
                                                         for k, _ in entries)
             for (group, display_name), entries in duplicates.items())
 
-        logger.info(
+        logger.debug(
             f"\nDuplicate entries detected in HTML_COLUMN_SPECS "
             f"for (group name/display_name):\n{dup_str}\n"
             f"This is not serious if the duplicates don't appear in the same table!"

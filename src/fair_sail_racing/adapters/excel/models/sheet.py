@@ -148,8 +148,8 @@ class Sheet:
         if missing_required_cols:
             col_names = ", ".join(f'"{c.value}"'
                                   for c in missing_required_cols)
-            logger.info('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-            logger.info(f"Missing column name(s): {col_names}.  See exception for details.") # yapf: disable
+            logger.debug('df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+            logger.debug(f"Missing column name(s): {col_names}.  See exception for details.") # yapf: disable
             raise SheetError(
                 f"Missing column name(s) {col_names}!\n"
                 f"  Note: Column names must be in first (top) row of the spreadsheet.\n"
@@ -168,7 +168,7 @@ class Sheet:
         unexpected_cols = data_cols - required_cols - optional_cols
         if unexpected_cols:
             col_names = ", ".join(f'"{c}"' for c in unexpected_cols)
-            logger.info('Extra column(s) found that are ignored.',
+            logger.debug('Extra column(s) found that are ignored.',
                          stack_info=False)
             warnings.warn(
                 SheetWarning(
@@ -182,7 +182,7 @@ class Sheet:
         # Any duplicate column names may be an error:
         if len(duplicate_cols) > 1:
             col_names = ", ".join(f'"{c}"' for c in duplicate_cols)
-            logger.info('Duplicate column names in df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
+            logger.debug('Duplicate column names in df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
             raise SheetError(
                 f"Ambiguous or duplicate column names: {col_names}.",
                 workbook_name=self.workbook_name,

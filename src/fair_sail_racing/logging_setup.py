@@ -25,7 +25,7 @@ from pathlib import Path
 
 PACKAGE = "fair_sail_racing"
 ENV_VAR = "FSR_LOG_CONFIG"
-DEFAULT_FORMAT = "%(levelname)-8s: %(message)s"
+VERBOSE_FORMAT = "%(levelname)-8s: %(message)s"
 
 # Developer reminders. Off unless a developer config enables this logger, e.g.
 #   [loggers."fair_sail_racing.fixme"]
@@ -42,6 +42,19 @@ def fixme(msg: str, *args) -> None:
     developer logging config. File, line and function point at the caller.
     """
     _fixme_logger.warning("FIXME: " + msg, *args, stacklevel=2)
+
+
+class UserFormatter(logging.Formatter):
+    """Plain messages for users: a symbol marks warnings and errors."""
+
+    SYMBOLS = {logging.WARNING: "⚠️", logging.ERROR: "❌", logging.CRITICAL: "❌"}
+
+    def format(self, record: logging.LogRecord) -> str:
+        text = super().format(record)
+        symbol = self.SYMBOLS.get(record.levelno)
+        if symbol is None or text.lstrip().startswith(symbol):
+            return text
+        return f"{symbol} {text}"
 
 
 DEV_CONFIG = Path("Scratch_Pad") / "logging_dev.toml"
@@ -63,10 +76,11 @@ def find_dev_config() -> Path | None:
     return next((c for c in candidates if c.is_file()), None)
 
 
-def setup_logging(level: int = logging.INFO) -> None:
+def setup_logging(level: int = logging.INFO) -> Path | None:
     """Configure logging. Call once, at program start.
 
     :param level: package log level when no developer config is used.
+    :returns: the developer config used, or None for the default.
     """
     path = find_dev_config()
     if path:
@@ -76,9 +90,12 @@ def setup_logging(level: int = logging.INFO) -> None:
         config.setdefault("disable_existing_loggers", False)
         logging.config.dictConfig(config)
         print(f"Logging: using {path}", file=sys.stderr)
-        return
+        return path
 
-    logging.basicConfig(level=logging.WARNING,
-                        format=DEFAULT_FORMAT,
-                        stream=sys.stderr)
+    handler = logging.StreamHandler(sys.stderr)
+    handler.setFormatter(
+        logging.Formatter(VERBOSE_FORMAT) if level <= logging.DEBUG
+        else UserFormatter())
+    logging.basicConfig(level=logging.WARNING, handlers=[handler])
     logging.getLogger(PACKAGE).setLevel(level)
+    return None

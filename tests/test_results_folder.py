@@ -76,6 +76,17 @@ def test_files_are_sorted_into_folders(workbook, tmp_path):
     assert not (tmp_path / "elsewhere" / "Results").exists()
 
 
+def test_one_line_says_how_many_files_were_written(workbook, caplog):
+    with caplog.at_level(logging.INFO, logger="fair_sail_racing"):
+        calc_series(str(workbook))
+    messages = [
+        r.getMessage() for r in caplog.records if "written to" in r.getMessage()
+    ]
+    n_files = sum(len(names) for names in files(workbook).values())
+    top = workbook.parent / "Results"
+    assert messages == [f'✅ {n_files} files written to "{top}".']
+
+
 def test_debug_tables_copies_every_html_table(workbook):
     calc_series(str(workbook), debug_tables=True)
     found = files(workbook)

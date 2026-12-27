@@ -38,7 +38,7 @@ from fair_sail_racing.schema import COLUMN_SPECS, check_duplicates
 from fair_sail_racing.racingcontext import RacingContext  # config info
 from fair_sail_racing.series import Series
 from fair_sail_racing.logging_setup import setup_logging
-from fair_sail_racing.utils import simple_showwarning
+from fair_sail_racing.utils import SheetError, WorkBookError, simple_showwarning
 
 #from rich.console import Console
 # sys.path.append(str(Path(__file__).resolve().parents[1]))
@@ -118,7 +118,6 @@ def calc_series(
     check_duplicates(COLUMN_SPECS)
     # --------------------------------------------------------------
 
-    # try:
     series = Series(race_series_workbook=input, run_context=run_context)
 
 
@@ -237,13 +236,11 @@ def calc_series(
             "Delete them if you don't need them:\n%s",
             "\n".join(f'  "{path}"' for path in outdated))
 
+    logger.info(f'✅ {len(series.results_folder.written_files())} files written to '
+                f'"{series.results_folder.path}".')
+
     # ==============================================================
     CompetitorsSheet.update_workbook(series, write_back=write_back)
-    # --------------------------------------------------------------
-    # except SheetError as e:
-    #     print(e)
-    # traceback.print_exc()
-    # sys.exit(1)
     return True
 
 
@@ -324,6 +321,23 @@ def doctor(TDB: bool = False
     #     print("DUMMY Tracing pipeline")
 
 
+def user_error_message(exc: Exception) -> str:
+    """Describe an error for a regular user, without a traceback.
+
+    :param exc: the error that stopped the program
+    :returns: message to print
+    """
+    if isinstance(exc, (SheetError, WorkBookError)):
+        return str(exc)  # already written for the user
+    if isinstance(exc, PermissionError) and exc.filename:
+        return (f"\n❌ Cannot open or write '{exc.filename}' (permission denied).\n"
+                "  If it is open in another program, close it and try again.")
+    return (f"\n❌ Unexpected problem: {type(exc).__name__}: {exc}\n"
+            "  This may be a fault in the program rather than in your workbook.\n"
+            "  To see the full details for a bug report, run it again with "
+            "--verbose before the command name.")
+
+
 @app.meta.default
 def launcher(
     *tokens: Annotated[str, Parameter(show=False, allow_leading_hyphen=True)],
@@ -332,14 +346,20 @@ def launcher(
 ):
     """Global options, given before the command.
 
-    :param verbose: Show debug messages.
+    :param verbose: Show debug messages, and full details of any error.
     :param quiet: Only show warnings and errors.
     """
     level = (logging.DEBUG if verbose
              else logging.WARNING if quiet
              else logging.INFO)
-    setup_logging(level)
-    return app(tokens)
+    dev_config = setup_logging(level)
+    try:
+        return app(tokens)
+    except Exception as exc:
+        if verbose or dev_config:
+            raise  # developers get the full traceback
+        print(user_error_message(exc), file=sys.stderr)
+        sys.exit(1)
 
 
 def main():

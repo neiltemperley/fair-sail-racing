@@ -75,6 +75,6 @@ class CompetitorInfoExporter(Exporter):
         # --------------------------------------------------------------
         path: Path = self._path(filename, table_spec.folder)
         path.write_text(html, encoding="utf-8")
-        logger.info(f'✅ Table written to "{path}".')
+        logger.debug(f'✅ Table written to "{path}".')
         # ==============================================================
         return path
