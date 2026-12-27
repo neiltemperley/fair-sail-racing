@@ -86,44 +86,9 @@ class StylerContext:
             Lvl.GROUP).unique().tolist()
         return race_group_names, discard_col_name
 
-    def _map_label_to_grp_display_REDUNDANT(
-            self) -> dict[tuple[str, str], tuple[Grp, str]]:
-        """2026-10-15 11:37: REDUNDANT OR FIX FOR GENERIC TABLES.
-        Map the display column name tuple back to
-            a tuple key to map_grp_display_to_canonical.
-            Key looks like (Grp, display_name)
-            Part of mapping back to ColumnSpec for each column.
-            :param df: 
-            :returns: 
-
-            """
-        map: dict = {}
-        for column in self.df.columns:
-            (grp, display_name) = column
-            # e.g. ['R1<br>CC1', ...]
-            race_group_names, _ = self.get_race_group_names()
-            if grp in race_group_names:
-                grp = Grp.RACE
-            map[column] = (grp, display_name)
-        # from pprint import pformat
-        # logger.debug(f'map \t= \n{pformat(map, width=140, sort_dicts=False)}') # yapf: disable
-        return map
-
     @property
     def styler(self) -> Styler:
         return self._styler
-
-    @property
-    def labels(self) -> pd.Index:
-        """Get 'labels' column headers or row indexes
-        depending on type of table defined by self.axis.
-
-        :returns: pd.Index
-        """
-        return self.df.columns if self.axis == "columns" else self.df.index
-
-    def add_css_class(self, row_mask, col_mask, css_cls: str):
-        self.df_td_classes.loc[row_mask, col_mask] += f" {css_cls}"
 
     @classmethod
     def from_raw_df(

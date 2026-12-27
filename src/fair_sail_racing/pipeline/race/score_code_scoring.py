@@ -21,18 +21,6 @@ class ScoreCodeScoring:
     """Functions used by CodeSpec"""
 
     @staticmethod
-    def max_penalty_OLD(pts: float, adjustment: float, group_size: int,
-                        fleet_size: int) -> float:
-        """Max. penalty, e.g. for DSQ, DNS, RET etc.
-        :param pts: 
-        :param adjustment: 
-        :param fleet_size: 
-        :returns: maximum penalty
-
-        """
-        return (fleet_size + 1)
-
-    @staticmethod
     def max_penalty(df: pd.DataFrame, pts_adjusted_col: Col,
                     scoring_code: Code) -> pd.DataFrame:
         """Set a race point score directly to the maximum penalty.
@@ -80,35 +68,3 @@ class ScoreCodeScoring:
              df.loc[mask, Col.SCORING_ADJUSTMENT])  # 
             .clip(lower=0, upper=s_max_penalty))
         return df
-
-    @staticmethod
-    def add_adjustment_OLD(pts: float, adjustment: float, group_size: int,
-                           fleet_size: int) -> float:
-        """Add an adjustment to a race point score.
-        Result is clamped between zero and fleet_size + 1
-        :param pts: 
-        :param adjustment: 
-        :param fleet_size: 
-        :returns: adjusted points
-
-        """
-        max_pts = fleet_size + 1
-        min_pts = 0
-        corrected = pts + adjustment
-        return max(min_pts, min(corrected, max_pts))
-
-    @staticmethod
-    def points_allocated_OLD(pts: float, adjustment: float, group_size: int,
-                             fleet_size: int):
-        """Return the allocated points for this competitor.
-        Result is clamped below fleet_size + 1
-        :param pts: 
-        :param adjustment: 
-        :param fleet_size: 
-        :returns: adjusted points
-        """
-        if adjustment > (fleet_size + 1):
-            logger.warning(f'Allocated points prevented from being larger than the fleet size + 1!\n'
-                           f'Points allocated = {adjustment}') # yapf: disable
-            adjustment = fleet_size + 1
-        return adjustment

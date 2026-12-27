@@ -8,7 +8,6 @@ import logging
 from dataclasses import dataclass, field
 
 import pandas as pd
-from fair_sail_racing.schema import Col
 from fair_sail_racing.utils import FleetType
 
 from ..analysis.analysis_results import AnalysisResults
@@ -73,29 +72,6 @@ class ScoreResults:
             s += f"  {step}: {value}\n"
         return s
 
-    @property
-    def df_all_progressive_scores(self):
-        """Create a long dataframe showing progress across all races.
-
-        :returns: long version of all df_scores concatenated
-
-        """
-        if not self._steps:
-            raise RuntimeError(
-                "Progressive scores have not been computed yet!")
-
-        df_all_progress_scores = pd.concat([
-            pss.df_series_scores.assign(race_count=k)
-            for k, pss in self._steps.items()
-        ], ignore_index=True)
-        df_all_progress_scores = (df_all_progress_scores.rename(
-            columns={"race_count": Col.RACE_COUNT}))
-        # Move column to front:
-        df_all_progress_scores.insert(
-            0, Col.RACE_COUNT, df_all_progress_scores.pop(Col.RACE_COUNT))
-        logger.debug('df_all_progress_scores \t= \n%s', df_all_progress_scores.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
-        return df_all_progress_scores
-
     def add(self, step: ProgressiveScoreStep) -> None:
         if step.fleet != self.fleet:
             raise ValueError(f"Fleet mismatch: {step.fleet} != {self.fleet}!")
@@ -113,9 +89,6 @@ class ScoreResults:
         if not self._steps:
             raise ValueError("No score steps available!")
         return self._steps[max(self._steps)]
-
-    def all_steps(self) -> list:
-        return [self._steps[n] for n in sorted(self._steps)]
 
 
 @dataclass

@@ -149,19 +149,6 @@ class HtmlTableSpec:
                                                  self._column_requests_by_col)
             self._column_spec_by_col[col] = col_spec  # type: ignore
 
-    def get_column_request(self,
-                           col: Col | ColumnRequest) -> ColumnRequest | None:
-        """Return the ColumnRequest for a column, if present."""
-        if isinstance(col, ColumnRequest):
-            col = col.col
-        return self._column_requests_by_col.get(col)
-
-    def get_column_spec(self, col: Col | ColumnRequest) -> ColumnSpec | None:
-        """Return the ColumnRequest for a column, if present."""
-        if isinstance(col, ColumnRequest):
-            col = col.col
-        return self._column_spec_by_col.get(col)
-
     # Canonical names of requested columns:
     # all_crs = self.all_col_requests()
     # from pprint import pformat
@@ -193,19 +180,6 @@ class HtmlTableSpec:
                           (self.race_cols or []) +  #
                           (self.series_cols_rhs or []))
         return all_cols
-
-    def add_compulsory_cols(self, spec_cols: list[Col | ColumnRequest],
-                            compulsory_cols: list[Col | ColumnRequest]):
-        """Safely add compulsory columns if missing.
-        :param spec_cols: e.g. race_cols
-        :param compulsory_cols: e.g. [Col.ID, Col.RACE_NO]
-        :returns: updated spec_cols
-
-        """
-        for col in compulsory_cols:
-            if not spec_cols is None and col not in spec_cols:
-                spec_cols.append(col)
-        return spec_cols
 
 
 def colreq(col: Col,

@@ -29,13 +29,6 @@ class HandicapModel:
         raise NotImplementedError(
             'Subclasses must implement "calc_handicap_data()"')
 
-    def log_performance_to_performance(self, log_performance):
-        """Convert log value back to peformance
-        :param log_performance: float or vector
-        :returns: 
-        """
-        return (np.exp(log_performance) - 1)
-
     def _calculate_her(self, df_races: pd.DataFrame,
                        n_her_required: int) -> pd.DataFrame:
         """
@@ -90,41 +83,6 @@ class HandicapModel:
         #     logger.debug(f'df_work \t= \n{df_work}')
         #     logger.debug(f'df_placings \t= \n{df_placings}')
         return df_work
-
-    def race_statistics_OLD(self, df_races, race_n, ids_valid, read_name: str,
-                            write_name: str):
-        """Helper  function
-        :param df_races: 
-        :param race_n: 
-        :param ids_valid: 
-        :param read_name: 
-        :param write_name: 
-        :returns: 
-        """
-        subset = df_races.loc[(race_n, ids_valid), f"{read_name}"]
-        mean = subset.mean() if not subset.empty else np.nan
-        std = subset.std() if not subset.empty else np.nan
-        df_races.loc[(race_n, ids_valid), f"{write_name} Mean"] = mean
-        df_races.loc[(race_n, ids_valid), f"{write_name} Std Devn"] = std
-
-    def performance_mean_abs_deviation_OLD(self, df_race: pd.DataFrame):
-        """Mean Absolute Deviation.
-        Shows how well handicapping is working.
-        Absolute Deviation is less liable to be affected by outliers than a variance-style residual.
-        
-
-        :param df_race: 
-        :returns: 
-
-        """
-        # Expected vs Predicted
-        deviations = df_race[Col.PERFORMANCE_RACE_SCRATCH] - df_race[
-            Col.HANDICAP_PRE_RACE]
-        mad = deviations.abs().mean()
-        # Alternative [more robust in large fleets.]
-        #median_residual = deviations.median()
-        #mad = (deviations - median_residual).abs().median()
-        return mad
 
     def carry_forward_by_id(
         self,
@@ -188,76 +146,6 @@ class HandicapModel:
                                                Col.ID].map(src_by_id))
 
         # Domain-aware logging
-        missing = set(src_ids) - set(dst_ids)
-        extra = set(dst_ids) - set(src_ids)
-
-        if missing:
-            logger.warning(
-                f"Competitors missing in race {race_to}: {sorted(missing)}")
-
-        if extra:
-            logger.info(f"New competitors in race {race_to}: {sorted(extra)}")
-        return
-
-    def carry_forward_by_id_OLD(
-        self,
-        df: pd.DataFrame,
-        *,
-        race_from: int,
-        race_to: int,
-        src_col: str,
-        dst_col: str,
-        initialise: object = np.nan,
-    ) -> None:
-        """Carry values forward from one race to the next by ID.
-
-        Assumes df has a MultiIndex: (Col.RACE_NO, Col.ID).
-
-        - Values are aligned by ID
-        - Missing IDs are skipped
-        - Extra IDs are left initialised
-        - Never raises KeyError or length-mismatch errors
-
-        :param df: 
-        :param race_from: 
-        :param race_to: 
-        :param src_col: 
-        :param dst_col: 
-        :param initialise: 
-        :returns: 
-
-        """
-
-        idx = pd.IndexSlice
-
-        # --- Initialise destination race
-        df.loc[idx[race_to, :], dst_col] = initialise
-
-        # --- Source values
-        src = df.loc[idx[race_from, :], src_col]
-
-        if src.empty:
-            logger.warning(f"No source values to carry forward "
-                           f"(race {race_from} → race {race_to})")
-            return
-
-        # --- Destination IDs
-        dst_ids = df.loc[idx[race_to, :]][Col.ID]
-        src_ids = src[Col.ID]
-
-        # --- Align by ID
-        common_ids = src_ids.intersection(dst_ids)
-
-        if common_ids.empty:
-            logger.warning(f"No common competitors between race {race_from} "
-                           f"and race {race_to}")
-            return
-
-        # --- Assign aligned values
-        df.loc[idx[race_to, common_ids],
-               dst_col] = src.loc[idx[race_from, common_ids]].values
-
-        # --- Domain-aware logging
         missing = set(src_ids) - set(dst_ids)
         extra = set(dst_ids) - set(src_ids)
 

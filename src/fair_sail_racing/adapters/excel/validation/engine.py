@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING
 
 import pandas as pd
 from fair_sail_racing.schema import Col
-from fair_sail_racing.utils import SheetError, issue_table
+from fair_sail_racing.utils import SheetError
 
-from .rules import CrossRule, FixRule, ValidationRule
+from .rules import FixRule, ValidationRule
 from .validation_issues import Severity
 
 if TYPE_CHECKING:  # prevent circular reference
@@ -19,103 +19,6 @@ if TYPE_CHECKING:  # prevent circular reference
 # ##############################################################
 logger = logging.getLogger(__name__)
 # ##############################################################
-
-
-def mask_numeric_pre_normalisation_DEPRECATED(
-        df: pd.DataFrame, numeric_cols: list[Col],
-        scoring_codes: list[str]) -> pd.DataFrame:
-    """
-    Does basic validation tests on a numeric column before proper normalisation
-    that might trash information.
-    :param cols: columns that should be timedelta
-    :returns: Returns a DataFrame of same shape as df[cols] with reason codes:
-      - 'SCORING_CODE'   : matches a scoring code
-      - 'INVALID_STRING' : string that cannot convert to timedelta
-      - 'VALID'          : ok (NaN or valid time string)
-    Pre-normalisation only — no conversion is done.
-    Usage:
-    mask_wrong_column = (
-      (df_mask[Col.SCORING_PENALTY_OR_REDRESS] == "SCORING_CODE"))
-    """
-    # Aligned to original dataframe:
-    df_mask = pd.DataFrame(index=df.index,
-                           columns=numeric_cols)
-
-    # Normalise scoring codes once
-    scoring_codes_upper = {c.upper() for c in scoring_codes}
-
-    for col in numeric_cols:
-        s = df[col]
-
-        # Normalize for scoring code detection
-        s_str = s.astype("string").str.strip().str.upper()
-        # Mask scoring codes
-        mask_scoring = s_str.isin(scoring_codes_upper)
-
-        # Mask for strings that are not scoring codes and cannot convert to numeric
-        mask_string = (~mask_scoring) & s.map(type).eq(str)
-        s_to_test = s[mask_string]
-        mask_invalid_str = pd.to_numeric(
-            s_to_test, errors='coerce').isna()  # type: ignore
-
-        # Fill reason codes
-        df_mask[col] = "VALID"
-        df_mask.loc[mask_scoring, col] = "SCORING_CODE"
-        df_mask.loc[
-            mask_invalid_str.index[mask_invalid_str],  # type: ignore 
-            col] = "INVALID_STRING"
-
-    return df_mask
-
-
-def mask_timedeltas_pre_normalisation_DEPRECATED(
-        df: pd.DataFrame, timedelta_cols: list[Col],
-        scoring_codes: list[str]) -> pd.DataFrame:
-    """
-    Does basic validation tests on a timedelta column before proper normalisation
-    that might trash information.
-    Note: pandas excel has a bug where timedeltas may be interpreted as datetime.
-    This makes pd.to_timedelta() fail; we can only apply it safely to strings!
-    
-    :param cols: columns that should be timedelta
-    :returns: Returns a DataFrame of same shape as df[cols] with reason codes:
-      - 'SCORING_CODE'   : matches a scoring code
-      - 'INVALID_STRING' : string that cannot convert to timedelta
-      - 'VALID'          : ok (NaN or valid time string)
-    Pre-normalisation only — no conversion is done.
-    Usage:
-    mask_wrong_column = (
-      (df_mask[Col.FINISH_TIME] == "SCORING_CODE") |
-      (df_mask[Col.ELAPSED_TIME] == "SCORING_CODE"))
-    """
-    # Aligned to original dataframe:
-    df_mask = pd.DataFrame(index=df.index,
-                           columns=timedelta_cols)
-
-    # Normalise scoring codes once
-    scoring_codes_upper = {c.upper() for c in scoring_codes}
-
-    for col in timedelta_cols:
-        s = df[col]
-        # Normalize for scoring code detection
-        s_str = s.astype("string").str.strip().str.upper()
-        # Mask scoring codes
-        mask_scoring = s_str.isin(scoring_codes_upper)
-
-        # Mask for strings that are not scoring codes and cannot convert to timedelta
-        # These strings are candidates for being timedeltas:
-        mask_string = (~mask_scoring) & s.map(type).eq(str)
-        s_to_test = s[mask_string]
-        # Only these strings are coerced to timedelta for validity check
-        mask_invalid_str = pd.to_timedelta(
-            s_to_test, errors='coerce').isna()  # type: ignore
-
-        # Fill reason codes
-        df_mask[col] = "VALID"
-        df_mask.loc[mask_scoring, col] = "SCORING_CODE"
-        df_mask.loc[mask_invalid_str.index[mask_invalid_str],
-                    col] = "INVALID_STRING"
-    return df_mask
 
 
 def run_validation(sheet: "Sheet",
@@ -261,43 +164,3 @@ def run_validation(sheet: "Sheet",
     #         sheet_name=sheet.sheet_name,
     #     )
     return df
-
-
-def run_cross_validation_DEPRECATED(
-    context: dict[str, "Sheet"],
-    rules: list[CrossRule],
-):
-    """Report cross-worksheet problems, e.g. conflicting data.
-
-    :param context:
-    :param rules:
-    :returns:
-
-    """
-    error_dfs = []
-
-    for rule in rules:
-        df_issue = rule.check(**context)
-
-        if df_issue is None or df_issue.empty:
-            continue
-
-        df_issue["error_id"] = rule.id
-        df_issue[Col.ISSUE] = rule.issue
-
-        error_dfs.append(df_issue)
-
-    # ==============================================================
-    # Handle errors
-    if error_dfs:
-        df_errors = pd.concat(error_dfs, ignore_index=True)
-        table_str, _ = issue_table(df_errors)
-        logger.error("Cross-sheet validation failed:\n" + table_str)
-        raise SheetError(
-            "Probable incorrect or conflicting competitor entry data:\n"
-            "  Please fix and try again.\n" + table_str,
-            # workbook_name=sheet.workbook_name,
-            # sheet_name=sheet.sheet_name,
-        )
-
-    return None

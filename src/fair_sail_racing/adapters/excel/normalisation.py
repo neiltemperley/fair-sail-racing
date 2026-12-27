@@ -8,7 +8,6 @@ from __future__ import annotations
 import datetime as dt
 import logging
 import re
-import warnings
 from dataclasses import dataclass
 from typing import Any, Sequence
 
@@ -17,9 +16,8 @@ import pandas as pd
 from fair_sail_racing.logging_setup import fixme
 from fair_sail_racing.schema import Col, Confidence, HandicapBlendingBalance
 from fair_sail_racing.schema.group_spec import GroupType
-from fair_sail_racing.utils import SheetWarning
 
-from .specs.base import GroupInputColumnSpec, InputColumnSpec
+from .specs.base import GroupInputColumnSpec
 
 # ##############################################################
 logger = logging.getLogger(__name__)
@@ -86,54 +84,6 @@ class Normalisation:
                 raise TypeError(
                     f"Failed to normalise column name \"{raw_col}\":\n"
                     f"  col_spec\t= {group_col_spec}\n"
-                    f"  value   \t= {raw_col!r}\n"
-                    f"  type    \t= {type(raw_col).__name__}\n"
-                    f"  columns \t= {list(df.columns)!r}") from exc
-        return df.rename(columns=rename_map)
-
-    @staticmethod
-    def to_canonical_column_names(
-        df: pd.DataFrame,
-        specs: dict[Col, InputColumnSpec],
-        workbook_name: str = "<unknown workbook>",
-        sheet_name: str = "<unknown sheet>",
-    ) -> pd.DataFrame:
-        """
-        Rename columns of a DataFrame to canonical Col names based on regex matches.
-        Alters df in place.
-        This does not apply to Division columns because Division column names
-        are not unique.
-        :param workbook_name: source
-        :param sheet_name: source
-       """
-        df = df.copy()
-        rename_map = {}  # {OldName: NewName}
-
-        raw_col = ""
-        for col, col_spec in specs.items():
-            try:
-                for raw_col in df.columns:
-                    # In case column header is not a string!
-                    if not isinstance(raw_col, str):
-                        continue
-                    raw_clean = raw_col.strip()
-                    # Check if any pattern matches
-                    if col_spec.pattern.fullmatch(raw_clean):
-                        rename_map[
-                            raw_col] = col  # canonical name class Col(StrEnum)
-                        # Then check if we have exact name match:
-                        if raw_col != col:
-                            logger.debug(f'Column name issue! col = "{col}"')
-                            warnings.warn(SheetWarning(
-                                f"Assuming '{col_spec.name}' is meant by column name '{raw_col}'.",
-                                workbook_name=workbook_name,
-                                sheet_name=sheet_name),
-                                          stacklevel=2)
-                        break
-            except Exception as exc:
-                raise TypeError(
-                    f"Failed to normalise column name:\n"
-                    f"  col_spec\t= {col_spec}\n"
                     f"  value   \t= {raw_col!r}\n"
                     f"  type    \t= {type(raw_col).__name__}\n"
                     f"  columns \t= {list(df.columns)!r}") from exc

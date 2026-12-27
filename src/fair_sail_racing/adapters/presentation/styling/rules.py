@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 
 import pandas as pd
-from fair_sail_racing.schema import (ColumnSpec, Lvl, SemanticCol,
+from fair_sail_racing.schema import (Lvl, SemanticCol,
                                      resolve_column_spec, resolve_semantic_col)
 
 from .context import StylerContext
@@ -48,33 +48,6 @@ RACE_AND_SERIES_PATTERN = r"^(?:(?:R|Race)\s*\d+).*"
 #     numeric = pd.to_numeric(s_col, errors="coerce")
 #     mask = (numeric == placing)  # NaN compared to anything is False
 #     return mask
-
-
-def select_rank(ctx: StylerContext, key: tuple[str, str],
-                placing) -> pd.Series:
-    """
-    Mask rank data matching placing.
-    :param ctx: 
-    :param race: race group display name, e.g. 'R1<br>1/2'
-    :returns: 
-
-    """
-
-    # rank_col = resolve_semantic_col(SemanticCol.RANK_RACE,
-    #                                 fleet=ctx.table_spec.fleet)
-    # rank_col_name, _, _ = resolve_column_spec(rank_col)
-
-    # key = (race_col_group, rank_col_name)
-    # logger.debug(f'key  \t= {key}')
-    # logger.debug(f'race \t= {race}')
-    # logger.debug(f'ctx.df.columns \t= \n{ctx.df.columns}')
-    s_col = ctx.df.get(key)
-    if s_col is None:
-        return pd.Series(False, index=ctx.df.index)
-    # safely converts to numbers, NA → NaN
-    numeric = pd.to_numeric(s_col, errors="coerce")
-    mask = (numeric == placing)  # NaN compared to anything is False
-    return mask
 
 
 # def fn_select_discard(ctx: StylerContext, race_col_group: str, _criteria=None):
@@ -268,24 +241,6 @@ def rank_race_cell_mask(ctx: StylerContext,
 
     # logger.debug('df_cell_mask \t= \n%s', df_cell_mask.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
     return df_cell_mask
-
-
-def match_last_level_columns(df: pd.DataFrame, spec: ColumnSpec):
-    """
-    Return a boolean mask of columns matching spec.display_name.
-    Works with single or MultiIndex columns; only looks at the last level.
-
-    :param df: DataFrame with columns to match
-    :param spec: ColumnSpec with a display_name attribute
-    :returns: Boolean mask (pd.Index of bools) for matching columns
-    """
-    field_cols = df.columns.get_level_values(-1).astype("string")
-    # Informative mask:
-    mask = pd.Series(field_cols == spec.display_name, index=df.columns)
-    # logger.debug(
-    #     f"Columns matching {spec.display_name}: {mask.sum()} of {len(mask)}")
-    # logger.debug(f'mask \t= \n{mask}')
-    return mask
 
 
 

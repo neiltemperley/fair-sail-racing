@@ -313,17 +313,6 @@ def doctor(TDB: bool = False
     #     print("DUMMY Tracing pipeline")
 
 
-def build_run_context(cli, env):
-    if os.getenv("MYAPP_SUPERUSER") != "1":
-        return RacingContext()
-
-    return RacingContext(
-        allow_invalid_columns=cli.allow_invalid_columns,
-        #dump_intermediate=cli.dump_intermediate,
-        # special_blend_factor=env.get("MYAPP_BLEND_FACTOR"),
-    )
-
-
 @app.meta.default
 def launcher(
     *tokens: Annotated[str, Parameter(show=False, allow_leading_hyphen=True)],

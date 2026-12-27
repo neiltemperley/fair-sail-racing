@@ -114,14 +114,6 @@ class EventAnalysis:
         #     logger.debug(f'df_series_stats \t= \n{df_series_stats}') # yapf: disable
         return df_series_stats
 
-
-    def log_performance_to_performance(self, log_performance):
-        """Convert log value back to peformance
-        :param log_performance: float or vector
-        :returns: 
-        """
-        return (np.exp(log_performance) - 1)
-
     def calc_performance_data(
         self,
         df_races_analytics: pd.DataFrame,
@@ -263,24 +255,3 @@ class EventAnalysis:
         return AnalysisResults(df_fleet_metrics_event=df_fleet_metrics_event, #
                                df_event_metrics_by_competitor=df_event_metrics_by_competitor,
                                df_fleet_metrics_by_race=df_fleet_metrics_by_race,)
-
-
-
-    def performance_mean_abs_deviation(self, df_race: pd.DataFrame):
-        """Mean Absolute Deviation.
-        Shows how well handicapping is working.
-        Absolute Deviation is less liable to be affected by outliers than a variance-style residual.
-        
-
-        :param df_race: 
-        :returns: 
-
-        """
-        # Expected vs Predicted
-        deviations = df_race[Col.PERFORMANCE_RACE_SCRATCH] - df_race[
-            Col.HANDICAP_PRE_RACE]
-        mad = deviations.abs().mean()
-        # Alternative [more robust in large fleets.]
-        #median_residual = deviations.median()
-        #mad = (deviations - median_residual).abs().median()
-        return mad
