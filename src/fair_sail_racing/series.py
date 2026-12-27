@@ -24,7 +24,8 @@ from fair_sail_racing.pipeline import (EventAnalysis, RacePlacings,
                                        SeriesDivisionResults,
                                        SeriesDivisionScorer, SeriesTeamResults,
                                        SeriesTeamScorer)
-from fair_sail_racing.racingcontext import RacingContext
+from fair_sail_racing.racingcontext import (DEBUG_DIR_NAME, OUTPUT_DIR,
+                                            RacingContext)
 from fair_sail_racing.schema import Col
 from fair_sail_racing.utils import FleetType
 from fair_sail_racing.logging_setup import fixme
@@ -273,6 +274,8 @@ class Series:
             ProgressiveEMAHandicap.validate_calculations(
                 df_races=self._race_results.handicap.df_for_analysis,
                 # df_analysis=self._race_results.handicap.df_for_analysis,
+                path=(OUTPUT_DIR / DEBUG_DIR_NAME /
+                      f"{self.race_series_workbook.stem}-Handicap_Cross_Check.xlsx"),
             )
 
         self._race_results.handicap.set_for_scoring(

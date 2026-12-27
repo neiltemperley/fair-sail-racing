@@ -23,7 +23,6 @@ class SailWaveImportExporter(Exporter):
     def export(
         self,
         table_key=None,
-        is_copy_to_excel: bool = False,
     ) -> Path:
         # --------------------------------------------------------------
         table_spec = HTML_TABLES[table_key]

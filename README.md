@@ -149,6 +149,12 @@ poetry run pytest
 poetry run fair-sail-racing --help
 ```
 
+These `calc-series` options write extra workbooks to `exports/debug`.  You can
+delete that folder at any time.
+
+* `--debug-tables`: an Excel copy of every HTML table.
+* `--cross-check`: details of the handicap cross-check.
+
 Design notes are in [docs](docs/).  Please report problems on the
 [issues page](https://github.com/neiltemperley/fair-sail-racing/issues), but
 never attach a workbook containing real names.

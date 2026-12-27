@@ -37,11 +37,9 @@ class SignOnOffSheetExporter(Exporter):
     def export(
         self,
         table_key: str,
-        is_copy_to_excel: bool = False,
     ) -> Path:
         """Render series results to HTML and return the output path.
         :param table_key: determines table choice
-        :param is_copy_to_excel: True then save diagnostic copy of html table.
         :returns: path to output file
         """
         # (find-file "../html_templates/sign_on_off_sheet-template.html")
@@ -63,12 +61,7 @@ class SignOnOffSheetExporter(Exporter):
         html_table = styler.to_html(caption=table_spec.caption)
 
         # ==============================================================
-        if is_copy_to_excel:
-            df_display = series_styler.df
-            path_temp: Path = self._path(f"{filename}")
-            tmp_path = path_temp.with_name(f"z{path_temp.stem}-tmp.xlsx")
-            df_display.to_excel(tmp_path, engine="openpyxl")
-            # logger.debug(f'"{tmp_path}" created!')
+        self._write_debug_copy(series_styler.df, filename)
         # ==============================================================
         # Change any empty event values to None which will render as empty.
         event_row0 = self.series.event.df_raw.iloc[0]

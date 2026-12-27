@@ -4,9 +4,15 @@
 # https://github.com/neiltemperley/fair-sail-racing
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Optional
 
 from enum import StrEnum, auto
+
+# Results are written here, relative to the current folder:
+OUTPUT_DIR = Path("exports")
+# Subfolder for debugging files.  Safe to delete at any time:
+DEBUG_DIR_NAME = "debug"
 
 
 class PenaltyBasis(StrEnum):
@@ -30,6 +36,9 @@ class RacingContext:
 
     # Calc validation check:
     is_calc_cross_check: bool = False
+
+    # Save Excel copies of the HTML tables for debugging:
+    is_debug_tables: bool = False
 
     # Max. Penalty Rule, e.g. for DSQ:
     penalty_basis: PenaltyBasis = PenaltyBasis.FLEET_SIZE
