@@ -98,6 +98,8 @@ GTAGS
 #========================================
 # Specific to this Project
 /Template*
+# Results contain sailors' names.  They are written next to each workbook:
+Results/
 /exports/
 # Personal folders (list each one here):
 /Events/

@@ -231,7 +231,7 @@ def test_warnings(make_workbook, caplog, tags, expected):
 def test_marked_in_handicap_tables_only(make_workbook, tmp_path):
     path = make_workbook({(5, BOAT): ("Yes", "Broken tiller")})
     assert calc_series(str(path), cross_check=True)
-    files = list((tmp_path / "exports").glob("Fleet_All*Results*.html"))
+    files = list((tmp_path / "Results").glob("*/Fleet_All*Results*.html"))
     assert files
     for file in files:
         html = file.read_text()
@@ -239,7 +239,7 @@ def test_marked_in_handicap_tables_only(make_workbook, tmp_path):
         assert ("<br>HCX</td>" in html) == ("Handicap_Results" in file.name)
 
     # Handicaps are shown here but results aren't marked, so no explanation:
-    files = list((tmp_path / "exports").glob("*Competitor_Performance_By_Race*"))
+    files = list((tmp_path / "Results").glob("*/Performance/*Competitor_Performance_By_Race*"))
     assert files
     assert all("HCX" not in file.read_text() for file in files
                if file.suffix == ".html")

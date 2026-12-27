@@ -11,6 +11,7 @@ from pathlib import Path
 import pandas as pd
 from fair_sail_racing import __distribution_name__
 from fair_sail_racing.annotations import NoteType
+from fair_sail_racing.results_folder import Folder
 from fair_sail_racing.schema import Col
 from fair_sail_racing.utils import FleetType
 from jinja2 import Environment, FileSystemLoader, Template
@@ -32,7 +33,6 @@ class HTMLRaceResultsExporter(Exporter):
     env: Environment = field(init=False)
 
     def __post_init__(self):
-        super().__post_init__()  # ensure output_dir exists
         self.env = Environment(loader=FileSystemLoader(self.template_dir))
 
     def _export_division(
@@ -95,7 +95,11 @@ class HTMLRaceResultsExporter(Exporter):
             filename="&nbsp; Filename: " + div_filename,
         )
         # --------------------------------------------------------------
-        path: Path = self._path(div_filename)
+        # Keep the whole fleet results at the top so they are easy to find:
+        folder = table_spec.folder
+        if folder is Folder.TOP and not division_info.is_whole_fleet:
+            folder = Folder.DIVISIONS
+        path: Path = self._path(div_filename, folder)
         path.write_text(html, encoding="utf-8")
         # ==============================================================
         return path

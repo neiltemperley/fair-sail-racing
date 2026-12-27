@@ -47,8 +47,17 @@ a column heading to see help for that column.
 fair-sail-racing calc-series My_Series.xlsx
 ```
 
-The results are written to a folder named `exports`.  Open any of the
-`.html` files in your web browser.
+The results are written next to your workbook, in `Results/My_Series`.  Open
+any of the `.html` files in your web browser.
+
+* The results for the whole fleet are at the top, so they are easy to find.
+* `Divisions`: the same tables for each division.
+* `Teams`: team results.
+* `Performance`: performance of the fleet, each boat and each race.
+* `Race_Admin`: sign on/off sheet and competitor list.
+* `Data`: the SailWave file, and a workbook for checking the calculations.
+
+Folders are only created when there is something to put in them.
 
 ### 4. Enter Your Own Series
 
@@ -149,8 +158,8 @@ poetry run pytest
 poetry run fair-sail-racing --help
 ```
 
-These `calc-series` options write extra workbooks to `exports/debug`.  You can
-delete that folder at any time.
+These `calc-series` options write extra workbooks to a `Debug` folder with the
+results.  You can delete that folder at any time.
 
 * `--debug-tables`: an Excel copy of every HTML table.
 * `--cross-check`: details of the handicap cross-check.

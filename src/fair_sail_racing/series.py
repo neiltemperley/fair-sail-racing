@@ -24,8 +24,8 @@ from fair_sail_racing.pipeline import (EventAnalysis, RacePlacings,
                                        SeriesDivisionResults,
                                        SeriesDivisionScorer, SeriesTeamResults,
                                        SeriesTeamScorer)
-from fair_sail_racing.racingcontext import (DEBUG_DIR_NAME, OUTPUT_DIR,
-                                            RacingContext)
+from fair_sail_racing.racingcontext import RacingContext
+from fair_sail_racing.results_folder import Folder, ResultsFolder
 from fair_sail_racing.schema import Col
 from fair_sail_racing.utils import FleetType
 from fair_sail_racing.logging_setup import fixme
@@ -60,6 +60,7 @@ class Series:
         # self.name = name
         self.race_series_workbook = Path(race_series_workbook)
         self.run_context = run_context
+        self.results_folder = ResultsFolder(self.race_series_workbook)
         # --------------------------------------------------------------
         # self.df_competitors: pd.DataFrame
         # Cache with placings and scoring columns for all divs:
@@ -274,8 +275,9 @@ class Series:
             ProgressiveEMAHandicap.validate_calculations(
                 df_races=self._race_results.handicap.df_for_analysis,
                 # df_analysis=self._race_results.handicap.df_for_analysis,
-                path=(OUTPUT_DIR / DEBUG_DIR_NAME /
-                      f"{self.race_series_workbook.stem}-Handicap_Cross_Check.xlsx"),
+                path=self.results_folder.file(
+                    f"{self.race_series_workbook.stem}-Handicap_Cross_Check.xlsx",
+                    Folder.DEBUG),
             )
 
         self._race_results.handicap.set_for_scoring(

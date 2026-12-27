@@ -30,7 +30,6 @@ class HTMLFleetMetricsEventExporter(Exporter):
     env: Environment = field(init=False)
 
     def __post_init__(self):
-        super().__post_init__()  # ensure output_dir exists
         self.env = Environment(loader=FileSystemLoader(self.template_dir))
 
     def export(
@@ -80,7 +79,7 @@ class HTMLFleetMetricsEventExporter(Exporter):
             filename="&nbsp; Filename: " + filename,
         )
         # --------------------------------------------------------------
-        path: Path = self._path(f"{filename}")
+        path: Path = self._path(filename, table_spec.folder)
         path.write_text(html, encoding="utf-8")
         logger.info(f'✅ Table written to "{path}".')
         # ==============================================================

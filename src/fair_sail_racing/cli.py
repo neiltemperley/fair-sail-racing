@@ -95,8 +95,8 @@ def calc_series(
     
     :param input: Excel input file of Race Series.  Use command "make-template" to make an example to copy and edit.
     :param write_back: Set True to write final handicap results back to Competitors sheet.
-    :param cross_check: Set True to cross check handicap calculations, with details in "exports/debug".
-    :param debug_tables: Set True to write an Excel copy of every HTML table to "exports/debug".
+    :param cross_check: Set True to cross check handicap calculations, with details in the results "Debug" folder.
+    :param debug_tables: Set True to write an Excel copy of every HTML table to the results "Debug" folder.
     
     """
     #     :param members_only: True if we only include member in results.
@@ -228,6 +228,14 @@ def calc_series(
     get_exporter(ExporterKind.SAILWAVE,
                  series=series,
                  filename_stem=workbook_stem).export(table_key=Tbl.SAILWAVE_INPUT_FILE)
+
+    # ==============================================================
+    outdated = series.results_folder.outdated_files()
+    if outdated:
+        logger.warning(
+            "These files are from an earlier run and may be out of date.  "
+            "Delete them if you don't need them:\n%s",
+            "\n".join(f'  "{path}"' for path in outdated))
 
     # ==============================================================
     CompetitorsSheet.update_workbook(series, write_back=write_back)

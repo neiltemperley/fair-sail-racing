@@ -4,15 +4,9 @@
 # https://github.com/neiltemperley/fair-sail-racing
 
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Optional
 
 from enum import StrEnum, auto
-
-# Results are written here, relative to the current folder:
-OUTPUT_DIR = Path("exports")
-# Subfolder for debugging files.  Safe to delete at any time:
-DEBUG_DIR_NAME = "debug"
 
 
 class PenaltyBasis(StrEnum):

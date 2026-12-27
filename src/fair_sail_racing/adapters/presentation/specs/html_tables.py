@@ -15,6 +15,7 @@ from importlib.metadata import PackageNotFoundError, metadata
 from typing import Mapping, cast
 
 from fair_sail_racing.annotations import NotesCollector
+from fair_sail_racing.results_folder import Folder
 from fair_sail_racing.schema import (Col,
                                      ColumnRequest, SemanticCol,
                                      TransformKey, canonical,
@@ -125,6 +126,7 @@ class HtmlTableSpec:
     series_cols_rhs: list[Col | ColumnRequest] = field(
         default_factory=list)  # Final columns in table.
     filename_core: str = ""
+    folder: Folder = Folder.TOP  # where the table is written
     caption: str | None = None
     is_no_display_cols: bool = False
     table_notes: NotesCollector = field(default_factory=NotesCollector)
@@ -193,18 +195,21 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
                   race_cols=[ #
                       Col.FLEET, Col.START_DATE, Col.TIME_START_HMS, Col.TIME_FINISH_HMS, Col.SCORING_CODE,
                       Col.SCORING_ADJUSTMENT],
-                  filename_core="SailWave_Input"),
+                  filename_core="SailWave_Input",
+                  folder=Folder.DATA),
     # ==============================================================
     Tbl.SIGN_ON_OFF_SHEET:
     HtmlTableSpec(fleet=None,   # type: ignore 
                   competitor_cols=[Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.CLUB],
                   filename_core="Sign_On_Off",
+                  folder=Folder.RACE_ADMIN,
                   caption="Sign On/Off",
                   ),
     Tbl.COMPETITOR_INFO:
     HtmlTableSpec(fleet=None,   # type: ignore 
                   competitor_cols=[Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, Col.CLUB, Col.HANDICAP_PRE_SERIES, Col.HANDICAP_CONFIDENCE_PRE_SERIES],
                   filename_core="Competitor_Info",
+                  folder=Folder.RACE_ADMIN,
                   caption="Competitor Info",
                   ),
     # ==============================================================
@@ -412,7 +417,8 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
             # canonical(SemanticCol.RANK_RACE_TEAM_PLACING, fleet=FleetType.SCRATCH),
         ],
         series_cols_rhs = [canonical(SemanticCol.POINTS_SERIES_TEAM_PLACING_NET, fleet=FleetType.SCRATCH)],
-        filename_core="Team Placing-Scratch_Results-Min_Detail",
+        filename_core="Team_Placing-Scratch_Results-Min_Detail",
+        folder=Folder.TEAMS,
         caption="Team Placing: Scratch Results",
     ),
     # --------------------------------------------------------------
@@ -428,7 +434,8 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
             canonical(SemanticCol.POINTS_RACE_TEAM_TOTAL, fleet=FleetType.SCRATCH),
         ],
         series_cols_rhs = [canonical(SemanticCol.POINTS_SERIES_TEAM_TOTAL_NET, fleet=FleetType.SCRATCH)],
-        filename_core="Team Total-Scratch_Results-Min_Detail",
+        filename_core="Team_Total-Scratch_Results-Min_Detail",
+        folder=Folder.TEAMS,
         caption="Team Total: Scratch Results",
     ),
     # --------------------------------------------------------------
@@ -446,7 +453,8 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
             # canonical(SemanticCol.POINTS_RACE, fleet=FleetType.SCRATCH),
         ],
         series_cols_rhs = [canonical(SemanticCol.POINTS_SERIES_TEAM_EOS, fleet=FleetType.SCRATCH)],
-        filename_core="Team-EndOfSeries-Scratch_Results-Min_Detail",
+        filename_core="Team_End_Of_Series-Scratch_Results-Min_Detail",
+        folder=Folder.TEAMS,
         caption="Team: End-of-Series Scratch Results",
     ),
 
@@ -467,6 +475,7 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
                   ],
                   series_cols_rhs=[],
                   filename_core="Competitor_Performance_By_Race-Med_Detail",
+                  folder=Folder.PERFORMANCE,
                   caption="Performance",
     ),
     Tbl.COMPETITOR_ANALYTICS_MED_DETAIL:
@@ -476,6 +485,7 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
                   race_cols=[], # Should be blank
                   series_cols_rhs=[Col.HANDICAP_POST_SERIES_MEAN, Col.HANDICAP_POST_SERIES, Col.RISK_APPETITE],
                   filename_core="Event-Competitor_Analysis",
+                  folder=Folder.PERFORMANCE,
                   caption="Analytics", # window title
     ),
     Tbl.RACE_ANALYTICS_MED_DETAIL:
@@ -484,6 +494,7 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
                   race_cols=[Col.RACE_CHAOS, Col.PERFORMANCE_FLEET_RACE],
                   series_cols_rhs=[],
                   filename_core="Race-Race_Metrics",
+                  folder=Folder.PERFORMANCE,
                   caption="Analytics", # window title
     ),
 
@@ -503,6 +514,7 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
                   race_cols=[],
                   series_cols_rhs=[],
                   filename_core="Race-Fleet_Metrics",
+                  folder=Folder.PERFORMANCE,
                   caption="Fleet-Race", # window title
     ),
     Tbl.FLEET_METRICS_EVENT:
@@ -516,6 +528,7 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
                   race_cols=[],
                   series_cols_rhs=[],
                   filename_core="Event-Fleet_Metrics",
+                  folder=Folder.PERFORMANCE,
                   caption="Fleet: Event", # window title
     ),
     Tbl.COMPETITOR_METRICS_EVENT:
@@ -535,6 +548,7 @@ HTML_TABLES: dict[str | Tbl, HtmlTableSpec] = {
                       Col.HANDICAP_POST_SERIES,
                   ],
                   filename_core="Event-Competitor_Metrics",
+                  folder=Folder.PERFORMANCE,
                   caption="Competitor: Event", # window title
     ),
     # --------------------------------------------------------------
