@@ -17,7 +17,7 @@ from typing import Callable, Mapping, cast
 import pandas as pd
 from fair_sail_racing.annotations import NotesCollector
 from fair_sail_racing.schema import (COLUMN_TRANSFORM_SPECS, TRANSFORMS, Col,
-                                     ColumnRequest, ColumnSpec, SemanticCol,
+                                     ColumnRequest, SemanticCol,
                                      TransformKey, canonical,
                                      resolve_column_spec)
 from fair_sail_racing.utils import FleetType
@@ -129,25 +129,12 @@ class HtmlTableSpec:
     caption: str | None = None
     is_no_display_cols: bool = False
     table_notes: NotesCollector = field(default_factory=NotesCollector)
-    # Quick lookup mapping:
-    _column_requests_by_col: dict[Col,
-                                  ColumnRequest] = field(init=False,
-                                                         default_factory=dict,
-                                                         repr=False)
-    _column_spec_by_col: dict[Col, ColumnSpec] = field(init=False,
-                                                       default_factory=dict,
-                                                       repr=False)
 
     def __post_init__(self):
-        all_cols: list = ((self.series_cols_lhs or []) +  #
-                          (self.competitor_cols or []) +  #
-                          (self.race_cols or []) +  #
-                          (self.series_cols_rhs or []))
-        self._column_requests_by_col = ColumnRequest.requests(all_cols)
-        for col in self._column_requests_by_col.keys():
-            _, col_spec, _ = resolve_column_spec(col,
-                                                 self._column_requests_by_col)
-            self._column_spec_by_col[col] = col_spec  # type: ignore
+        # Check that every requested column has a column spec.
+        col_requests = self.all_col_requests()
+        for col in col_requests:
+            resolve_column_spec(col, col_requests)
 
     # Canonical names of requested columns:
     # all_crs = self.all_col_requests()
