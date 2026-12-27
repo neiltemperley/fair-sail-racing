@@ -29,10 +29,20 @@ pipx install https://github.com/neiltemperley/fair-sail-racing/archive/refs/head
 
 ### 2. Make a Workbook
 
-Go to the folder where you want to keep your results, then:
+Make a folder for your series and go to it, then:
 
 ```
 fair-sail-racing make-template --output My_Series.xlsx
+```
+
+Give each series its own folder, and name the workbook after the series.  Its
+name is used in the names of the results:
+
+```
+My_Event/
+  My_Series/
+    My_Series.xlsx
+    Results/
 ```
 
 If the file already exists it is left alone and you are asked to choose
@@ -47,8 +57,8 @@ a column heading to see help for that column.
 fair-sail-racing calc-series My_Series.xlsx
 ```
 
-The results are written next to your workbook, in `Results/My_Series`.  Open
-any of the `.html` files in your web browser.
+The results are written to a folder named `Results` next to your workbook.
+Open any of the `.html` files in your web browser.
 
 * The results for the whole fleet are at the top, so they are easy to find.
 * `Divisions`: the same tables for each division.

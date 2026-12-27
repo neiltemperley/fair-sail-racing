@@ -22,13 +22,14 @@ class Folder(StrEnum):
 
 
 class ResultsFolder:
-    """The results for one workbook, in a folder next to the workbook:
-    Results/<workbook name>/
+    """The results for one workbook, in a Results folder next to it.
+    The folder may be shared, as filenames include the workbook name.
     Remembers what was written so that outdated files can be found.
     """
 
     def __init__(self, workbook: Path):
-        self.path = workbook.parent / RESULTS_DIR_NAME / workbook.stem
+        self.workbook = workbook
+        self.path = workbook.parent / RESULTS_DIR_NAME
         self._written: set[Path] = set()
 
     def file(self, name: str, folder: Folder = Folder.TOP) -> Path:
@@ -42,14 +43,26 @@ class ResultsFolder:
         self._written.add(path)
         return path
 
+    def _is_ours(self, name: str) -> bool:
+        """Check that an output file is for this workbook, and not for
+        another workbook in the same folder.
+        :param name: filename, e.g. "Fleet_All-My_Series-Scratch_Results.html"
+        """
+        stems = {path.stem for path in self.workbook.parent.glob("*.xlsx")}
+        stems.add(self.workbook.stem)
+        matches = [stem for stem in stems if f"-{stem}-" in f"-{name}"]
+        # The longest is right if one name contains another,
+        # e.g. "Spring" and "Spring-Juniors":
+        return max(matches, key=len, default=None) == self.workbook.stem
+
     def outdated_files(self) -> list[Path]:
         """Output files from earlier runs that this run didn't replace,
         e.g. team tables when teams are no longer used.
-        Debugging files are left out.
+        Debugging files and other workbooks' files are left out.
         :returns: sorted paths
         """
         return sorted(
             path for folder in Folder if folder is not Folder.DEBUG
             for path in (self.path / folder.value).glob("*")
             if path.suffix in OUTPUT_SUFFIXES and path not in self._written
-            and not path.name.startswith("~$"))  # open in Excel
+            and self._is_ours(path.name))

@@ -8,6 +8,7 @@ import pytest
 from openpyxl import load_workbook
 
 from fair_sail_racing.cli import calc_series, make_template
+from fair_sail_racing.results_folder import Folder, ResultsFolder
 
 TOP = "."
 
@@ -34,7 +35,7 @@ def workbook(tmp_path, monkeypatch):
 
 def files(workbook):
     """Map each subfolder of the results to its filenames."""
-    top = workbook.parent / "Results" / "series"
+    top = workbook.parent / "Results"
     found = {}
     for path in top.rglob("*"):
         if path.is_file():
@@ -92,7 +93,7 @@ def test_cross_check_details_are_a_debugging_file(workbook):
 
 
 def test_outdated_files_are_mentioned_but_kept(workbook, caplog):
-    folder = workbook.parent / "Results" / "series" / "Teams"
+    folder = workbook.parent / "Results" / "Teams"
     folder.mkdir(parents=True)
     old = folder / "series-Old_Table.html"
     old.write_text("old")
@@ -108,3 +109,22 @@ def test_outdated_files_are_mentioned_but_kept(workbook, caplog):
     assert str(old) in messages[0]
     assert messages[0].count("\n") == 1  # only that file
     assert old.read_text() == "old"
+
+
+def test_workbooks_can_share_a_folder(tmp_path):
+    """Only a workbook's own old files are reported as outdated."""
+    stems = ["Spring", "Spring-Juniors", "Club-Spring"]
+    for stem in stems:
+        (tmp_path / f"{stem}.xlsx").touch()
+        results = ResultsFolder(tmp_path / f"{stem}.xlsx")
+        results.file(f"Fleet_All-{stem}-Scratch_Results.html").touch()
+        results.file(f"{stem}-Sign_On_Off.html", Folder.RACE_ADMIN).touch()
+        assert results.outdated_files() == []  # just written
+    (tmp_path / "Results" / "my notes.html").touch()  # not one of ours
+    for stem in stems:
+        results = ResultsFolder(tmp_path / f"{stem}.xlsx")
+        assert {path.name
+                for path in results.outdated_files()} == {
+                    f"Fleet_All-{stem}-Scratch_Results.html",
+                    f"{stem}-Sign_On_Off.html",
+                }

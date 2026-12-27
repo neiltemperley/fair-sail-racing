@@ -18,11 +18,27 @@ All data is read from one Excel workbook.
 
 ### Make a Workbook
 
-Start with a template, which contains an example series:
+Make a folder for the series.  In that folder, start with a template, which
+contains an example series:
 
 ```
 fair-sail-racing make-template --output My_Series.xlsx
 ```
+
+Name the workbook after the series, because its name is used in the names of the
+results.  If an event has several series, give each one its own folder:
+
+```
+My_Event/
+  Spring_Series/
+    Spring_Series.xlsx
+    Results/
+  Club_Championship/
+    Club_Championship.xlsx
+    Results/
+```
+
+The program makes the `Results` folder for you.
 
 Much of the workbook is self-explanatory, and each column heading has help
 text.  Point at a heading to see it.
