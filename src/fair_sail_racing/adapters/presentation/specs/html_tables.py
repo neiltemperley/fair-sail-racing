@@ -12,11 +12,10 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum, auto
 from importlib.metadata import PackageNotFoundError, metadata
-from typing import Callable, Mapping, cast
+from typing import Mapping, cast
 
-import pandas as pd
 from fair_sail_racing.annotations import NotesCollector
-from fair_sail_racing.schema import (COLUMN_TRANSFORM_SPECS, TRANSFORMS, Col,
+from fair_sail_racing.schema import (Col,
                                      ColumnRequest, SemanticCol,
                                      TransformKey, canonical,
                                      resolve_column_spec)

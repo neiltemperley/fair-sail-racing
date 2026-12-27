@@ -159,7 +159,7 @@ class EventAnalysis:
 
         # --------------------------------------------------------------
         # Boat residual variance
-        boat_residual_var = (df_races.groupby(Col.ID)[Col.PERFORMANCE_FIT_RESIDUAL_LOG].var(ddof=1))
+        # boat_residual_var = (df_races.groupby(Col.ID)[Col.PERFORMANCE_FIT_RESIDUAL_LOG].var(ddof=1))
 
         # Assume luck variance is common to all.
         # So the best estimate is the lowest variance.

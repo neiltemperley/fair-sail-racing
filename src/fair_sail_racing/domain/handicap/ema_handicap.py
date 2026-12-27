@@ -395,17 +395,12 @@ class ProgressiveEMAHandicap(HandicapModel):
         # Reference values for checking:
         # Time used for handicapping:
         s_time_yardstick_elapsed_redress_ref = df_races[Col.TIME_YARDSTICK_HANDICAP_POST_REDRESS]
-        s_time_elapsed_raw_ref = df_races[Col.TIME_ELAPSED_RAW]
-        s_time_placing_scratch_ref = df_races[Col.TIME_PLACING_SCRATCH]
-        s_time_placing_handicap_ref = df_races[Col.TIME_PLACING_HANDICAP]
         s_race_performance_ref = df_races[Col.PERFORMANCE_RACE_SCRATCH]
         s_handicap_performance_ref = df_races[Col.PERFORMANCE_RACE_HANDICAP]
         s_blend_factor_ref = df_races[Col.BLEND_FACTOR]
         s_pre_race_handicap_ref = df_races[Col.HANDICAP_PRE_RACE]
         s_post_race_handicap_ref = df_races[Col.HANDICAP_POST_RACE]
-        s_perf_increase_ref = df_races[Col.PERFORMANCE_INCREASE]
         s_time_handicap_harmonic_mean_ref = df_races[Col.TIME_HANDICAP_HARMONIC_MEAN]
-        s_yardstick = df_races[Col.YARDSTICK]
 
         # --------------------------------------------------------------
         # Recover blend factor:

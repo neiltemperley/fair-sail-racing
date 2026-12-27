@@ -8,9 +8,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-import pandas as pd
 from fair_sail_racing import __distribution_name__
-from fair_sail_racing.schema import Col
 from jinja2 import Environment, FileSystemLoader, Template
 
 from ..specs.html_tables import HTML_TABLES, html_provenance

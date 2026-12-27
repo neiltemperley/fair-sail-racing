@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
-from fair_sail_racing.pipeline import scoring_codes_selection, SCORING_PENALTY_CODES, ALL_CODE_SPECS
+from fair_sail_racing.pipeline import ALL_CODE_SPECS
 from fair_sail_racing.schema import Code, Col, Val, SemanticCol, canonical
 from fair_sail_racing.utils import FleetType, order_columns, race_cols_order
 from fair_sail_racing.racingcontext import PenaltyBasis

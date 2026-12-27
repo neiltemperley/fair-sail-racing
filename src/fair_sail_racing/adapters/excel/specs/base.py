@@ -16,7 +16,7 @@ import pandas as pd
 from fair_sail_racing.schema import GroupType
 
 if TYPE_CHECKING:  # prevent circular reference
-    from fair_sail_racing.schema import Col, GroupType
+    from fair_sail_racing.schema import Col
 
 # ##############################################################
 logger = logging.getLogger(__name__)
