@@ -35,7 +35,7 @@ def get_exporter(kind: ExporterKind, **kwargs):
     """Factory method to select exporter and pass on args.
     Usage:
     get_exporter(ExporterKind.SANITY).export()
-    get_exporter(ExporterKind.HTML, output_dir=Path("out/html"), filename="scratch_results.html").export()
+    get_exporter(ExporterKind.HTML_RACE_RESULTS, series=series).export(table_key=Tbl.SCRATCH_MAX_DETAIL)
 
     """
     mapping = {

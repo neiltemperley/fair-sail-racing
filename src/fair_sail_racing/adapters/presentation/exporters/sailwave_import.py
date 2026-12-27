@@ -23,7 +23,6 @@ class SailWaveImportExporter(Exporter):
     def export(
         self,
         table_key=None,
-        is_copy_to_excel: bool = False,
     ) -> Path:
         # --------------------------------------------------------------
         table_spec = HTML_TABLES[table_key]
@@ -34,6 +33,6 @@ class SailWaveImportExporter(Exporter):
                                  None, None, table_spec=table_spec)  # type: ignore yapf: disable
         df = series_view.sailwave_input(self.series, table_spec=table_spec)
 
-        path = self._path(f"{filename}")
+        path = self._path(filename, table_spec.folder)
         df.to_csv(path, index=False)
         return path

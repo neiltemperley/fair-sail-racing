@@ -11,8 +11,6 @@ TODO: Describe the purpose of the `tests` directory.
 ### Files
 
 - `__init__.py` — TODO: describe
-- `run_tests.py` — TODO: describe
-- `run_tests.py~` — TODO: describe
 - `test_cli.py` — TODO: describe
 - `test_cli.py~` — TODO: describe
 - `test_main.py~` — TODO: describe

@@ -11,6 +11,7 @@ from pathlib import Path
 import pandas as pd
 from fair_sail_racing import __distribution_name__
 from fair_sail_racing.annotations import NoteType
+from fair_sail_racing.results_folder import Folder
 from fair_sail_racing.schema import Col
 from fair_sail_racing.utils import FleetType
 from jinja2 import Environment, FileSystemLoader, Template
@@ -32,18 +33,15 @@ class HTMLRaceResultsExporter(Exporter):
     env: Environment = field(init=False)
 
     def __post_init__(self):
-        super().__post_init__()  # ensure output_dir exists
         self.env = Environment(loader=FileSystemLoader(self.template_dir))
 
     def _export_division(
         self,
         series_styler: SeriesStyler,
         filename: str,
-        is_copy_to_excel: bool = False,
     ) -> Path:
         """Render series results to HTML and return the output path.
         :param table_key: determines table columns
-        :param is_copy_to_excel: True then save diagnostic copy of html table.
         :returns: path to output file
         """
         series = series_styler.series_view.series
@@ -74,12 +72,7 @@ class HTMLRaceResultsExporter(Exporter):
         # Filename with division info:
         div_filename = f"{division_info.filename_key}-{filename}"
         # ==============================================================
-        if is_copy_to_excel:
-            df_display = series_styler.df.copy()  # don't trash styler.
-            path_temp: Path = self._path(div_filename)
-            tmp_path = path_temp.with_name(f"z{path_temp.stem}-tmp.xlsx")
-            df_display.to_excel(tmp_path, engine="openpyxl")
-            logger.debug(f'"{tmp_path}" created!')
+        self._write_debug_copy(series_styler.df, div_filename)
         # ==============================================================
         # Change any empty event values to None which will render as empty.
         event_row0 = series.event.df_raw.iloc[0]
@@ -102,7 +95,11 @@ class HTMLRaceResultsExporter(Exporter):
             filename="&nbsp; Filename: " + div_filename,
         )
         # --------------------------------------------------------------
-        path: Path = self._path(div_filename)
+        # Keep the whole fleet results at the top so they are easy to find:
+        folder = table_spec.folder
+        if folder is Folder.TOP and not division_info.is_whole_fleet:
+            folder = Folder.DIVISIONS
+        path: Path = self._path(div_filename, folder)
         path.write_text(html, encoding="utf-8")
         # ==============================================================
         return path
@@ -110,11 +107,9 @@ class HTMLRaceResultsExporter(Exporter):
     def export(
         self,
         table_key: str,
-        is_copy_to_excel: bool = False,
     ) -> None:
         """Render series results to HTML and return the output path.
         :param table_key: determines table choice
-        :param is_copy_to_excel: True then save diagnostic copy of html table.
         :returns: path to output file
         """
         # (find-file "../html_templates/series_race_results-template.html")
@@ -127,7 +122,6 @@ class HTMLRaceResultsExporter(Exporter):
             self.series, table_spec)
         for series_view in series_views:
             series_styler = series_view.race_results()
-            path = self._export_division(series_styler, filename,
-                                         is_copy_to_excel)
+            path = self._export_division(series_styler, filename)
             logger.info(f'✅ Table written to "{path}".')
         return

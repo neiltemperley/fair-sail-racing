@@ -15,7 +15,7 @@ from fair_sail_racing.pipeline import SCORING_PENALTY_CODES
 from fair_sail_racing.schema import (COLUMN_SPECS, TRANSFORMS, Code, Col,
                                      ColumnRequest, ColumnSpec, Grp, Lvl,
                                      SemanticCol, canonical,
-                                     resolve_column_spec, Confidence)
+                                     resolve_column_spec, Confidence, Val)
 from fair_sail_racing.series import Series
 from fair_sail_racing.utils import FleetType, format_time
 
@@ -60,6 +60,11 @@ class DivisionInfo:
     @property
     def caption(self) -> str:
         return f"Division: ({self.type_clean}) - {self.name_raw.strip()}"
+
+    @property
+    def is_whole_fleet(self) -> bool:
+        return (self.type_raw == Val.DIVISION_TYPE_FLEET
+                and self.name_raw == Val.DIVISION_VALUE_ALL)
 
     @property
     def filename_key(self) -> str:

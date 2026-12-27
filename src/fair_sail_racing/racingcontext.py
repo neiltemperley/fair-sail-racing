@@ -31,6 +31,9 @@ class RacingContext:
     # Calc validation check:
     is_calc_cross_check: bool = False
 
+    # Save Excel copies of the HTML tables for debugging:
+    is_debug_tables: bool = False
+
     # Max. Penalty Rule, e.g. for DSQ:
     penalty_basis: PenaltyBasis = PenaltyBasis.FLEET_SIZE
 

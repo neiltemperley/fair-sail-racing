@@ -87,14 +87,16 @@ SUPERUSER = os.getenv("SAILRACING_SUPERUSER"
 def calc_series(
     input: str,
     write_back: bool = False,
-    cross_check: bool = False
+    cross_check: bool = False,
+    debug_tables: bool = False,
 ):
     # NOTE: Carefully formatted for cyclopts help:..
     """Calculate series results (use with --help for options).
     
     :param input: Excel input file of Race Series.  Use command "make-template" to make an example to copy and edit.
     :param write_back: Set True to write final handicap results back to Competitors sheet.
-    :param cross_check: Set True to cross check and validate handicap calculations.
+    :param cross_check: Set True to cross check handicap calculations, with details in the results "Debug" folder.
+    :param debug_tables: Set True to write an Excel copy of every HTML table to the results "Debug" folder.
     
     """
     #     :param members_only: True if we only include member in results.
@@ -104,7 +106,8 @@ def calc_series(
         # allow_invalid_columns=allow_invalid_columns,
         # special_blend_factor=special_blend_factor,
         # dump_intermediate=os.getenv("MYAPP_DUMP_INTERMEDIATE") == "1",
-        is_calc_cross_check=cross_check
+        is_calc_cross_check=cross_check,
+        is_debug_tables=debug_tables,
     )
     if run_context.is_override_active:
         logger.warning("Running with superuser overrides: %s", run_context)
@@ -124,7 +127,7 @@ def calc_series(
     # --------------------------------------------------------------
     # get_exporter(ExporterKind.HTML_RACE_RESULTS,
     #     series=series,
-    #     filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_TEST, is_copy_to_excel=True)
+    #     filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_TEST)
     # exit(1)
 
     # --------------------------------------------------------------
@@ -172,7 +175,7 @@ def calc_series(
     # HANDICAP:
     get_exporter(ExporterKind.HTML_RACE_RESULTS,
         series=series,
-        filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_MAX_DETAIL, is_copy_to_excel=True)
+        filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_MAX_DETAIL)
     get_exporter(ExporterKind.HTML_RACE_RESULTS,
         series=series,
         filename_stem=workbook_stem).export(table_key=Tbl.HANDICAP_MED_DETAIL_CLUB)
@@ -195,20 +198,20 @@ def calc_series(
         ExporterKind.HTML_COMPETITOR_METRICS_EVENT,
         series=series,
         filename_stem=workbook_stem).export(
-            table_key=Tbl.COMPETITOR_METRICS_EVENT, is_copy_to_excel=True)
+            table_key=Tbl.COMPETITOR_METRICS_EVENT)
 
 
     get_exporter(
         ExporterKind.HTML_FLEET_METRICS_EVENT,
         series=series,
         filename_stem=workbook_stem,
-        ).export(table_key=Tbl.FLEET_METRICS_EVENT, is_copy_to_excel=True)
+        ).export(table_key=Tbl.FLEET_METRICS_EVENT)
 
     get_exporter(
         ExporterKind.HTML_FLEET_METRICS_BY_RACE,
         series=series,
         filename_stem=workbook_stem,
-        ).export(table_key=Tbl.FLEET_METRICS_BY_RACE, is_copy_to_excel=True)
+        ).export(table_key=Tbl.FLEET_METRICS_BY_RACE)
 
     # exit(1)
 
@@ -217,14 +220,22 @@ def calc_series(
     # --------------------------------------------------------------
     get_exporter(ExporterKind.SIGN_ON_OFF,
         series=series,
-        filename_stem=workbook_stem).export(table_key=Tbl.SIGN_ON_OFF_SHEET, is_copy_to_excel=True)
+        filename_stem=workbook_stem).export(table_key=Tbl.SIGN_ON_OFF_SHEET)
     get_exporter(ExporterKind.COMPETITOR_INFO,
         series=series,
-        filename_stem=workbook_stem).export(table_key=Tbl.COMPETITOR_INFO, is_copy_to_excel=True)
+        filename_stem=workbook_stem).export(table_key=Tbl.COMPETITOR_INFO)
 
     get_exporter(ExporterKind.SAILWAVE,
                  series=series,
                  filename_stem=workbook_stem).export(table_key=Tbl.SAILWAVE_INPUT_FILE)
+
+    # ==============================================================
+    outdated = series.results_folder.outdated_files()
+    if outdated:
+        logger.warning(
+            "These files are from an earlier run and may be out of date.  "
+            "Delete them if you don't need them:\n%s",
+            "\n".join(f'  "{path}"' for path in outdated))
 
     # ==============================================================
     CompetitorsSheet.update_workbook(series, write_back=write_back)

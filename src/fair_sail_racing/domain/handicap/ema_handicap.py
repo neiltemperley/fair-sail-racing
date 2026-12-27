@@ -5,6 +5,7 @@
 
 import logging
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import ClassVar
 
 import numpy as np
@@ -375,7 +376,8 @@ class ProgressiveEMAHandicap(HandicapModel):
 
 
     @staticmethod
-    def validate_calculations(df_races: pd.DataFrame) -> None:
+    def validate_calculations(df_races: pd.DataFrame,
+                              path: Path | None = None) -> None:
 
         """Cross-check handicap calculations using reverse calculations.
         Note:
@@ -384,6 +386,7 @@ class ProgressiveEMAHandicap(HandicapModel):
         Doesn't check yardstick corrections.
         
         :param df_races: Long-form with all handicap performances but not placings.
+        :param path: Excel workbook to write the details to, if any.
         :returns: N/A
         
         """
@@ -515,6 +518,8 @@ class ProgressiveEMAHandicap(HandicapModel):
 
 
         # ==============================================================
+        if path is None:
+            return
         debug_cols = [
             Col.RACE_NO,
             Col.ID,
@@ -526,7 +531,8 @@ class ProgressiveEMAHandicap(HandicapModel):
             Col.HANDICAP_POST_RACE,
             *error_cols,
         ]
-        with pd.ExcelWriter("zHandicapCalc-CrossCheck.xlsx", engine="openpyxl") as writer:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with pd.ExcelWriter(path, engine="openpyxl") as writer:
             df_races[debug_cols].to_excel(
                 writer,
                 sheet_name="Handicap Check",

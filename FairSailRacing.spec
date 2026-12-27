@@ -9,7 +9,7 @@ project_root = r'Z:\FairSailRacing'
 
 # ==============================================================
 # These aren't usually discovered by pyinstaller:
-template_datas = collect_data_files("fair_sail_racing.exporters",
+template_datas = collect_data_files("fair_sail_racing.adapters.presentation",
                                     includes=["html_templates/*.html"])
 
 scipy_datas, scipy_binaries, scipy_hiddenimports = collect_all('scipy')

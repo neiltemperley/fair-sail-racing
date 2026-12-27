@@ -14,25 +14,39 @@ Handicaps, results and performance metrics for sailing races.
 
 ## Quick Start
 
-You need [Python](https://www.python.org/downloads/) 3.11 to 3.14 and a
-spreadsheet program that can save `.xlsx` files, such as Excel or
+You need a spreadsheet program that can save `.xlsx` files, such as Excel or
 LibreOffice.  Type the commands below in a terminal.
 
 ### 1. Install
 
-[pipx](https://pipx.pypa.io/) installs the program separately from your
-other Python software:
+**New to Python or GitHub?**  Follow the [Installation
+Guide](docs/Installation_Guide.md), which explains each step.
+
+Otherwise, install [uv](https://docs.astral.sh/uv/getting-started/installation/),
+then:
 
 ```
-pipx install https://github.com/neiltemperley/fair-sail-racing/archive/refs/heads/main.zip
+uv tool install --python 3.14 https://github.com/neiltemperley/fair-sail-racing/archive/refs/heads/main.zip
 ```
+
+uv gets the right version of Python for you.
 
 ### 2. Make a Workbook
 
-Go to the folder where you want to keep your results, then:
+Make a folder for your series and go to it, then:
 
 ```
 fair-sail-racing make-template --output My_Series.xlsx
+```
+
+Give each series its own folder, and name the workbook after the series.  Its
+name is used in the names of the results:
+
+```
+My_Event/
+  My_Series/
+    My_Series.xlsx
+    Results/
 ```
 
 If the file already exists it is left alone and you are asked to choose
@@ -47,8 +61,17 @@ a column heading to see help for that column.
 fair-sail-racing calc-series My_Series.xlsx
 ```
 
-The results are written to a folder named `exports`.  Open any of the
-`.html` files in your web browser.
+The results are written to a folder named `Results` next to your workbook.
+Open any of the `.html` files in your web browser.
+
+* The results for the whole fleet are at the top, so they are easy to find.
+* `Divisions`: the same tables for each division.
+* `Teams`: team results.
+* `Performance`: performance of the fleet, each boat and each race.
+* `Race_Admin`: sign on/off sheet and competitor list.
+* `Data`: the SailWave file, and a workbook for checking the calculations.
+
+Folders are only created when there is something to put in them.
 
 ### 4. Enter Your Own Series
 
@@ -148,6 +171,12 @@ poetry install
 poetry run pytest
 poetry run fair-sail-racing --help
 ```
+
+These `calc-series` options write extra workbooks to a `Debug` folder with the
+results.  You can delete that folder at any time.
+
+* `--debug-tables`: an Excel copy of every HTML table.
+* `--cross-check`: details of the handicap cross-check.
 
 Design notes are in [docs](docs/).  Please report problems on the
 [issues page](https://github.com/neiltemperley/fair-sail-racing/issues), but

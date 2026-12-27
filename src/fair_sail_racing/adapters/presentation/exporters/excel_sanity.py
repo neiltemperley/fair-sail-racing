@@ -11,6 +11,7 @@ import pandas as pd
 from openpyxl.formatting.rule import FormulaRule
 from openpyxl.styles import Alignment, Font, PatternFill
 
+from fair_sail_racing.results_folder import Folder
 from fair_sail_racing.schema import Col
 from fair_sail_racing.utils import race_cols_order
 from .base import Exporter
@@ -129,7 +130,7 @@ class ExcelSanityExporter(Exporter):
         """
         filename = self.build_filename(self.filename_stem, filename_core,
                                        filename_ext)
-        path = self._path(f"{filename}")
+        path = self._path(filename, Folder.DATA)
         # scratch_scores, handicap_scores, df_races_annotated = series.score_series() # yapf: disable
         # --------------------------------------------------------------
         # Trigger calculations:
