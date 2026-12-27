@@ -127,7 +127,8 @@ e.g. `# Race 1`.
 * Use an Excel time format, e.g. `13:45:10`.
 * Boats can be in any order.
 
-The program warns you about incomplete results.
+The program warns you about incomplete results.  Until you complete them, they score
+the same points as a DNC.
 
 ### Correcting Mistakes
 

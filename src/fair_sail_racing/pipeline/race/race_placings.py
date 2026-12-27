@@ -238,6 +238,12 @@ class RacePlacings:
                 continue
             df = score_code_placer_fn(df, pts_adjusted_col, sc)
 
+        # Incomplete entries, e.g. no time and no scoring code, have no points yet.
+        # Validation has warned about them.  Score them like a DNC:
+        mask_incomplete = df[pts_adjusted_col].isna()
+        df.loc[mask_incomplete, pts_adjusted_col] = (
+            df.loc[mask_incomplete, Col.PENALTY_BASIS] + 1)
+
         # logger.debug('AFTER: df \t= \n%s', df.to_string(max_rows=40, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         return df
 
