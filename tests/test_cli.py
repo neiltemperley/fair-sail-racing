@@ -1,5 +1,9 @@
-import pytest
+import logging
+import warnings
 from pathlib import Path
+
+import pytest
+
 from fair_sail_racing.cli import app, calc_series, make_template
 
 
@@ -49,3 +53,18 @@ def test_help_names_the_template_command(capsys):
     text = capsys.readouterr().out
     assert "make-template" in text
     assert "create-template" not in text
+
+
+def test_template_has_no_warnings(tmp_path, caplog):
+    """So a beginner's first run doesn't look as if something went wrong."""
+    path = tmp_path / "series.xlsx"
+    make_template(output=str(path))
+    with (warnings.catch_warnings(record=True) as caught,
+          caplog.at_level(logging.WARNING, logger="fair_sail_racing")):
+        warnings.simplefilter("always")
+        calc_series(str(path))
+    assert [str(w.message) for w in caught
+            if issubclass(w.category, UserWarning)] == []
+    # Developer reminders are never shown to users:
+    assert [r.getMessage() for r in caplog.records
+            if r.name != "fair_sail_racing.fixme"] == []

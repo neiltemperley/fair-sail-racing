@@ -663,7 +663,8 @@ class RaceSheet(Sheet):
                             df[Col.BOAT_NO].notna() & (df[Col.SCORING_CODE] == code)
                             & ~self.valid_time(df)),
                         issue=
-                        f'"{code}" requires a "{Col.TIME_START_HMS}" and "{Col.TIME_FINISH_HMS}"\nOR an "{Col.TIME_ELAPSED_HMS}"!',
+                        f'"{code}" requires a "{Col.TIME_START_HMS}" and "{Col.TIME_FINISH_HMS}"\nOR an "{Col.TIME_ELAPSED_HMS}"!\n'
+                        f'Until then it scores the same points as a "{Code.DID_NOT_COMPETE}".',
                         report_cols=[
                             Col.BOAT_NO, Col.TIME_START_HMS,
                             Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS,
@@ -680,7 +681,8 @@ class RaceSheet(Sheet):
                 error_mask=lambda df: (df[Col.BOAT_NO].notna() & (df[Col.SCORING_CODE].isna()
                                        & ~self.valid_time(df))),
                 issue=f'This entry requires a proper:\n'
-                f'"{Col.TIME_START_HMS}" and "{Col.TIME_FINISH_HMS}"; OR "{Col.TIME_ELAPSED_HMS}";\nOR a "{Code.DID_NOT_COMPETE}", "{Code.DID_NOT_FINISH}" or similar "{Col.SCORING_CODE}"!',
+                f'"{Col.TIME_START_HMS}" and "{Col.TIME_FINISH_HMS}"; OR "{Col.TIME_ELAPSED_HMS}";\nOR a "{Code.DID_NOT_COMPETE}", "{Code.DID_NOT_FINISH}" or similar "{Col.SCORING_CODE}"!\n'
+                f'Until then it scores the same points as a "{Code.DID_NOT_COMPETE}".',
                 report_cols=[
                     Col.BOAT_NO, Col.TIME_START_HMS, Col.TIME_FINISH_HMS,
                     Col.TIME_ELAPSED_HMS, Col.SCORING_CODE,

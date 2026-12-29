@@ -123,5 +123,5 @@ class HTMLRaceResultsExporter(Exporter):
         for series_view in series_views:
             series_styler = series_view.race_results()
             path = self._export_division(series_styler, filename)
-            logger.info(f'✅ Table written to "{path}".')
+            logger.debug(f'✅ Table written to "{path}".')
         return

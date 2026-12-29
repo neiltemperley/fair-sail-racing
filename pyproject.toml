@@ -12,6 +12,21 @@ license-files = ["LICENSE"]
 authors = [
     { name = "Neil Temperley" },
 ]
+keywords = [
+    "sailing",
+    "sail-racing",
+    "sailboat-racing",
+    "yacht-racing",
+    "regatta",
+    "dinghy",
+    "handicap",
+    "race-results",
+    "race-scoring",
+    "sailing-analytics",
+    "sports-analytics",
+    "excel",
+    "python",
+]
 requires-python = ">=3.11,<3.15"
 dependencies = [
     "numpy>=2.2.2",

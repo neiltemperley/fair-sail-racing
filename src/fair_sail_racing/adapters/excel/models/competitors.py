@@ -430,6 +430,12 @@ class CompetitorsSheet(Sheet):
             how="left",
             validate="one_to_one",
         )
+        # Unregistered boats may not be in the last race.  Their handicap is unchanged.
+        # Fill every row, so the whole column can be copied for the next series:
+        df_competitors[Col.HANDICAP_POST_SERIES] = (
+            df_competitors[Col.HANDICAP_POST_SERIES]
+            .fillna(df_competitors[Col.HANDICAP_PRE_SERIES]))
+        df_competitors[Col.VALID_COUNT] = df_competitors[Col.VALID_COUNT].fillna(0)
 
         # logger.debug('df_races       \t= \n%s', df_races .to_string(max_rows=16, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug('df_competitors \t= \n%s', df_competitors.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable

@@ -159,7 +159,8 @@ def calc_with(tmp_path, monkeypatch):
     """Returns a function that calculates a series with one cell changed."""
     monkeypatch.chdir(tmp_path)
 
-    def _calc(value, boat=BOAT, race="Race 5", heading=Col.HANDICAP_EXCLUDE.value):
+    def _calc(value, boat=BOAT, race="Race 5", heading=Col.HANDICAP_EXCLUDE.value,
+              listed=True):
         path = tmp_path / "series.xlsx"
         WorkbookTemplateWriter.write_workbook(path, [
             EVENT, SCRATCH_SETTINGS, HANDICAP_SETTINGS, TEAM_SETTINGS,
@@ -172,6 +173,13 @@ def calc_with(tmp_path, monkeypatch):
         assert len(rows) == 1
         ws.cell(rows[0], cols[Col.HANDICAP_EXCLUDE]).value = value
         ws.cell(1, cols[Col.HANDICAP_EXCLUDE]).value = heading
+        if not listed:
+            ws = wb[COMPETITORS.name]
+            cols = {str(c.value): c.column for c in ws[1]}
+            rows = [r for r in range(2, ws.max_row + 1)
+                    if ws.cell(r, cols[Col.DISPLAY_NO]).value == boat]
+            assert len(rows) == 1
+            ws.delete_rows(rows[0])
         wb.save(path)
         series = Series(race_series_workbook=str(path),
                         run_context=RacingContext())
@@ -206,7 +214,7 @@ def test_check_only_advises(calc_with, caplog):
 
 def test_check_of_a_boat_that_is_not_registered(calc_with, caplog):
     with caplog.at_level(logging.WARNING):
-        calc_with("Check", boat="USA 1984")
+        calc_with("Check", boat="USA 1984", listed=False)
     records = [r for r in caplog.records if r.module == "outlier_check"]
     assert len(records) == 1
     assert "aren't used for handicapping" in issue_text(records[0])

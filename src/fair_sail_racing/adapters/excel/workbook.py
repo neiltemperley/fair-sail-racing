@@ -29,21 +29,24 @@ def load_excel(path):
     path = Path(path)
 
     if not path.exists():
-        raise FileNotFoundError(
-            f"\n❌ Excel file not found: '{path}'.\n"
-            "  Check the file path and that the file exists.")
+        raise WorkBookError(
+            "Excel file not found!\n"
+            "  Check the file path and that the file exists.\n"
+            f"  Working directory: {Path.cwd()}",
+            workbook_name=str(path))
 
     try:
         return pd.ExcelFile(path)
     except PermissionError as e:
-        raise PermissionError(
-            f"\n❌ Cannot open file '{path}' (permission denied).\n"
-            "  Is the file open in Excel or do you lack access?") from e
+        raise WorkBookError(
+            "Cannot open the file (permission denied).\n"
+            "  Is the file open in Excel or do you lack access?",
+            workbook_name=str(path)) from e
     except ValueError as e:
         # pandas throws this for invalid Excel formats
-        raise ValueError(
-            f"\n❌ File '{path}' is not a valid Excel file or is corrupted."
-        ) from e
+        raise WorkBookError(
+            "This is not a valid Excel file, or it is corrupted.",
+            workbook_name=str(path)) from e
 
 
 @dataclass
@@ -60,17 +63,7 @@ class ExcelWorkbook:
     help_str: str = field(init=False)
 
     def __post_init__(self):
-        try:
-            self._xls = load_excel(self.path)
-        except FileNotFoundError as e:
-            p = Path(self.path)
-            cwd = Path.cwd()
-            raise FileNotFoundError(
-                f"Could not find Excel file.\n"
-                f"  File given : {self.path}\n"
-                f"  Interpreted as: {p.resolve() if p.is_absolute() else (cwd / p).resolve()}\n"
-                f"  Working directory: {cwd}\n") from e
-        # self._xls = load_excel(self.path)
+        self._xls = load_excel(self.path)
         self.actual_sheet_names = self._xls.sheet_names
         self.name = str(self.path)
         self.help_str: str = "Note: Running the program with the option --help will show how to create a working template with correct sheet names."

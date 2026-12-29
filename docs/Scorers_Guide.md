@@ -65,7 +65,8 @@ For each competitor:
 4. Use the **Comment** column to remind yourself of any tricky choices you made.
 5. Enter `Yes` in the **Registered** column if the boat is competing in this
    event.  The number of registered competitors usually determines the points
-   for codes such as DNC and DSQ.
+   for codes such as DNC and DSQ.  Results of boats that aren't registered don't
+   affect anyone's handicap.
 
 ### Try Changes Safely
 
@@ -127,7 +128,8 @@ e.g. `# Race 1`.
 * Use an Excel time format, e.g. `13:45:10`.
 * Boats can be in any order.
 
-The program warns you about incomplete results.
+The program warns you about incomplete results.  Until you complete them, they score
+the same points as a DNC.
 
 ### Correcting Mistakes
 
@@ -376,7 +378,8 @@ This changes the workbook itself, so keep a backup.  It adds columns to the righ
 of the sheet, each with the date of the last race in its heading.  They include:
 
 * **# Post-Series Handicap**: use it as the **Pre-Series Handicap** for your next
-  event.  It is blank for boats that aren't registered.
+  event.  Every boat has a value, so you can copy the whole column.  Boats that
+  aren't registered keep the handicap they started with.
 * **# Valid Race Count**: the number of races used to calculate the handicap.
   This is indicative of the quality of the handicap.  The higher it is, the
   higher the **Pre-Series Handicap Confidence** you can choose.

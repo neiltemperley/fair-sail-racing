@@ -112,8 +112,9 @@ that is open in the folder for your series.
    fair-sail-racing calc-series My_Series.xlsx
    ```
 
-   The example has some deliberate surprises, such as unknown boats, so expect a
-   few warnings.
+   The example runs without any warnings.  To see how the program reports a
+   mistake, change a **Boat Number** in *Race 1*, e.g. `1234` to `1243`, save the
+   workbook and calculate the results again.  Then change it back.
 5. Open the new `Results` folder and double-click any of the files that begin
    with `Fleet_All`.  The results open in your web browser.
 

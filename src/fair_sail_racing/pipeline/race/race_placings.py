@@ -128,12 +128,14 @@ class RacePlacings:
         time_col = Col.TIME_PLACING_SCRATCH
 
         # Only all-of-fleet data. Don't need all other division info!
+        # Boats that aren't registered get no time, so they never affect handicaps:
         mask_valid_fleet_all = (
             (df_scratch_scoring[Col.DIVISION_TYPE].eq(Val.DIVISION_TYPE_FLEET))
             &  #
             (df_scratch_scoring[Col.DIVISION].eq(Val.DIVISION_VALUE_ALL))
             & (df_scratch_scoring[points_col].notna())
             & (df_scratch_scoring[time_col].notna())
+            & (df_scratch_scoring[Col.REGISTERED].eq(True))
         )
         df_scratch_scoring = df_scratch_scoring.loc[mask_valid_fleet_all].copy()
 
@@ -237,6 +239,12 @@ class RacePlacings:
                 # that must be done later.
                 continue
             df = score_code_placer_fn(df, pts_adjusted_col, sc)
+
+        # Incomplete entries, e.g. no time and no scoring code, have no points yet.
+        # Validation has warned about them.  Score them like a DNC:
+        mask_incomplete = df[pts_adjusted_col].isna()
+        df.loc[mask_incomplete, pts_adjusted_col] = (
+            df.loc[mask_incomplete, Col.PENALTY_BASIS] + 1)
 
         # logger.debug('AFTER: df \t= \n%s', df.to_string(max_rows=40, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         return df

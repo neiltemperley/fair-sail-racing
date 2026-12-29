@@ -22,18 +22,23 @@ BOAT_ID = "IPJT1234"
 TIMES = {"A": 100.0, "B": 110.0, "C": 130.0, "D": 160.0}
 
 
-def make_race(redress=None, race_no=1, times=TIMES):
+def make_race(redress=None, race_no=1, times=TIMES, unregistered=()):
     """Scratch results of one race, scored in order of time.
     :param redress: points adjustment by boat
+    :param unregistered: these boats get penalty points
     """
     redress = redress or {}
     s_time = pd.Series(times)
-    s_points = s_time.rank(method="average")
+    is_registered = ~s_time.index.isin(unregistered)
+    s_points = (s_time[is_registered].rank(method="average")
+                .reindex(s_time.index, fill_value=len(s_time) + 1.0))
     return pd.DataFrame({
         Col.RACE_NO:
         race_no,
         Col.ID:
         s_time.index,
+        Col.REGISTERED:
+        is_registered,
         Col.DIVISION_TYPE:
         Val.DIVISION_TYPE_FLEET,
         Col.DIVISION:
@@ -99,6 +104,15 @@ def test_only_compared_with_boats_in_the_same_race():
     assert s_times[(1, "D")] == pytest.approx(110.0)
     assert s_times[(2, "C")] == pytest.approx(1100.0)
     assert s_times[(3, "D")] == 1600.0
+
+
+def test_unregistered_boats_have_no_time_and_are_not_compared_with():
+    """E is slow, so it would change the estimate for D if it were used."""
+    times = {**TIMES, "E": 900.0}
+    s_times = redressed_times(
+        make_race({"D": -0.5}, times=times, unregistered=["E"]))
+    assert pd.isna(s_times[(1, "E")])
+    assert s_times[(1, "D")] == pytest.approx(130.0)
 
 
 def test_two_boats_with_redress():

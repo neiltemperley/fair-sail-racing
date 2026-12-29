@@ -35,7 +35,7 @@ COMPETITORS = SheetSpec(
             help_text="Class of boat.\n"
             "Must match class names in the \"Yardsticks\" sheet!\n"
             "Use \"Unknown\" if yardsticks aren't of interest.",
-            examples=["Tasar", "Tasar", "Corsair", "Tasar", "49er", "Corsair"],
+            examples=["Tasar", "Tasar", "Corsair", "Tasar", "49er", "Corsair", "49er", "Tasar"],
         ),
         Col.ID: InputColumnSpec(
             name=Col.ID,
@@ -49,7 +49,8 @@ COMPETITORS = SheetSpec(
                        f"{BULLET} These IDs will help you organise handicaps for competitors over time and "
                        "cater for differences such as different crews at different events."),
             is_column_required=True,
-            examples=["HNTH2872", "GDWH1885", "IPJT1234", "HLFL5678", "CCBWAUS98765", "BXEXIRL1982"],
+            examples=["HNTH2872", "GDWH1885", "IPJT1234", "HLFL5678", "CCBWAUS98765", "BXEXIRL1982",
+                      "WWBSUK2000", "MBCSUSA1984"],
         ),
         Col.ALIASES: InputColumnSpec(
             name=Col.ALIASES,
@@ -63,7 +64,8 @@ COMPETITORS = SheetSpec(
             f"{BULLET} All aliases should be unique to this boat/team.\n"
             f"{BULLET} Values in Race Sheets must match an alias!"),
             is_column_required=True,
-            examples=["2872, 72", "85", "NTDT1234, 1234", "HLFL5678, 5678", "AUS 98765", "IRL 1982"],
+            examples=["2872, 72", "AUS 1885, 85", "NTDT1234, 1234", "HLFL5678, 5678", "AUS 98765", "IRL 1982",
+                      "UK 2000", "USA 1984"],
         ),
         Col.DISPLAY_NO: InputColumnSpec(
             name=Col.DISPLAY_NO,
@@ -75,7 +77,7 @@ COMPETITORS = SheetSpec(
                        "or a combination of the two, e.g. \"AUS 1234\", \"Bow 23\", \"AUS 1234/23\",  etc.\n"
                        f"{BULLET} It doesn't have to match the value in race sheets - they match \"{Col.ALIASES}\" instead.\n"
                        f"{BULLET} To avoid confusion make this unique to each boat."),
-            examples=["2872a", "AUS 1885", "1234", "5678", "AUS 98765", "IRL 1982"],
+            examples=["2872a", "AUS 1885", "1234", "5678", "AUS 98765", "IRL 1982", "UK 2000", "USA 1984"],
         ),
         Col.BOAT_NAME: InputColumnSpec(
             name=Col.BOAT_NAME,
@@ -83,7 +85,8 @@ COMPETITORS = SheetSpec(
             validate = False,
             help_text="Name of the boat.",
             examples=[
-                "Victory", "Mars", "Conquerer", "Slowly Doesit", "Downside Up", "You Too"
+                "Victory", "Mars", "Conquerer", "Slowly Doesit", "Downside Up", "You Too",
+                "Millennium Bug", "Big Brother"
             ],
         ),
         Col.HELM: InputColumnSpec(
@@ -92,7 +95,8 @@ COMPETITORS = SheetSpec(
             validate = False,
             help_text="Skipper or helm's full name.",
             examples=[
-                "Horatio Nelson", "George Duff", "Israel Pellew", "Hedy Lamar", "Yahoo Serious", "Bono"
+                "Horatio Nelson", "George Duff", "Israel Pellew", "Hedy Lamar", "Yahoo Serious", "Bono",
+                "Winnie Ward", "Marina Berth"
             ],
         ),
         Col.CREW: InputColumnSpec(
@@ -104,7 +108,8 @@ COMPETITORS = SheetSpec(
                 **{Col.CREW: pd.Series(pd.NA, index=df.index, dtype="string",)}),
             help_text="Crew's full name(s).",
             examples=[
-                "Tom Hardy", "William Hennah", "John Tancock", "Frank Lamar", "Charles Chaplin", "Edge"
+                "Tom Hardy", "William Hennah", "John Tancock", "Frank Lamar", "Charles Chaplin", "Edge",
+                "Bo Sprit", "Cliff Shore"
             ],
         ),
         Col.CLUB: InputColumnSpec(
@@ -116,7 +121,8 @@ COMPETITORS = SheetSpec(
                 **{Col.CLUB: pd.Series(pd.NA, index=df.index, dtype="string",)}),
             help_text="Boat's club's name or abbreviation.",
             examples=[
-                "Stormy Bay SC", "Quiet Bay SC", "Dumpy Waves SC", "Stormy Bay SC", "Balmy Waters SC", "Rocky Roll SC"
+                "Stormy Bay SC", "Quiet Bay SC", "Dumpy Waves SC", "Stormy Bay SC", "Balmy Waters SC", "Rocky Roll SC",
+                "Quiet Bay SC", "Balmy Waters SC"
             ],
         ),
     Col.EXAMPLE_DIVISION_AGE: InputColumnSpec(
@@ -148,6 +154,8 @@ COMPETITORS = SheetSpec(
                 "N/A",
                 "Masters",
                 "",
+                "Masters",
+                "Apprentice",
             ],
         ),
     Col.TEAM_NAME: InputColumnSpec(
@@ -176,6 +184,8 @@ COMPETITORS = SheetSpec(
                 "",
                 "Red",
                 "Blue",
+                "N/A",
+                "",
             ],
         ),
         Col.HANDICAP_PRE_SERIES: InputColumnSpec(
@@ -186,7 +196,7 @@ COMPETITORS = SheetSpec(
             help_text="Performance handicap.\n\n"
             "Ideally all boats should be scaled to the same reference such that the \n\"Class Average Boat\" = 1.000\n\n"
             "Values typically range between 1.100 (world champ) to 0.950 (entry level).",
-            examples=[1.060, 1.020, 1.00, 0.955, 1.00, 1.05],
+            examples=[1.060, 1.020, 1.00, 0.955, 1.00, 1.05, 1.03, 1.00],
         ),
         Col.HANDICAP_CONFIDENCE_PRE_SERIES: InputColumnSpec(
             name=Col.HANDICAP_CONFIDENCE_PRE_SERIES,
@@ -214,6 +224,8 @@ COMPETITORS = SheetSpec(
                 confidence_values.index(Confidence.MEDIUM.value),
                 confidence_values.index(Confidence.ZERO.value),
                 confidence_values.index(Confidence.LOW.value),
+                confidence_values.index(Confidence.MEDIUM.value),
+                confidence_values.index(Confidence.ZERO.value),
             ],
             normalise_data_fn=Normalisation.handicap_confidence,
         ),
@@ -226,7 +238,7 @@ COMPETITORS = SheetSpec(
             "Whether this competitor was registered for this event.\n"
             "Unregistered competitor's results are ignored when scoring.\n\n"
             "Permitted Values:\nYes OR No.",
-            examples=["Yes", "No", "Yes", "Yes", "Yes", "Yes"],
+            examples=["Yes"] * 8,
             normalise_data_fn=Normalisation.yes_no_value,
         ),
         Col.COMMENT: InputColumnSpec(
@@ -238,9 +250,11 @@ COMPETITORS = SheetSpec(
             "Permitted Values:\nAnything you like!",
             examples=[
                 "",
-                "Missed the entry deadline so is not registered for this series!",
+                "Entered late.",
                 "",
                 "Visitor to the event.",
+                "",
+                "",
                 "",
                 "",
             ],

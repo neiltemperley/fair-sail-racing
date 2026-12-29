@@ -122,7 +122,7 @@ class ValidationIssues:
         else:
             logger.debug('Warning trace: ', stack_info=True)
             logger.warning(
-                "Issues!\n" + table_str +
+                "Possible data entry issues:\n" + table_str +
                 f'\n  See sheet \'{self.sheet_name}\' in workbook \'{self.workbook_name}\'.'
             )
 

@@ -43,6 +43,12 @@ class ResultsFolder:
         self._written.add(path)
         return path
 
+    def written_files(self) -> list[Path]:
+        """Output files written by this run.
+        :returns: sorted paths
+        """
+        return sorted(path for path in self._written if path.exists())
+
     def _is_ours(self, name: str) -> bool:
         """Check that an output file is for this workbook, and not for
         another workbook in the same folder.

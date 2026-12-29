@@ -105,7 +105,7 @@ class RaceSheets:
             if df_issues[Col.SEVERITY].eq(  # type: ignore
                     Severity.ERROR).any():
                 logger.error(
-                    f'Race data issue! FIXME raise exception.\n{table_str}')
+                    f'Race data issues:\n{table_str}')
                 # raise SheetError(f"Race data issues:\n"
                 #                  f"{table_str}",
                 #                  workbook_name=self.workbook_name,
