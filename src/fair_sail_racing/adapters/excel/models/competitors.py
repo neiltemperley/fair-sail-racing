@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 import pandas as pd
 from fair_sail_racing.schema import (COMMENT_CHAR, Col, ColumnSpec, Confidence,
                                      Grp)
+from fair_sail_racing.utils import SheetError
 from openpyxl import load_workbook
 from openpyxl.comments import Comment
 # from openpyxl.styles import Alignment
@@ -47,6 +48,7 @@ class CompetitorsSheet(Sheet):
         # of extra group-related validations...
         # ==============================================================
         df = self.initialise_and_clean()
+        self._check_one_team_column()
         # --------------------------------------------------------------
         df = self.normalise_to_canonical_column_names(self.df_raw)
         df = Normalisation.to_canonical_group_names(
@@ -72,6 +74,21 @@ class CompetitorsSheet(Sheet):
         # logger.debug('self.df_validated       \t= \n%s', self.df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug(f"self.df_validated.types\t=\n{self.df_validated.dtypes}")
         return
+
+    def _check_one_team_column(self) -> None:
+        """A boat can only be in one team, unlike divisions."""
+        pattern = self.sheet_spec.columns[Col.TEAM_NAME].pattern
+        names = [
+            col for col in self.df_raw.columns
+            if isinstance(col, str) and pattern.fullmatch(col.strip())
+        ]
+        if len(names) > 1:
+            col_names = ", ".join(f'"{name}"' for name in names)
+            raise SheetError(
+                f"Only one team column is allowed but found {col_names}.\n"
+                '  Put a "#" in front of the names of the others.',
+                workbook_name=self.workbook_name,
+                sheet_name=self.sheet_name)
 
     @classmethod
     def from_workbook(cls, wb: ExcelWorkbook,

@@ -128,7 +128,8 @@ COMPETITORS = SheetSpec(
     Col.EXAMPLE_DIVISION_AGE: InputColumnSpec(
             name=Col.EXAMPLE_DIVISION_AGE,
             template_col_prefix=EXAMPLE_COLUMN_PREFIX,
-            pattern=re.compile(r"^(Division).*", re.I),
+            # Only the example.  See group_columns for all other divisions.
+            pattern=re.compile(r"^Division:\s*Age$", re.I),
             column_width=11,
             is_column_required=False,
             validate = False,
@@ -265,9 +266,9 @@ COMPETITORS = SheetSpec(
             # Will come from pattern match on column header.
             name=None,          # type: ignore 
             group_type=GroupType.DIVISION,
-            pattern=re.compile(r"^(Division|Div)[-: ].*", re.I),
+            pattern=re.compile(r"^(Division|(Division|Div)[-: ].*)$", re.I),
             rename_pattern = re.compile(
-                r"^(?:Division|Div)\.?\s*[-: ]*\s*(.+)$",
+                r"^(?:Division|Div)\.?\s*[-: ]+\s*(.+)$",
                 re.I,
             ),
             column_width=10,

@@ -140,7 +140,15 @@ class Sheet:
         optional_cols = set(optional_columns.keys())
         data_cols = set(self._data_columns(list(df.columns)))
         duplicate_cols = set(
-            self._data_columns(list(df.columns.duplicated(keep=False))))
+            self._data_columns(
+                list(df.columns[df.columns.duplicated(keep=False)])))
+        # There can be any number of these, e.g. divisions:
+        group_cols = {
+            col
+            for col in data_cols if any(
+                spec.pattern.fullmatch(str(col))
+                for spec in self.sheet_spec.group_columns)
+        }
 
         # --------------------------------------------------------------
         # Missing required columns are an error:
@@ -165,7 +173,7 @@ class Sheet:
         # logger.debug(f'required_cols \t= \n{pformat(required_cols, width=140, sort_dicts=False)}') # yapf: disable
         # logger.debug(f'optional_cols \t= \n{pformat(optional_cols, width=140, sort_dicts=False)}') # yapf: disable
 
-        unexpected_cols = data_cols - required_cols - optional_cols
+        unexpected_cols = data_cols - required_cols - optional_cols - group_cols
         if unexpected_cols:
             col_names = ", ".join(f'"{c}"' for c in unexpected_cols)
             logger.debug('Extra column(s) found that are ignored.',
@@ -180,7 +188,7 @@ class Sheet:
             )
         # --------------------------------------------------------------
         # Any duplicate column names may be an error:
-        if len(duplicate_cols) > 1:
+        if duplicate_cols:
             col_names = ", ".join(f'"{c}"' for c in duplicate_cols)
             logger.debug('Duplicate column names in df \t= \n%s', df.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
             raise SheetError(

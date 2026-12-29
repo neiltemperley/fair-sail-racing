@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import pandas as pd
-from fair_sail_racing.schema import Col, SemanticCol, canonical
+from fair_sail_racing.schema import Col, SemanticCol, Val, canonical
 from fair_sail_racing.utils import FleetType
 
 from ..series.series_results import ProgressiveTeamScoreStep, ScoreResults
@@ -105,7 +105,10 @@ class SeriesTeamScorer(SeriesScorer):
         :param fleet: 
         :returns: 
         """
-        df_series_scored = df_series_scored.copy()
+        # Teams compete in the whole fleet.  Divisions repeat the same boats.
+        df_series_scored = df_series_scored[
+            df_series_scored[Col.DIVISION_TYPE].eq(
+                Val.DIVISION_TYPE_FLEET)].copy()
         team_group_cols = [Col.TEAM_NAME]
         team_rank_col = canonical(SemanticCol.RANK_SERIES_TEAM_EOS, fleet)
         pts_col = canonical(SemanticCol.POINTS_SERIES_NET, fleet)
