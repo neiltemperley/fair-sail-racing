@@ -144,6 +144,7 @@ class Col(StrEnum):
     UNSIGNED = "Unsigned"  # True if missing sign on or off
     ID = "Competitor ID"
     IDS_TEAM = "Team IDs"
+    SCORES_TEAM_NOT_COUNTED = "Team Scores Not Counted"  # dict {ID: score}
     RACE_DISPLAY_NAME = "Race Display Name"
     RACE_NO = "Race No"
     RACE_COUNT = "Race Count"

@@ -82,6 +82,12 @@ class SeriesTeamScorer(SeriesScorer):
             Col.IDS_TEAM: ids,
             pts_team_list_col: scores,
             pts_team_eos_col: sum(scores),
+            Col.SCORES_TEAM_NOT_COUNTED: {
+                boat_id: points
+                for index, boat_id, points in zip(
+                    df_series_scored.index, df_series_scored[Col.ID],
+                    s_points_for_scoring) if index not in selected
+            },
         }
         # logger.debug('pd.DataFrame(result) \t= \n%s', pd.DataFrame(result).to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         return pd.Series(result)

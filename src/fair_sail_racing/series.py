@@ -4,6 +4,7 @@
 # https://github.com/neiltemperley/fair-sail-racing
 
 import logging
+import warnings
 from functools import cached_property
 from pathlib import Path
 
@@ -27,7 +28,7 @@ from fair_sail_racing.pipeline import (EventAnalysis, RacePlacings,
 from fair_sail_racing.racingcontext import RacingContext
 from fair_sail_racing.results_folder import Folder, ResultsFolder
 from fair_sail_racing.schema import Col
-from fair_sail_racing.utils import FleetType
+from fair_sail_racing.utils import FleetType, SheetWarning
 from fair_sail_racing.logging_setup import fixme
 
 # ##############################################################
@@ -106,6 +107,7 @@ class Series:
             # Check and report if missing:
             wb.check_sheet_names(sheets_specs=[TEAM_SETTINGS])
             self.team_settings = TeamSettingsSheet.from_workbook(wb)
+            self._warn_oversized_teams()
         # --------------------------------------------------------------
 
         # logger.info(f'self.competitor_data \t= \n{self.competitor_data}') # yapf: disable
@@ -117,6 +119,29 @@ class Series:
 
         return
 
+
+    @property
+    def _oversized_teams(self) -> dict[str, int]:
+        """Number of members in each team with more than "Team Size"."""
+        df_teams = self.competitor_data.df_teams
+        sizes = df_teams.set_index(Col.TEAM_NAME)[Col.IDS_TEAM].map(len)
+        return sizes[sizes > self.team_settings.team_size].to_dict()
+
+    def _warn_oversized_teams(self) -> None:
+        """Extra members are allowed but not recommended."""
+        teams = self._oversized_teams
+        if not teams:
+            return
+        text = ", ".join(f'"{name}" has {n}' for name, n in teams.items())
+        warnings.warn(SheetWarning(
+            f'Some teams have more members than "{Col.TEAM_SIZE}" '
+            f"({self.team_settings.team_size}): {text}.\n"
+            f"  Only the best {self.team_settings.team_size} scores in each team "
+            "count.\n"
+            "  This isn't recommended.  Extra boats can gang up on smaller teams.",
+            workbook_name=str(self.race_series_workbook),
+            sheet_name=COMPETITORS.name),
+                      stacklevel=2)
 
     def _raw_to_analysis(
         self,
@@ -305,6 +330,10 @@ class Series:
         if not self.competitor_data.df_teams.empty:
             team_number_note = (f"Number of team members = {self.team_settings.team_size}. "
             "Note: Undersized teams score maximum points (last place) per missing member.")
+            if self._oversized_teams:
+                team_number_note += (
+                    f"  Only the best {self.team_settings.team_size} scores in each team count."
+                    "  Scores that don't count are in brackets.")
             n_team_scratch_discards = self.team_settings.get_scratch_discards_allowed(
                 race_count=n_races_gross)
             self._race_results.scratch.team_notes.add(

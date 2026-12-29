@@ -27,8 +27,10 @@ Design notes on team scoring.
 		RANK_SERIES_TEAM_EOS_HANDICAP 
 	```
   * Team End-of_Series = Combined result of best team members.
-  * Note: A team can have LESS members but not more than the prescribed number.
-	If we had more we'd have to decide who to drop per race which is complex.
+  * Note: A team can have fewer or more members than "Team Size".
+	* Fewer: each missing member scores maximum points.
+	* More: only the best "Team Size" scores count.  Race by Race scoring picks them for each race.  End-of-Series scoring picks them for the series.  Scores that don't count are shown in brackets.
+	* More isn't recommended.  Extra boats can gang up on smaller teams, and they still affect the places of other boats.  The program gives a warning.
 
 ## Teams and Groups
 NOTE: Each race should only feature members from the relevant teams, e.g. Red vs Blue.  Green team members should be marked DNC.

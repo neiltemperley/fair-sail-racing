@@ -1078,6 +1078,34 @@ class SeriesTeamView(SeriesView):
     that follows these.
     Note: Styling cannot rename or reshape DataFrames... so all that is done here."""
 
+    @staticmethod
+    def _member_scores(
+            team_ids: list[object],
+            counted_ids: list[object],
+            counted_scores: list[float],
+            not_counted: dict[object, float],
+    ) -> list[float | str]:
+        """Scores in the same order as the team's members are listed.
+        Scores that don't count are in brackets.  Scores for missing members
+        go last.
+        :param team_ids: all members
+        :param counted_ids: IDs for counted_scores, NA for missing members
+        :param not_counted: scores of members who weren't among the best
+        """
+        scores: dict[object, float | str] = {
+            boat_id: score
+            for boat_id, score in zip(counted_ids, counted_scores)
+            if not pd.isna(boat_id)
+        }
+        scores |= {
+            boat_id: "" if pd.isna(score) else f"({score:.1f})"
+            for boat_id, score in not_counted.items()
+        }
+        missing = [
+            score for boat_id, score in zip(counted_ids, counted_scores)
+            if pd.isna(boat_id)
+        ]
+        return [scores.get(boat_id, "") for boat_id in team_ids] + missing
 
     def _add_compact_points_column(self, df_races_annotated: pd.DataFrame,
                                   fleet: FleetType) -> pd.DataFrame:
@@ -1143,6 +1171,18 @@ class SeriesTeamView(SeriesView):
         df_teams = self.series.competitor_data.df_teams.copy()
         df_races = self.df_races_scored.copy()
         df_scores = self.df_series_scores.copy()
+
+        # Match the order of the members in df_teams for display:
+        pts_team_list_col = canonical(SemanticCol.POINTS_RACE_TEAM_LIST,
+                                      self.table_spec.fleet)
+        members = dict(zip(df_teams[Col.TEAM_NAME], df_teams[Col.IDS_TEAM]))
+        df_races[pts_team_list_col] = [
+            self._member_scores(members[team], *values)
+            for team, *values in zip(
+                df_races[Col.TEAM_NAME], df_races[Col.IDS_TEAM],
+                df_races[pts_team_list_col],
+                df_races[Col.SCORES_TEAM_NOT_COUNTED])
+        ]
 
         # --------------------------------------------------------------
         competitor_col_requests = ColumnRequest.requests(table_spec.competitor_cols or [], df=None)
@@ -1286,16 +1326,11 @@ class SeriesTeamView(SeriesView):
         for _, row in df_teams.iterrows():
             team_name = row[Col.TEAM_NAME]
             team_ids = row[Col.IDS_TEAM]
-            ids = df_series_scores.at[team_name, Col.IDS_TEAM]
-            points = df_series_scores.at[team_name, pts_team_list_col]
-            points_by_id = {
-                boat_id: score
-                for boat_id, score in zip(ids, points) if not pd.isna(boat_id)}
-            ordered_points = [
-                points_by_id[boat_id]
-                for boat_id in team_ids if not pd.isna(boat_id)]
-            # Retain existing missing-ID scores.
-            ordered_points += [score for boat_id, score in zip(ids, points) if pd.isna(boat_id)]
+            ordered_points = self._member_scores(
+                team_ids,
+                df_series_scores.at[team_name, Col.IDS_TEAM],
+                df_series_scores.at[team_name, pts_team_list_col],
+                df_series_scores.at[team_name, Col.SCORES_TEAM_NOT_COUNTED])
             df_series_scores.at[team_name, Col.IDS_TEAM] = team_ids
             df_series_scores.at[team_name, pts_team_list_col] = ordered_points
         # --------------------------------------------------------------

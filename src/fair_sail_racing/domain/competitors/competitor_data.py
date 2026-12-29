@@ -112,8 +112,10 @@ class CompetitorData:
             fixme('FYI No Team!')
         else:
             # NOte: Index is default, Col.TEAM_NAME is a column;:
+            # Unregistered competitors don't score so aren't team members.
             df_teams = (
-                df_competitors.dropna(subset=[Col.TEAM_NAME])  #
+                df_competitors[df_competitors[Col.REGISTERED]]
+                .dropna(subset=[Col.TEAM_NAME])  #
                 .groupby(Col.TEAM_NAME)[Col.ID]  #
                 .agg(list)  #
                 .to_frame(Col.IDS_TEAM).reset_index())
