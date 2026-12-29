@@ -131,10 +131,10 @@ class CompetitorData:
         mask_registered = df_competitors[Col.REGISTERED]
         group_cols = cls._detect_division_columns(df_competitors)
 
-        # Clean up contents:
-        df_competitors.loc[mask_registered, group_cols] = (df_competitors.loc[
-            mask_registered,
-            group_cols].astype("string").apply(lambda col: col.str.strip()))
+        # Clean up contents.  Convert whole columns because a blank column is
+        # read as float, which can't hold strings:
+        for col in group_cols:
+            df_competitors[col] = df_competitors[col].astype("string").str.strip()
 
         group_cols.append(Col.DIVISION_TYPE_FLEET)
         df_competitors[Col.DIVISION_TYPE_FLEET] = Val.DIVISION_VALUE_ALL
