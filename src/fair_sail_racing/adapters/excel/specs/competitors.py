@@ -61,7 +61,7 @@ COMPETITORS = SheetSpec(
             f"{BULLET} These are values that a race recorder might use for this boat in race results.\n"
             f"{BULLET} Typically there might be two or three, e.g. hull number, (abbreviated) sail number, bow number - e.g. \"1234, AUS 1234, 34\".\n"
             f"{BULLET} At club level this also helps you deal with boats that use second-hand sails with different numbers.\n"
-            f"{BULLET} All aliases should be unique to this boat/team.\n"
+            f"{BULLET} All aliases should be unique among registered boats/teams.\n"
             f"{BULLET} Values in Race Sheets must match an alias!"),
             is_column_required=True,
             examples=["2872, 72", "AUS 1885, 85", "NTDT1234, 1234", "HLFL5678, 5678", "AUS 98765", "IRL 1982",

@@ -216,10 +216,7 @@ class CompetitorsSheet(Sheet):
             # Check duplicate DISPLAY_NO amoung registered competitors:
             ValidationRule(
                 id=Col.DISPLAY_NO + " DUPLICATE",
-                error_mask=lambda df: (df[Col.DISPLAY_NO].astype("string").str.strip().
-                                       duplicated(keep=False)
-                                       & df[Col.REGISTERED].eq(True)
-                                       ),
+                error_mask=self._mask_duplicate_display_nos,
                 issue=f'Beware duplicate "{Col.DISPLAY_NO}" may cause confusion in printouts.',
                 report_cols=[
                     Col.ID, Col.ALIASES, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, # Col.CLUB,
@@ -229,10 +226,8 @@ class CompetitorsSheet(Sheet):
             ),
             ValidationRule(
                 id=Col.DISPLAY_NO + " MISSING",
-                error_mask=lambda df: (df[Col.DISPLAY_NO].astype("string").str.strip().
-                                       duplicated(keep=False)
-                                       & df[Col.REGISTERED].eq(True)
-                                       ),
+                error_mask=lambda df: (df[Col.DISPLAY_NO].isna()
+                                       & df[Col.REGISTERED].eq(True)),
                 issue=f'Missing "{Col.DISPLAY_NO}". This is needed for printouts.',
                 report_cols=[
                     Col.ID, Col.ALIASES, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, Col.CREW, # Col.CLUB,
@@ -255,9 +250,7 @@ class CompetitorsSheet(Sheet):
             ),
             ValidationRule(
                 id=Col.ALIASES + " DUPLICATE",
-                error_mask=lambda df: (
-                    self._mask_duplicate_aliases(df)
-                    & df[Col.REGISTERED].eq(True)),
+                error_mask=self._mask_duplicate_aliases,
                 issue=(f'Duplicate "{Col.ALIASES}" found.\n'),
                 report_cols=[
                     Col.ID, Col.ALIASES, Col.DISPLAY_NO, Col.BOAT_NAME, Col.HELM, # Col.CREW, Col.CLUB,
@@ -541,16 +534,30 @@ class CompetitorsSheet(Sheet):
         # df_validated = order_columns(df_validated, )
         return df
 
+    @staticmethod
+    def _mask_duplicate_display_nos(df_competitors: pd.DataFrame) -> pd.Series:
+        """Identify registered competitors that share a display number.
+        Unregistered competitors may share theirs with anyone."""
+        display_nos = df_competitors[Col.DISPLAY_NO].astype("string").str.strip()
+        # Leave out blanks, which have their own rule:
+        display_nos = display_nos[df_competitors[Col.REGISTERED].eq(True)
+                                  & display_nos.notna()]
+        return (display_nos.duplicated(keep=False)
+                .reindex(df_competitors.index, fill_value=False))
+
     def _mask_duplicate_aliases(
             self,
             df_competitors: pd.DataFrame,
     ) -> pd.Series:
-        """Identify duplicate competitor identifiers."""
-        alias_owners: dict[str, dict[object, tuple[bool, int]]] = {}
+        """Identify registered competitors that share an identifier.
+        Unregistered competitors may share theirs with anyone."""
+        alias_owners: dict[str, dict[object, int]] = {}
+        is_registered = df_competitors[Col.REGISTERED].eq(True)
 
         for row_position, (_, row) in enumerate(df_competitors.iterrows()):
+            if not is_registered.iloc[row_position]:
+                continue
             competitor_id = row[Col.ID]
-            is_registered = row[Col.REGISTERED]
             aliases = row[Col.ALIASES]
 
             # if not isinstance(aliases, (tuple, list, set)):
@@ -562,10 +569,7 @@ class CompetitorsSheet(Sheet):
 
                 alias = str(alias).strip()
                 if alias:
-                    alias_owners.setdefault(alias, {})[competitor_id] = ( # type: ignore 
-                        is_registered,
-                        row_position,
-                    )
+                    alias_owners.setdefault(alias, {})[competitor_id] = row_position
 
         # Identify conflicting identifiers.
         conflicts = {
@@ -578,7 +582,7 @@ class CompetitorsSheet(Sheet):
         problem_rows = {
             row_position
             for owners in conflicts.values()
-            for _, (_, row_position) in owners.items()
+            for row_position in owners.values()
         }
 
         mask = pd.Series(
