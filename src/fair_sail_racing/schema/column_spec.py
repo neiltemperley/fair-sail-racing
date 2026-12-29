@@ -216,7 +216,7 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
                                                                 "\n&nbsp;&nbsp;\"Zero\" means the Pre-Series Handicap is ignored.  \"High\" means the handicap is considered fully valid.")),
     Col.CLASS:                          ColumnSpec(Grp.COMPETITOR, Col.CLASS,      kind="string", fmt="{}"),
     Col.YARDSTICK:                      ColumnSpec(Grp.COMPETITOR, Col.YARDSTICK,  kind="float",  fmt="{:.0f}"),
-    Col.TEAM_NAME:                           ColumnSpec(Grp.TEAM,       Col.TEAM_NAME,       kind="string", css_class="left-align"),
+    Col.TEAM_NAME:                           ColumnSpec(Grp.TEAM,       Col.TEAM_NAME,       kind="string", fmt="{}", css_class="left-align"),
     # --------------------------------------------------------------
     Col.SIGN_ON:                        ColumnSpec(Grp.SIGNATURE, Col.SIGN_ON,      kind="string", css_class="sign-on-off"),
     Col.SIGN_OFF:                       ColumnSpec(Grp.SIGNATURE, Col.SIGN_OFF,     kind="string", css_class="sign-on-off"),

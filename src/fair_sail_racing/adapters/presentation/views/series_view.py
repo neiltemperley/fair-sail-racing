@@ -534,6 +534,32 @@ class SeriesView:
         return SeriesStyler(df_display, self, label_meta=col_meta) # type: ignore
 
 
+    @staticmethod
+    def _group_column_specs(
+            df_registered: pd.DataFrame,
+            division_columns: list[str],
+    ) -> dict[str, ColumnSpec]:
+        """Column specifications for the team and each type of division.
+        Division columns can have any name so they aren't in COLUMN_SPECS.
+        Columns without entries for registered competitors are left out.
+        :param division_columns: names, e.g. ["Division: Age"]
+        :returns: map of column names to specifications
+        """
+        specs = {Col.TEAM_NAME: COLUMN_SPECS[Col.TEAM_NAME]}
+        for col in division_columns:
+            if col != Col.DIVISION_TYPE_FLEET:  # everyone is in the fleet
+                specs[col] = ColumnSpec(
+                    Grp.DIVISION,
+                    str(col).removeprefix(Col.DIVISION_PREFIX).strip(),
+                    kind="string",
+                    fmt="{}",
+                    css_class="left-align")
+        return {
+            col: spec
+            for col, spec in specs.items()
+            if col in df_registered and df_registered[col].notna().any()
+        }
+
     def competitor_info_event(
             self,
             series: Series,
@@ -541,8 +567,7 @@ class SeriesView:
     ) -> SeriesStyler:
         """
         Create a display frame for basic Pre-Series Competitor information
-        including Pre-Series Handicaps.
-        TODO Maybe add divisions and teams.
+        including Pre-Series Handicaps, teams and divisions.
         :param table_spec: determines columns/rows to show.
         :returns: 
 
@@ -592,6 +617,13 @@ class SeriesView:
             out[col_key] = df_source[cr.col]
             # Data for the styler:
             col_meta[col_key] = cr.column_spec
+
+        # Add any team and divisions:
+        for col, column_spec in self._group_column_specs(
+                df_registered, series.competitor_data.division_columns).items():
+            col_key = (column_spec.group, column_spec.display_name)
+            out[col_key] = df_source[col]
+            col_meta[col_key] = column_spec
 
         # --------------------------------------------------------------
         df_display = pd.DataFrame(out)

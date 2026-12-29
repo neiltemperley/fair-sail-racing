@@ -101,6 +101,7 @@ class Grp(StrEnum):
     RACE = "Race"  # 3-level e.g. (Grp.RACE, 1, "Elapsed Time")
     SERIES = "Series"
     TEAM = "Team"  # 3-level e.g. (Grp.TEAM, pd.NA, "Team Sail Nos")
+    DIVISION = "Division"  # used in Competitor Info sheet
     FLEET = "Fleet"  # logical not display group
     EVENT = "Event"
     SIGNATURE = "Signature"  # used in Sign On/Off sheet
