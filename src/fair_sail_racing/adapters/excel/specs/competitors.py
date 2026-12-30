@@ -61,7 +61,7 @@ COMPETITORS = SheetSpec(
             f"{BULLET} These are values that a race recorder might use for this boat in race results.\n"
             f"{BULLET} Typically there might be two or three, e.g. hull number, (abbreviated) sail number, bow number - e.g. \"1234, AUS 1234, 34\".\n"
             f"{BULLET} At club level this also helps you deal with boats that use second-hand sails with different numbers.\n"
-            f"{BULLET} All aliases should be unique to this boat/team.\n"
+            f"{BULLET} All aliases should be unique among registered boats/teams.\n"
             f"{BULLET} Values in Race Sheets must match an alias!"),
             is_column_required=True,
             examples=["2872, 72", "AUS 1885, 85", "NTDT1234, 1234", "HLFL5678, 5678", "AUS 98765", "IRL 1982",
@@ -128,7 +128,7 @@ COMPETITORS = SheetSpec(
     Col.EXAMPLE_DIVISION_AGE: InputColumnSpec(
             name=Col.EXAMPLE_DIVISION_AGE,
             template_col_prefix=EXAMPLE_COLUMN_PREFIX,
-            pattern=re.compile(r"^(Division).*", re.I),
+            pattern=None,  # Never matched.  See group_columns for divisions.
             column_width=11,
             is_column_required=False,
             validate = False,
@@ -139,9 +139,10 @@ COMPETITORS = SheetSpec(
             "Each Division column contains unique category names that you choose.\n"
             "Additional scoring is done for category within each Division column.\n\n"
             "EXAMPLES:\n"
-            f"{BULLET} Column name \"Divison: Age\". Categories: \"Grand Masters\", \"Masters\", \"Youth\" or \"N/A\"\n"
-            f"{BULLET} Column name \"Divison: Helm\". Categories: \"Lady Helm\", \"N/A\" or \"\" (blank).\n"
-            f"{BULLET} Column name \"Divison: Performance\". Categories: \"1\", \"2\".\n\n"
+            f"{BULLET} Column name \"Division: Age\". "
+            "Categories: \"Grand Masters\", \"Masters\", \"Youth\" or \"N/A\"\n"
+            f"{BULLET} Column name \"Division: Helm\". Categories: \"Lady Helm\", \"N/A\" or \"\" (blank).\n"
+            f"{BULLET} Column name \"Division: Performance\". Categories: \"1\", \"2\".\n\n"
             "NOTE:\n"
             f"{BULLET} Use consistent category spelling because each unique value is a different category!\n"
             f"{BULLET} Leave entries blank or use \"N/A\" for Not Applicable.\n"
@@ -265,9 +266,9 @@ COMPETITORS = SheetSpec(
             # Will come from pattern match on column header.
             name=None,          # type: ignore 
             group_type=GroupType.DIVISION,
-            pattern=re.compile(r"^(Division|Div)[-: ].*", re.I),
+            pattern=re.compile(r"^(Division|(Division|Div)[-: ].*)$", re.I),
             rename_pattern = re.compile(
-                r"^(?:Division|Div)\.?\s*[-: ]*\s*(.+)$",
+                r"^(?:Division|Div)\.?\s*[-: ]+\s*(.+)$",
                 re.I,
             ),
             column_width=10,

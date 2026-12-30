@@ -68,6 +68,12 @@ class RacePlacings:
             Col.IDS_TEAM: ids,
             team_pts_list_col: scores,
             team_pts_total_col: sum(scores),
+            Col.SCORES_TEAM_NOT_COUNTED: {
+                boat_id: points
+                for index, boat_id, points in zip(
+                    df_race_placed.index, df_race_placed[Col.ID],
+                    s_points_for_scoring) if index not in selected
+            },
         }
         return pd.Series(result)
 
@@ -449,8 +455,9 @@ class RacePlacings:
             # A team less than the minimum size scores team_max_points for missing members.
             # This gives a team result but sums all the matching Teams. Not just the top x.
 
+            # Teams compete in the whole fleet.  Divisions repeat the same boats.
             df_team_races_placed = (
-                df
+                df[df[Col.DIVISION_TYPE].eq(Val.DIVISION_TYPE_FLEET)]
                 .groupby(team_group_cols, sort=False, dropna=True)
                 .apply(
                     lambda df: RacePlacings.team_race_points(

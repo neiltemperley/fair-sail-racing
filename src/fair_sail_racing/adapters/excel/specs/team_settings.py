@@ -64,6 +64,7 @@ TEAM_SETTINGS = SheetSpec(
         help_text=f"{sample_sheet_one_value_help}"
         "Number in each team.\n\n"
         f"{BULLET} If a team has more members only the best \"{Col.TEAM_SIZE}\" number are counted.\n"
+        "  This isn't recommended because extra boats can gang up on smaller teams.\n"
         f"{BULLET} If a team has less members a dummy member(s) is added to make up numbers usually scoring maximum points.\n"
         ,
         examples=[4],

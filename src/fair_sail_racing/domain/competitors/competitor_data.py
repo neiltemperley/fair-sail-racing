@@ -112,8 +112,10 @@ class CompetitorData:
             fixme('FYI No Team!')
         else:
             # NOte: Index is default, Col.TEAM_NAME is a column;:
+            # Unregistered competitors don't score so aren't team members.
             df_teams = (
-                df_competitors.dropna(subset=[Col.TEAM_NAME])  #
+                df_competitors[df_competitors[Col.REGISTERED]]
+                .dropna(subset=[Col.TEAM_NAME])  #
                 .groupby(Col.TEAM_NAME)[Col.ID]  #
                 .agg(list)  #
                 .to_frame(Col.IDS_TEAM).reset_index())
@@ -131,10 +133,10 @@ class CompetitorData:
         mask_registered = df_competitors[Col.REGISTERED]
         group_cols = cls._detect_division_columns(df_competitors)
 
-        # Clean up contents:
-        df_competitors.loc[mask_registered, group_cols] = (df_competitors.loc[
-            mask_registered,
-            group_cols].astype("string").apply(lambda col: col.str.strip()))
+        # Clean up contents.  Convert whole columns because a blank column is
+        # read as float, which can't hold strings:
+        for col in group_cols:
+            df_competitors[col] = df_competitors[col].astype("string").str.strip()
 
         group_cols.append(Col.DIVISION_TYPE_FLEET)
         df_competitors[Col.DIVISION_TYPE_FLEET] = Val.DIVISION_VALUE_ALL
@@ -182,6 +184,8 @@ class CompetitorData:
     ) -> dict[str, object]:
         """Builds a lookup map from alias to unique competitor ID.
         Note: Registered Competitors should have aliases.
+        A registered competitor takes precedence over unregistered ones that
+        have the same alias.
         Assumes data is valid.
         """
         # df_competitors = self.df
@@ -203,11 +207,12 @@ class CompetitorData:
                     )
 
         # Build lookup map, excluding ambiguous identifiers.
-        identifier_to_id = {
-            identifier: next(iter(owners))
-            for identifier, owners in identifier_owners.items()
-            if len(owners) == 1
-        }
+        identifier_to_id = {}
+        for identifier, owners in identifier_owners.items():
+            registered = [id_ for id_, (is_reg, _) in owners.items() if is_reg]
+            candidates = registered or list(owners)
+            if len(candidates) == 1:
+                identifier_to_id[identifier] = candidates[0]
 
         # from pprint import pformat
         # logger.debug(f'identifier_to_id \t= \n{pformat(identifier_to_id, width=140, sort_dicts=False)}') # yapf: disable

@@ -73,7 +73,7 @@ class InputColumnSpec:
     """Specifies an Excel sheet input column.
     """
     name: str  # canonical name used by my code
-    pattern: Pattern  # regexp matches
+    pattern: Pattern | None  # regexp matches.  None: example for the template only
     # Set this to EXAMPLE_COLUMN_PREFIX to have column ignored in template:
     template_col_prefix: str = ""
     # Normalise: e.g. convert yes/no to boolean:

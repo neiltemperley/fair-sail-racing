@@ -57,9 +57,9 @@ For each competitor:
    sail size, warrants a different handicap.
 2. Enter one or more **Alias Numbers**, separated by commas.  These are the
    numbers that may be recorded for the boat in a race.  Usually they are its
-   sail number and any other sail numbers it may use.  Each alias can be in only
-   one entry.  If a boat has several entries, give its numbers only to the entry
-   that is competing.
+   sail number and any other sail numbers it may use.  Several entries can have
+   the same alias, but only one of them can be registered.  Results recorded for
+   that number go to the registered entry.
 3. Enter a **Pre-Series Handicap** and a **Pre-Series Handicap Confidence**.  If
    you don't know the boat, set the confidence to `Zero`.
 4. Use the **Comment** column to remind yourself of any tricky choices you made.

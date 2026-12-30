@@ -20,15 +20,17 @@ logger = logging.getLogger(__name__)
 # ##############################################################
 
 
-def fmt_team_points(values: list[float]) -> str:
+def fmt_team_points(values: list[float | str]) -> str:
     """Convert a list of floating point scores into a string for HTML display.
-    :param values: List of scores.
+    :param values: List of scores.  Strings are already formatted.
     :returns: Display string.
     """
     if not values:
         logger.error("Can't have an empty list here!")
         return ""
-    return "[" + ",<br>".join(f"{value:.1f}" for value in values) + "]"
+    return "[" + ",<br>".join(
+        value if isinstance(value, str) else f"{value:.1f}"
+        for value in values) + "]"
 
 
 def fmt_team_list(values) -> str:
@@ -216,7 +218,7 @@ COLUMN_SPECS: dict[Col, ColumnSpec] = {
                                                                 "\n&nbsp;&nbsp;\"Zero\" means the Pre-Series Handicap is ignored.  \"High\" means the handicap is considered fully valid.")),
     Col.CLASS:                          ColumnSpec(Grp.COMPETITOR, Col.CLASS,      kind="string", fmt="{}"),
     Col.YARDSTICK:                      ColumnSpec(Grp.COMPETITOR, Col.YARDSTICK,  kind="float",  fmt="{:.0f}"),
-    Col.TEAM_NAME:                           ColumnSpec(Grp.TEAM,       Col.TEAM_NAME,       kind="string", css_class="left-align"),
+    Col.TEAM_NAME:                           ColumnSpec(Grp.TEAM,       Col.TEAM_NAME,       kind="string", fmt="{}", css_class="left-align"),
     # --------------------------------------------------------------
     Col.SIGN_ON:                        ColumnSpec(Grp.SIGNATURE, Col.SIGN_ON,      kind="string", css_class="sign-on-off"),
     Col.SIGN_OFF:                       ColumnSpec(Grp.SIGNATURE, Col.SIGN_OFF,     kind="string", css_class="sign-on-off"),
