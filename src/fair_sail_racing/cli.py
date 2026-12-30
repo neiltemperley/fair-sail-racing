@@ -83,6 +83,29 @@ SUPERUSER = os.getenv("SAILRACING_SUPERUSER"
                       ) == "1"  # if environment var == 1 set SUPERUSER mode.
 
 
+def _export_race_admin(series: Series, workbook_stem: str) -> None:
+    """Write the sheets that only need competitors, not race results."""
+    get_exporter(ExporterKind.SIGN_ON_OFF,
+        series=series,
+        filename_stem=workbook_stem).export(table_key=Tbl.SIGN_ON_OFF_SHEET)
+    get_exporter(ExporterKind.COMPETITOR_INFO,
+        series=series,
+        filename_stem=workbook_stem).export(table_key=Tbl.COMPETITOR_INFO)
+
+
+def _report_files(series: Series) -> None:
+    """Tell the user which files were written, and which are out of date."""
+    outdated = series.results_folder.outdated_files()
+    if outdated:
+        logger.warning(
+            "These files are from an earlier run and may be out of date.  "
+            "Delete them if you don't need them:\n%s",
+            "\n".join(f'  "{path}"' for path in outdated))
+
+    logger.info(f'✅ {len(series.results_folder.written_files())} files written to '
+                f'"{series.results_folder.path}".')
+
+
 @app.command
 def calc_series(
     input: str,
@@ -119,6 +142,15 @@ def calc_series(
     # --------------------------------------------------------------
 
     series = Series(race_series_workbook=input, run_context=run_context)
+
+    if not series.has_races:
+        logger.info("No race results yet, so only the sign on/off sheet and "
+                    "competitor list are written.")
+        _export_race_admin(series, workbook_stem)
+        _report_files(series)
+        if write_back:
+            logger.warning("There are no handicaps to write back yet.")
+        return True
 
 
     # ##############################################################
@@ -217,27 +249,14 @@ def calc_series(
     # ==============================================================
     # Extras:
     # --------------------------------------------------------------
-    get_exporter(ExporterKind.SIGN_ON_OFF,
-        series=series,
-        filename_stem=workbook_stem).export(table_key=Tbl.SIGN_ON_OFF_SHEET)
-    get_exporter(ExporterKind.COMPETITOR_INFO,
-        series=series,
-        filename_stem=workbook_stem).export(table_key=Tbl.COMPETITOR_INFO)
+    _export_race_admin(series, workbook_stem)
 
     get_exporter(ExporterKind.SAILWAVE,
                  series=series,
                  filename_stem=workbook_stem).export(table_key=Tbl.SAILWAVE_INPUT_FILE)
 
     # ==============================================================
-    outdated = series.results_folder.outdated_files()
-    if outdated:
-        logger.warning(
-            "These files are from an earlier run and may be out of date.  "
-            "Delete them if you don't need them:\n%s",
-            "\n".join(f'  "{path}"' for path in outdated))
-
-    logger.info(f'✅ {len(series.results_folder.written_files())} files written to '
-                f'"{series.results_folder.path}".')
+    _report_files(series)
 
     # ==============================================================
     CompetitorsSheet.update_workbook(series, write_back=write_back)

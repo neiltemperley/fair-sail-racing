@@ -84,6 +84,10 @@ Replace the example data with your own:
 3. *Race 1*, *Race 2* ... sheets: enter each race.  Delete the ones you
    don't need.
 
+To print the sign on/off sheet and competitor list before the first race,
+leave the boats and results in *Race 1* empty and calculate as usual.  Later
+race sheets can be left empty too, until they are sailed.
+
 Then calculate the results again.  If there is a mistake in the workbook the
 program shows a table with the sheet and row to fix.
 
