@@ -97,9 +97,10 @@ class Series:
         # Pipeline to reconcile competitor lists to participants in races
         # and deal with yardsticks copied across:
         df_races = self.races_raw.df_races
-        df_races = self.competitor_data.find_new_participants(df_races)
-        df_races = self.races_raw.calc_yardstick_times(df_races,
-                                                       self.competitor_data.df)
+        if self.has_races:
+            df_races = self.competitor_data.find_new_participants(df_races)
+            df_races = self.races_raw.calc_yardstick_times(
+                df_races, self.competitor_data.df)
         # --------------------------------------------------------------
         # Read TeamSettingssheet if TEAMS are specified in
         # COMPETITORS sheet.
@@ -115,10 +116,18 @@ class Series:
         # --------------------------------------------------------------
         # This contains all race data up until series scoring.
         # Initialise RaceResults pipeline:
-        self._race_results = RaceResults.from_scratch_df_base(df_base=df_races)
+        if self.has_races:
+            self._race_results = RaceResults.from_scratch_df_base(
+                df_base=df_races)
 
         return
 
+    @property
+    def has_races(self) -> bool:
+        """False before any races are sailed.  There are no results then, only
+        competitor data.
+        """
+        return not self.races_raw.df_races.empty
 
     @property
     def _oversized_teams(self) -> dict[str, int]:

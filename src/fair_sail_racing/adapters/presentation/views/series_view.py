@@ -4,6 +4,7 @@
 # https://github.com/neiltemperley/fair-sail-racing
 
 import logging
+import re
 from dataclasses import dataclass
 from pprint import pformat
 from typing import Any
@@ -29,6 +30,25 @@ logger = logging.getLogger(__name__)
 # Race Nos 1, 2, 3... become R1, R2, R3...
 RACE_DISPLAY_HEADER_PREFIX = "R"
 RACE_DISPLAY_HEADER_SEPARATOR = "<br>"  # OR ": " e.g. R1<br>CC1
+
+
+def display_number_key(display_no: Any) -> list[tuple[int, int, str]]:
+    """Sort key that puts 3 before 1234, and "AUS 98" before "AUS 1885".
+    Plain numbers come first, then letters, then blanks.
+    """
+    if pd.isna(display_no):
+        return [(2, 0, "")]
+    parts = re.findall(r"[0-9]+|[^0-9\s]+", str(display_no).casefold())
+    return [(0, int(part), "") if part.isdecimal() else (1, 0, part)
+            for part in parts]
+
+
+def sort_by_display_number(df: pd.DataFrame) -> pd.DataFrame:
+    """Copy of df sorted by Col.DISPLAY_NO, so boats are easy to find."""
+    order = sorted(
+        range(len(df)),
+        key=lambda i: display_number_key(df[Col.DISPLAY_NO].iloc[i]))
+    return df.iloc[order].copy()
 
 
 @dataclass(frozen=True)
@@ -496,7 +516,8 @@ class SeriesView:
 
         """
         df_competitors = series.competitor_data.df.copy()
-        df_registered = df_competitors.loc[df_competitors[Col.REGISTERED]].copy()
+        df_registered = sort_by_display_number(
+            df_competitors.loc[df_competitors[Col.REGISTERED]])
         all_col_requests: dict = ColumnRequest.requests(table_spec.all_mixed_cols, df_registered)
         all_col_requests[Col.SIGN_ON] = ColumnRequest(Col.SIGN_ON)
         all_col_requests[Col.SIGN_OFF] = ColumnRequest(Col.SIGN_OFF)
@@ -579,7 +600,8 @@ class SeriesView:
         mask_zero_confidence = (
             df_competitors[Col.HANDICAP_CONFIDENCE_PRE_SERIES] == Confidence.ZERO)
         df_competitors.loc[mask_zero_confidence, Col.HANDICAP_PRE_SERIES] = pd.NA
-        df_registered = df_competitors.loc[df_competitors[Col.REGISTERED]].copy()
+        df_registered = sort_by_display_number(
+            df_competitors.loc[df_competitors[Col.REGISTERED]])
 
         all_col_requests: dict = ColumnRequest.requests(table_spec.all_mixed_cols, df_registered)
 

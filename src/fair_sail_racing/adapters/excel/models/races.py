@@ -36,6 +36,8 @@ class RaceSheets:
     workbook_name: str = field(default="")
 
     def __post_init__(self):
+        if self.df_races.empty:
+            return  # no races sailed yet
         self.detect_and_report_data_entry_issues()
 
     @classmethod
@@ -47,18 +49,30 @@ class RaceSheets:
     ) -> RaceSheets:
         races_data = wb.get_race_sheets()
         df_races = []
+        sheets_without_results = []
 
-        for i, sheet_name, df in races_data:
+        for _, sheet_name, df in races_data:
             rs = RaceSheet.from_df(
                 df,
-                i,
+                len(df_races) + 1,  # as if sheets without results were deleted
                 competitors,
                 competitor_data,
                 wb.name,
                 sheet_name=sheet_name,
             )
 
+            if not rs.has_results:
+                sheets_without_results.append(sheet_name)
+                continue
             df_races.append(rs.df_validated)
+
+        if not df_races:
+            return cls(pd.DataFrame(), competitors, wb.name)
+
+        if sheets_without_results:
+            names = ", ".join(f'"{name}"' for name in sheets_without_results)
+            logger.warning(f"No results in {names}, so left out of the series.\n"
+                           f"  See workbook '{wb.name}'.")
 
         df_races_long: pd.DataFrame = pd.concat(df_races, ignore_index=True)
         return cls(

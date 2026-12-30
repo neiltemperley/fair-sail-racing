@@ -32,6 +32,11 @@ from .sheet import Sheet
 logger = logging.getLogger(__name__)
 # ##############################################################
 LIST_DISPLAY_COLUMN_WIDTH = 15  # issue display
+# A race without any of these hasn't been sailed yet:
+RESULT_COLS = [
+    Col.BOAT_NO, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS, Col.SCORING_CODE,
+    Col.SCORING_ADJUSTMENT
+]
 
 
 @dataclass
@@ -85,6 +90,11 @@ class RaceSheet(Sheet):
                 )
         # Totally ignored rows are deleted from the raw frame:
         df = self._remove_ignored_rows(df)
+        self.has_results = self._has_results(df)
+        if not self.has_results:
+            self.issues.report()
+            self.df_validated = df.iloc[0:0]
+            return
         # ==============================================================
         # Validate raw data:
         df = self.validate_raw_data(df)
@@ -106,6 +116,15 @@ class RaceSheet(Sheet):
         # logger.debug(f'========== RACE NO. {self.race_no}: self.df_validated       \t= \n%s', self.df_validated.to_string(max_rows=14, float_format=lambda x: f"{x:.3f}")) # yapf: disable
         # logger.debug(f"## RACE NO. {self.race_no}: self.df_validated.types\t=\n{self.df_validated.dtypes}") # yapf: disable
         return
+
+    @staticmethod
+    def _has_results(df: pd.DataFrame) -> bool:
+        """Check for any boats or results, not just a race name, date or start time.
+        Times without a boat number count, so that they are reported as errors.
+        :param df: data without ignored rows
+        """
+        cols = [col for col in RESULT_COLS if col in df.columns]
+        return bool(df[cols].notna().to_numpy().any())
 
     def _warn_switched_off_columns(self, df: pd.DataFrame) -> None:
         """Warn when "Yes" or "Check" is entered in a column that is switched off by a
