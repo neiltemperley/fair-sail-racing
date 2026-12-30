@@ -85,6 +85,8 @@ class Sheet:
 
         raw_col = ""
         for col, col_spec in col_specs.items():
+            if col_spec.pattern is None:
+                continue
             try:
                 for raw_col in df.columns:
                     # In case column header is not a string!
@@ -96,7 +98,7 @@ class Sheet:
                         rename_map[
                             raw_col] = col  # canonical name class Col(StrEnum)
                         # Then check if we have exact name match:
-                        if raw_col != col:
+                        if raw_clean != col:
                             logger.debug(f'Column name issue! col = "{col}"')
                             warnings.warn(SheetWarning(
                                 f"Assuming \"{col_spec.name}\" is meant by column name \"{raw_col}\".",

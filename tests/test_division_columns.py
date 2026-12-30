@@ -75,6 +75,26 @@ def test_single_division_keeps_its_name(tmp_path, heading, name):
     assert "ignored are" not in text and "is meant by" not in text
 
 
+@pytest.mark.parametrize("division, name", [
+    ("Division: Age", "Division: Age"),
+    (" Division: Age", "Division: Age"),  # only the "#" was removed
+    ("Division: Junior Helm", "Division: Junior Helm"),
+])
+def test_template_examples_work_without_the_hash(tmp_path, division, name):
+    path = write(tmp_path, [])
+    wb = load_workbook(path)
+    headings = {cell.value: cell for cell in wb["Competitors"][1]}
+    headings["# Division: Age"].value = division
+    headings["# Team Name"].value = " Team Name"
+    wb.save(path)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        series = Series(str(path), RacingContext())
+    assert divisions(series) == {(name, "Apprentice"), (name, "Masters")}
+    assert set(series.competitor_data.df_teams[Col.TEAM_NAME]) == {"Red", "Blue"}
+    assert not any("is meant by" in str(w.message) for w in caught)
+
+
 def test_duplicate_division_is_named_in_the_error(tmp_path):
     with pytest.raises(Exception, match='column names: "Division: Age"'):
         read(tmp_path, [("Division: Age", AGE), ("Division Age", JUNIOR)])
