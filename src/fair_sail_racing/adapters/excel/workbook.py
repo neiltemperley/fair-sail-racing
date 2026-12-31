@@ -57,16 +57,17 @@ class ExcelWorkbook:
     _xls: pd.ExcelFile = field(init=False)
     actual_sheet_names: list[str] = field(init=False)
     resolved_sheets: dict[str, str] = field(default_factory=dict)
-    race_sheet_names: list[str] = field(
-        init=False
-    )  # These are actual names sort in order by the integer part of the name.  There is no attempt to correct them.
+    race_sheet_names: list[str] | None = field(
+        init=False, default=None
+    )  # None until resolved, then empty if there are no race sheets.
+    # These are actual names sort in order by the integer part of the name.  There is no attempt to correct them.
     help_str: str = field(init=False)
 
     def __post_init__(self):
         self._xls = load_excel(self.path)
         self.actual_sheet_names = self._xls.sheet_names
         self.name = str(self.path)
-        self.help_str: str = "Note: Running the program with the option --help will show how to create a working template with correct sheet names."
+        self.help_str: str = "Note: Running the program with the option --help will show how to create a working template with correct sheet names and sample columns with integrated help."
 
     def get_sheet(self, sheet_name: str) -> pd.DataFrame | None:
         """
@@ -88,9 +89,9 @@ class ExcelWorkbook:
     def get_race_sheets(self) -> list[tuple[int, str, pd.DataFrame]]:
         """Reads all the race sheets
         These are actual names sort in order by the integer part of the sheet name.
-        :returns: list of tuples (race_no, sheet_name, sheet)
+        :returns: list of tuples (race_no, sheet_name, sheet), empty if no race sheets
         """
-        if not self.race_sheet_names:
+        if self.race_sheet_names is None:
             raise RuntimeError(
                 "Workbook race sheets not resolved.  Call resolve_race_sheets()."
             )
@@ -143,6 +144,7 @@ class ExcelWorkbook:
     def resolve_race_sheet_names(self, race_spec: SheetSpec):
         """
         For each canonical name pattern, find the first actual sheet in workbook that best matches it
+        Only warns if there are none, so the race admin sheets can still be written.
         """
         matches = []
         for actual in self.actual_sheet_names:
@@ -150,14 +152,15 @@ class ExcelWorkbook:
                 matches.append(actual)
         if not matches:  # no match!
             logger.debug(
-                f"Missing sheet matching /{race_spec.pattern.pattern}/!  See exception message."
+                f"Missing sheet matching /{race_spec.pattern.pattern}/!  See warning message."
             )
-            raise WorkBookError(
-                f"Missing race sheets matching /{race_spec.pattern.pattern}/.\n"
+            warnings.warn(WorkBookWarning(
+                f"Missing race sheet(s) matching 'Race NN'.\n"
                 f'  Note: The preferred race sheet names are: \'{race_spec.name} 1\', \'{race_spec.name} 2\' etc.\n'
                 f'  {self.help_str}\n'
                 f'  Only found these sheets: {self.actual_sheet_names}',
-                workbook_name=self.name)
+                workbook_name=self.name),
+                          stacklevel=2)
         # Sort on number portion of text.
         self.race_sheet_names = sorted(
             matches,

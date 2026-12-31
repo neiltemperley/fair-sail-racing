@@ -11,7 +11,7 @@ from fair_sail_racing.cli import calc_series, make_template
 from fair_sail_racing.racingcontext import RacingContext
 from fair_sail_racing.schema import Col
 from fair_sail_racing.series import Series
-from fair_sail_racing.utils import SheetError
+from fair_sail_racing.utils import SheetError, WorkBookWarning
 
 RESULT_COLS = [
     Col.BOAT_NO, Col.TIME_FINISH_HMS, Col.TIME_ELAPSED_HMS, Col.SCORING_CODE,
@@ -74,6 +74,20 @@ def test_only_admin_sheets_before_any_race(tmp_path, edit):
     for file in (path.parent / "Results").rglob("*.html"):
         assert "1234" in file.read_text(encoding="utf-8")
     assert path.read_bytes() == before  # nothing to write back
+
+
+def test_no_race_sheets_warns_and_writes_admin_sheets(tmp_path):
+
+    def delete_races(wb):
+        for ws in race_sheets(wb):
+            wb.remove(ws)
+
+    path = write(tmp_path, delete_races)
+    with pytest.warns(WorkBookWarning, match="Missing race sheet"):
+        calc_series(str(path))
+    assert results(path) == [
+        "series-Competitor_Info.html", "series-Sign_On_Off.html"
+    ]
 
 
 def test_race_without_results_is_the_same_as_no_sheet(tmp_path, caplog):
