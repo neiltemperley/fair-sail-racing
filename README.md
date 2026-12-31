@@ -86,7 +86,8 @@ Replace the example data with your own:
 
 To print the sign on/off sheet and competitor list before the first race,
 leave the boats and results in *Race 1* empty and calculate as usual.  Later
-race sheets can be left empty too, until they are sailed.
+race sheets can be left empty too, until they are sailed.  With no race sheets
+at all you get the same two files, and a warning.
 
 Then calculate the results again.  If there is a mistake in the workbook the
 program shows a table with the sheet and row to fix.
