@@ -151,7 +151,7 @@ class EventAnalysis:
         # Compute single series-wide std dev of improvement (on original scale)
         fleet_improvement_std = np.exp(
             df_races[Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG]).std()
-        fixme('Check Log??')
+        fixme('Check use of Log??')
         df_races[Col.PERFORMANCE_FLEET_FIT_IMPROVEMENT_LOG_STD_DEV] = np.exp(
             df_races[Col.PERFORMANCE_FIT_IMPROVEMENT_PER_RACE_LOG]).std()
         # Assign the scalar to all rows
@@ -175,7 +175,7 @@ class EventAnalysis:
         # --------------------------------------------------------------
         # Race randomness (scatter of boats)
         race_variance = (df_races.groupby(Col.RACE_NO)[Col.PERFORMANCE_FIT_RESIDUAL_LOG].var(ddof=1))
-        race_randomness = np.sqrt(race_variance)
+        race_randomness = np.sqrt(race_variance) # type: ignore
         df_races[Col.RACE_RANDOMNESS] = (df_races[Col.RACE_NO].map(race_randomness))
 
         # --------------------------------------------------------------
